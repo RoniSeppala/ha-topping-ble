@@ -1,3 +1,71 @@
+# Contributing
+
+Thank you for your interest in HA TOPPING BLE. Bug reports, feature requests, documentation, tests and code contributions are all welcome.
+
+## Reporting bugs and requesting features
+
+When reporting a bug, describe the problem, provide steps to reproduce it, and explain the expected and observed behaviour. Include the following information where relevant:
+
+- TOPPING device model, device firmware version and Bluetooth firmware version.
+- Home Assistant and integration versions.
+- Bluetooth adapter or proxy type.
+- Sanitised diagnostic logs that help explain the problem.
+
+When requesting a feature, describe the use case and desired behaviour, including the relevant device or setup where applicable.
+
+Before sharing logs, Bluetooth captures or other diagnostic material, remove credentials, personal identifiers and any sensitive information about your infrastructure.
+
+## Development workflow and pull requests
+
+All development must take place on dedicated Git branches, with each branch representing a small, focused and independently verifiable task. Name branches using the appropriate prefix followed by a short description:
+
+- `feat/` for new functionality.
+- `fix/` for bug fixes.
+- `docs/` for documentation.
+- `test/` for testing improvements.
+- `refactor/` for internal restructuring.
+- `ci/` for continuous integration.
+- `chore/` for repository maintenance.
+
+Discuss substantial changes with the project maintainers before implementation. Minor corrections do not require a separate issue.
+
+Submit focused pull requests that explain the changes and their purpose. Avoid combining unrelated changes or including unrelated improvements. Update relevant documentation and include appropriate tests where applicable.
+
+## Testing and verification
+
+Verify your changes and provide relevant testing evidence in your pull request. Clearly distinguish between the following types of verification:
+
+- Automated tests using synthetic data.
+- Tests using previously captured and sanitised device responses.
+- Simulated Bluetooth communication.
+- Home Assistant integration tests.
+- Physical hardware verification.
+
+Passing automated or simulated tests cannot establish physical hardware compatibility. State what has been tested, what remains unverified and any known limitations.
+
+## AI-assisted development
+
+Conventional and AI-assisted development are equally welcome. You are responsible for reviewing, understanding and verifying your contributions regardless of how they were produced.
+
+Disclose substantial AI assistance in your pull request. Routine autocomplete and minor language corrections do not require disclosure.
+
+AI-generated code, documentation and tests must meet the same quality and review expectations as manually produced contributions. Verify generated claims about device behaviour, protocol functionality and hardware compatibility using appropriate evidence.
+
+Avoid sharing credentials, private infrastructure information, personal identifiers or other sensitive material with AI systems.
+
+## Hardware safety
+
+This integration interacts with audio equipment, including headphone amplifiers. Treat the following behaviours as significant safety concerns:
+
+- Unexpected volume increases.
+- Unrequested gain increases.
+- Unexpected unmuting.
+- Unrequested output switching.
+- Unintended device state changes during discovery, initialisation or reconnection.
+- Sending speculative or unverified control commands to physical hardware.
+
+Use safe defaults and deliberately verify changes that affect physical device behaviour. Plan hardware testing to minimise the risk of sudden loud output or unintended device state changes.
+
 ## Licensing
 
 This project is distributed under the [MIT License](LICENSE).

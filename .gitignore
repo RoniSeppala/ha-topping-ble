@@ -1,0 +1,70 @@
+# Python virtual environments
+/.venv/
+/venv/
+/env/
+/.direnv/
+
+# Python bytecode and build artefacts
+__pycache__/
+*.pyc
+*.pyo
+/build/
+/dist/
+/.eggs/
+*.egg-info/
+
+# Development tools and local editor state
+/.cache/
+/.mypy_cache/
+/.ruff_cache/
+/.tox/
+/.nox/
+/.vs/
+/.idea/workspace.xml
+/.idea/tasks.xml
+/.idea/shelf/
+
+# Testing and coverage artefacts
+/.pytest_cache/
+/.hypothesis/
+/.coverage
+/.coverage.*
+/coverage.xml
+/htmlcov/
+/test-results/
+
+# Local Home Assistant instances and runtime data
+/.homeassistant/
+/home-assistant-local/
+/.storage/
+/.cloud/
+/home-assistant.log*
+/home-assistant_v2.db*
+/config/.storage/
+/config/.cloud/
+/config/home-assistant.log*
+/config/home-assistant_v2.db*
+
+# Credentials and local environment files
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+!.env.*.example
+!.env.*.sample
+!.env.*.template
+/secrets.yaml
+/credentials.json
+/config/secrets.yaml
+
+# Private Bluetooth captures and diagnostic logs
+/.captures/
+/.diagnostics/
+
+# Operating system and editor temporary files
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+*~
