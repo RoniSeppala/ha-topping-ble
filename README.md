@@ -1,7 +1,9 @@
-# Ha Topping BLE
-A local Home assistant integration for monitoring and controlling TOPPING audio devices over a bluetooth low energy (BLE) connection.
+# HA TOPPING BLE
+
+A local Home Assistant integration for monitoring and controlling compatible TOPPING audio devices over Bluetooth Low Energy (BLE).
 
 ## Project goals
+
 - Local device monitoring and control
 - Native Home Assistant integration
 - ESPHome Bluetooth proxy compatibility
@@ -10,22 +12,31 @@ A local Home assistant integration for monitoring and controlling TOPPING audio 
 - Safe handling of volume, gain and output changes
 
 ## Project status
-This project is in early parts of the development. Initial implementation targets the Topping DX5 II.
-So far tested and demonstarted:
-- bluetooth discovery using ESPHome Bluetooth proxy
-- direct communication over BLE through Windows terminal
-Under development
-- end-to-end Home Asisstant communication
+
+This project is in early development. The initial implementation targets the TOPPING DX5 II.
+
+Successfully demonstrated so far:
+
+- Bluetooth device discovery through an ESPHome Bluetooth proxy
+- Direct BLE communication and device status retrieval using Python and Bleak on Windows
+
+Currently under development:
+
+- End-to-end communication through Home Assistant
 
 ## Hardware compatibility
-Current compatiblity targets Topping DX5 II, but implementation is not done yet.
 
-## ESPHome BLE proxy with Topping DX5 II
-The tested implementation will use a ESP32 dev board as a bluetooth proxy with the topping DX5 II
+The initial target device is the TOPPING DX5 II DAC and headphone amplifier.
+
+The integration is intended to work with Home Assistant Bluetooth adapters that support active BLE connections.
+
+For installations without a suitable local Bluetooth adapter, an ESP32 development board running the ESPHome Bluetooth Proxy firmware can provide remote Bluetooth connectivity.
+
+Additional TOPPING devices may be supported as their compatibility is established.
 
 ## AI-assisted development
 
-This project actively supports AI-assisted development.
+This project supports both traditional and AI-assisted development.
 
 Contributors remain responsible for reviewing, understanding and verifying their contributions.
 
@@ -33,4 +44,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) for developmen
 
 ## Disclaimer
 
-This is an independent community project and is not affiliated with or endorsed by TOPPING, home assistant, or any other relevant third parties.
+This is an independent community project and is not affiliated with or endorsed by TOPPING, Home Assistant or ESPHome.
