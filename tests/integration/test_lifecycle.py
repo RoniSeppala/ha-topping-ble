@@ -2,13 +2,16 @@
 
 import asyncio
 from datetime import timedelta
+from unittest.mock import patch
 
 from bleak.exc import BleakError
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry, entity_registry
 from homeassistant.helpers.update_coordinator import UpdateFailed
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import (  # type: ignore[import-untyped]
     MockConfigEntry,
     async_fire_time_changed,
@@ -18,6 +21,46 @@ from custom_components.topping_ble.const import DOMAIN
 from custom_components.topping_ble.coordinator import ToppingCoordinator
 
 from .conftest import ADDRESS, SECOND, SimulatedGatt, Simulation, advertise
+from .test_transport import status_frame
+
+EXPECTED_STATES = {
+    "power": "on",
+    "mute": "off",
+    "volume_raw": "100",
+    "input": "USB",
+    "input_code_raw": "0",
+    "output_code_raw": "4",
+    "headphone_gain_code_raw": "0",
+}
+
+
+def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
+    registry = entity_registry.async_get(hass)
+    devices = device_registry.async_entries_for_config_entry(
+        device_registry.async_get(hass), entry.entry_id
+    )
+    assert len(devices) == 1
+    device = devices[0]
+    assert device.identifiers == {(DOMAIN, entry.unique_id)}
+    assert device.manufacturer == "TOPPING"
+    assert device.model == "DX5 II"
+    entities = entity_registry.async_entries_for_config_entry(registry, entry.entry_id)
+    assert len(entities) == 7
+    assert all(entity.device_id == device.id for entity in entities)
+    return {
+        entity.unique_id.removeprefix(f"{entry.unique_id}_"): entity.entity_id
+        for entity in entities
+    }
+
+
+def assert_states(
+    hass: HomeAssistant, entities: dict[str, str], expected: dict[str, str]
+) -> None:
+    assert set(entities) == set(expected)
+    for key, entity_id in entities.items():
+        state = hass.states.get(entity_id)
+        assert state is not None
+        assert state.state == expected[key]
 
 
 def assert_entry_state(entry: ConfigEntry, expected: ConfigEntryState) -> None:
@@ -47,17 +90,92 @@ async def test_entry_lifecycle(hass: HomeAssistant, simulation: Simulation) -> N
     assert coordinator.data.raw["volume"] == 100
     assert coordinator.last_update_success
     assert coordinator.last_success is not None
+    entity_ids = registered_entities(hass, entry)
+    assert_states(hass, entity_ids, EXPECTED_STATES)
+    device_id = device_registry.async_entries_for_config_entry(
+        device_registry.async_get(hass), entry.entry_id
+    )[0].id
     assert await entries.async_reload(entry.entry_id)
     assert_entry_state(entry, ConfigEntryState.LOADED)
     assert entry.runtime_data is not coordinator
+    assert registered_entities(hass, entry) == entity_ids
+    assert device_registry.async_get(hass).async_get(device_id) is not None
     assert await entries.async_unload(entry.entry_id)
     assert_entry_state(entry, ConfigEntryState.NOT_LOADED)
+    assert registered_entities(hass, entry) == entity_ids
+    simulation.configure = lambda gatt: setattr(
+        gatt, "response", status_frame(volume=110)
+    )
     assert await entries.async_setup(entry.entry_id)
+    assert_states(hass, entity_ids, {**EXPECTED_STATES, "volume_raw": "110"})
     assert await entries.async_remove(entry.entry_id) == {"require_restart": False}
     assert not entries.async_entries(DOMAIN)
+    assert not device_registry.async_get(hass).devices
+    assert not entity_registry.async_get(hass).entities
     assert len(simulation.clients) == 3
     for client in simulation.clients:
         client.assert_released()
+
+
+async def test_entity_states_availability_and_refresh(
+    hass: HomeAssistant, simulation: Simulation, freezer: FrozenDateTimeFactory
+) -> None:
+    assert await async_setup_component(hass, "homeassistant", {})
+    advertise(hass, source="proxy")
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entities = registered_entities(hass, entry)
+    assert_states(hass, entities, EXPECTED_STATES)
+    simulation.configure = lambda gatt: setattr(
+        gatt,
+        "response",
+        status_frame(
+            is_on=0, is_mute=1, volume=0, input_type=17, output_type=0, headphone_gain=9
+        ),
+    )
+    await hass.services.async_call(
+        "homeassistant",
+        "update_entity",
+        {"entity_id": entities["volume_raw"]},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+    assert len(simulation.clients) == 2
+    assert_states(
+        hass,
+        entities,
+        {
+            "power": "off",
+            "mute": "on",
+            "volume_raw": "0",
+            "input": "unknown",
+            "input_code_raw": "17",
+            "output_code_raw": "0",
+            "headphone_gain_code_raw": "9",
+        },
+    )
+    simulation.configure = lambda gatt: setattr(
+        gatt, "response", status_frame(is_on=2, is_mute=-1)
+    )
+    await advance(hass, freezer, 61)
+    assert_states(
+        hass, entities, {**EXPECTED_STATES, "power": "unknown", "mute": "unknown"}
+    )
+    simulation.configure = lambda gatt: setattr(gatt, "response", b"invalid")
+    await advance(hass, freezer, 61)
+    assert_states(hass, entities, dict.fromkeys(entities, "unavailable"))
+    simulation.configure = lambda _: None
+    await advance(hass, freezer, 61)
+    assert_states(hass, entities, EXPECTED_STATES)
+    with patch(
+        "homeassistant.components.bluetooth.async_ble_device_from_address",
+        return_value=None,
+    ):
+        await advance(hass, freezer, 61)
+    assert_states(hass, entities, dict.fromkeys(entities, "unavailable"))
+    await advance(hass, freezer, 61)
+    assert_states(hass, entities, EXPECTED_STATES)
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_initial_failure_retries(

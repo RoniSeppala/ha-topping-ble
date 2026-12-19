@@ -7,6 +7,7 @@ from unittest.mock import patch
 import pytest
 from bleak.exc import BleakError
 from homeassistant import config_entries, loader
+from homeassistant.components import bluetooth
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
@@ -15,7 +16,7 @@ from pytest_homeassistant.common import MockConfigEntry  # type: ignore[import-u
 
 from custom_components.topping_ble.const import DOMAIN
 
-from .conftest import ADDRESS, SECOND, SimulatedGatt, Simulation, advertise
+from .conftest import ADDRESS, SCANNERS, SECOND, SimulatedGatt, Simulation, advertise
 
 
 async def test_integration_discovery(hass: HomeAssistant) -> None:
@@ -23,6 +24,79 @@ async def test_integration_discovery(hass: HomeAssistant) -> None:
     assert not integration.is_built_in
     assert integration.manifest["dependencies"] == ["bluetooth"]
     assert integration.manifest["iot_class"] == "local_polling"
+    assert {
+        "local_name": "TOPPING DX5 II",
+        "connectable": True,
+    } in integration.manifest["bluetooth"]
+
+
+async def test_proxy_discovery_confirmation(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass, name="TOPPING DX5 II", source="proxy")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    info = next(
+        info
+        for info in bluetooth.async_discovered_service_info(hass, connectable=True)
+        if info.address == ADDRESS
+    )
+    flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert len(flows) == 1
+    result = await hass.config_entries.flow.async_configure(flows[0]["flow_id"])
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "bluetooth_confirm"
+    assert result["description_placeholders"] == {"address": ADDRESS}
+    assert info.source == SCANNERS["proxy"]
+    simulation.connect.assert_not_called()
+    duplicate = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_BLUETOOTH}, data=info
+    )
+    assert duplicate["type"] is FlowResultType.ABORT
+    assert duplicate["reason"] == "already_in_progress"
+    simulation.connect.assert_not_called()
+    simulation.unregister.pop("local")()
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert simulation.addresses == [ADDRESS, ADDRESS]
+    assert all(device is info.device for device in simulation.devices)
+    entry = result["result"]
+    assert entry.unique_id == ADDRESS
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_cancel_unconfirmed_discovery(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass, name="TOPPING DX5 II", source="proxy")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert len(flows) == 1
+    assert flows[0]["step_id"] == "bluetooth_confirm"
+    hass.config_entries.flow.async_abort(flows[0]["flow_id"])
+    await hass.async_block_till_done()
+    simulation.connect.assert_not_called()
+    assert not hass.config_entries.async_entries(DOMAIN)
+
+
+async def test_discovery_disappears_before_confirmation(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass, name="TOPPING DX5 II", source="proxy")
+    await hass.async_block_till_done()
+    flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert len(flows) == 1
+    result = await hass.config_entries.flow.async_configure(flows[0]["flow_id"])
+    assert result["type"] is FlowResultType.FORM
+    with patch(
+        "homeassistant.components.bluetooth.async_discovered_service_info",
+        return_value=[],
+    ):
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "device_unavailable"}
+    simulation.connect.assert_not_called()
+    hass.config_entries.flow.async_abort(result["flow_id"])
 
 
 async def test_bluetooth_dependency_alignment(hass: HomeAssistant) -> None:

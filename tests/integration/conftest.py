@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from bleak import BleakClient
 from homeassistant.components import bluetooth
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry, entity_registry
 from homeassistant.setup import async_setup_component
@@ -39,7 +40,7 @@ REQUEST = bytes.fromhex(
 def advertise(
     hass: HomeAssistant,
     address: str = ADDRESS,
-    name: str = "TOPPING DX5 II",
+    name: str = "TOPPING-DX5-II",
     *,
     connectable: bool = True,
     source: str = "local",
@@ -114,6 +115,22 @@ class SimulatedGatt:
         if self.client.start_notify.await_count:
             self.client.stop_notify.assert_awaited_with(self.notify)
 
+    def assert_read_only(self) -> None:
+        """Audit all calls, including those with overridden side effects."""
+        self.client.pair.assert_not_called()
+        self.client.unpair.assert_not_called()
+        self.client.write_gatt_descriptor.assert_not_called()
+        writes = self.client.write_gatt_char.call_args_list
+        assert len(writes) <= 1
+        for write in writes:
+            assert write.args == (self.write, REQUEST)
+            assert write.kwargs == {"response": False}
+            assert self.client.start_notify.await_count == 1
+            operations = [call[0] for call in self.client.method_calls]
+            assert operations.index("start_notify") < operations.index(
+                "write_gatt_char"
+            )
+
 
 class Simulation:
     """Create a fresh GATT client on each mocked connection."""
@@ -149,6 +166,9 @@ def hass_config_dir(hass_tmp_config_dir: str) -> str:
 @pytest.fixture(autouse=True)
 async def verify_isolation(hass: HomeAssistant) -> AsyncIterator[None]:
     yield
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        assert entry.state is not ConfigEntryState.LOADED
+        await hass.config_entries.async_remove(entry.entry_id)
     assert not device_registry.async_get(hass).devices
     assert not entity_registry.async_get(hass).entities
     assert not hass.states.async_all()
@@ -174,5 +194,10 @@ async def simulation(
         try:
             yield sim
         finally:
+            for connection in sim.connect.call_args_list:
+                assert connection.kwargs["pair"] is False
+                assert connection.kwargs["use_services_cache"] is False
+            for gatt in sim.clients:
+                gatt.assert_read_only()
             for remove in sim.unregister.values():
                 remove()

@@ -33,13 +33,13 @@ The supplied probe uses the following framing for requests and assembled respons
 | 6 | Variable | UTF-8 JSON compressed with raw DEFLATE |
 | End minus 4 | 4 | Big-endian CRC32 of the compressed bytes |
 
-The status request is constructed from the following compact JSON.
+The immutable status request encodes the following compact JSON.
 
 ```json
 {"cmd":278,"type":0,"session_id":1,"errcode":0,"errmsg":"","data":{}}
 ```
 
-Compression at level 9 on CPython 3.14.10 reproduces the 74-byte request, including the 68-byte body and CRC32 `0x336B2895`. The fixed request bytes are verified in the tests.
+Compression at level 9 on CPython 3.14.10 reproduced the 74-byte request, including the 68-byte body and CRC32 `0x336B2895`. The integration sends those exact immutable bytes without runtime encoding. Tests independently decode the request and verify its empty data payload, command and frame checksum. Simulated GATT tests audit every recorded application write, including fault-injected transactions.
 
 The upstream documentation describes a zero byte followed by a one-byte length, and fragmented messages with a repeated overall length in each header. The probe interprets the two bytes as a 16-bit length and expects per-fragment lengths with numbered fragments followed by `0xFFFF`. The successful request fits both documented length interpretations. Since the original response bytes are unavailable, the actual response framing and fragmentation behaviour remain unresolved. The implementation supports the probe's single-frame format and rejects every other sequence marker.
 

@@ -14,8 +14,9 @@ _HEADER = struct.Struct(">2sHH")
 _MAX_PAYLOAD_SIZE = 262_144
 _RECEIVE_BUDGET = 128 * 1024
 _MAX_RESPONSE_FRAMES = 128
-_STATUS_REQUEST = (
-    b'{"cmd":278,"type":0,"session_id":1,"errcode":0,"errmsg":"","data":{}}'
+_STATUS_REQUEST = bytes.fromhex(
+    "5ec7fffe0044ab564ace4d51b23232b7d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca"
+    "18ea28a5161525e7a740a480ecdce274252b25251da594c4924425abeada5a00336b2895"
 )
 _CORE_FIELDS = {
     "device_name": str,
@@ -43,10 +44,8 @@ class DeviceStatus:
 
 
 def build_status_request() -> bytes:
-    """Construct the verified command 278 request."""
-    compressed = zlib.compress(_STATUS_REQUEST, level=9, wbits=-15)
-    body = compressed + zlib.crc32(compressed).to_bytes(4, "big")
-    return _HEADER.pack(_MAGIC, _SINGLE_FRAME, len(body)) + body
+    """Return the immutable, independently reproduced command 278 request."""
+    return _STATUS_REQUEST
 
 
 def parse_status_response(packet: bytes) -> DeviceStatus:

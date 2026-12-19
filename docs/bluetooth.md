@@ -4,11 +4,25 @@
 
 Use Home Assistant 2026.12.2 with Bluetooth configured and at least one adapter capable of active BLE GATT connections. A local adapter or a compatible ESPHome Bluetooth proxy with active connections enabled can provide this capability. Passive-only scanners cannot retrieve status. Ensure the DX5 II is powered, Bluetooth is available and the device is within range. An ESPHome proxy is optional.
 
-In Home Assistant, open **Settings → Devices & services → Add integration**, select **TOPPING BLE** and choose the intended DX5 II from the displayed addresses. The integration uses Home Assistant's discovery cache. It recognises advertised names matching the original probe's case-insensitive `DX5 II`, `DX5 2`, `TOPPING DX5 II` and `TOPPING DX5 2` forms after removing non-alphanumeric characters. Advertisements from multiple scanners for the same address are deduplicated. Compare the displayed address with the intended device before confirming.
+Home Assistant automatically offers connectable advertisements with the names `DX5 II`, `DX5 2`, `TOPPING DX5 II` or `TOPPING DX5 2`. Open **Settings → Devices & services** and confirm the discovered device. Discovery itself does not connect or send a status request. For manual discovery, select **Add integration → TOPPING BLE** and choose the intended DX5 II from the displayed addresses. Manual selection recognises the same name forms case-insensitively after removing non-alphanumeric characters. Advertisements from multiple scanners for the same address are deduplicated. Compare the displayed address with the intended device before confirming.
 
 The advertised name is a discovery hint. Configuration requires a successful read-only transaction with the expected control service, characteristic properties, write capacity and the observed device-reported model `DX5 II`. The selected address becomes the configuration entry's unique ID. The protocol provides no cryptographic device authentication. See [the protocol evidence and limitations](protocol.md).
 
-The integration stores status in the configuration entry's runtime data. Entities and device control are deferred to later milestones. Automatic Bluetooth discovery is also deferred.
+## Entities
+
+The integration creates one device for each configured Bluetooth address. The seven entities share a single status retrieval and have stable identifiers across restarts and reloads.
+
+| Entity | Recorded example | Interpretation |
+| --- | --- | --- |
+| Power | On | Binary power state |
+| Mute | Off | Binary mute state |
+| Volume (raw) | 100 | Integer protocol value |
+| Input | USB | Known input label |
+| Input code (raw) | 0 | Integer input code |
+| Output code (raw) | 4 | Integer output code |
+| Headphone gain code (raw) | 0 | Integer gain code |
+
+Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. The input label is unknown for codes other than the confirmed USB code, which remain visible in the raw input sensor. Raw values have no assigned unit or conversion. All entities are read-only.
 
 ## Connection lifecycle and polling
 
