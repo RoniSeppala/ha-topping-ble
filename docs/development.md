@@ -48,11 +48,11 @@ Run the following checks from the repository root before submitting changes.
 uv sync --locked
 uv run --locked ruff check .
 uv run --locked ruff format --check .
-uv run --locked mypy tests/unit
+uv run --locked mypy custom_components/topping_ble/protocol.py tests/unit
 uv run --locked pytest tests/unit
 ```
 
-Ruff checks syntax-related style, undefined names and other Pyflakes rules, and import ordering. mypy checks the typed test code. The smoke tests confirm the interpreter and execution of synchronous and asynchronous tests. Keep native unit tests in `tests/unit/` and use synthetic data for isolated verification. See [CONTRIBUTING.md](../CONTRIBUTING.md) for verification categories and hardware safety requirements.
+Ruff checks syntax-related style, undefined names and other Pyflakes rules, and import ordering. Strict mypy checks the transport-independent protocol module and typed unit tests. The per-module `follow_imports = "skip"` setting applies only when mypy encounters the integration initializer as an imported module, allowing native checks without Home Assistant. The Linux Home Assistant command explicitly includes the initializer and retains strict checking of the complete integration. The smoke tests confirm the interpreter and execution of synchronous and asynchronous tests. Keep native unit tests in `tests/unit/` and use synthetic data for isolated verification. The status tests also use the sanitised recorded JSON and a synthetic wire-format fixture described in [protocol.md](protocol.md). See [CONTRIBUTING.md](../CONTRIBUTING.md) for verification categories and hardware safety requirements.
 
 To apply import and other safe lint fixes and format code, run the following, review the edits and rerun the checks.
 

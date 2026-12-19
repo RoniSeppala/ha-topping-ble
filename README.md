@@ -26,7 +26,9 @@ Currently under development:
 
 The repository includes a custom integration (`topping_ble`) for Home Assistant 2026.12.2. Home Assistant can discover the integration package and initiate its configuration flow. Manual setup aborts with a translated message because device setup is still under development. The lifecycle of synthetic configuration entries is exercised by hardware-independent integration tests.
 
-Bluetooth discovery, device communication, entities and control are future milestones. Their implementation will use Home Assistant's Bluetooth infrastructure for both local adapters and compatible ESPHome Bluetooth proxies. The next milestone requires sanitised discovery and read-only communication evidence from the intended device and firmware.
+The repository includes an offline status protocol module for the DX5 II. It reproduces the experimentally established status request and interprets recorded JSON and synthetic single-framed responses. See [docs/protocol.md](docs/protocol.md) for the evidence and limitations.
+
+Bluetooth discovery, device communication, entities and control are future milestones. Their implementation will use Home Assistant's Bluetooth infrastructure for both local adapters and compatible ESPHome Bluetooth proxies.
 
 ## Hardware compatibility
 
