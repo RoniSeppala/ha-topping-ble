@@ -1,5 +1,6 @@
-"""Verify the recorded status payload and synthetic wire-format responses."""
+"""Verify recorded status payloads, notification evidence and synthetic frames."""
 
+import hashlib
 import json
 import struct
 import zlib
@@ -71,6 +72,59 @@ def test_reconstructed_frame() -> None:
     assert len(FRAME) == 305
     assert FRAME[-4:] == bytes.fromhex("3ee05049")
     assert parse_status_response(FRAME) == parse_status_payload(RECORDED)
+
+
+def test_recorded_fragment_evidence() -> None:
+    """Independently verify the captured fragments and decoded status fixture."""
+    notifications = [
+        bytes.fromhex(line)
+        for line in (FIXTURES / "dx5_ii_status_wire_notifications.hex")
+        .read_text(encoding="ascii")
+        .splitlines()
+    ]
+    assert [len(notification) for notification in notifications] == [128] * 5 + [61]
+    assert hashlib.sha256(b"".join(notifications)).hexdigest() == (
+        "9f09f60a7a724deab235aa8716eb175e11acdb35f7957eed880512bf0adaf16b"
+    )
+    assert [struct.unpack(">2sHH", part[:6]) for part in notifications] == [
+        (b"\x5e\xc7", sequence, 122) for sequence in range(5)
+    ] + [(b"\x5e\xc7", 0xFFFF, 55)]
+    body = b"".join(part[6:] for part in notifications)
+    compressed = body[:-4]
+    assert len(compressed) == 661
+    assert int.from_bytes(body[-4:], "big") == zlib.crc32(compressed) == 0xC1CDED41
+    decoder = zlib.decompressobj(wbits=-15)
+    payload = decoder.decompress(compressed)
+    assert decoder.eof and not decoder.unused_data and not decoder.unconsumed_tail
+    assert len(payload) == 937
+    expected = (FIXTURES / "dx5_ii_status_wire.json").read_bytes()
+    assert json.loads(payload) == json.loads(expected)
+    status = parse_status_payload(payload)
+    assert status.raw == json.loads(expected)["data"]
+    assert len(status.raw) == 49
+    assert status.raw["volume"] == 147
+
+
+def test_synthetic_unsolicited_fixture() -> None:
+    """Verify the synthetic command 413 envelope for future correlation tests."""
+    packet = bytes.fromhex(
+        (FIXTURES / "dx5_ii_cmd_413_synthetic.hex").read_text(encoding="ascii")
+    )
+    assert struct.unpack(">2sHH", packet[:6]) == (
+        b"\x5e\xc7",
+        0xFFFE,
+        len(packet) - 6,
+    )
+    compressed = packet[6:-4]
+    assert zlib.crc32(compressed) == int.from_bytes(packet[-4:], "big")
+    assert json.loads(zlib.decompress(compressed, wbits=-15)) == {
+        "cmd": 413,
+        "type": 0,
+        "session_id": 42,
+        "errcode": 0,
+        "errmsg": "",
+        "data": {"seq": 43},
+    }
 
 
 def test_unknown_input_and_settings() -> None:
