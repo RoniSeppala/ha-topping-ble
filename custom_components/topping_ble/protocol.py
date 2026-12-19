@@ -47,9 +47,16 @@ class DeviceStatus:
     @property
     def input_name(self) -> str | None:
         """Return the independently confirmed input name, if known."""
-        if self.raw["input_type"] == 0:
-            return "USB"
-        return None
+        code = self.raw["input_type"]
+        assert isinstance(code, int)
+        return {0: "USB", 1: "OPT", 3: "BT"}.get(code)
+
+    @property
+    def output_name(self) -> str | None:
+        """Return the independently confirmed output name, if known."""
+        code = self.raw["output_type"]
+        assert isinstance(code, int)
+        return {2: "LO ALL", 4: "HPA BAL", 6: "LO BAL"}.get(code)
 
 
 def build_status_request() -> bytes:

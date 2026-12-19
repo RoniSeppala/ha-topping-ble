@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from datetime import timedelta
 from importlib.metadata import version
 from unittest.mock import patch
 
@@ -78,6 +79,7 @@ async def test_discovery_confirmation(
     entry = result["result"]
     assert entry.unique_id == ADDRESS
     assert entry.runtime_data.data.raw["volume"] == 147
+    assert entry.runtime_data.update_interval == timedelta(seconds=60)
     assert len(entry.runtime_data.data.raw) == 49
     for gatt in simulation.clients:
         gatt.assert_released()

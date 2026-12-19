@@ -13,13 +13,14 @@ async def async_setup_entry(
     entry: ToppingConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Expose the known input label and raw protocol values."""
+    """Expose known input and output labels and raw protocol values."""
     async_add_entities(
         ToppingSensor(entry.runtime_data, key, field)
         for key, field in (
             ("volume_raw", "volume"),
             ("input", "input_type"),
             ("input_code_raw", "input_type"),
+            ("output", "output_type"),
             ("output_code_raw", "output_type"),
             ("headphone_gain_code_raw", "headphone_gain"),
         )
@@ -35,8 +36,13 @@ class ToppingSensor(ToppingEntity, SensorEntity):
 
     @property
     def native_value(self) -> int | str | None:
+        status = self.coordinator.data_or_none
+        if status is None:
+            return None
         if self.translation_key == "input":
-            return self.coordinator.data.input_name
-        value = self.coordinator.data.raw[self._field]
+            return status.input_name
+        if self.translation_key == "output":
+            return status.output_name
+        value = status.raw[self._field]
         assert isinstance(value, int)
         return value

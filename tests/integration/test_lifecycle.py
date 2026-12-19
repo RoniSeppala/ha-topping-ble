@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from datetime import timedelta
+from typing import Any
 from unittest.mock import patch
 
 import pytest
@@ -11,6 +12,7 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.helpers import device_registry, entity_registry
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.setup import async_setup_component
@@ -19,8 +21,12 @@ from pytest_homeassistant.common import (  # type: ignore[import-untyped]
     async_fire_time_changed,
 )
 
-from custom_components.topping_ble import transport
-from custom_components.topping_ble.const import DOMAIN
+from custom_components.topping_ble import async_unload_entry, transport
+from custom_components.topping_ble.const import (
+    CONF_MONITORING_ENABLED,
+    CONF_POLLING_MODE,
+    DOMAIN,
+)
 from custom_components.topping_ble.coordinator import ToppingCoordinator
 
 from .conftest import (
@@ -40,6 +46,7 @@ EXPECTED_STATES = {
     "volume_raw": "100",
     "input": "USB",
     "input_code_raw": "0",
+    "output": "HPA BAL",
     "output_code_raw": "4",
     "headphone_gain_code_raw": "0",
 }
@@ -56,7 +63,7 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
     assert device.manufacturer == "TOPPING"
     assert device.model == "DX5 II"
     entities = entity_registry.async_entries_for_config_entry(registry, entry.entry_id)
-    assert len(entities) == 7
+    assert len(entities) == 8
     assert all(entity.device_id == device.id for entity in entities)
     return {
         entity.unique_id.removeprefix(f"{entry.unique_id}_"): entity.entity_id
@@ -79,13 +86,18 @@ def assert_entry_state(entry: ConfigEntry, expected: ConfigEntryState) -> None:
 
 
 def create_entry(
-    hass: HomeAssistant, address: str = ADDRESS, *, disable_polling: bool = False
+    hass: HomeAssistant,
+    address: str = ADDRESS,
+    *,
+    disable_polling: bool = False,
+    options: dict[str, object] | None = None,
 ) -> MockConfigEntry:
     entry = MockConfigEntry(
         domain=DOMAIN,
         unique_id=address,
         data={CONF_ADDRESS: address},
         pref_disable_polling=disable_polling,
+        options=options or {},
     )
     entry.add_to_hass(hass)
     return entry
@@ -161,6 +173,7 @@ async def test_entity_states_availability_and_refresh(
             "volume_raw": "0",
             "input": "unknown",
             "input_code_raw": "17",
+            "output": "unknown",
             "output_code_raw": "0",
             "headphone_gain_code_raw": "9",
         },
@@ -242,15 +255,17 @@ async def advance(
     await hass.async_block_till_done(wait_background_tasks=True)
 
 
+@pytest.mark.parametrize("seconds", [15, 30, 60])
 async def test_polling_backoff_and_stale_status(
     hass: HomeAssistant,
     simulation: Simulation,
     freezer: FrozenDateTimeFactory,
     caplog: pytest.LogCaptureFixture,
+    seconds: int,
 ) -> None:
     caplog.set_level(logging.DEBUG, logger="custom_components.topping_ble")
     advertise(hass)
-    entry = create_entry(hass)
+    entry = create_entry(hass, options={CONF_POLLING_MODE: f"{seconds}_seconds"})
     assert await hass.config_entries.async_setup(entry.entry_id)
     coordinator: ToppingCoordinator = entry.runtime_data
     first = coordinator.data
@@ -261,7 +276,7 @@ async def test_polling_backoff_and_stale_status(
         "side_effect",
         BleakError("private-backend-canary " + ADDRESS),
     )
-    interval = 60
+    interval = seconds
     for count, delay in enumerate((60, 120, 240, 300, 300), start=1):
         await advance(hass, freezer, interval - 2)
         assert len(simulation.clients) == count
@@ -279,7 +294,7 @@ async def test_polling_backoff_and_stale_status(
     assert coordinator.last_success is not None
     assert coordinator.last_success > retrieved
     assert len(simulation.clients) == 7
-    await advance(hass, freezer, 61)
+    await advance(hass, freezer, seconds + 1)
     assert len(simulation.clients) == 8
     assert await hass.config_entries.async_unload(entry.entry_id)
     await advance(hass, freezer, 301)
@@ -318,6 +333,12 @@ async def test_polling_preference(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await advance(hass, freezer, 301)
     assert len(simulation.clients) == 1
+    await change_options(hass, entry, 15)
+    assert len(simulation.clients) == 2
+    await advance(hass, freezer, 301)
+    assert len(simulation.clients) == 2
+    await entry.runtime_data.async_request_refresh()
+    assert len(simulation.clients) == 3
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -511,4 +532,376 @@ async def test_partial_status_timeout_preserves_snapshot(
     assert coordinator.last_update_success
     assert coordinator.data.raw["volume"] == 147
     simulation.clients[-1].assert_released()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def change_options(
+    hass: HomeAssistant, entry: ConfigEntry, seconds: int, enabled: bool = True
+) -> None:
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    assert flow["type"] is FlowResultType.FORM
+    result = await hass.config_entries.options.async_configure(
+        flow["flow_id"],
+        {CONF_POLLING_MODE: f"{seconds}_seconds", CONF_MONITORING_ENABLED: enabled},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+
+
+@pytest.mark.parametrize("seconds", [15, 30, 60])
+async def test_selected_polling_interval(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    freezer: FrozenDateTimeFactory,
+    seconds: int,
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass, options={CONF_POLLING_MODE: f"{seconds}_seconds"})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    for count in range(1, 4):
+        await advance(hass, freezer, seconds - 2)
+        assert len(simulation.clients) == count
+        await advance(hass, freezer, 3)
+        assert len(simulation.clients) == count + 1
+        simulation.clients[-1].assert_released()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [(15, 30), (15, 60), (30, 15), (30, 60), (60, 15), (60, 30)],
+)
+async def test_interval_changes(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    freezer: FrozenDateTimeFactory,
+    before: int,
+    after: int,
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass, options={CONF_POLLING_MODE: f"{before}_seconds"})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entities = registered_entities(hass, entry)
+    old: ToppingCoordinator = entry.runtime_data
+    await change_options(hass, entry, after)
+    assert entry.runtime_data is not old
+    assert registered_entities(hass, entry) == entities
+    assert len(simulation.clients) == 2
+    await old.async_refresh()
+    await advance(hass, freezer, after - 2)
+    assert len(simulation.clients) == 2
+    await advance(hass, freezer, 3)
+    assert len(simulation.clients) == 3
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_pause_resume_and_persistence(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    assert await async_setup_component(hass, "homeassistant", {})
+    advertise(hass)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entities = registered_entities(hass, entry)
+    assert entry.runtime_data.update_interval == timedelta(seconds=60)
+    await change_options(hass, entry, 15, False)
+    assert registered_entities(hass, entry) == entities
+    assert_states(hass, entities, dict.fromkeys(entities, "unavailable"))
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert_states(hass, entities, dict.fromkeys(entities, "unavailable"))
+    await hass.services.async_call(
+        "homeassistant",
+        "update_entity",
+        {"entity_id": entities["volume_raw"]},
+        blocking=True,
+    )
+    await entry.runtime_data.async_refresh()
+    await advance(hass, freezer, 301)
+    assert len(simulation.clients) == 1
+    await change_options(hass, entry, 15)
+    assert_states(hass, entities, EXPECTED_STATES)
+    assert len(simulation.clients) == 2
+    await advance(hass, freezer, 16)
+    assert len(simulation.clients) == 3
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_unchanged_and_invalid_options(
+    hass: HomeAssistant,
+    simulation: Simulation,
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    old = entry.runtime_data
+    await change_options(hass, entry, 60)
+    assert entry.runtime_data is old
+    assert not entry.options
+    for invalid in (
+        {CONF_POLLING_MODE: "5_seconds", CONF_MONITORING_ENABLED: True},
+        {CONF_POLLING_MODE: "15_seconds", CONF_MONITORING_ENABLED: "invalid"},
+    ):
+        flow = await hass.config_entries.options.async_init(entry.entry_id)
+        with pytest.raises(InvalidData):
+            await hass.config_entries.options.async_configure(flow["flow_id"], invalid)
+        hass.config_entries.options.async_abort(flow["flow_id"])
+    assert entry.runtime_data is old
+    assert len(simulation.clients) == 1
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("stage", ["connection", "response", "cleanup"])
+@pytest.mark.parametrize("pause", [True, False])
+async def test_options_during_communication(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    stage: str,
+    pause: bool,
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    old: ToppingCoordinator = entry.runtime_data
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    async def hold(*args: object, **kwargs: object) -> None:
+        entered.set()
+        await release.wait()
+
+    if stage == "connection":
+        simulation.connect.side_effect = hold
+    else:
+
+        def configure(gatt: SimulatedGatt) -> None:
+            if stage == "response":
+                gatt.client.write_gatt_char.side_effect = hold
+            else:
+
+                async def disconnect() -> None:
+                    await hold()
+                    await gatt.disconnect()
+
+                gatt.client.disconnect.side_effect = disconnect
+
+        simulation.configure = configure
+    refresh = asyncio.create_task(old.async_refresh())
+    await entered.wait()
+    # Requests received during active communication are discarded.
+    await asyncio.gather(old.async_request_refresh(), old.async_refresh())
+    simulation.connect.side_effect = simulation.establish
+    simulation.configure = lambda _: None
+    change = asyncio.create_task(change_options(hass, entry, 30, not pause))
+    # Allow reload to reach cancellation before releasing a held cleanup.
+    while not refresh.cancelling():
+        await asyncio.sleep(0)
+    release.set()
+    await change
+    assert refresh.cancelled()
+    assert entry.runtime_data is not old
+    if stage != "connection":
+        simulation.clients[1].assert_released()
+    assert len(simulation.clients) == (1 if stage == "connection" else 2) + (not pause)
+    assert_states(
+        hass,
+        registered_entities(hass, entry),
+        dict.fromkeys(EXPECTED_STATES, "unavailable") if pause else EXPECTED_STATES,
+    )
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("seconds", [15, 30, 60])
+async def test_slow_transaction_completion_schedule(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    freezer: FrozenDateTimeFactory,
+    seconds: int,
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass, options={CONF_POLLING_MODE: f"{seconds}_seconds"})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    coordinator: ToppingCoordinator = entry.runtime_data
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    async def connect(*args: Any, **kwargs: Any) -> Any:
+        entered.set()
+        await release.wait()
+        return await simulation.establish(*args, **kwargs)
+
+    simulation.connect.side_effect = connect
+    freezer.tick(timedelta(seconds=seconds + 1))
+    advertise(hass)
+    async_fire_time_changed(hass)
+    await entered.wait()
+    # Advance only the simulated clock while keeping the transaction in flight.
+    freezer.tick(timedelta(seconds=10))
+    async_fire_time_changed(hass)
+    await asyncio.gather(*(coordinator.async_request_refresh() for _ in range(5)))
+    assert simulation.connect.await_count == 2
+    simulation.connect.side_effect = simulation.establish
+    release.set()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await advance(hass, freezer, seconds - 2)
+    assert len(simulation.clients) == 2
+    await advance(hass, freezer, 3)
+    assert len(simulation.clients) == 3
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_offline_resume(
+    hass: HomeAssistant, simulation: Simulation, freezer: FrozenDateTimeFactory
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass, options={CONF_MONITORING_ENABLED: False})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entities = registered_entities(hass, entry)
+    assert not simulation.clients
+    with patch(
+        "homeassistant.components.bluetooth.async_ble_device_from_address",
+        return_value=None,
+    ):
+        await change_options(hass, entry, 15)
+        assert_entry_state(entry, ConfigEntryState.SETUP_RETRY)
+        assert not simulation.clients
+        assert_states(hass, entities, dict.fromkeys(entities, "unavailable"))
+    await advance(hass, freezer, 61)
+    assert_entry_state(entry, ConfigEntryState.LOADED)
+    assert_states(hass, entities, EXPECTED_STATES)
+    assert len(simulation.clients) == 1
+    await advance(hass, freezer, 16)
+    assert len(simulation.clients) == 2
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_pause_retains_unresolved_cleanup(
+    hass: HomeAssistant, simulation: Simulation, freezer: FrozenDateTimeFactory
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    simulation.configure = lambda gatt: setattr(
+        gatt.client.disconnect, "side_effect", BleakError("interrupted")
+    )
+    await entry.runtime_data.async_refresh()
+    gatt = simulation.clients[-1]
+    assert gatt.client.is_connected
+    await change_options(hass, entry, 15, False)
+    assert gatt.client.is_connected
+    assert_states(
+        hass,
+        registered_entities(hass, entry),
+        dict.fromkeys(EXPECTED_STATES, "unavailable"),
+    )
+    await advance(hass, freezer, 301)
+    assert len(simulation.clients) == 2
+    await change_options(hass, entry, 15)
+    assert_entry_state(entry, ConfigEntryState.SETUP_RETRY)
+    assert len(simulation.clients) == 2
+    gatt.client.disconnect.side_effect = gatt.disconnect
+    simulation.configure = lambda _: None
+    await advance(hass, freezer, 61)
+    gatt.assert_released()
+    assert_entry_state(entry, ConfigEntryState.LOADED)
+    assert len(simulation.clients) == 3
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_rapid_options_changes(
+    hass: HomeAssistant, simulation: Simulation, freezer: FrozenDateTimeFactory
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entities = registered_entities(hass, entry)
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    def configure(gatt: SimulatedGatt) -> None:
+        async def disconnect() -> None:
+            entered.set()
+            await release.wait()
+            await gatt.disconnect()
+
+        gatt.client.disconnect.side_effect = disconnect
+
+    simulation.configure = configure
+    refresh = asyncio.create_task(entry.runtime_data.async_refresh())
+    await entered.wait()
+    first = asyncio.create_task(change_options(hass, entry, 15, False))
+    while not refresh.cancelling():
+        await asyncio.sleep(0)
+    second = asyncio.create_task(change_options(hass, entry, 30))
+    while entry.options.get(CONF_POLLING_MODE) != "30_seconds":
+        await asyncio.sleep(0)
+    assert len(simulation.clients) == 2
+    simulation.configure = lambda _: None
+    release.set()
+    await asyncio.gather(first, second)
+    assert refresh.cancelled()
+    assert entry.runtime_data.update_interval == timedelta(seconds=30)
+    assert registered_entities(hass, entry) == entities
+    assert_states(hass, entities, EXPECTED_STATES)
+    for client in simulation.clients:
+        client.assert_released()
+    count = len(simulation.clients)
+    await advance(hass, freezer, 28)
+    assert len(simulation.clients) == count
+    await advance(hass, freezer, 3)
+    assert len(simulation.clients) == count + 1
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_failed_platform_unload_stops_monitoring(
+    hass: HomeAssistant, simulation: Simulation, freezer: FrozenDateTimeFactory
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entities = registered_entities(hass, entry)
+    with patch.object(
+        hass.config_entries, "async_unload_platforms", return_value=False
+    ):
+        assert not await async_unload_entry(hass, entry)
+    assert_states(hass, entities, dict.fromkeys(entities, "unavailable"))
+    await entry.runtime_data.async_request_refresh()
+    await advance(hass, freezer, 301)
+    assert len(simulation.clients) == 1
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("input_code", "input_label", "output_code", "output_label"),
+    [(1, "OPT", 2, "LO ALL"), (3, "BT", 6, "LO BAL")],
+)
+async def test_verified_entity_labels(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    input_code: int,
+    input_label: str,
+    output_code: int,
+    output_label: str,
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entities = registered_entities(hass, entry)
+    simulation.configure = lambda gatt: setattr(
+        gatt, "response", status_frame(input_type=input_code, output_type=output_code)
+    )
+    await entry.runtime_data.async_refresh()
+    assert_states(
+        hass,
+        entities,
+        {
+            **EXPECTED_STATES,
+            "input": input_label,
+            "input_code_raw": str(input_code),
+            "output": output_label,
+            "output_code_raw": str(output_code),
+        },
+    )
     assert await hass.config_entries.async_unload(entry.entry_id)
