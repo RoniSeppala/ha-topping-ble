@@ -31,6 +31,8 @@ Discuss substantial changes with the project maintainers before implementation. 
 
 Submit focused pull requests that explain the changes and their purpose. Avoid combining unrelated changes or including unrelated improvements. Update relevant documentation and include appropriate tests where applicable.
 
+Follow the [development guide](docs/development.md) for environment setup, dependency management and local quality checks. Keep evolving technical documentation in `docs/`.
+
 ## Testing and verification
 
 Verify your changes and provide relevant testing evidence in your pull request. Clearly distinguish between the following types of verification:

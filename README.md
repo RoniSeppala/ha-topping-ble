@@ -34,6 +34,10 @@ For installations without a suitable local Bluetooth adapter, an ESP32 developme
 
 Additional TOPPING devices may be supported as their compatibility is established.
 
+## Development
+
+See [docs/development.md](docs/development.md) to set up the Python development environment and run the local quality checks.
+
 ## AI-assisted development
 
 This project supports both traditional and AI-assisted development.
