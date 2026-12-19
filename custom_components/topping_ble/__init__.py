@@ -15,7 +15,7 @@ _LOGGER = logging.getLogger(__name__)
 
 async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> bool:
     """Require a successful status update and start entry-owned polling."""
-    from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_STOP
+    from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_STOP, Platform
     from homeassistant.exceptions import ConfigEntryError
 
     from .coordinator import ToppingCoordinator
@@ -33,12 +33,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> b
     entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, on_stop))
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
-    entry.async_on_unload(coordinator.async_add_listener(lambda: None))
+    await hass.config_entries.async_forward_entry_setups(
+        entry, [Platform.SENSOR, Platform.BINARY_SENSOR]
+    )
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> bool:
     """Release the entry's active transaction and scheduled updates."""
+    from homeassistant.const import Platform
+
+    if not await hass.config_entries.async_unload_platforms(
+        entry, [Platform.SENSOR, Platform.BINARY_SENSOR]
+    ):
+        return False
     await entry.runtime_data.async_shutdown()
     return True
 

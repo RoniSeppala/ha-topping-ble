@@ -127,6 +127,7 @@ async def test_operation_timeouts(
         gatt.client.disconnect.side_effect = gatt.disconnect
         assert await transport.async_retry_cleanup(hass, ADDRESS)
     assert not gatt.client.is_connected
+    gatt.assert_read_only()
     if operation == "start_notify":
         gatt.client.write_gatt_char.assert_not_awaited()
 
@@ -412,6 +413,7 @@ async def test_late_connection_creation_cannot_escape_cleanup(
         release.set()
         assert await transport.async_retry_cleanup(hass, ADDRESS)
     late_client.assert_released()
+    late_client.assert_read_only()
 
 
 async def test_cancellation_during_cleanup_waits_without_publishing(

@@ -1,6 +1,7 @@
 """Verify repository metadata and committed file hygiene."""
 
 import json
+import struct
 import subprocess
 import tomllib
 from pathlib import Path
@@ -28,6 +29,9 @@ def test_python_version_pins() -> None:
 @pytest.mark.parametrize(
     "filename",
     [
+        "hacs.json",
+        "custom_components/topping_ble/brand/icon.png",
+        "docs/installation.md",
         ".gitignore",
         ".python-version",
         ".github/workflows/ci.yml",
@@ -47,6 +51,28 @@ def test_python_version_pins() -> None:
 )
 def test_required_file(filename: str) -> None:
     assert (ROOT / filename).is_file()
+
+
+def test_installation_metadata() -> None:
+    component = ROOT / "custom_components/topping_ble"
+    manifest = json.loads((component / "manifest.json").read_text(encoding="utf-8"))
+    hacs = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    lock = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))
+    package = next(
+        package
+        for package in lock["package"]
+        if package["name"] == project["project"]["name"]
+    )
+    assert manifest["version"] == project["project"]["version"] == package["version"]
+    assert hacs["name"] == manifest["name"]
+    assert (
+        f"homeassistant=={hacs['homeassistant']}; sys_platform == 'linux'"
+        in (project["dependency-groups"]["ha-test"])
+    )
+    icon = (component / "brand/icon.png").read_bytes()
+    assert icon.startswith(b"\x89PNG\r\n\x1a\n")
+    assert struct.unpack(">II", icon[16:24]) == (256, 256)
 
 
 def reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:

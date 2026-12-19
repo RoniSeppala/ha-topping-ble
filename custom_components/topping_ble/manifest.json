@@ -1,6 +1,12 @@
 {
     "domain": "topping_ble",
     "name": "TOPPING BLE",
+    "bluetooth": [
+        {"local_name": "TOPPING DX5 II", "connectable": true},
+        {"local_name": "TOPPING DX5 2", "connectable": true},
+        {"local_name": "DX5 II", "connectable": true},
+        {"local_name": "DX5 2", "connectable": true}
+    ],
     "codeowners": ["@RoniSeppala"],
     "config_flow": true,
     "dependencies": ["bluetooth"],
@@ -9,5 +15,5 @@
     "iot_class": "local_polling",
     "issue_tracker": "https://github.com/RoniSeppala/ha-topping-ble/issues",
     "requirements": [],
-    "version": "0.0.0"
+    "version": "0.1.0"
 }

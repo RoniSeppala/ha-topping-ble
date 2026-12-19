@@ -1,6 +1,11 @@
 {
     "config": {
+        "flow_title": "{name}",
         "step": {
+            "bluetooth_confirm": {
+                "title": "Confirm TOPPING DX5 II",
+                "description": "Monitor DX5 II at Bluetooth address {address}? Confirm the intended device before starting read-only status retrieval."
+            },
             "user": {
                 "title": "Select a TOPPING DX5 II",
                 "description": "Select the device to validate and monitor over Bluetooth.",
@@ -18,7 +23,22 @@
         "abort": {
             "no_adapters": "No Bluetooth adapter capable of active connections is available.",
             "no_devices": "No connectable TOPPING DX5 II devices were found.",
-            "already_configured": "This device is already configured."
+            "already_configured": "This device is already configured.",
+            "incompatible_device": "The advertised device is not a recognised DX5 II.",
+            "no_connectable_path": "No active Bluetooth connection path is available for this device."
+        }
+    },
+    "entity": {
+        "binary_sensor": {
+            "power": {"name": "Power"},
+            "mute": {"name": "Mute"}
+        },
+        "sensor": {
+            "volume_raw": {"name": "Volume (raw)"},
+            "input": {"name": "Input"},
+            "input_code_raw": {"name": "Input code (raw)"},
+            "output_code_raw": {"name": "Output code (raw)"},
+            "headphone_gain_code_raw": {"name": "Headphone gain code (raw)"}
         }
     }
 }

@@ -41,6 +41,18 @@ def encode(payload: bytes) -> bytes:
 def test_status_request() -> None:
     assert build_status_request() == REQUEST
     assert len(REQUEST) == 74
+    magic, sequence, length = struct.unpack(">2sHH", REQUEST[:6])
+    assert (magic, sequence, length) == (b"\x5e\xc7", 65534, 68)
+    compressed = REQUEST[6:-4]
+    assert zlib.crc32(compressed) == int.from_bytes(REQUEST[-4:], "big")
+    assert json.loads(zlib.decompress(compressed, wbits=-15)) == {
+        "cmd": 278,
+        "type": 0,
+        "session_id": 1,
+        "errcode": 0,
+        "errmsg": "",
+        "data": {},
+    }
 
 
 def test_recorded_status() -> None:
