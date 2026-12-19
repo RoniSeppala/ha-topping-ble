@@ -8,6 +8,16 @@ Home Assistant automatically offers connectable advertisements with the names `D
 
 The advertised name is a discovery hint. Configuration requires a successful read-only transaction with the expected control service, characteristic properties, write capacity and the observed device-reported model `DX5 II`. The selected address becomes the configuration entry's unique ID. The protocol provides no cryptographic device authentication. See [the protocol evidence and limitations](protocol.md).
 
+## Competing Bluetooth connections
+
+The upstream [DX5 II BLE client](https://github.com/facemanfacey/dx5ii-ble-control/blob/main/src/dx5_ble.py) reports that the DAC accepts one BLE central connection at a time. TOPPING's [official troubleshooting guide](https://toppingaudio.com/faq-item/dx5-ii) also identifies an existing Bluetooth connection as a possible cause of pairing failure. The exact concurrent BLE connection limit on the tested firmware has not been measured. Whether an active Classic Audio connection on a PC or phone also blocks BLE GATT control remains unresolved. Classic Audio and BLE are distinct Bluetooth transports, as described in the [Bluetooth SIG technology overview](https://www.bluetooth.com/learn-about-Bluetooth/tech-overview/).
+
+Before a supervised test, close competing TOPPING control applications and disconnect any active DX5 II Bluetooth audio or control connections on PCs and phones. Preserve existing pairings. A stored pairing alone does not establish that a device is actively connected. Confirm the intended ESPHome proxy supports active GATT connections and has a free slot, as described in the [ESPHome Bluetooth proxy documentation](https://esphome.io/components/bluetooth_proxy/). A free proxy slot does not establish that the DAC can accept another connection.
+
+Use the transaction diagnostics to identify the failing stage. Discovery and connection failures can be consistent with a competing connection. Receipt of a numbered frame followed by `unsupported_sequence` establishes that the transaction reached the response parser. The captured Windows response demonstrates the current parser's application-fragment handling limitation independently of any competing client. See [recorded application-level fragmentation](protocol.md#recorded-application-level-fragmentation).
+
+Establishing the concurrent BLE connection limit would require a separately authorised experiment with two independent centrals. Verify a successful single-central baseline, then test with a known competing BLE GATT connection and confirm recovery after releasing it. Keep the device isolated and settings constant, and use only the verified status request for application writes. Classic Audio coexistence requires separate verification.
+
 ## Entities
 
 The integration creates one device for each configured Bluetooth address. The seven entities share a single status retrieval and have stable identifiers across restarts and reloads.
@@ -49,12 +59,12 @@ The integration communicates only with the selected address, using the verified 
 | Symptom | Check |
 | --- | --- |
 | No active adapters | Confirm Home Assistant's Bluetooth integration is set up and at least one adapter supports active connections. For a proxy, check its active connection support. |
-| No connectable DX5 II devices | Confirm device power, BLE range and the Bluetooth discovery cache. A passive advertisement alone is insufficient. |
+| No connectable DX5 II devices | Confirm device power, BLE range, the Bluetooth discovery cache and release of any competing Bluetooth connections. A passive advertisement alone is insufficient. |
 | Selected device unavailable | Check that the selected address is still visible through a connectable adapter. Wait for fresh advertisements and retry. |
 | Incompatible device | Verify the model, GATT service and characteristics, and effective write capacity. The request requires a single 74-byte write without response. |
 | Bluetooth communication failed | Check the failing stage in debug logs, device reachability, available proxy slots and competing BLE clients. |
 | Response timeout | Check whether notifications arrived, whether the header or body remained incomplete, or whether only unrelated responses arrived. |
-| Unsupported protocol sequence | BLE communication reached the response parser. Stop the supervised test and retain the sequence and length metadata. |
+| Unsupported protocol sequence | BLE communication reached the response parser. The recorded Windows status response starts with sequence `0000`, which the current assembler rejects. Stop the supervised test and retain the sequence and length metadata. |
 | Invalid response | Check the reported validation reason, such as checksum, compression, envelope, fields or receive limits. |
 | Bluetooth cleanup failed | Check notification cleanup, pending operation settlement and disconnect outcomes. Stop supervised testing pending investigation. |
 | Cleanup remains unresolved | Check adapter or proxy connectivity. The integration will retry disconnection before attempting a fresh connection. |
@@ -88,4 +98,4 @@ Integration messages exclude device addresses, names, private backend exception 
 
 ## Verification status
 
-The local Windows experiment retrieved status directly using Bleak. Discovery through an ESPHome proxy has also been demonstrated. The Home Assistant integration is tested with synthetic advertisements and simulated GATT connections, including successful repeated transactions, failures, recovery and release of simulated connection resources. Physical end-to-end status retrieval through Home Assistant and the ESPHome proxy, including actual connection slot release and multi-notification response framing, requires authorised hardware verification.
+The direct Windows Bleak experiments retrieved three identical complete status responses with numbered application-level fragments and observed command `413` messages. All four established connections released successfully. Discovery through an ESPHome proxy has also been demonstrated. The Home Assistant integration is tested with synthetic advertisements and simulated GATT connections, including successful repeated transactions, failures, recovery and release of simulated connection resources. The current production assembler rejects the recorded numbered fragments. Physical end-to-end status retrieval through Home Assistant and the ESPHome proxy, including actual connection slot release and response framing on that path, requires authorised hardware verification after reassembly support is implemented.

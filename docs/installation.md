@@ -6,7 +6,7 @@
 - A TOPPING DX5 II within range of a connectable Bluetooth adapter. An ESPHome Bluetooth proxy must support active connections.
 - Access to Home Assistant's configuration directory for manual installation, or HACS for custom-repository installation.
 
-Version 0.1.0 implements read-only monitoring. Physical end-to-end operation through an ESPHome proxy awaits supervised verification.
+Version 0.1.0 implements read-only monitoring. The recorded Windows response uses numbered application-level fragments, which the current assembler rejects. Physical end-to-end operation through an ESPHome proxy awaits reassembly support and supervised verification. See [the protocol evidence](protocol.md#recorded-application-level-fragmentation).
 
 Before installing or updating a test revision, disable any existing TOPPING BLE configuration entry and follow the physical isolation procedure below. An enabled existing entry can start polling automatically when Home Assistant restarts. Keep the entry disabled until the device is isolated and you have confirmed the intended Bluetooth address.
 
@@ -42,7 +42,7 @@ Keep the audio equipment isolated throughout testing. The DX5 II supports fixed-
 
 ## Supervised acceptance test
 
-Before enabling an existing entry or confirming a new device, enable [integration diagnostic logging](bluetooth.md#diagnostic-logging). Record the exact integration revision, Home Assistant and ESPHome versions and firmware labels privately. Verify the intended proxy is active and has an available connection slot. Confirm the connection path using Home Assistant's Bluetooth information and the test environment; an advertisement through a proxy does not establish that the active connection used that proxy. If the route cannot be confirmed, record it as unverified. Avoid interrupting other equipment.
+Before enabling an existing entry or confirming a new device, enable [integration diagnostic logging](bluetooth.md#diagnostic-logging). Record the exact integration revision, Home Assistant and ESPHome versions and firmware labels privately. Close competing TOPPING control applications and disconnect active Bluetooth audio and control links to the DX5 II on PCs and phones, preserving existing pairings. See [competing Bluetooth connections](bluetooth.md#competing-bluetooth-connections). Verify the intended proxy is active and has an available connection slot. Confirm the connection path using Home Assistant's Bluetooth information and the test environment; an advertisement through a proxy does not establish that the active connection used that proxy. If the route cannot be confirmed, record it as unverified. Avoid interrupting other equipment.
 
 Proceed in order, checking the physical settings and the transaction diagnostics at each stage. Configuration validation automatically initiates the connection, status retrieval and cleanup. Successful validation creates the entry, whose initial refresh immediately performs another transaction. Observe these successive checkpoints in the logs.
 
@@ -69,4 +69,4 @@ Stop testing immediately if volume, mute, gain, power, input or output changes u
 
 When verification is complete, unload or remove the integration, restore safe device settings, power down the equipment and reconnect the audio system before returning it to normal operation.
 
-Record which stages passed, the actual firmware labels, Home Assistant, ESPHome and integration versions, adapter type, verified connection path and any unexpected behaviour. Include the sanitised transaction excerpts showing reported write capacity, notification count and lengths, header markers and length fields, validation result, cleanup and recovery. Confirm whether physical settings remained unchanged. Restore the previous logging level. Keep device addresses, original logs and network details private. If unsupported fragmentation occurs, preserve the available metadata and defer further protocol work until the required evidence has been established.
+Record which stages passed, the actual firmware labels, Home Assistant, ESPHome and integration versions, adapter type, verified connection path and any unexpected behaviour. Include the sanitised transaction excerpts showing reported write capacity, notification count and lengths, header markers and length fields, validation result, cleanup and recovery. Confirm whether physical settings remained unchanged and whether competing clients were disconnected. Restore the previous logging level. Keep device addresses, original logs and network details private. If unsupported fragmentation occurs, preserve the available metadata and compare it with the [recorded Windows response](protocol.md#recorded-application-level-fragmentation) before further testing.
