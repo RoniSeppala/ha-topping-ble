@@ -24,6 +24,10 @@ Currently under development:
 
 - End-to-end communication through Home Assistant
 
+The repository includes a custom integration (`topping_ble`) for Home Assistant 2026.12.2. Home Assistant can discover the integration package and initiate its configuration flow. Manual setup aborts with a translated message because device setup is still under development. The lifecycle of synthetic configuration entries is exercised by hardware-independent integration tests.
+
+Bluetooth discovery, device communication, entities and control are future milestones. Their implementation will use Home Assistant's Bluetooth infrastructure for both local adapters and compatible ESPHome Bluetooth proxies. The next milestone requires sanitised discovery and read-only communication evidence from the intended device and firmware.
+
 ## Hardware compatibility
 
 The initial target device is the TOPPING DX5 II DAC and headphone amplifier.
@@ -36,7 +40,7 @@ Additional TOPPING devices may be supported as their compatibility is establishe
 
 ## Development
 
-See [docs/development.md](docs/development.md) to set up the Python development environment and run the local quality checks.
+See [docs/development.md](docs/development.md) for native development, isolated Linux Home Assistant tests and the CI checks.
 
 ## AI-assisted development
 

@@ -11,6 +11,10 @@ dev = [
     "pytest-asyncio==1.5.0",
     "ruff==0.17.5",
 ]
+ha-test = [
+    "homeassistant==2026.12.2; sys_platform == 'linux'",
+    "pytest-homeassistant[bluetooth]==2026.12.2; sys_platform == 'linux'",
+]
 
 [tool.uv]
 package = false
@@ -25,9 +29,11 @@ select = ["E4", "E7", "E9", "F", "I"]
 [tool.mypy]
 python_version = "3.14"
 strict = true
+explicit_package_bases = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests/unit"]
+pythonpath = ["."]
 asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
 asyncio_default_test_loop_scope = "function"

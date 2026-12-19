@@ -1,0 +1,11 @@
+{
+    "domain": "topping_ble",
+    "name": "TOPPING BLE",
+    "codeowners": ["@RoniSeppala"],
+    "config_flow": true,
+    "documentation": "https://github.com/RoniSeppala/ha-topping-ble",
+    "integration_type": "device",
+    "issue_tracker": "https://github.com/RoniSeppala/ha-topping-ble/issues",
+    "requirements": [],
+    "version": "0.0.0"
+}
