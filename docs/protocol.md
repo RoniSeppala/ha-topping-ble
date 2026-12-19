@@ -19,7 +19,7 @@ The upstream [DX5 II BLE protocol documentation](https://github.com/facemanfacey
 | Status command | `278` |
 | Successful response | `cmd = 278`, `type = 1`, `session_id = 1`, `errcode = 0` |
 
-Subscribe before writing the request, as in the original experiment. Transport and notification assembly are future milestones.
+The transport resolves the two characteristics within the expected service, requires the verified properties and a write capacity of at least 74 bytes, and subscribes before transmitting the status request. See [Bluetooth operation](bluetooth.md) for the transaction lifecycle.
 
 ## Single-frame format
 
@@ -41,7 +41,13 @@ The status request is constructed from the following compact JSON.
 
 Compression at level 9 on CPython 3.14.10 reproduces the 74-byte request, including the 68-byte body and CRC32 `0x336B2895`. The fixed request bytes are verified in the tests.
 
-The upstream documentation describes a zero byte followed by a one-byte length, and fragmented messages with a repeated overall length in each header. The probe interprets the two bytes as a 16-bit length and expects per-fragment lengths with numbered fragments followed by `0xFFFF`. The successful request fits both documented length interpretations. Since the original response bytes are unavailable, the actual response framing and fragmentation behaviour remain unresolved. The offline implementation supports the probe's single-frame format and rejects every other sequence marker.
+The upstream documentation describes a zero byte followed by a one-byte length, and fragmented messages with a repeated overall length in each header. The probe interprets the two bytes as a 16-bit length and expects per-fragment lengths with numbered fragments followed by `0xFFFF`. The successful request fits both documented length interpretations. Since the original response bytes are unavailable, the actual response framing and fragmentation behaviour remain unresolved. The implementation supports the probe's single-frame format and rejects every other sequence marker.
+
+## Notification assembly and response correlation
+
+Each transaction owns a separate assembler and notification callback. A frame may arrive in several notifications, including a split six-byte header. The assembler waits for the full declared body, checks the frame and decodes the JSON using the existing protocol validation. It accepts a body length up to 65,535 bytes, a cumulative notification budget of 128 KiB and at most 128 complete frames per transaction. The per-frame decompressed payload limit is 262,144 bytes. Malformed frames, unsupported sequence markers and exceeded limits fail the transaction. An incomplete frame fails when the response deadline expires.
+
+Valid response envelopes with a different command or session ID are ignored. The accepted status must have command 278, response type 1, session ID 1, error code 0, the required status fields and the observed device name `DX5 II`. The verified request uses a fixed session ID. Fresh connections, a single outstanding request per address and transaction-specific callbacks isolate earlier connections and discard pre-request notifications. The session ID and CRC32 provide correlation and integrity checks. Neither authenticates the device, and a responding device could imitate the verified protocol.
 
 ## Status interpretation
 
@@ -68,4 +74,4 @@ Keep original experimental material in the ignored `.captures/` or `.diagnostics
 - [dx5_ii_status.json](../tests/unit/fixtures/dx5_ii_status.json) contains the complete printed response supplied by the maintainer from the direct BLE experiment. It contains the generic device name and settings, with no sensitive identifiers or credentials. No values were redacted.
 - [dx5_ii_status_frame.hex](../tests/unit/fixtures/dx5_ii_status_frame.hex) contains a synthetic 305-byte single frame, represented as hexadecimal text. It was generated independently of the protocol module using the supplied probe's `struct.pack(">2sHH", ...)` framing, raw DEFLATE at level 9 and CRC32, with compact JSON serialised from the recorded fixture. Its CRC32 is `0x3EE05049`.
 
-The recorded JSON tests verify interpretation of actual device output. The synthetic frame tests verify offline framing, checksums, compression, parsing and error handling. Original wire-response replay and physical hardware verification of this implementation remain unperformed. Home Assistant lifecycle tests exercise the integration independently of the protocol module.
+The recorded JSON tests verify interpretation of actual device output. The synthetic frame tests verify offline framing, checksums, compression, parsing, notification assembly and error handling. Home Assistant integration tests exercise the protocol through simulated GATT connections. Original wire-response replay and physical hardware verification of this implementation remain unperformed.

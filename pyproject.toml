@@ -12,6 +12,7 @@ dev = [
     "ruff==0.17.5",
 ]
 ha-test = [
+    "bleak==3.0.2; sys_platform == 'linux'",
     "homeassistant==2026.12.2; sys_platform == 'linux'",
     "pytest-homeassistant[bluetooth]==2026.12.2; sys_platform == 'linux'",
 ]

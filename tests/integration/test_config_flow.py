@@ -1,47 +1,199 @@
-"""Exercise discovery and manual configuration through Home Assistant."""
+"""Exercise manual selection through the real configuration entry manager."""
 
+import asyncio
+from importlib.metadata import version
+from unittest.mock import patch
+
+import pytest
+from bleak.exc import BleakError
 from homeassistant import config_entries, loader
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.translation import async_get_translations
+from pytest_homeassistant.common import MockConfigEntry  # type: ignore[import-untyped]
 
 from custom_components.topping_ble.const import DOMAIN
+
+from .conftest import ADDRESS, SECOND, SimulatedGatt, Simulation, advertise
 
 
 async def test_integration_discovery(hass: HomeAssistant) -> None:
     integration = await loader.async_get_integration(hass, DOMAIN)
-
     assert not integration.is_built_in
-    assert integration.manifest["domain"] == DOMAIN
-    assert integration.manifest["name"] == "TOPPING BLE"
-    assert integration.manifest["integration_type"] == "device"
-    assert integration.manifest["config_flow"] is True
-    assert integration.manifest["version"] == "0.0.0"
+    assert integration.manifest["dependencies"] == ["bluetooth"]
+    assert integration.manifest["iot_class"] == "local_polling"
 
 
-async def test_user_flow(hass: HomeAssistant) -> None:
+async def test_bluetooth_dependency_alignment(hass: HomeAssistant) -> None:
+    integration = await loader.async_get_integration(hass, "bluetooth")
+    for requirement in integration.manifest["requirements"]:
+        package, expected_version = requirement.split("==")
+        assert version(package) == expected_version
+
+
+async def test_no_adapters(hass: HomeAssistant, simulation: Simulation) -> None:
+    simulation.unregister.pop("local")()
+    simulation.unregister.pop("proxy")()
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
-
     assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "setup_under_development"
+    assert result["reason"] == "no_adapters"
     translations = await async_get_translations(hass, "en", "config", {DOMAIN})
-    assert (
-        translations[f"component.{DOMAIN}.config.abort.{result['reason']}"]
-        == "Device setup is still under development."
+    assert translations[f"component.{DOMAIN}.config.abort.no_adapters"]
+    assert not simulation.clients
+
+
+async def test_no_connectable_candidates(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass, name="DX5 II", connectable=False)
+    advertise(hass, SECOND, name="DX5 III")
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
-    assert not hass.config_entries.async_entries(DOMAIN)
-    assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "no_devices"
+    assert not simulation.clients
 
 
-async def test_repeated_and_unexpected_input(hass: HomeAssistant) -> None:
-    for data in (None, {"unexpected": 42}, None):
-        result = await hass.config_entries.flow.async_init(
-            DOMAIN, context={"source": config_entries.SOURCE_USER}, data=data
+async def test_selection(hass: HomeAssistant, simulation: Simulation) -> None:
+    advertise(hass)
+    advertise(hass, ADDRESS.lower(), source="proxy")
+    advertise(hass, SECOND.lower(), name="DX5-2")
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert not simulation.clients
+    schema = result["data_schema"]
+    assert schema is not None
+    options = next(iter(schema.schema.values())).container
+    assert set(options) == {ADDRESS, SECOND}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_ADDRESS: SECOND}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == SECOND
+    assert result["data"] == {CONF_ADDRESS: SECOND}
+    await hass.async_block_till_done()
+    assert [address.upper() for address in simulation.addresses] == [SECOND, SECOND]
+    for client in simulation.clients:
+        client.assert_released()
+    assert await hass.config_entries.async_unload(result["result"].entry_id)
+
+
+async def test_duplicate_entry(hass: HomeAssistant, simulation: Simulation) -> None:
+    advertise(hass)
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=ADDRESS, data={CONF_ADDRESS: ADDRESS}
+    )
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_ADDRESS: ADDRESS}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    assert not simulation.clients
+
+
+async def test_incompatible_device(hass: HomeAssistant, simulation: Simulation) -> None:
+    advertise(hass)
+    simulation.configure = lambda gatt: setattr(
+        gatt.client.services.get_service, "return_value", None
+    )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_ADDRESS: ADDRESS}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "incompatible_device"}
+    simulation.clients[0].assert_released()
+    hass.config_entries.flow.async_abort(result["flow_id"])
+
+
+@pytest.mark.parametrize("remove_flow", [True, False])
+async def test_concurrent_selection_and_cancellation(
+    hass: HomeAssistant, simulation: Simulation, remove_flow: bool
+) -> None:
+    advertise(hass)
+    entered = asyncio.Event()
+
+    def configure(gatt: SimulatedGatt) -> None:
+        async def wait_for_status(*args: object, **kwargs: object) -> None:
+            entered.set()
+            await asyncio.Future[None]()
+
+        gatt.client.write_gatt_char.side_effect = wait_for_status
+
+    simulation.configure = configure
+    first = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    second = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    task = asyncio.create_task(
+        hass.config_entries.flow.async_configure(
+            first["flow_id"], {CONF_ADDRESS: ADDRESS}
         )
+    )
+    await entered.wait()
+    repeated = await hass.config_entries.flow.async_configure(
+        first["flow_id"], {CONF_ADDRESS: ADDRESS}
+    )
+    assert repeated["type"] is FlowResultType.FORM
+    assert repeated["errors"] == {"base": "validation_in_progress"}
+    result = await hass.config_entries.flow.async_configure(
+        second["flow_id"], {CONF_ADDRESS: ADDRESS}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_in_progress"
+    if remove_flow:
+        hass.config_entries.flow.async_abort(first["flow_id"])
+    else:
+        task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    simulation.clients[0].assert_released()
+    assert not hass.config_entries.async_entries(DOMAIN)
+    if hass.config_entries.flow.async_progress_by_handler(DOMAIN):
+        hass.config_entries.flow.async_abort(first["flow_id"])
 
-        assert result["type"] is FlowResultType.ABORT
-        assert result["reason"] == "setup_under_development"
-        assert not hass.config_entries.async_entries(DOMAIN)
-        assert not hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+
+@pytest.mark.parametrize("missing", [True, False])
+async def test_selection_failure(
+    hass: HomeAssistant, simulation: Simulation, missing: bool
+) -> None:
+    advertise(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    if missing:
+        with patch(
+            "homeassistant.components.bluetooth.async_discovered_service_info",
+            return_value=[],
+        ):
+            result = await hass.config_entries.flow.async_configure(
+                result["flow_id"], {CONF_ADDRESS: ADDRESS}
+            )
+        error = "device_unavailable"
+        assert not simulation.clients
+    else:
+        simulation.connect.side_effect = BleakError("private address")
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_ADDRESS: ADDRESS}
+        )
+        error = "cannot_connect"
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": error}
+    translations = await async_get_translations(hass, "en", "config", {DOMAIN})
+    assert translations[f"component.{DOMAIN}.config.error.{error}"]
+    assert not hass.config_entries.async_entries(DOMAIN)
+    hass.config_entries.flow.async_abort(result["flow_id"])

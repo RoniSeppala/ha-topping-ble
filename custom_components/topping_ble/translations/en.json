@@ -1,8 +1,24 @@
 {
     "config": {
-        "step": {},
+        "step": {
+            "user": {
+                "title": "Select a TOPPING DX5 II",
+                "description": "Select the device to validate and monitor over Bluetooth.",
+                "data": {
+                    "address": "Device"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Device validation is already in progress.",
+            "device_unavailable": "The selected device is unavailable. Check its power and Bluetooth reachability.",
+            "incompatible_device": "The selected device does not support the expected DX5 II status protocol.",
+            "cannot_connect": "Could not retrieve a valid device status. Try again when the device is reachable."
+        },
         "abort": {
-            "setup_under_development": "Device setup is still under development."
+            "no_adapters": "No Bluetooth adapter capable of active connections is available.",
+            "no_devices": "No connectable TOPPING DX5 II devices were found.",
+            "already_configured": "This device is already configured."
         }
     }
 }
