@@ -5,14 +5,19 @@ on:
     push:
         branches: [main]
 
-permissions:
-    contents: read
+permissions: {}
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
 
 jobs:
     native:
         name: Native (${{ matrix.os }})
         runs-on: ${{ matrix.os }}
         timeout-minutes: 15
+        permissions:
+            contents: read
         strategy:
             fail-fast: false
             matrix:
@@ -26,15 +31,24 @@ jobs:
                   version: "0.13.17"
                   enable-cache: false
             - run: uv sync --locked
+            - run: |
+                  uv --version
+                  uv run --locked python --version
+                  uv run --locked ruff --version
+                  uv run --locked mypy --version
+                  uv run --locked pytest --version
             - run: uv run --locked ruff check .
             - run: uv run --locked ruff format --check .
             - run: uv run --locked mypy tests/unit
             - run: uv run --locked pytest tests/unit
+            - run: git diff --exit-code --stat HEAD
 
     home-assistant:
         name: Home Assistant (Linux)
         runs-on: ubuntu-latest
         timeout-minutes: 20
+        permissions:
+            contents: read
         env:
             UV_PROJECT_ENVIRONMENT: .venv-ha
         steps:
@@ -46,5 +60,96 @@ jobs:
                   version: "0.13.17"
                   enable-cache: false
             - run: uv sync --locked --group ha-test
+            - run: |
+                  uv --version
+                  uv run --locked --group ha-test python --version
+                  uv run --locked --group ha-test mypy --version
+                  uv run --locked --group ha-test pytest --version
+            - run: uv run --locked --group ha-test pytest -p no:respx -o asyncio_mode=auto tests/unit/test_environment.py
             - run: uv run --locked --group ha-test mypy custom_components tests/integration
             - run: uv run --locked --group ha-test pytest -p no:respx -o asyncio_mode=auto tests/integration
+            - run: git diff --exit-code --stat HEAD
+
+    repository:
+        name: Repository validation
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        permissions:
+            contents: read
+        env:
+            HASSFEST_IMAGE: ghcr.io/home-assistant/hassfest:2026.12.2@sha256:21979164a54e845adcc8e9683fa8c58c88e5ded5ea2d9ae47c64e92c8fa041f5
+            LYCHEE_IMAGE: lycheeverse/lychee:0.23.0@sha256:fd798f8815ae442035aa8b84c71e894493507536cce7a55148a38cbe0f2ac42a
+            ACTIONLINT_IMAGE: rhysd/actionlint:1.7.7@sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9
+            ZIZMOR_IMAGE: ghcr.io/zizmorcore/zizmor:1.31.1@sha256:42d409dbb851d4c5d35a058cf042b828bea1e3f2884378c526eb0974780e18d9
+            GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.24.2@sha256:b5918eb91b8d2473cec722f066abb4352e4ffdc4ec9f4283ec143aba9ec9ebc4
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+                  fetch-depth: 0
+            - name: Whitespace and conflict markers
+              env:
+                  BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+              run: git diff --check "$BASE_SHA" HEAD
+            - name: Hassfest
+              run: docker run --rm -v "$PWD:/github/workspace:ro" "$HASSFEST_IMAGE"
+            - name: Offline documentation links
+              shell: bash
+              run: |
+                  docker run --rm "$LYCHEE_IMAGE" --version
+                  git ls-files -z -- '*.md' | xargs -0 docker run --rm --network none -v "$PWD:/repo:ro" -w /repo "$LYCHEE_IMAGE" --offline --
+            - name: Workflow syntax
+              run: |
+                  docker run --rm "$ACTIONLINT_IMAGE" -version
+                  docker run --rm --network none -v "$PWD:/repo:ro" -w /repo "$ACTIONLINT_IMAGE" -color
+            - name: Workflow security
+              run: |
+                  docker run --rm "$ZIZMOR_IMAGE" --version
+                  docker run --rm --network none -v "$PWD:/repo:ro" -w /repo "$ZIZMOR_IMAGE" --offline .
+            - name: Secret scanning
+              run: |
+                  docker run --rm "$GITLEAKS_IMAGE" version
+                  docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro" "$GITLEAKS_IMAGE" git --redact=100 --log-opts="--all" /repo
+                  docker run --rm --network none -v "$PWD:/repo:ro" "$GITLEAKS_IMAGE" dir --redact=100 /repo
+            - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+              with:
+                  version: "0.13.17"
+                  enable-cache: false
+            - run: uv sync --locked
+            - run: uv run --locked pytest tests/unit/test_repository.py
+            - run: git diff --exit-code --stat HEAD
+
+    dependency-audit:
+        name: Dependency audit (advisory)
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+              with:
+                  version: "0.13.17"
+                  enable-cache: false
+            - run: uv --version
+            - run: uv audit --locked
+            - run: git diff --exit-code --stat HEAD
+
+    required:
+        name: CI required
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions: {}
+        needs: [native, home-assistant, repository]
+        if: ${{ always() }}
+        steps:
+            - name: Require every mandatory job to succeed
+              env:
+                  NATIVE: ${{ needs.native.result }}
+                  HOME_ASSISTANT: ${{ needs.home-assistant.result }}
+                  REPOSITORY: ${{ needs.repository.result }}
+              run: |
+                  printf 'Native: %s\nHome Assistant: %s\nRepository: %s\n' "$NATIVE" "$HOME_ASSISTANT" "$REPOSITORY"
+                  test "$NATIVE" = success && test "$HOME_ASSISTANT" = success && test "$REPOSITORY" = success

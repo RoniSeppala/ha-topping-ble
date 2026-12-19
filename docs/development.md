@@ -84,7 +84,47 @@ The integration's lifecycle currently allocates no device resources. Subsequent 
 
 ## Continuous integration
 
-The [CI workflow](../.github/workflows/ci.yml) runs on pull requests and pushes to `main`. Windows, Linux and macOS jobs install the locked native dependencies, run Ruff lint and format checks, strict mypy and unit tests. A separate Linux job installs the locked Home Assistant test group, type-checks the integration and its tests, and runs the integration suite. Check the workflow results on the pull request before merging.
+The [CI workflow](../.github/workflows/ci.yml) runs on every pull request and push to `main`, including documentation changes. Superseded runs are cancelled.
+
+| Job | Verification |
+| --- | --- |
+| Native (Windows, Linux, macOS) | Locked installation, interpreter, Ruff lint and format checks, strict mypy and unit tests |
+| Home Assistant (Linux) | Locked isolated installation, interpreter, strict mypy and integration tests |
+| Repository validation | Whitespace, conflict markers, metadata, offline documentation links, workflow syntax and security, secret scanning and repository tests |
+| Dependency audit (advisory) | Known dependency vulnerabilities and adverse package statuses |
+| CI required | Requires every mandatory job to succeed, including all native platforms |
+
+Repository tests verify consistent Python version settings, required files, strict JSON syntax, ignore rules and the absence of tracked ignored files. Hassfest validates the integration manifest. The provisional `local_polling` classification describes the intended local status retrieval and must be confirmed when actual device communication is implemented.
+
+The workflow uses full commit SHA pins for actions and immutable image digests for the published validator containers. Checkout credentials are not persisted. Jobs use minimal token permissions, GitHub-hosted runners and explicit timeouts. Shared dependency caching is disabled.
+
+### Repository validation locally (Linux)
+
+Install Docker using the [official installation guide](https://docs.docker.com/engine/install/) or use an existing Linux Docker environment. Use a disposable clean checkout for container validation. Run the repository tests using the native commands above. Run `git diff --check` and `git diff --cached --check` for local edits, and `git diff --check origin/main HEAD` for committed branch changes.
+
+The workflow defines the authoritative image references and commands. Copy the corresponding image variables and commands from the repository validation job into a Bash shell at the checkout root. The validators are:
+
+| Validator | Release | Purpose |
+| --- | --- | --- |
+| [Hassfest](https://github.com/home-assistant/core/pkgs/container/hassfest) | 2026.12.2 | Home Assistant metadata |
+| [Lychee](https://github.com/lycheeverse/lychee) | 0.23.0 | Repository-relative documentation links, offline |
+| [actionlint](https://github.com/rhysd/actionlint) | 1.7.7 | Workflow syntax and expressions |
+| [zizmor](https://github.com/zizmorcore/zizmor) | 1.31.1 | Workflow security, offline |
+| [Gitleaks](https://github.com/gitleaks/gitleaks) | 8.24.2 | Secret scanning of checked-out files and reachable Git history, fully redacted |
+
+For an approved validator upgrade, verify the release and its published digest using `docker buildx imagetools inspect <image>:<version>`. Update the image reference in the workflow and the release in this table. Keep Hassfest aligned with the targeted Home Assistant release. Review upstream changes and validate the new version against both valid inputs and representative failures.
+
+Run the dependency audit with the pinned uv version:
+
+```shell
+uv audit --locked
+```
+
+The audit queries an external vulnerability database and is advisory. Investigate findings, affected dependency versions, available fixes and applicability. Document the disposition in the pull request and review intentional dependency updates. For security findings, inspect redacted diagnostics and do not publish secret values. If an actual credential is exposed, revoke or rotate it and coordinate remediation of the affected history.
+
+### Required check on GitHub
+
+After CI has completed successfully, the maintainer can configure the stable `CI required` status check for `main`. In repository settings, edit the existing branch protection rule or ruleset for `main`, enable required status checks and select `CI required` from GitHub Actions. Preserve the existing protections and save the rule. Verify the check is required on a subsequent pull request. See the [GitHub required status checks guide](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks).
 
 ## Dependency updates
 
