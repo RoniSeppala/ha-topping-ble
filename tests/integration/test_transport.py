@@ -2,9 +2,10 @@
 
 import asyncio
 import json
+import logging
 import struct
 import zlib
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 
 import pytest
 from bleak.exc import BleakError
@@ -136,15 +137,17 @@ async def test_connection_failure_and_slots(
     hass: HomeAssistant, simulation: Simulation
 ) -> None:
     advertise(hass)
-    for error in (
-        BleakError("internal address"),
-        BleakOutOfConnectionSlotsError("internal address"),
+    for error, reason in (
+        (BleakError("internal address"), "backend_failure"),
+        (BleakOutOfConnectionSlotsError("internal address"), "connection_slots"),
     ):
         simulation.connect.side_effect = error
         with pytest.raises(
             transport.CommunicationError, match="Bluetooth transaction failed"
-        ):
+        ) as failure:
             await transport.async_get_status(hass, ADDRESS)
+        assert failure.value.stage == "connect"
+        assert failure.value.reason == reason
     simulation.connect.side_effect = simulation.establish
     assert (await transport.async_get_status(hass, ADDRESS)).raw["volume"] == 100
 
@@ -293,10 +296,13 @@ async def test_connected_address_must_match_selection(
 
 
 async def test_model_and_invalid_response(
-    hass: HomeAssistant, simulation: Simulation
+    hass: HomeAssistant, simulation: Simulation, caplog: pytest.LogCaptureFixture
 ) -> None:
+    caplog.set_level(logging.DEBUG, logger=transport.__name__)
     advertise(hass)
-    frame = status_frame(device_name="DX5 III")
+    frame = status_frame(
+        device_name="DX5 III private-model-canary", secret="private-payload-canary"
+    )
     simulation.configure = lambda gatt: setattr(gatt, "response", frame)
     with pytest.raises(transport.IncompatibleDevice):
         await transport.async_get_status(hass, ADDRESS)
@@ -307,6 +313,14 @@ async def test_model_and_invalid_response(
         await transport.async_get_status(hass, ADDRESS)
     for gatt in simulation.clients:
         gatt.assert_released()
+    assert "model_mismatch" in caplog.text
+    assert "checksum" in caplog.text
+    for record in caplog.records:
+        if record.name == transport.__name__:
+            formatted = logging.Formatter().format(record)
+            assert "private-model-canary" not in formatted
+            assert "private-payload-canary" not in formatted
+            assert ADDRESS not in formatted
 
 
 @pytest.mark.parametrize(
@@ -417,8 +431,9 @@ async def test_late_connection_creation_cannot_escape_cleanup(
 
 
 async def test_cancellation_during_cleanup_waits_without_publishing(
-    hass: HomeAssistant, simulation: Simulation
+    hass: HomeAssistant, simulation: Simulation, caplog: pytest.LogCaptureFixture
 ) -> None:
+    caplog.set_level(logging.DEBUG, logger=transport.__name__)
     advertise(hass)
     entered = asyncio.Event()
     release = asyncio.Event()
@@ -443,6 +458,8 @@ async def test_cancellation_during_cleanup_waits_without_publishing(
     with pytest.raises(asyncio.CancelledError):
         await task
     simulation.clients[0].assert_released()
+    assert "reception outcome=validated" in caplog.text
+    assert "cleanup success=True resolved=True" in caplog.text
 
 
 async def test_duplicate_response_does_not_replace_first_status(
@@ -460,3 +477,208 @@ async def test_duplicate_response_does_not_replace_first_status(
     simulation.configure = configure
     assert (await transport.async_get_status(hass, ADDRESS)).raw["volume"] == 100
     simulation.clients[0].assert_released()
+
+
+@pytest.mark.parametrize(
+    "invalid,cleanup_failure", [(True, False), (False, True), (True, True)]
+)
+async def test_independent_retrieval_and_cleanup_diagnostics(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    caplog: pytest.LogCaptureFixture,
+    invalid: bool,
+    cleanup_failure: bool,
+) -> None:
+    caplog.set_level(logging.DEBUG, logger=transport.__name__)
+    advertise(hass)
+    private = "secret-backend-address-" + ADDRESS
+
+    def configure(gatt: SimulatedGatt) -> None:
+        if invalid:
+            gatt.response = struct.pack(">2sHH", b"\x5e\xc7", 0, 64) + FRAME[6:70]
+        if cleanup_failure:
+            gatt.client.disconnect.side_effect = BleakError(private)
+
+    simulation.configure = configure
+    with pytest.raises(transport.CommunicationError) as failure:
+        await transport.async_get_status(hass, ADDRESS, purpose="validation")
+    error = failure.value
+    assert error.reason == ("unsupported_sequence" if invalid else "cleanup_failed")
+    assert error.cleanup_failed is cleanup_failure
+    records = [record for record in caplog.records if record.name == transport.__name__]
+    messages = [record.getMessage() for record in records]
+    assert any(
+        "reception outcome=" + ("unsupported_sequence" if invalid else "validated")
+        in message
+        for message in messages
+    )
+    assert any(
+        "cleanup success=" + str(not cleanup_failure) in message for message in messages
+    )
+    assert all(
+        private not in message and ADDRESS not in message for message in messages
+    )
+    assert all(record.exc_info is None for record in records)
+    if cleanup_failure:
+        previous = hass.data[transport._TRANSACTIONS][ADDRESS]
+        assert error.cleanup_resolved is False
+        with pytest.raises(
+            transport.CommunicationError, match="Previous connection cleanup failed"
+        ):
+            await transport.async_get_status(hass, ADDRESS)
+        assert len(simulation.clients) == 1
+        gatt = simulation.clients[0]
+        gatt.client.disconnect.side_effect = gatt.disconnect
+        assert await transport.async_retry_cleanup(hass, ADDRESS)
+        warnings = [
+            record
+            for record in caplog.records
+            if record.name == transport.__name__ and record.levelno == logging.WARNING
+        ]
+        assert len(warnings) == 1
+        assert (
+            f"Transaction {previous.number}: previously unresolved connection released"
+            in caplog.text
+        )
+    else:
+        simulation.clients[0].assert_released()
+
+
+@pytest.mark.parametrize(
+    ("packet", "reason"),
+    [
+        (b"", "no_response"),
+        (FRAME[:3], "incomplete_header"),
+        (FRAME[:20], "incomplete_body"),
+    ],
+)
+async def test_response_deadline_diagnostics(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    caplog: pytest.LogCaptureFixture,
+    packet: bytes,
+    reason: str,
+) -> None:
+    caplog.set_level(logging.DEBUG, logger=transport.__name__)
+    advertise(hass)
+
+    def configure(gatt: SimulatedGatt) -> None:
+        gatt.response = packet
+        gatt.chunks = []
+
+    simulation.configure = configure
+    with (
+        patch.object(transport, "RESPONSE_TIMEOUT", 0.01),
+        pytest.raises(transport.CommunicationError) as failure,
+    ):
+        await transport.async_get_status(hass, ADDRESS)
+    assert failure.value.stage == "response"
+    assert failure.value.reason == reason
+    assert f"reception outcome={reason}" in caplog.text
+    simulation.clients[0].assert_released()
+
+
+async def test_successful_response_metadata_is_bounded_and_quiet(
+    hass: HomeAssistant, simulation: Simulation, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG, logger=transport.__name__)
+    advertise(hass)
+
+    def configure(gatt: SimulatedGatt) -> None:
+        async def transmit(*args: object, **kwargs: object) -> None:
+            for _ in range(1000):
+                gatt.emit(b"")
+            for byte in FRAME:
+                gatt.emit(bytes([byte]))
+            gatt.emit(FRAME)
+
+        gatt.client.write_gatt_char.side_effect = transmit
+
+    simulation.configure = configure
+    assert (await transport.async_get_status(hass, ADDRESS)).raw["volume"] == 100
+    records = [record for record in caplog.records if record.name == transport.__name__]
+    summaries = [
+        record.getMessage()
+        for record in records
+        if "reception outcome=" in record.getMessage()
+    ]
+    assert len(summaries) == 1
+    assert "'notifications': 1305" in summaries[0]
+    assert "'lengths_truncated': True" in summaries[0]
+    assert "('0xFFFE', 1, 43, 299)" in summaries[0]
+    assert all(record.levelno < logging.WARNING for record in records)
+    assert len(records) < 30
+    simulation.clients[0].assert_released()
+
+
+async def test_delayed_write_capacity_diagnostics(
+    hass: HomeAssistant, simulation: Simulation, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG, logger=transport.__name__)
+    advertise(hass)
+    capacity = PropertyMock(side_effect=[20, 260])
+
+    def configure(gatt: SimulatedGatt) -> None:
+        type(gatt.write).max_write_without_response_size = capacity
+
+    simulation.configure = configure
+    assert (await transport.async_get_status(hass, ADDRESS)).raw["volume"] == 100
+    assert capacity.call_count == 2
+    assert "write capacity initial=20 final=260 required=74" in caplog.text
+    simulation.clients[0].assert_released()
+
+
+async def test_parser_observation_survives_simultaneous_disconnect(
+    hass: HomeAssistant, simulation: Simulation, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG, logger=transport.__name__)
+    advertise(hass)
+
+    def configure(gatt: SimulatedGatt) -> None:
+        async def transmit(*args: object, **kwargs: object) -> None:
+            gatt.emit(b"\x5e\xc7\x00\x00\x00\x40" + FRAME[6:70])
+            await gatt.disconnect()
+
+        gatt.client.write_gatt_char.side_effect = transmit
+
+    simulation.configure = configure
+    with pytest.raises(transport.CommunicationError) as failure:
+        await transport.async_get_status(hass, ADDRESS)
+    assert failure.value.reason == "disconnected"
+    assert "reception outcome=unsupported_sequence" in caplog.text
+    assert "cleanup success=True resolved=True" in caplog.text
+    assert not hass.data[transport._TRANSACTIONS]
+
+
+async def test_concurrent_transaction_correlation(
+    hass: HomeAssistant, simulation: Simulation, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG, logger=transport.__name__)
+    advertise(hass)
+    advertise(hass, SECOND)
+    await asyncio.gather(
+        transport.async_get_status(hass, ADDRESS),
+        transport.async_get_status(hass, SECOND),
+    )
+    messages = [
+        record.getMessage()
+        for record in caplog.records
+        if record.name == transport.__name__
+    ]
+    starts = {
+        message.split()[1] for message in messages if "[status]: started" in message
+    }
+    assert len(starts) == 2
+    for number in starts:
+        assert any(
+            message.startswith(f"Transaction {number}:")
+            and "reception outcome=validated" in message
+            for message in messages
+        )
+        assert any(
+            message.startswith(f"Transaction {number}:")
+            and "cleanup success=True resolved=True" in message
+            for message in messages
+        )
+    for gatt in simulation.clients:
+        gatt.assert_released()

@@ -1,6 +1,7 @@
 """Exercise manual selection through the real configuration entry manager."""
 
 import asyncio
+import logging
 from importlib.metadata import version
 from unittest.mock import patch
 
@@ -14,9 +15,18 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.translation import async_get_translations
 from pytest_homeassistant.common import MockConfigEntry  # type: ignore[import-untyped]
 
+from custom_components.topping_ble import transport
 from custom_components.topping_ble.const import DOMAIN
 
-from .conftest import ADDRESS, SCANNERS, SECOND, SimulatedGatt, Simulation, advertise
+from .conftest import (
+    ADDRESS,
+    FRAME,
+    SCANNERS,
+    SECOND,
+    SimulatedGatt,
+    Simulation,
+    advertise,
+)
 
 
 async def test_integration_discovery(hass: HomeAssistant) -> None:
@@ -270,4 +280,75 @@ async def test_selection_failure(
     translations = await async_get_translations(hass, "en", "config", {DOMAIN})
     assert translations[f"component.{DOMAIN}.config.error.{error}"]
     assert not hass.config_entries.async_entries(DOMAIN)
+    hass.config_entries.flow.async_abort(result["flow_id"])
+
+
+@pytest.mark.parametrize("discovered", [False, True])
+@pytest.mark.parametrize(
+    ("fault", "expected"),
+    [
+        ("fragment", "unsupported_fragmentation"),
+        ("checksum", "invalid_response"),
+        ("timeout", "response_timeout"),
+        ("cleanup", "cleanup_failed"),
+        ("both", "cleanup_failed"),
+    ],
+)
+async def test_validation_diagnostics(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    caplog: pytest.LogCaptureFixture,
+    discovered: bool,
+    fault: str,
+    expected: str,
+) -> None:
+    caplog.set_level(logging.DEBUG, logger="custom_components.topping_ble")
+    advertise(
+        hass, name="TOPPING DX5 II" if discovered else "TOPPING-DX5-II", source="proxy"
+    )
+    if discovered:
+        await hass.async_block_till_done(wait_background_tasks=True)
+        flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+        assert len(flows) == 1
+        result = await hass.config_entries.flow.async_configure(flows[0]["flow_id"])
+        selection = {}
+    else:
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_USER}
+        )
+        selection = {CONF_ADDRESS: ADDRESS}
+    assert result["type"] is FlowResultType.FORM
+
+    def configure(gatt: SimulatedGatt) -> None:
+        if fault in ("fragment", "both"):
+            gatt.response = b"\x5e\xc7\x00\x00\x00\x40" + FRAME[6:70]
+        if fault == "checksum":
+            gatt.response = FRAME[:-1] + bytes([FRAME[-1] ^ 1])
+        if fault == "timeout":
+            gatt.response = FRAME[:3]
+        if fault in ("cleanup", "both"):
+            gatt.client.disconnect.side_effect = BleakError("private-canary-" + ADDRESS)
+
+    simulation.configure = configure
+    with patch.object(transport, "RESPONSE_TIMEOUT", 0.01):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], selection
+        )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": expected}
+    translations = await async_get_translations(hass, "en", "config", {DOMAIN})
+    assert translations[f"component.{DOMAIN}.config.error.{expected}"]
+    assert not hass.config_entries.async_entries(DOMAIN)
+    if fault == "both":
+        assert "unsupported_sequence" in caplog.text
+        assert "cleanup success=False resolved=False" in caplog.text
+    for record in caplog.records:
+        if record.name.startswith("custom_components.topping_ble"):
+            assert ADDRESS not in record.getMessage()
+            assert "private-canary" not in record.getMessage()
+    if fault in ("cleanup", "both"):
+        gatt = simulation.clients[0]
+        gatt.client.disconnect.side_effect = gatt.disconnect
+        assert await transport.async_retry_cleanup(hass, ADDRESS)
+    simulation.clients[0].assert_released()
     hass.config_entries.flow.async_abort(result["flow_id"])

@@ -32,10 +32,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> b
 
     entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, on_stop))
     await coordinator.async_config_entry_first_refresh()
+    _LOGGER.debug("Initial entry refresh succeeded")
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(
         entry, [Platform.SENSOR, Platform.BINARY_SENSOR]
     )
+    _LOGGER.debug("Entry platforms set up")
     return True
 
 
@@ -48,6 +50,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> 
     ):
         return False
     await entry.runtime_data.async_shutdown()
+    _LOGGER.debug("Entry unloaded")
     return True
 
 
@@ -58,9 +61,6 @@ async def async_remove_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> 
     from .transport import async_retry_cleanup
 
     address = entry.data.get(CONF_ADDRESS)
-    if (
-        isinstance(address, str)
-        and entry.unique_id == address.upper()
-        and not await async_retry_cleanup(hass, address)
-    ):
-        _LOGGER.warning("Bluetooth connection cleanup remains unresolved after removal")
+    if isinstance(address, str) and entry.unique_id == address.upper():
+        await async_retry_cleanup(hass, address)
+        _LOGGER.debug("Entry removal cleanup attempted")

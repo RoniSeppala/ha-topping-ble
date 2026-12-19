@@ -29,6 +29,14 @@ _CORE_FIELDS = {
 }
 
 
+class ProtocolError(ValueError):
+    """A validation failure with a fixed, sanitised reason."""
+
+    def __init__(self, reason: str, message: str) -> None:
+        super().__init__(message)
+        self.reason = reason
+
+
 @dataclass(frozen=True)
 class DeviceStatus:
     """Validated status fields, preserving raw settings and codes."""
@@ -53,36 +61,40 @@ def parse_status_response(packet: bytes) -> DeviceStatus:
     return parse_status_payload(_decode_frame(packet))
 
 
-def _frame_size(packet: bytes | bytearray) -> int:
+def _frame_header(packet: bytes | bytearray) -> tuple[int, int]:
     if len(packet) < _HEADER.size:
-        raise ValueError("Incomplete frame header")
+        raise ProtocolError("incomplete_header", "Incomplete frame header")
     magic, sequence, length = _HEADER.unpack_from(packet)
     if magic != _MAGIC:
-        raise ValueError("Invalid frame magic")
+        raise ProtocolError("invalid_magic", "Invalid frame magic")
+    return sequence, length
+
+
+def _frame_size(sequence: int, length: int) -> int:
     if sequence != _SINGLE_FRAME:
-        raise ValueError("Unsupported frame sequence")
+        raise ProtocolError("unsupported_sequence", "Unsupported frame sequence")
     if length < 4:
-        raise ValueError("Invalid frame body length")
+        raise ProtocolError("invalid_length", "Invalid frame body length")
     return _HEADER.size + int(length)
 
 
 def _decode_frame(packet: bytes) -> bytes:
-    if _frame_size(packet) != len(packet):
-        raise ValueError("Invalid frame body length")
+    if _frame_size(*_frame_header(packet)) != len(packet):
+        raise ProtocolError("invalid_length", "Invalid frame body length")
 
     compressed = packet[_HEADER.size : -4]
     if zlib.crc32(compressed) != int.from_bytes(packet[-4:], "big"):
-        raise ValueError("Invalid frame checksum")
+        raise ProtocolError("checksum", "Invalid frame checksum")
 
     decoder = zlib.decompressobj(-15)
     try:
         payload = decoder.decompress(compressed, _MAX_PAYLOAD_SIZE + 1)
     except zlib.error as error:
-        raise ValueError("Invalid compressed payload") from error
+        raise ProtocolError("compression", "Invalid compressed payload") from error
     if len(payload) > _MAX_PAYLOAD_SIZE:
-        raise ValueError("Oversized status payload")
+        raise ProtocolError("payload_limit", "Oversized status payload")
     if not decoder.eof or decoder.unconsumed_tail or decoder.unused_data:
-        raise ValueError("Incomplete or trailing compressed data")
+        raise ProtocolError("compression", "Incomplete or trailing compressed data")
 
     return payload
 
@@ -114,7 +126,7 @@ def parse_status_payload(payload: bytes) -> DeviceStatus:
 
 def _decode_payload(payload: bytes) -> dict[str, object]:
     if len(payload) > _MAX_PAYLOAD_SIZE:
-        raise ValueError("Oversized status payload")
+        raise ProtocolError("payload_limit", "Oversized status payload")
     try:
         message: object = json.loads(
             payload.decode("utf-8"),
@@ -123,10 +135,10 @@ def _decode_payload(payload: bytes) -> dict[str, object]:
             parse_float=_finite_float,
         )
     except (ValueError, RecursionError) as error:
-        raise ValueError("Invalid status JSON") from error
+        raise ProtocolError("invalid_json", "Invalid status JSON") from error
 
     if not isinstance(message, dict):
-        raise ValueError("Invalid status message object")
+        raise ProtocolError("invalid_envelope", "Invalid status message object")
     return message
 
 
@@ -139,14 +151,16 @@ def _parse_status_message(message: dict[str, object]) -> DeviceStatus:
     ):
         value = message.get(field)
         if type(value) is not int or value != expected:
-            raise ValueError(f"Unexpected response {field}")
+            raise ProtocolError("invalid_envelope", f"Unexpected response {field}")
 
     data = message.get("data")
     if not isinstance(data, dict):
-        raise ValueError("Invalid status data object")
+        raise ProtocolError("invalid_fields", "Invalid status data object")
     for field, field_type in _CORE_FIELDS.items():
         if type(data.get(field)) is not field_type:
-            raise ValueError(f"Missing or invalid status field: {field}")
+            raise ProtocolError(
+                "invalid_fields", f"Missing or invalid status field: {field}"
+            )
 
     return DeviceStatus(MappingProxyType(data))
 
@@ -158,28 +172,87 @@ class StatusResponseAssembler:
         self._buffer = bytearray()
         self._received = 0
         self._frames = 0
+        self._ignored = 0
+        self._notifications = 0
+        self._lengths: list[int] = []
+        self._last_length: int | None = None
+        self._headers: list[tuple[int, int]] = []
+        self._last_header: tuple[int, int] | None = None
+        self._header_count = 0
+        self._header_observed = False
+        self._expected: int | None = None
+
+    @property
+    def incomplete(self) -> str:
+        """Describe pending data at the response deadline."""
+        if not self._buffer:
+            return "no_matching_response" if self._ignored else "no_response"
+        if len(self._buffer) < _HEADER.size:
+            return "incomplete_header"
+        return "incomplete_body"
+
+    def diagnostic_metadata(self) -> dict[str, object]:
+        """Return bounded observations, without retaining or exposing body bytes."""
+
+        def header_metadata(header: tuple[int, int]) -> tuple[str, int, int, int]:
+            sequence, length = header
+            return f"0x{sequence:04X}", length >> 8, length & 0xFF, length
+
+        return {
+            "notifications": self._notifications,
+            "bytes": self._received,
+            "lengths": tuple(self._lengths),
+            "last_length": self._last_length,
+            "lengths_truncated": self._notifications > len(self._lengths),
+            "headers": tuple(header_metadata(header) for header in self._headers),
+            "last_header": header_metadata(self._last_header)
+            if self._last_header is not None
+            else None,
+            "header_count": self._header_count,
+            "headers_truncated": self._header_count > len(self._headers),
+            "frames": self._frames,
+            "ignored_frames": self._ignored,
+            "buffered_bytes": len(self._buffer),
+            "expected_bytes": self._expected,
+        }
 
     def feed(self, notification: bytes | bytearray) -> DeviceStatus | None:
         """Return a correlated status once complete, or raise on invalid data."""
-        self._received += len(notification)
+        length = len(notification)
+        self._notifications = min(self._notifications + 1, 2**31 - 1)
+        if len(self._lengths) < 32:
+            self._lengths.append(length)
+        self._last_length = length
+        self._received += length
         if self._received > _RECEIVE_BUDGET:
-            raise ValueError("Response receive budget exceeded")
+            raise ProtocolError("receive_limit", "Response receive budget exceeded")
         self._buffer.extend(notification)
         while len(self._buffer) >= _HEADER.size:
-            size = _frame_size(self._buffer)
+            header = _frame_header(self._buffer)
+            if not self._header_observed:
+                self._header_count += 1
+                if len(self._headers) < 16:
+                    self._headers.append(header)
+                self._last_header = header
+                self._header_observed = True
+            size = _frame_size(*header)
+            self._expected = size
             if len(self._buffer) < size:
                 break
             self._frames += 1
             if self._frames > _MAX_RESPONSE_FRAMES:
-                raise ValueError("Response frame count exceeded")
+                raise ProtocolError("frame_limit", "Response frame count exceeded")
             message = _decode_payload(_decode_frame(bytes(self._buffer[:size])))
             del self._buffer[:size]
+            self._header_observed = False
+            self._expected = None
             for field in ("cmd", "type", "session_id", "errcode"):
                 if type(message.get(field)) is not int:
-                    raise ValueError("Invalid response envelope")
+                    raise ProtocolError("invalid_envelope", "Invalid response envelope")
             if message["type"] != 1 or not isinstance(message.get("data"), dict):
-                raise ValueError("Invalid response envelope")
+                raise ProtocolError("invalid_envelope", "Invalid response envelope")
             if message["cmd"] != 278 or message["session_id"] != 1:
+                self._ignored += 1
                 continue
             return _parse_status_message(message)
         return None

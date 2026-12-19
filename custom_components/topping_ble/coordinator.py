@@ -9,7 +9,11 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 
 from .protocol import DeviceStatus
 from .transport import CommunicationError, async_get_status, async_retry_cleanup
@@ -42,11 +46,22 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     async def _async_update_data(self) -> DeviceStatus:
         self._active = asyncio.current_task()
         try:
-            status = await async_get_status(self.hass, self.address)
+            status = await async_get_status(
+                self.hass,
+                self.address,
+                purpose="initial_refresh" if self.last_success is None else "poll",
+            )
         except CommunicationError as error:
             delay = _FAILURE_BACKOFF[self._failures]
             self._failures = min(self._failures + 1, len(_FAILURE_BACKOFF) - 1)
-            raise UpdateFailed(str(error), retry_after=delay) from None
+            error_type = UpdateFailed
+            if not error.cleanup_failed and error.reason in (
+                "no_connectable_device",
+                "disconnected",
+                "connection_slots",
+            ):
+                error_type = UpdateFailedUnreachable
+            raise error_type(str(error), retry_after=delay) from None
         finally:
             self._active = None
         self._failures = 0
@@ -64,8 +79,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             ) is not None and task is not asyncio.current_task():
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
-            if not await async_retry_cleanup(self.hass, self.address):
-                _LOGGER.warning("Bluetooth connection cleanup remains unresolved")
+            await async_retry_cleanup(self.hass, self.address)
+            _LOGGER.debug("Coordinator shutdown complete")
             self._shutdown_complete = True
 
 

@@ -52,10 +52,39 @@ The integration communicates only with the selected address, using the verified 
 | No connectable DX5 II devices | Confirm device power, BLE range and the Bluetooth discovery cache. A passive advertisement alone is insufficient. |
 | Selected device unavailable | Check that the selected address is still visible through a connectable adapter. Wait for fresh advertisements and retry. |
 | Incompatible device | Verify the model, GATT service and characteristics, and effective write capacity. The request requires a single 74-byte write without response. |
-| Communication failure | Check device reachability, available proxy connection slots and competing BLE clients. Allow the coordinator to retry and re-resolve the address. |
+| Bluetooth communication failed | Check the failing stage in debug logs, device reachability, available proxy slots and competing BLE clients. |
+| Response timeout | Check whether notifications arrived, whether the header or body remained incomplete, or whether only unrelated responses arrived. |
+| Unsupported protocol sequence | BLE communication reached the response parser. Stop the supervised test and retain the sequence and length metadata. |
+| Invalid response | Check the reported validation reason, such as checksum, compression, envelope, fields or receive limits. |
+| Bluetooth cleanup failed | Check notification cleanup, pending operation settlement and disconnect outcomes. Stop supervised testing pending investigation. |
 | Cleanup remains unresolved | Check adapter or proxy connectivity. The integration will retry disconnection before attempting a fresh connection. |
 
-Integration diagnostics use sanitised error descriptions. Keep raw Bluetooth captures and private device addresses in ignored local directories when investigating an issue. See [the contribution and hardware safety guidance](../CONTRIBUTING.md) before physical verification.
+## Diagnostic logging
+
+Before confirming the device or activating an existing entry, enable debug logging for TOPPING BLE. Merge the following into the existing `logger` configuration in `configuration.yaml` and restart Home Assistant as needed. Keep existing entries disabled until physical isolation is complete.
+
+```yaml
+logger:
+    logs:
+        custom_components.topping_ble: debug
+```
+
+For runtime logging, use **Developer tools > Actions**, select `logger.set_level` and set `custom_components.topping_ble` to `debug`. For a test involving restart, use the YAML configuration to retain the level across startup. Read Home Assistant Core logs under **Settings > System > Logs**. Restore the previous level after the test. See the [logger documentation](https://www.home-assistant.io/integrations/logger/).
+
+Transaction numbers identify a connection and its cleanup retries within one running process. Debug messages identify resolution, connection, GATT checks, initial and final reported write capacity, subscription, request transmission, response parsing, cleanup and elapsed times. A completed write is a backend operation outcome; a validated status is the protocol outcome. The response summary reports accepted notification count, total bytes, the first 32 notification lengths and last length, plus the first 16 recognised headers and last header. Truncation flags indicate omitted samples. Header tuples use `(sequence, high length octet, low length octet, declared body length)`. Frame count, ignored frames, buffered bytes and expected frame size help interpret incomplete responses. Header and length observations are untrusted metadata.
+
+For example, the following synthetic excerpts describe unsupported numbered framing followed by a failed disconnect:
+
+```text
+Transaction 12: reception outcome=unsupported_sequence ... metadata={... 'headers': (('0x0000', 0, 64, 64),), ...}
+Transaction 12: disconnect outcome=backend_failure ...
+Transaction 12: cleanup success=False resolved=False ...
+Transaction 12: Bluetooth connection cleanup remains unresolved
+```
+
+The configuration flow reports cleanup failure when retrieval and cleanup both fail. The debug output preserves both causes. A failed unsubscribe followed by successful disconnection is reported as unsuccessful cleanup with resolved resources. A retained unresolved transaction blocks new connections and subsequent attempts retry cleanup first. Successful normal transactions produce debug messages; availability transitions use Home Assistant's coordinator logging and unresolved cleanup generates a warning once per retained transaction.
+
+Integration messages exclude device addresses, names, private backend exception text and raw payloads. Keep logging scoped to the integration. Broader Home Assistant, Bluetooth and dependency logs may contain private identifiers or payloads. Review and sanitise all excerpts before sharing, and keep original material in ignored local directories. See [the contribution and hardware safety guidance](../CONTRIBUTING.md) before physical verification.
 
 ## Verification status
 
