@@ -32,6 +32,18 @@
             "no_connectable_path": "No active Bluetooth connection path is available for this device."
         }
     },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Monitoring",
+                "description": "Pause status retrieval or choose the delay between completed transactions and the next scheduled poll.",
+                "data": {
+                    "monitoring_enabled": "Monitoring enabled",
+                    "polling_mode": "Polling interval"
+                }
+            }
+        }
+    },
     "entity": {
         "binary_sensor": {
             "power": {"name": "Power"},
@@ -41,6 +53,7 @@
             "volume_raw": {"name": "Volume (raw)"},
             "input": {"name": "Input"},
             "input_code_raw": {"name": "Input code (raw)"},
+            "output": {"name": "Output"},
             "output_code_raw": {"name": "Output code (raw)"},
             "headphone_gain_code_raw": {"name": "Headphone gain code (raw)"}
         }

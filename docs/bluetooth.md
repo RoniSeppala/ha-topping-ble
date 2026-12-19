@@ -20,7 +20,7 @@ Establishing the concurrent BLE connection limit would require a separately auth
 
 ## Entities
 
-The integration creates one device for each configured Bluetooth address. The seven entities share a single status retrieval and have stable identifiers across restarts and reloads.
+The integration creates one device for each configured Bluetooth address. The eight entities share a single status retrieval and have stable identifiers across restarts and reloads.
 
 | Entity | Recorded example | Interpretation |
 | --- | --- | --- |
@@ -29,10 +29,11 @@ The integration creates one device for each configured Bluetooth address. The se
 | Volume (raw) | 100 | Integer protocol value |
 | Input | USB | Known input label |
 | Input code (raw) | 0 | Integer input code |
+| Output | HPA BAL | Known output label |
 | Output code (raw) | 4 | Integer output code |
 | Headphone gain code (raw) | 0 | Integer gain code |
 
-Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. The input label is unknown for codes other than the confirmed USB code, which remain visible in the raw input sensor. Raw values have no assigned unit or conversion. All entities are read-only.
+Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. Input and output labels use the [verified code mappings](protocol.md#status-interpretation). Unknown codes remain visible in the corresponding raw sensor. Raw values have no assigned unit or conversion. All entities are read-only.
 
 ## Connection lifecycle and polling
 
@@ -47,10 +48,12 @@ The integration uses Home Assistant to resolve the device address and select the
 | Status response | 10 seconds |
 | Notification cleanup | 5 seconds |
 | Disconnection | 10 seconds |
-| Normal polling | 60 seconds |
+| Normal polling | 15, 30 or 60 seconds (default 60) |
 | Consecutive failure backoff | 60, 120, 240, then 300 seconds maximum |
 
-Home Assistant staggers scheduled polling. Initial entry setup requires a successful status retrieval and uses Home Assistant's configuration entry retry handling on temporary errors. After setup, communication failures mark the device unavailable while preserving the previous validated snapshot and timestamp. A successful retrieval restores availability and the normal polling interval. The integration respects the entry's polling preference. Reload or unload cancels polling and waits for active communication cleanup. If an operation exceeds its deadline, the integration cancels it and waits within the cleanup budget for the backend to settle. If the operation or disconnection remains unresolved, later attempts must complete that connection's cleanup before starting a new transaction.
+In **Settings → Devices & services → TOPPING BLE**, open the configuration entry's options to select the polling interval or clear **Monitoring enabled** to pause monitoring. Existing entries inherit the 60-second enabled defaults. Settings persist across restarts. Polling is scheduled approximately one selected interval after transaction completion, with Home Assistant's normal scheduling stagger. A ten-second transaction therefore results in approximately 25, 40 or 70 seconds between transaction starts. Refresh requests during active communication are discarded.
+
+Enabled entry setup requires a successful status retrieval and uses Home Assistant's configuration entry retry handling on temporary errors. After setup, communication failures mark the device unavailable while preserving the previous validated snapshot and timestamp. A successful retrieval restores availability and the selected polling interval. The integration respects Home Assistant's polling preference. Changing options reloads the entry, stops scheduled and active communication and waits for cleanup. Pausing retains the device and entities as unavailable and prevents manual refreshes. Resuming or changing an enabled interval initiates a fresh retrieval. If an operation exceeds its deadline, the integration cancels it and waits within the cleanup budget for the backend to settle. If the operation or disconnection remains unresolved, later attempts must complete that connection's cleanup before starting a new transaction.
 
 The integration communicates only with the selected address, using the verified status command. There is no automatic pairing, request splitting or fallback to a different write method.
 
@@ -98,4 +101,23 @@ Integration messages exclude device addresses, names, private backend exception 
 
 ## Verification status
 
-The direct Windows Bleak experiments retrieved three identical complete status responses with numbered application-level fragments and observed command `413` messages. All four established connections released successfully. Discovery through an ESPHome proxy has also been demonstrated. The Home Assistant integration is tested with synthetic advertisements and simulated GATT connections, including successful repeated transactions, failures, recovery and release of simulated connection resources. The production assembler successfully replays the recorded numbered fragments. Simulated Home Assistant transactions exercise the recorded response through local and proxy discovery paths. Physical end-to-end status retrieval through Home Assistant and the ESPHome proxy, including actual connection slot release and response framing on that path, requires authorised hardware verification.
+The direct Windows Bleak experiments retrieved three identical complete status responses with numbered application-level fragments and observed command `413` messages. All four established connections released successfully. Discovery through an ESPHome proxy has also been demonstrated. The Home Assistant integration is tested with synthetic advertisements and simulated GATT connections, including successful repeated transactions, failures, recovery and release of simulated connection resources. The production assembler successfully replays the recorded numbered fragments. Simulated Home Assistant transactions exercise the recorded response through local and proxy discovery paths.
+
+### Physical Home Assistant verification
+
+The maintainer reported successful physical testing of [PR 11](https://github.com/RoniSeppala/ha-topping-ble/pull/11) in the following environment.
+
+| Component | Tested version |
+| --- | --- |
+| Home Assistant OS | 18.4 |
+| Home Assistant Core | 2026.12.2 |
+| Home Assistant Supervisor | 2026.12.4 |
+| ESPHome Device Builder | 2026.12.1 |
+| ESPHome Bluetooth proxy | 2026.12.1 |
+| TOPPING DX5 II firmware | V2.63 |
+| TOPPING Bluetooth firmware | 1.04 |
+| Integration | PR 11 |
+
+Automatic discovery, BLE connection and protocol communication succeeded. All seven entities present in PR 11 functioned and synchronised with the DX5 II. Monitoring worked during device sleep, recovered after Bluetooth obstruction and automatically resumed following a Home Assistant restart. Polling stopped after integration removal. No unexpected physical device state changes were observed.
+
+The exact tested commit and active Bluetooth connection route remain unconfirmed. See [the recorded transaction measurements](protocol.md#home-assistant-transaction-evidence). The new polling intervals, pause behaviour and output entity require separate supervised physical verification.

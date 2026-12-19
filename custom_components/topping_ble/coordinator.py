@@ -15,11 +15,17 @@ from homeassistant.helpers.update_coordinator import (
     UpdateFailedUnreachable,
 )
 
+from .const import (
+    CONF_MONITORING_ENABLED,
+    CONF_POLLING_MODE,
+    DEFAULT_MONITORING_ENABLED,
+    DEFAULT_POLLING_MODE,
+    POLLING_INTERVALS,
+)
 from .protocol import DeviceStatus
 from .transport import CommunicationError, async_get_status, async_retry_cleanup
 
 _LOGGER = logging.getLogger(__name__)
-POLL_INTERVAL = timedelta(seconds=60)
 _FAILURE_BACKOFF = (60, 120, 240, 300)
 
 
@@ -29,19 +35,38 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     def __init__(
         self, hass: HomeAssistant, entry: ToppingConfigEntry, address: str
     ) -> None:
+        self.monitoring_enabled = entry.options.get(
+            CONF_MONITORING_ENABLED, DEFAULT_MONITORING_ENABLED
+        )
+        mode = entry.options.get(CONF_POLLING_MODE, DEFAULT_POLLING_MODE)
         super().__init__(
             hass,
             _LOGGER,
             config_entry=entry,
             name="TOPPING BLE",
-            update_interval=POLL_INTERVAL,
+            update_interval=(
+                timedelta(seconds=POLLING_INTERVALS[mode])
+                if self.monitoring_enabled
+                else None
+            ),
         )
+        self.last_update_success = self.monitoring_enabled
         self.address = address
         self.last_success: datetime | None = None
         self._failures = 0
         self._active: asyncio.Task[Any] | None = None
         self._shutdown_lock = asyncio.Lock()
         self._shutdown_complete = False
+        self._stopping = False
+
+    async def async_request_refresh(self) -> None:
+        """Refresh immediately when idle, without accumulating refresh requests."""
+        await self.async_refresh()
+
+    async def async_refresh(self) -> None:
+        """Discard manual refreshes while paused, stopping or communicating."""
+        if self.monitoring_enabled and not self._stopping and self._active is None:
+            await super().async_refresh()
 
     async def _async_update_data(self) -> DeviceStatus:
         self._active = asyncio.current_task()
@@ -73,6 +98,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         async with self._shutdown_lock:
             if self._shutdown_complete:
                 return
+            self._stopping = True
+            # The native refresh finally block can run while cancellation settles.
+            self.update_interval = None
             await super().async_shutdown()
             if (
                 task := self._active
@@ -80,6 +108,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
             await async_retry_cleanup(self.hass, self.address)
+            self.last_update_success = False
+            self.async_update_listeners()
             _LOGGER.debug("Coordinator shutdown complete")
             self._shutdown_complete = True
 

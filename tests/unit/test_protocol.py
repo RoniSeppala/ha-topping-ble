@@ -147,6 +147,31 @@ def test_unknown_input_and_settings() -> None:
     assert status.input_name is None
 
 
+@pytest.mark.parametrize(
+    ("input_code", "input_name", "output_code", "output_name"),
+    [
+        (0, "USB", 2, "LO ALL"),
+        (1, "OPT", 4, "HPA BAL"),
+        (3, "BT", 6, "LO BAL"),
+        (2, None, 0, None),
+        (-1, None, 999, None),
+    ],
+)
+def test_verified_labels(
+    input_code: int,
+    input_name: str | None,
+    output_code: int,
+    output_name: str | None,
+) -> None:
+    message = json.loads(RECORDED)
+    message["data"].update(input_type=input_code, output_type=output_code)
+    status = parse_status_payload(json.dumps(message).encode())
+    assert status.input_name == input_name
+    assert status.output_name == output_name
+    assert status.raw["input_type"] == input_code
+    assert status.raw["output_type"] == output_code
+
+
 @pytest.mark.parametrize("length", range(len(FRAME)))
 def test_truncated_frame(length: int) -> None:
     with pytest.raises(ValueError):

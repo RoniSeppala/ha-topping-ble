@@ -7,11 +7,24 @@ from typing import Any
 
 import probatio
 from homeassistant.components import bluetooth
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlow,
+    OptionsFlowWithReload,
+)
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import callback
 
-from .const import DOMAIN
+from .const import (
+    CONF_MONITORING_ENABLED,
+    CONF_POLLING_MODE,
+    DEFAULT_MONITORING_ENABLED,
+    DEFAULT_POLLING_MODE,
+    DOMAIN,
+    POLLING_INTERVALS,
+)
 from .protocol import DeviceStatus
 from .transport import (
     CommunicationError,
@@ -40,6 +53,12 @@ class ToppingBleConfigFlow(ConfigFlow, domain=DOMAIN):
         self._candidates: dict[str, str] = {}
         self._validation: asyncio.Task[DeviceStatus] | None = None
         self._discovered_address: str | None = None
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
+        """Return the monitoring options flow."""
+        return ToppingOptionsFlow()
 
     @callback
     def async_remove(self) -> None:
@@ -197,3 +216,40 @@ class ToppingBleConfigFlow(ConfigFlow, domain=DOMAIN):
         if not self._candidates:
             return self.async_abort(reason="no_devices")
         return self._show_selection(errors)
+
+
+class ToppingOptionsFlow(OptionsFlowWithReload):
+    """Configure the monitoring schedule and temporary pause."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Apply changed settings through the native entry reload lifecycle."""
+        options = self.config_entry.options
+        current = {
+            CONF_POLLING_MODE: options.get(CONF_POLLING_MODE, DEFAULT_POLLING_MODE),
+            CONF_MONITORING_ENABLED: options.get(
+                CONF_MONITORING_ENABLED, DEFAULT_MONITORING_ENABLED
+            ),
+        }
+        schema = probatio.Schema(
+            {
+                probatio.Required(
+                    CONF_MONITORING_ENABLED, default=current[CONF_MONITORING_ENABLED]
+                ): bool,
+                probatio.Required(
+                    CONF_POLLING_MODE, default=current[CONF_POLLING_MODE]
+                ): probatio.In(
+                    {
+                        mode: f"{seconds} seconds"
+                        for mode, seconds in POLLING_INTERVALS.items()
+                    }
+                ),
+            }
+        )
+        if user_input is not None:
+            if user_input == current:
+                # Legacy entries already have these effective defaults.
+                return self.async_create_entry(data=dict(options))
+            return self.async_create_entry(data={**options, **user_input})
+        return self.async_show_form(step_id="init", data_schema=schema)

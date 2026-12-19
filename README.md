@@ -19,12 +19,13 @@ Successfully demonstrated so far:
 
 - Bluetooth device discovery through an ESPHome Bluetooth proxy
 - Direct BLE communication and device status retrieval using Python and Bleak on Windows
+- Physical end-to-end Home Assistant monitoring of the DX5 II on PR 11, including recovery and removal
 
-The read-only custom integration (`topping_ble`) targets Home Assistant 2026.12.2. It supports Bluetooth discovery and manual selection of a connectable DX5 II, confirmation of the selected address, validation of the expected GATT layout and reported model, and recurring status retrieval with automatic retry and recovery. Each polling transaction uses a fresh connection and releases it after retrieving a validated status. Home Assistant registers a device with seven read-only entities.
+The read-only custom integration (`topping_ble`) targets Home Assistant 2026.12.2. It supports Bluetooth discovery and manual selection of a connectable DX5 II, confirmation of the selected address, validation of the expected GATT layout and reported model, and recurring status retrieval with automatic retry and recovery. Each polling transaction uses a fresh connection and releases it after retrieving a validated status. Home Assistant registers a device with eight read-only entities. Monitoring can be paused or configured to poll 15, 30 or 60 seconds after each completed transaction.
 
 The repository includes an offline status protocol module for the DX5 II. It reproduces the experimentally established status request and interprets recorded JSON, synthetic single-frame responses and the recorded numbered status response. Three follow-up Windows BLE captures established numbered application-level fragmentation and unsolicited sequence messages. The assembler reassembles ordered application fragments across arbitrary notification boundaries and ignores validated unsolicited command 413 messages without replying. See [docs/protocol.md](docs/protocol.md) for the evidence and limitations.
 
-The communication implementation uses Home Assistant's Bluetooth infrastructure for local adapters and compatible ESPHome Bluetooth proxies. Isolated Home Assistant tests exercise synthetic discovery and GATT communication, including 100 scheduled successful polls with a simulated interruption and recovery. Physical end-to-end status retrieval through Home Assistant and the ESPHome proxy remains to be verified. Device control is outside the read-only milestone.
+The communication implementation uses Home Assistant's Bluetooth infrastructure for local adapters and compatible ESPHome Bluetooth proxies. Isolated Home Assistant tests exercise synthetic discovery and GATT communication, including 100 scheduled successful polls with a simulated interruption and recovery. [Physical Home Assistant verification of PR 11](docs/bluetooth.md#physical-home-assistant-verification) succeeded on DX5 II firmware V2.63. The exact active connection route and tested commit remain unconfirmed. The configurable polling intervals and pause behaviour require separate physical verification. Device control is outside the read-only milestone.
 
 ## Installation and testing
 

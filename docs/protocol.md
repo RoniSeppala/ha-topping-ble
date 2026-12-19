@@ -64,6 +64,21 @@ The header lengths correspond to each individual fragment body. Numbered fragmen
 
 The decoded response has `cmd = 278`, `type = 1`, `session_id = 1`, `errcode = 0` and an empty `errmsg`. First and final status notifications arrived 0.516/1.688, 0.235/1.407 and 0.172/1.265 seconds after the corresponding write intent. The 128-byte application frames were observed despite a larger negotiated MTU. Notification boundaries on Windows coincided with the application frame boundaries. Other connection paths, including ESPHome proxies, may expose different notification boundaries, latency or negotiated capacities.
 
+### Home Assistant transaction evidence
+
+The maintainer supplied transaction measurements from the [physical PR 11 test](bluetooth.md#physical-home-assistant-verification).
+
+| Measurement | Observed result |
+| --- | --- |
+| Connection establishment | 8.532 s |
+| Write capacity | 260 bytes |
+| Status request | 74 bytes |
+| Notifications received | 6 |
+| Total response size | 698 bytes |
+| Response sequence | `0000`–`0004`, `FFFF` |
+| Total transaction duration | Approximately 9.77 s |
+| Cleanup | Successful, resources resolved |
+
 ## Notification assembly and response correlation
 
 There are two distinct forms of fragmentation. Bluetooth notification fragmentation divides the bytes of a single protocol frame across GATT notifications. Application-level fragmentation uses multiple protocol headers with numbered sequences and a final `0xFFFF` marker. The assembler supports both forms, including split headers, split bodies and multiple frames per notification. It concatenates positive-length fragment bodies starting at sequence zero, accepts successive numbered fragments and completes the message on `FFFF`. Duplicate, missing, reversed and overlapping sequences are rejected. Offline tests exercise all 304 two-part splits of the synthetic single frame and all 700 two-part splits of the recorded numbered response, including coalesced and byte-at-a-time reception.
@@ -96,11 +111,22 @@ An unsupported sequence is evidence that notifications reached the response pars
 | `is_on` | 1 | Raw power value |
 | `input_type` | 0 | USB, corroborated by the experimental device state |
 | `volume` | 100 (earlier), 147 (follow-up) | Raw volume value |
-| `output_type` | 4 | Raw output code |
+| `output_type` | 4 | HPA BAL |
 | `headphone_gain` | 0 | Raw gain code |
 | `is_mute` | 0 | Raw mute value |
 
-`DeviceStatus.input_name` returns `USB` for input code 0 and `None` for other codes. The upstream reports a volume encoding of twice the negative dB value. During the follow-up experiment, the maintainer independently confirmed that raw volume 147 corresponded to approximately −73.5 dB on the device display. The full range and conversion at other points remain unverified locally. Other input mappings also remain unverified. No conversion or range validation is applied to raw settings.
+The maintainer confirmed the following input and output labels during physical testing of PR 11 on DX5 II firmware V2.63 and Bluetooth firmware 1.04.
+
+| Field | Raw code | Display value |
+| --- | ---: | --- |
+| Input | 0 | USB |
+| Input | 1 | OPT |
+| Input | 3 | BT |
+| Output | 2 | LO ALL |
+| Output | 4 | HPA BAL |
+| Output | 6 | LO BAL |
+
+`DeviceStatus.input_name` and `DeviceStatus.output_name` return these labels or `None` for unverified codes. The upstream reports a volume encoding of twice the negative dB value. During the follow-up experiment, the maintainer independently confirmed that raw volume 147 corresponded to approximately −73.5 dB on the device display. The full range and conversion at other points remain unverified locally. No conversion or range validation is applied to raw settings.
 
 The follow-up status response contains 18 additional fields compared with the historical 31-field recording. Their names and raw integer values are preserved in the [49-field status fixture](../tests/unit/fixtures/dx5_ii_status_wire.json). Meanings and supported ranges for additional settings require independent verification.
 
@@ -118,4 +144,4 @@ Keep original experimental material in the ignored `.captures/` or `.diagnostics
 - [dx5_ii_status_wire.json](../tests/unit/fixtures/dx5_ii_status_wire.json) contains the decoded 49-field response corresponding to the physical wire fixture. The generic device name and numeric settings are preserved without redaction.
 - [dx5_ii_cmd_413_synthetic.hex](../tests/unit/fixtures/dx5_ii_cmd_413_synthetic.hex) is an independently generated single-frame example of the observed command 413 envelope, using synthetic session and sequence identifiers 42 and 43.
 
-The recorded JSON tests verify interpretation of actual device output. Offline fixture checks independently verify the captured sequence, lengths, checksum and decompressed JSON, and the current payload parser accepts the complete status. The independent experimental decoder also validated all 700 two-part splits of the captured stream and rejected six malformed or incomplete fragment sequences. The synthetic frame tests verify offline framing, checksums, compression, parsing, notification assembly and error handling. Home Assistant integration tests exercise the protocol through simulated GATT connections. The production assembler replays the recorded fragments and returns all 49 captured status fields. Simulated Home Assistant tests exercise configuration validation, initial refresh, polling, interruptions and recovery using the recorded numbered response. Physical end-to-end Home Assistant verification remains outstanding.
+The recorded JSON tests verify interpretation of actual device output. Offline fixture checks independently verify the captured sequence, lengths, checksum and decompressed JSON, and the current payload parser accepts the complete status. The independent experimental decoder also validated all 700 two-part splits of the captured stream and rejected six malformed or incomplete fragment sequences. The synthetic frame tests verify offline framing, checksums, compression, parsing, notification assembly and error handling. Home Assistant integration tests exercise the protocol through simulated GATT connections. The production assembler replays the recorded fragments and returns all 49 captured status fields. Simulated Home Assistant tests exercise configuration validation, initial refresh, polling, interruptions and recovery using the recorded numbered response. Physical end-to-end Home Assistant verification of PR 11 succeeded as recorded in [Bluetooth operation](bluetooth.md#physical-home-assistant-verification).
