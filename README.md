@@ -42,6 +42,8 @@ Additional TOPPING devices may be supported as their compatibility is establishe
 
 See [docs/development.md](docs/development.md) for native development, isolated Linux Home Assistant tests and the CI checks.
 
+[Temporary CI failure probe](docs/ci-probe-nonexistent.md)
+
 ## AI-assisted development
 
 This project supports both traditional and AI-assisted development.
