@@ -39,7 +39,7 @@ jobs:
                   uv run --locked pytest --version
             - run: uv run --locked ruff check .
             - run: uv run --locked ruff format --check .
-            - run: uv run --locked mypy tests/unit
+            - run: uv run --locked mypy custom_components/topping_ble/protocol.py tests/unit
             - run: uv run --locked pytest tests/unit
             - run: git diff --exit-code --stat HEAD
 

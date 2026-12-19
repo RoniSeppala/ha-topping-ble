@@ -31,6 +31,10 @@ python_version = "3.14"
 strict = true
 explicit_package_bases = true
 
+[[tool.mypy.overrides]]
+module = "custom_components.topping_ble"
+follow_imports = "skip"
+
 [tool.pytest.ini_options]
 testpaths = ["tests/unit"]
 pythonpath = ["."]

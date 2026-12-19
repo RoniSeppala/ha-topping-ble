@@ -1,0 +1,244 @@
+"""Verify the recorded status payload and synthetic wire-format responses."""
+
+import json
+import struct
+import zlib
+from pathlib import Path
+
+import pytest
+
+from custom_components.topping_ble.protocol import (
+    build_status_request,
+    parse_status_payload,
+    parse_status_response,
+)
+
+FIXTURES = Path(__file__).with_name("fixtures")
+RECORDED = (FIXTURES / "dx5_ii_status.json").read_bytes()
+FRAME = bytes.fromhex(
+    (FIXTURES / "dx5_ii_status_frame.hex").read_text(encoding="ascii")
+)
+REQUEST = bytes.fromhex(
+    "5ec7fffe0044ab564ace4d51b23232b7d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca"
+    "18ea28a5161525e7a740a480ecdce274252b25251da594c4924425abeada5a00336b2895"
+)
+
+
+def frame(compressed: bytes) -> bytes:
+    """Frame synthetic data with the original probe's algorithm."""
+    return (
+        struct.pack(">2sHH", b"\x5e\xc7", 65534, len(compressed) + 4)
+        + compressed
+        + zlib.crc32(compressed).to_bytes(4, "big")
+    )
+
+
+def encode(payload: bytes) -> bytes:
+    return frame(zlib.compress(payload, level=9, wbits=-15))
+
+
+def test_status_request() -> None:
+    assert build_status_request() == REQUEST
+    assert len(REQUEST) == 74
+
+
+def test_recorded_status() -> None:
+    status = parse_status_payload(RECORDED)
+    assert status.raw == json.loads(RECORDED)["data"]
+    assert len(status.raw) == 31
+    assert status.raw["device_name"] == "DX5 II"
+    assert status.raw["volume"] == 100
+    assert status.raw["output_type"] == 4
+    assert status.raw["xmos_version"] == 611
+    assert status.input_name == "USB"
+
+
+def test_reconstructed_frame() -> None:
+    assert len(FRAME) == 305
+    assert FRAME[-4:] == bytes.fromhex("3ee05049")
+    assert parse_status_response(FRAME) == parse_status_payload(RECORDED)
+
+
+def test_unknown_input_and_settings() -> None:
+    message = json.loads(RECORDED)
+    message["data"]["input_type"] = 999
+    message["data"]["new_setting"] = {"raw": [1, False, None, "value"]}
+    status = parse_status_payload(json.dumps(message).encode())
+    assert status.raw == message["data"]
+    assert status.input_name is None
+
+
+@pytest.mark.parametrize("length", range(len(FRAME)))
+def test_truncated_frame(length: int) -> None:
+    with pytest.raises(ValueError):
+        parse_status_response(FRAME[:length])
+
+
+@pytest.mark.parametrize(
+    "packet",
+    [
+        b"\x00\xc7" + FRAME[2:],
+        FRAME[:4] + b"\x00\x00" + FRAME[6:],
+        FRAME[:4] + b"\xff\xff" + FRAME[6:],
+        FRAME + b"\x00",
+        b"\x5e\xc7\xff\xfe\x00\x03\x00\x00\x00",
+    ],
+)
+def test_invalid_framing(packet: bytes) -> None:
+    with pytest.raises(ValueError):
+        parse_status_response(packet)
+
+
+@pytest.mark.parametrize("sequence", [0, 1, 0xFFFD, 0xFFFF])
+def test_unsupported_sequence(sequence: int) -> None:
+    with pytest.raises(ValueError, match="sequence"):
+        parse_status_response(FRAME[:2] + sequence.to_bytes(2, "big") + FRAME[4:])
+
+
+def test_crc_checked_before_decompression(monkeypatch: pytest.MonkeyPatch) -> None:
+    def unexpected_decompress(*args: object) -> None:
+        pytest.fail("Corrupt frame reached decompression")
+
+    monkeypatch.setattr(zlib, "decompressobj", unexpected_decompress)
+    for offset in (6, len(FRAME) - 1):
+        corrupted = bytearray(FRAME)
+        corrupted[offset] ^= 1
+        with pytest.raises(ValueError, match="checksum"):
+            parse_status_response(bytes(corrupted))
+
+
+@pytest.mark.parametrize(
+    "compressed",
+    [
+        b"",
+        b"\xff\xff\xff",
+        FRAME[6:-5],
+        FRAME[6:-4] + b"\x00",
+        FRAME[6:-4] * 2,
+        zlib.compress(RECORDED),
+    ],
+)
+def test_invalid_compression(compressed: bytes) -> None:
+    with pytest.raises(ValueError):
+        parse_status_response(frame(compressed))
+
+
+def test_payload_size_limit() -> None:
+    boundary = RECORDED.ljust(262_144, b" ")
+    assert parse_status_response(encode(boundary)) == parse_status_payload(RECORDED)
+    oversized = boundary + b" "
+    with pytest.raises(ValueError, match="Oversized"):
+        parse_status_response(encode(oversized))
+    with pytest.raises(ValueError, match="Oversized"):
+        parse_status_payload(oversized)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        b"",
+        b"{",
+        b"{}{}",
+        b"\xff",
+        RECORDED.decode().encode("utf-16"),
+        RECORDED.replace(b'"DX5 II"', b'"\xff"'),
+        RECORDED.replace(b'"cmd": 278', b'"cmd": 278, "cmd": 278'),
+        RECORDED.replace(b'"volume": 100', b'"volume": 100, "volume": 100'),
+        RECORDED.replace(b'"filter": 0', b'"filter": {"a": 1, "a": 2}'),
+        RECORDED.replace(b'"theme": 6', b'"theme": NaN'),
+        RECORDED.replace(b'"theme": 6', b'"theme": Infinity'),
+        RECORDED.replace(b'"theme": 6', b'"theme": -Infinity'),
+        RECORDED.replace(b'"theme": 6', b'"theme": 1e9999'),
+        b"[" * 10_000 + b"]" * 10_000,
+    ],
+)
+def test_invalid_json(payload: bytes) -> None:
+    with pytest.raises(ValueError):
+        parse_status_payload(payload)
+    with pytest.raises(ValueError):
+        parse_status_response(encode(payload))
+
+
+@pytest.mark.parametrize("payload", [b"null", b"[]", b"1", b'"message"'])
+def test_invalid_message_object(payload: bytes) -> None:
+    with pytest.raises(ValueError):
+        parse_status_payload(payload)
+
+
+@pytest.mark.parametrize(
+    ("field", "invalid"),
+    [
+        ("cmd", 258),
+        ("cmd", 278.0),
+        ("type", 0),
+        ("type", True),
+        ("session_id", 2),
+        ("session_id", True),
+        ("errcode", 1),
+        ("errcode", False),
+    ],
+)
+def test_unexpected_response(field: str, invalid: object) -> None:
+    message = json.loads(RECORDED)
+    message[field] = invalid
+    with pytest.raises(ValueError, match=field):
+        parse_status_payload(json.dumps(message).encode())
+    del message[field]
+    with pytest.raises(ValueError, match=field):
+        parse_status_payload(json.dumps(message).encode())
+
+
+@pytest.mark.parametrize("data", [None, [], "status", 0])
+def test_invalid_status_data(data: object) -> None:
+    message = json.loads(RECORDED)
+    message["data"] = data
+    with pytest.raises(ValueError, match="data"):
+        parse_status_payload(json.dumps(message).encode())
+    del message["data"]
+    with pytest.raises(ValueError, match="data"):
+        parse_status_payload(json.dumps(message).encode())
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "device_name",
+        "is_on",
+        "is_mute",
+        "volume",
+        "input_type",
+        "output_type",
+        "headphone_gain",
+    ],
+)
+def test_missing_core_field(field: str) -> None:
+    message = json.loads(RECORDED)
+    del message["data"][field]
+    with pytest.raises(ValueError, match=field):
+        parse_status_payload(json.dumps(message).encode())
+
+
+@pytest.mark.parametrize(
+    "field",
+    ["is_on", "is_mute", "volume", "input_type", "output_type", "headphone_gain"],
+)
+@pytest.mark.parametrize("invalid", [True, False, 0.0, "0", None, [], {}])
+def test_invalid_integer_field(field: str, invalid: object) -> None:
+    message = json.loads(RECORDED)
+    message["data"][field] = invalid
+    with pytest.raises(ValueError, match=field):
+        parse_status_payload(json.dumps(message).encode())
+
+
+@pytest.mark.parametrize("invalid", [None, 1, True, [], {}])
+def test_invalid_device_name(invalid: object) -> None:
+    message = json.loads(RECORDED)
+    message["data"]["device_name"] = invalid
+    with pytest.raises(ValueError, match="device_name"):
+        parse_status_payload(json.dumps(message).encode())
+
+
+def test_recovery_after_invalid_response() -> None:
+    with pytest.raises(ValueError):
+        parse_status_response(FRAME[:-1])
+    assert parse_status_response(FRAME) == parse_status_payload(RECORDED)
