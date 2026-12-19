@@ -91,6 +91,7 @@ class ToppingBleConfigFlow(ConfigFlow, domain=DOMAIN):
                 "no_matching_response",
                 "incomplete_header",
                 "incomplete_body",
+                "incomplete_fragments",
             ):
                 result = "response_timeout"
             elif error.reason in (

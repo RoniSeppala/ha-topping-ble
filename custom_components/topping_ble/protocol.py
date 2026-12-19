@@ -10,6 +10,7 @@ from types import MappingProxyType
 
 _MAGIC = b"\x5e\xc7"
 _SINGLE_FRAME = 0xFFFE
+_FINAL_FRAGMENT = 0xFFFF
 _HEADER = struct.Struct(">2sHH")
 _MAX_PAYLOAD_SIZE = 262_144
 _RECEIVE_BUDGET = 128 * 1024
@@ -71,19 +72,26 @@ def _frame_header(packet: bytes | bytearray) -> tuple[int, int]:
 
 
 def _frame_size(sequence: int, length: int) -> int:
-    if sequence != _SINGLE_FRAME:
-        raise ProtocolError("unsupported_sequence", "Unsupported frame sequence")
-    if length < 4:
+    if length < (4 if sequence == _SINGLE_FRAME else 1):
         raise ProtocolError("invalid_length", "Invalid frame body length")
     return _HEADER.size + int(length)
 
 
 def _decode_frame(packet: bytes) -> bytes:
-    if _frame_size(*_frame_header(packet)) != len(packet):
+    sequence, length = _frame_header(packet)
+    if sequence != _SINGLE_FRAME:
+        raise ProtocolError("unsupported_sequence", "Unsupported frame sequence")
+    if _frame_size(sequence, length) != len(packet):
         raise ProtocolError("invalid_length", "Invalid frame body length")
 
-    compressed = packet[_HEADER.size : -4]
-    if zlib.crc32(compressed) != int.from_bytes(packet[-4:], "big"):
+    return _decode_body(packet[_HEADER.size :])
+
+
+def _decode_body(body: bytes) -> bytes:
+    if len(body) < 4:
+        raise ProtocolError("invalid_length", "Invalid message body length")
+    compressed = body[:-4]
+    if zlib.crc32(compressed) != int.from_bytes(body[-4:], "big"):
         raise ProtocolError("checksum", "Invalid frame checksum")
 
     decoder = zlib.decompressobj(-15)
@@ -166,10 +174,12 @@ def _parse_status_message(message: dict[str, object]) -> DeviceStatus:
 
 
 class StatusResponseAssembler:
-    """Assemble single frames from notifications for one status transaction."""
+    """Assemble complete messages from notifications for one status transaction."""
 
     def __init__(self) -> None:
         self._buffer = bytearray()
+        self._fragments = bytearray()
+        self._next_sequence: int | None = None
         self._received = 0
         self._frames = 0
         self._ignored = 0
@@ -185,6 +195,8 @@ class StatusResponseAssembler:
     @property
     def incomplete(self) -> str:
         """Describe pending data at the response deadline."""
+        if self._next_sequence is not None:
+            return "incomplete_fragments"
         if not self._buffer:
             return "no_matching_response" if self._ignored else "no_response"
         if len(self._buffer) < _HEADER.size:
@@ -214,7 +226,31 @@ class StatusResponseAssembler:
             "ignored_frames": self._ignored,
             "buffered_bytes": len(self._buffer),
             "expected_bytes": self._expected,
+            "fragment_bytes": len(self._fragments),
+            "expected_sequence": self._next_sequence,
         }
+
+    def _validate_sequence(self, sequence: int) -> None:
+        if sequence == _SINGLE_FRAME:
+            return
+        if self._next_sequence is None:
+            valid = sequence == 0
+        else:
+            valid = sequence == _FINAL_FRAGMENT or sequence == self._next_sequence
+        if not valid:
+            raise ProtocolError("unsupported_sequence", "Unexpected frame sequence")
+
+    def _assemble_body(self, sequence: int, body: bytes) -> bytes | None:
+        if sequence == _SINGLE_FRAME:
+            return body
+        self._fragments.extend(body)
+        if sequence != _FINAL_FRAGMENT:
+            self._next_sequence = sequence + 1
+            return None
+        complete = bytes(self._fragments)
+        self._fragments.clear()
+        self._next_sequence = None
+        return complete
 
     def feed(self, notification: bytes | bytearray) -> DeviceStatus | None:
         """Return a correlated status once complete, or raise on invalid data."""
@@ -235,24 +271,49 @@ class StatusResponseAssembler:
                     self._headers.append(header)
                 self._last_header = header
                 self._header_observed = True
-            size = _frame_size(*header)
+            sequence, body_length = header
+            self._validate_sequence(sequence)
+            size = _frame_size(sequence, body_length)
             self._expected = size
             if len(self._buffer) < size:
                 break
             self._frames += 1
             if self._frames > _MAX_RESPONSE_FRAMES:
                 raise ProtocolError("frame_limit", "Response frame count exceeded")
-            message = _decode_payload(_decode_frame(bytes(self._buffer[:size])))
+            body = bytes(self._buffer[_HEADER.size : size])
             del self._buffer[:size]
             self._header_observed = False
             self._expected = None
+            complete = self._assemble_body(sequence, body)
+            if complete is None:
+                continue
+            message = _decode_payload(_decode_body(complete))
             for field in ("cmd", "type", "session_id", "errcode"):
                 if type(message.get(field)) is not int:
                     raise ProtocolError("invalid_envelope", "Invalid response envelope")
-            if message["type"] != 1 or not isinstance(message.get("data"), dict):
+            data = message.get("data")
+            if message["cmd"] == 413:
+                if (
+                    message["type"] != 0
+                    or message["errcode"] != 0
+                    or message.get("errmsg") != ""
+                    or not isinstance(data, dict)
+                    or data.keys() != {"seq"}
+                    or type(data["seq"]) is not int
+                ):
+                    raise ProtocolError(
+                        "invalid_envelope", "Invalid unsolicited envelope"
+                    )
+                self._ignored += 1
+                continue
+            if message["type"] != 1 or not isinstance(data, dict):
                 raise ProtocolError("invalid_envelope", "Invalid response envelope")
             if message["cmd"] != 278 or message["session_id"] != 1:
                 self._ignored += 1
                 continue
+            if self._next_sequence is not None:
+                raise ProtocolError(
+                    "unsupported_sequence", "Overlapping status response"
+                )
             return _parse_status_message(message)
         return None

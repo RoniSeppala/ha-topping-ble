@@ -25,6 +25,17 @@ REQUEST = bytes.fromhex(
     "5ec7fffe0044ab564ace4d51b23232b7d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca"
     "18ea28a5161525e7a740a480ecdce274252b25251da594c4924425abeada5a00336b2895"
 )
+WIRE_PARTS = [
+    bytes.fromhex(line)
+    for line in (FIXTURES / "dx5_ii_status_wire_notifications.hex")
+    .read_text(encoding="ascii")
+    .splitlines()
+]
+WIRE = b"".join(WIRE_PARTS)
+WIRE_STATUS = json.loads((FIXTURES / "dx5_ii_status_wire.json").read_bytes())["data"]
+UNSOLICITED = bytes.fromhex(
+    (FIXTURES / "dx5_ii_cmd_413_synthetic.hex").read_text(encoding="ascii")
+)
 
 
 def frame(compressed: bytes) -> bytes:
@@ -380,29 +391,181 @@ def test_notification_cumulative_receive_budget() -> None:
         assembler.feed(b"\x00" * 65533)
 
 
-@pytest.mark.parametrize("size", [20, 64, 128, 255])
-def test_numbered_fragments_rejected_with_header_evidence(size: int) -> None:
-    body = FRAME[6:]
+def fragment(sequence: int, body: bytes) -> bytes:
+    return struct.pack(">2sHH", b"\x5e\xc7", sequence, len(body)) + body
+
+
+def numbered(packet: bytes, size: int) -> list[bytes]:
+    body = packet[6:]
     parts = [body[offset : offset + size] for offset in range(0, len(body), size)]
-    fragments = [
-        struct.pack(
-            ">2sHH", b"\x5e\xc7", index if index < len(parts) - 1 else 0xFFFF, len(part)
-        )
-        + part
+    assert len(parts) >= 2
+    return [
+        fragment(index if index < len(parts) - 1 else 0xFFFF, part)
         for index, part in enumerate(parts)
     ]
-    assert b"".join(fragment[6:] for fragment in fragments) == body
-    assert int.from_bytes(fragments[-1][2:4], "big") == 0xFFFF
+
+
+@pytest.mark.parametrize("size", [3, 20, 64, 128, 255, 298])
+def test_variable_numbered_fragments(size: int) -> None:
+    fragments = numbered(FRAME, size)
     for split in range(1, 6):
         assembler = StatusResponseAssembler()
         assert assembler.feed(fragments[0][:split]) is None
         assert assembler.incomplete == "incomplete_header"
-        with pytest.raises(ProtocolError) as failure:
-            assembler.feed(fragments[0][split:])
-        assert failure.value.reason == "unsupported_sequence"
-        assert assembler.diagnostic_metadata()["headers"] == (
-            ("0x0000", 0, size, size),
+        assert assembler.feed(fragments[0][split:]) is None
+        assert assembler.incomplete == "incomplete_fragments"
+        metadata = assembler.diagnostic_metadata()
+        assert metadata["headers"] == (("0x0000", size >> 8, size & 255, size),)
+        assert metadata["fragment_bytes"] == size
+        assert metadata["expected_sequence"] == 1
+        assert assembler.feed(b"".join(fragments[1:])) == parse_status_payload(RECORDED)
+
+
+@pytest.mark.parametrize("offset", range(1, len(WIRE)))
+def test_physical_notification_split(offset: int) -> None:
+    assembler = StatusResponseAssembler()
+    assert assembler.feed(WIRE[:offset]) is None
+    status = assembler.feed(WIRE[offset:])
+    assert status is not None
+    assert status.raw == WIRE_STATUS
+
+
+@pytest.mark.parametrize(
+    "chunks", [WIRE_PARTS, [WIRE], [bytes([byte]) for byte in WIRE]]
+)
+def test_physical_notifications(chunks: list[bytes]) -> None:
+    assembler = StatusResponseAssembler()
+    for chunk in chunks[:-1]:
+        assert assembler.feed(chunk) is None
+    status = assembler.feed(chunks[-1])
+    assert status is not None
+    assert status.raw == WIRE_STATUS
+    assert len(status.raw) == 49
+    assert status.raw["volume"] == 147
+    assert assembler.diagnostic_metadata()["frames"] == 6
+    assert assembler.diagnostic_metadata()["fragment_bytes"] == 0
+
+
+@pytest.mark.parametrize("offset", range(len(WIRE_PARTS)))
+def test_unsolicited_interleaving(offset: int) -> None:
+    assembler = StatusResponseAssembler()
+    chunks = WIRE_PARTS[:offset] + [UNSOLICITED] + WIRE_PARTS[offset:]
+    status = assembler.feed(b"".join(chunks))
+    assert status is not None
+    assert status.raw == WIRE_STATUS
+    assert assembler.diagnostic_metadata()["ignored_frames"] == 1
+
+
+def test_unrelated_interleaving_and_numbered_recovery() -> None:
+    unrelated = json.loads(RECORDED)
+    unrelated["session_id"] = 2
+    other = encode(json.dumps(unrelated).encode())
+    assembler = StatusResponseAssembler()
+    assert assembler.feed(b"".join(numbered(other, 50))) is None
+    assert assembler.feed(WIRE_PARTS[0] + other) is None
+    status = assembler.feed(b"".join(WIRE_PARTS[1:]))
+    assert status is not None
+    assert status.raw == WIRE_STATUS
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("type", 1),
+        ("session_id", True),
+        ("errcode", 1),
+        ("errmsg", "error"),
+        ("data", {}),
+        ("data", {"seq": False}),
+        ("data", {"seq": 1, "extra": 0}),
+        ("cmd", 414),
+    ],
+)
+def test_invalid_unsolicited(field: str, value: object) -> None:
+    message = json.loads(zlib.decompress(UNSOLICITED[6:-4], wbits=-15))
+    message[field] = value
+    with pytest.raises(ProtocolError, match="envelope"):
+        StatusResponseAssembler().feed(encode(json.dumps(message).encode()) + WIRE)
+
+
+def test_unsolicited_independent_sequence() -> None:
+    message = json.loads(zlib.decompress(UNSOLICITED[6:-4], wbits=-15))
+    message["data"]["seq"] = 100
+    assembler = StatusResponseAssembler()
+    assert assembler.feed(encode(json.dumps(message).encode())) is None
+    assert assembler.incomplete == "no_matching_response"
+
+
+@pytest.mark.parametrize(
+    "unexpected", [WIRE_PARTS[0], WIRE_PARTS[1], WIRE_PARTS[3], FRAME]
+)
+def test_invalid_numbered_transition(unexpected: bytes) -> None:
+    assembler = StatusResponseAssembler()
+    assert assembler.feed(WIRE_PARTS[0] + WIRE_PARTS[1]) is None
+    with pytest.raises(ProtocolError) as failure:
+        assembler.feed(unexpected)
+    assert failure.value.reason == "unsupported_sequence"
+    assert assembler.diagnostic_metadata()["expected_sequence"] == 2
+    assert StatusResponseAssembler().feed(WIRE) is not None
+
+
+@pytest.mark.parametrize(
+    "packet",
+    [
+        fragment(0, b""),
+        fragment(0, b"x") + fragment(0xFFFF, b"x"),
+        WIRE[:-1] + bytes([WIRE[-1] ^ 1]),
+        UNSOLICITED[:-1] + bytes([UNSOLICITED[-1] ^ 1]),
+        b"".join(numbered(frame(b"\xff" * 10), 5)),
+        b"".join(numbered(encode(b"{" * 100), 3)),
+    ],
+)
+def test_invalid_numbered_or_unsolicited_body(packet: bytes) -> None:
+    with pytest.raises(ProtocolError):
+        StatusResponseAssembler().feed(packet)
+
+
+def test_numbered_checksum_before_decompression(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def unexpected_decompress(*args: object) -> None:
+        pytest.fail("Incomplete or corrupt message reached decompression")
+
+    monkeypatch.setattr(zlib, "decompressobj", unexpected_decompress)
+    assembler = StatusResponseAssembler()
+    assert assembler.feed(b"".join(WIRE_PARTS[:-1])) is None
+    assert assembler.incomplete == "incomplete_fragments"
+    with pytest.raises(ProtocolError, match="checksum"):
+        assembler.feed(WIRE_PARTS[-1][:-1] + bytes([WIRE[-1] ^ 1]))
+
+
+def test_numbered_limits() -> None:
+    # 128 frames including the terminal marker are allowed.
+    body = FRAME[6:]
+    parts = [fragment(index, body[index : index + 1]) for index in range(127)]
+    assert (
+        StatusResponseAssembler().feed(b"".join(parts) + fragment(0xFFFF, body[127:]))
+        is not None
+    )
+    with pytest.raises(ProtocolError, match="count"):
+        StatusResponseAssembler().feed(
+            b"".join(parts)
+            + fragment(127, body[127:128])
+            + fragment(0xFFFF, body[128:])
         )
+    # Exactly 128 KiB of incomplete numbered frames is allowed.
+    assembler = StatusResponseAssembler()
+    assert assembler.feed(fragment(0, b"x" * 65535) + fragment(1, b"x" * 65525)) is None
+    assert assembler.diagnostic_metadata()["fragment_bytes"] == 131060
+    with pytest.raises(ProtocolError, match="budget"):
+        assembler.feed(b"x")
+    boundary = RECORDED.ljust(262144, b" ")
+    assert (
+        StatusResponseAssembler().feed(b"".join(numbered(encode(boundary), 100)))
+        is not None
+    )
+    with pytest.raises(ProtocolError, match="Oversized"):
+        StatusResponseAssembler().feed(b"".join(numbered(encode(boundary + b" "), 100)))
 
 
 @pytest.mark.parametrize("sequence", [1, 0xFFFF])

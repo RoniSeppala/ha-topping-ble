@@ -14,7 +14,7 @@ The upstream [DX5 II BLE client](https://github.com/facemanfacey/dx5ii-ble-contr
 
 Before a supervised test, close competing TOPPING control applications and disconnect any active DX5 II Bluetooth audio or control connections on PCs and phones. Preserve existing pairings. A stored pairing alone does not establish that a device is actively connected. Confirm the intended ESPHome proxy supports active GATT connections and has a free slot, as described in the [ESPHome Bluetooth proxy documentation](https://esphome.io/components/bluetooth_proxy/). A free proxy slot does not establish that the DAC can accept another connection.
 
-Use the transaction diagnostics to identify the failing stage. Discovery and connection failures can be consistent with a competing connection. Receipt of a numbered frame followed by `unsupported_sequence` establishes that the transaction reached the response parser. The captured Windows response demonstrates the current parser's application-fragment handling limitation independently of any competing client. See [recorded application-level fragmentation](protocol.md#recorded-application-level-fragmentation).
+Use the transaction diagnostics to identify the failing stage. Discovery and connection failures can be consistent with a competing connection. Receipt of an invalid sequence followed by `unsupported_sequence` establishes that the transaction reached the response parser. The receiver supports the recorded Windows numbered response and reports `incomplete_fragments` if a numbered assembly remains incomplete at the response deadline. See [recorded application-level fragmentation](protocol.md#recorded-application-level-fragmentation).
 
 Establishing the concurrent BLE connection limit would require a separately authorised experiment with two independent centrals. Verify a successful single-central baseline, then test with a known competing BLE GATT connection and confirm recovery after releasing it. Keep the device isolated and settings constant, and use only the verified status request for application writes. Classic Audio coexistence requires separate verification.
 
@@ -64,7 +64,7 @@ The integration communicates only with the selected address, using the verified 
 | Incompatible device | Verify the model, GATT service and characteristics, and effective write capacity. The request requires a single 74-byte write without response. |
 | Bluetooth communication failed | Check the failing stage in debug logs, device reachability, available proxy slots and competing BLE clients. |
 | Response timeout | Check whether notifications arrived, whether the header or body remained incomplete, or whether only unrelated responses arrived. |
-| Unsupported protocol sequence | BLE communication reached the response parser. The recorded Windows status response starts with sequence `0000`, which the current assembler rejects. Stop the supervised test and retain the sequence and length metadata. |
+| Unsupported protocol sequence | BLE communication reached the response parser. The assembler rejects unexpected sequence transitions, including orphan terminal markers and overlapping assemblies. Stop the supervised test and retain the sequence and length metadata. |
 | Invalid response | Check the reported validation reason, such as checksum, compression, envelope, fields or receive limits. |
 | Bluetooth cleanup failed | Check notification cleanup, pending operation settlement and disconnect outcomes. Stop supervised testing pending investigation. |
 | Cleanup remains unresolved | Check adapter or proxy connectivity. The integration will retry disconnection before attempting a fresh connection. |
@@ -83,10 +83,10 @@ For runtime logging, use **Developer tools > Actions**, select `logger.set_level
 
 Transaction numbers identify a connection and its cleanup retries within one running process. Debug messages identify resolution, connection, GATT checks, initial and final reported write capacity, subscription, request transmission, response parsing, cleanup and elapsed times. A completed write is a backend operation outcome; a validated status is the protocol outcome. The response summary reports accepted notification count, total bytes, the first 32 notification lengths and last length, plus the first 16 recognised headers and last header. Truncation flags indicate omitted samples. Header tuples use `(sequence, high length octet, low length octet, declared body length)`. Frame count, ignored frames, buffered bytes and expected frame size help interpret incomplete responses. Header and length observations are untrusted metadata.
 
-For example, the following synthetic excerpts describe unsupported numbered framing followed by a failed disconnect:
+For example, the following synthetic excerpts describe an unexpected numbered sequence followed by a failed disconnect:
 
 ```text
-Transaction 12: reception outcome=unsupported_sequence ... metadata={... 'headers': (('0x0000', 0, 64, 64),), ...}
+Transaction 12: reception outcome=unsupported_sequence ... metadata={... 'headers': (('0x0001', 0, 64, 64),), ...}
 Transaction 12: disconnect outcome=backend_failure ...
 Transaction 12: cleanup success=False resolved=False ...
 Transaction 12: Bluetooth connection cleanup remains unresolved
@@ -98,4 +98,4 @@ Integration messages exclude device addresses, names, private backend exception 
 
 ## Verification status
 
-The direct Windows Bleak experiments retrieved three identical complete status responses with numbered application-level fragments and observed command `413` messages. All four established connections released successfully. Discovery through an ESPHome proxy has also been demonstrated. The Home Assistant integration is tested with synthetic advertisements and simulated GATT connections, including successful repeated transactions, failures, recovery and release of simulated connection resources. The current production assembler rejects the recorded numbered fragments. Physical end-to-end status retrieval through Home Assistant and the ESPHome proxy, including actual connection slot release and response framing on that path, requires authorised hardware verification after reassembly support is implemented.
+The direct Windows Bleak experiments retrieved three identical complete status responses with numbered application-level fragments and observed command `413` messages. All four established connections released successfully. Discovery through an ESPHome proxy has also been demonstrated. The Home Assistant integration is tested with synthetic advertisements and simulated GATT connections, including successful repeated transactions, failures, recovery and release of simulated connection resources. The production assembler successfully replays the recorded numbered fragments. Simulated Home Assistant transactions exercise the recorded response through local and proxy discovery paths. Physical end-to-end status retrieval through Home Assistant and the ESPHome proxy, including actual connection slot release and response framing on that path, requires authorised hardware verification.
