@@ -51,6 +51,7 @@ Take ownership of appropriate testing and verification within the authorised tas
 - Report verification using the categories in [CONTRIBUTING.md](CONTRIBUTING.md). Distinguish automated tests, recorded-response tests, simulated Bluetooth communication, Home Assistant integration tests and physical hardware verification.
 - Claim physical hardware validation only when it was performed and its results observed. Report unverified behaviour, blocked checks and known limitations.
 - Use the repository's actual build, lint and test commands when established. Inspect available tooling before running checks and never invent commands for tooling that does not exist.
+- Follow [docs/development.md](docs/development.md) for the pinned development environment and verification commands.
 
 ## Security and privacy
 
@@ -76,6 +77,7 @@ This document is living repository-specific development guidance.
 
 - Update demonstrably outdated instructions and document established project procedures when relevant to the authorised task.
 - Keep updates minimal, evidence-based and visible in the reviewed diff. Reference existing documentation wherever appropriate.
+- Maintain evolving technical documentation under `docs/`, including development environment procedures and verified technical behaviour. Keep general engineering principles and agent instructions here.
 - Keep development journals, task trackers, conversation history and speculative roadmaps out of this document.
 - Obtain explicit maintainer approval before changing agent authority, repository governance, security boundaries, permission requirements, hardware safety requirements or mandatory verification obligations.
 
