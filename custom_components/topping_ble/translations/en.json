@@ -1,0 +1,7 @@
+{
+    "config": {
+        "abort": {
+            "setup_under_development": "Device setup is still under development."
+        }
+    }
+}
