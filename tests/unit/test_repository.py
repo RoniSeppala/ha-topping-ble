@@ -1,0 +1,116 @@
+"""Verify repository metadata and committed file hygiene."""
+
+import json
+import subprocess
+import tomllib
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def git(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8"
+    )
+
+
+def test_python_version_pins() -> None:
+    version = (ROOT / ".python-version").read_text(encoding="utf-8").strip()
+    major, minor, _patch = version.split(".")
+    config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert config["project"]["requires-python"] == f"=={version}"
+    assert config["tool"]["ruff"]["target-version"] == f"py{major}{minor}"
+    assert config["tool"]["mypy"]["python_version"] == f"{major}.{minor}"
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [
+        ".gitignore",
+        ".python-version",
+        ".github/workflows/ci.yml",
+        ".github/pull_request_template.md",
+        "AGENTS.md",
+        "CONTRIBUTING.md",
+        "LICENSE",
+        "README.md",
+        "docs/development.md",
+        "pyproject.toml",
+        "uv.lock",
+        "custom_components/topping_ble/manifest.json",
+        "custom_components/topping_ble/translations/en.json",
+    ],
+)
+def test_required_file(filename: str) -> None:
+    assert (ROOT / filename).is_file()
+
+
+def reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def reject_nonstandard_constant(value: str) -> object:
+    raise ValueError(f"Invalid JSON constant: {value}")
+
+
+def test_json_files() -> None:
+    files = git("ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    files.check_returncode()
+    for filename in files.stdout.split("\0"):
+        if filename.endswith(".json"):
+            try:
+                json.loads(
+                    (ROOT / filename).read_text(encoding="utf-8"),
+                    object_pairs_hook=reject_duplicate_keys,
+                    parse_constant=reject_nonstandard_constant,
+                )
+            except ValueError as error:
+                pytest.fail(f"{filename}: {error}")
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [
+        ".captures/private.pcapng",
+        ".diagnostics/private.log",
+        ".env",
+        ".env.production",
+        "secrets.yaml",
+        "credentials.json",
+        "config/secrets.yaml",
+        "config/.storage/core.config_entries",
+        "home-assistant_v2.db-wal",
+        ".venv/Scripts/python.exe",
+        ".venv-ha/bin/python",
+        ".cache/uv/file",
+        ".mypy_cache/file",
+        ".ruff_cache/file",
+        ".pytest_cache/file",
+        "custom_components/topping_ble/__pycache__/sensor.pyc",
+        "build/package.py",
+        "dist/package.whl",
+        ".coverage",
+        "htmlcov/index.html",
+        "docs/.DS_Store",
+    ],
+)
+def test_private_and_generated_paths_are_ignored(filename: str) -> None:
+    result = git("check-ignore", "--no-index", filename)
+    assert result.returncode == 0, f"{filename} must be ignored: {result.stderr}"
+
+
+def test_no_tracked_ignored_files() -> None:
+    result = git(
+        "ls-files", "-z", "--cached", "--ignored", "--exclude-per-directory=.gitignore"
+    )
+    result.check_returncode()
+    assert not result.stdout, (
+        f"Tracked files match repository ignore rules: {result.stdout.split(chr(0))}"
+    )

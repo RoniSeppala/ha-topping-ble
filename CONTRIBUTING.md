@@ -33,6 +33,10 @@ Submit focused pull requests that explain the changes and their purpose. Avoid c
 
 Follow the [development guide](docs/development.md) for environment setup, dependency management and local quality checks. Keep evolving technical documentation in `docs/`.
 
+Run the relevant local checks before submitting a pull request. Require the mandatory `CI required` check to pass on the final revision before merging, including documentation-only changes. Investigate and document the disposition of dependency audit findings. Review dependency updates for compatibility and security, and keep metadata, documentation and the lockfile consistent.
+
+Explain and review changes to CI workflows, test requirements and security controls. Include meaningful tests for behavioural changes, covering applicable failure and recovery cases. Use the pull request template to report verification evidence and limitations.
+
 ## Testing and verification
 
 Verify your changes and provide relevant testing evidence in your pull request. Clearly distinguish between the following types of verification:

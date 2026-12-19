@@ -42,10 +42,11 @@ HA TOPPING BLE aims to provide local monitoring and control of TOPPING audio dev
 
 Take ownership of appropriate testing and verification within the authorised task.
 
-- Define observable acceptance criteria and derive expected behaviour independently of the implementation wherever practical. Reproduce reported defects before fixing them when feasible.
+- Define observable acceptance criteria before implementation and derive tests from requirements and realistic failure modes independently of the implementation wherever practical. Reproduce reported defects before fixing them when feasible.
 - Cover relevant normal operation, invalid input, boundary conditions, failure handling and recovery. Include meaningful regression tests for defects.
 - Run focused checks first, followed by broader checks proportionate to the impact of the change. Use isolated environments and simulated devices by default.
 - Investigate failures, correct implementation defects and rerun affected checks. Never weaken a test merely to make it pass.
+- Maintain test coverage and quality requirements when correcting CI failures. Update CI when adding components or test suites that require additional verification.
 - Challenge the implementation and test results. Seek independent review or verification by another agent when complexity, uncertainty or risk justifies it and such capabilities are available. Avoid unnecessary delegation and duplicated investigation.
 - Review the complete resulting diff, including staged and untracked changes, for correctness, unintended effects, missing tests, sensitive data and documentation drift.
 - Report verification using the categories in [CONTRIBUTING.md](CONTRIBUTING.md). Distinguish automated tests, recorded-response tests, simulated Bluetooth communication, Home Assistant integration tests and physical hardware verification.
@@ -68,6 +69,7 @@ Take ownership of appropriate testing and verification within the authorised tas
 - Use dedicated branches with small, independently reviewable changes. Never push directly to `main` or bypass repository protections.
 - Within the authorised scope, complete implementation, testing and review autonomously. When authorised, also complete commits, pushes and pull request creation.
 - Verify the intended remote, branch and staged diff before publishing. Provide relevant verification evidence in the pull request and disclose substantial AI assistance as required by the contribution policy.
+- Run relevant local verification before publishing changes. Monitor CI through completion, investigate failures autonomously and verify that successful mandatory checks correspond to the final pull request revision.
 - Claim successful CI validation only when relevant checks have completed successfully. Report absent, pending or unavailable checks accurately.
 - Reserve merging for the human maintainer.
 
