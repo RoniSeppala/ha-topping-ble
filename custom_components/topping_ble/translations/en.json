@@ -17,8 +17,12 @@
         "error": {
             "validation_in_progress": "Device validation is already in progress.",
             "device_unavailable": "The selected device is unavailable. Check its power and Bluetooth reachability.",
-            "incompatible_device": "The selected device does not support the expected DX5 II status protocol.",
-            "cannot_connect": "Could not retrieve a valid device status. Try again when the device is reachable."
+            "incompatible_device": "Could not validate the expected DX5 II model, GATT layout or write capacity. Check the integration debug logs.",
+            "cannot_connect": "Bluetooth communication failed. Check device reachability and the integration debug logs.",
+            "response_timeout": "No complete matching status response arrived before the deadline. Check the integration debug logs.",
+            "unsupported_fragmentation": "The device sent an unsupported protocol sequence. Stop testing and review the integration debug logs.",
+            "invalid_response": "The received device status failed validation. Check the integration debug logs.",
+            "cleanup_failed": "Bluetooth cleanup failed. Stop testing and review the integration logs before retrying."
         },
         "abort": {
             "no_adapters": "No Bluetooth adapter capable of active connections is available.",

@@ -1,6 +1,7 @@
 """Configuration flow for TOPPING BLE."""
 
 import asyncio
+import logging
 import re
 from typing import Any
 
@@ -18,6 +19,8 @@ from .transport import (
     IncompatibleDevice,
     async_get_status,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _matches_name(name: str | None) -> bool:
@@ -65,20 +68,48 @@ class ToppingBleConfigFlow(ConfigFlow, domain=DOMAIN):
 
     async def _validate(self, address: str) -> str | None:
         """Validate only the confirmed address and translate failures."""
+        _LOGGER.debug("Confirmed device: starting validation")
         self._validation = self.hass.async_create_task(
-            async_get_status(self.hass, address),
+            async_get_status(self.hass, address, purpose="validation"),
             "TOPPING BLE device validation",
         )
         try:
             await self._validation
-        except DeviceUnavailable:
-            return "device_unavailable"
-        except IncompatibleDevice:
-            return "incompatible_device"
-        except CommunicationError:
-            return "cannot_connect"
+        except CommunicationError as error:
+            if error.cleanup_failed:
+                result = "cleanup_failed"
+            elif isinstance(error, DeviceUnavailable):
+                result = "device_unavailable"
+            elif isinstance(error, IncompatibleDevice):
+                result = "incompatible_device"
+            elif error.stage != "response":
+                result = "cannot_connect"
+            elif error.reason == "unsupported_sequence":
+                result = "unsupported_fragmentation"
+            elif error.reason in (
+                "no_response",
+                "no_matching_response",
+                "incomplete_header",
+                "incomplete_body",
+            ):
+                result = "response_timeout"
+            elif error.reason in (
+                "disconnected",
+                "backend_failure",
+                "backend_cancelled",
+                "backend_timeout",
+            ):
+                result = "cannot_connect"
+            else:
+                result = "invalid_response"
+            _LOGGER.debug("Configuration validation failed: %s (%s)", result, error)
+            return result
+        except asyncio.CancelledError:
+            _LOGGER.debug("Configuration validation cancelled")
+            raise
         finally:
             self._validation = None
+        _LOGGER.debug("Configuration validation succeeded")
         return None
 
     def _create_entry(self, address: str) -> ConfigFlowResult:
@@ -94,12 +125,15 @@ class ToppingBleConfigFlow(ConfigFlow, domain=DOMAIN):
             _matches_name(discovery_info.name)
             or _matches_name(discovery_info.device.name)
         ):
+            _LOGGER.debug("Discovery rejected: incompatible advertised model")
             return self.async_abort(reason="incompatible_device")
         address = discovery_info.address.upper()
         if not discovery_info.connectable:
+            _LOGGER.debug("Discovery rejected: no connectable path")
             return self.async_abort(reason="no_connectable_path")
         await self.async_set_unique_id(address)
         self._abort_if_unique_id_configured()
+        _LOGGER.debug("Discovery accepted: awaiting confirmation")
         self._discovered_address = address
         self.context["title_placeholders"] = {"name": f"DX5 II ({address})"}
         return await self.async_step_bluetooth_confirm()
@@ -116,6 +150,7 @@ class ToppingBleConfigFlow(ConfigFlow, domain=DOMAIN):
         elif user_input is not None:
             self._abort_if_unique_id_configured()
             if address not in self._connectable_candidates():
+                _LOGGER.debug("Confirmed discovery no longer connectable")
                 errors["base"] = "device_unavailable"
             elif (error := await self._validate(address)) is not None:
                 errors["base"] = error
@@ -135,8 +170,10 @@ class ToppingBleConfigFlow(ConfigFlow, domain=DOMAIN):
         if self._validation is not None:
             return self._show_selection({"base": "validation_in_progress"})
         if not bluetooth.async_scanner_count(self.hass, connectable=True):
+            _LOGGER.debug("Manual selection: no connectable adapters")
             return self.async_abort(reason="no_adapters")
         candidates = self._connectable_candidates()
+        _LOGGER.debug("Manual selection: connectable candidates=%d", len(candidates))
         errors: dict[str, str] = {}
         if user_input is not None:
             address = user_input.get(CONF_ADDRESS)
@@ -145,6 +182,7 @@ class ToppingBleConfigFlow(ConfigFlow, domain=DOMAIN):
                 or address not in self._candidates
                 or address not in candidates
             ):
+                _LOGGER.debug("Manual selection unavailable or invalid")
                 errors["base"] = "device_unavailable"
             else:
                 await self.async_set_unique_id(address)

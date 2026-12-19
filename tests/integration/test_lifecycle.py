@@ -1,9 +1,11 @@
 """Exercise the coordinator and entry lifecycle through Home Assistant."""
 
 import asyncio
+import logging
 from datetime import timedelta
 from unittest.mock import patch
 
+import pytest
 from bleak.exc import BleakError
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
@@ -228,8 +230,12 @@ async def advance(
 
 
 async def test_polling_backoff_and_stale_status(
-    hass: HomeAssistant, simulation: Simulation, freezer: FrozenDateTimeFactory
+    hass: HomeAssistant,
+    simulation: Simulation,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
+    caplog.set_level(logging.DEBUG, logger="custom_components.topping_ble")
     advertise(hass)
     entry = create_entry(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -238,7 +244,9 @@ async def test_polling_backoff_and_stale_status(
     retrieved = coordinator.last_success
     assert retrieved is not None
     simulation.configure = lambda gatt: setattr(
-        gatt.client.write_gatt_char, "side_effect", BleakError("interrupted")
+        gatt.client.write_gatt_char,
+        "side_effect",
+        BleakError("private-backend-canary " + ADDRESS),
     )
     interval = 60
     for count, delay in enumerate((60, 120, 240, 300, 300), start=1):
@@ -263,6 +271,30 @@ async def test_polling_backoff_and_stale_status(
     assert await hass.config_entries.async_unload(entry.entry_id)
     await advance(hass, freezer, 301)
     assert len(simulation.clients) == 8
+    coordinator_records = [
+        record
+        for record in caplog.records
+        if record.name == "custom_components.topping_ble.coordinator"
+    ]
+    assert (
+        sum(
+            "Error fetching TOPPING BLE data:" in record.getMessage()
+            for record in coordinator_records
+        )
+        == 1
+    )
+    assert (
+        sum(
+            "Fetching TOPPING BLE data recovered" in record.getMessage()
+            for record in coordinator_records
+        )
+        == 1
+    )
+
+    for record in coordinator_records:
+        formatted = logging.Formatter().format(record)
+        assert "private-backend-canary" not in formatted
+        assert ADDRESS not in formatted
 
 
 async def test_polling_preference(

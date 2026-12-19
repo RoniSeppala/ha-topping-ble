@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from custom_components.topping_ble.protocol import (
+    ProtocolError,
     StatusResponseAssembler,
     build_status_request,
     parse_status_payload,
@@ -323,3 +324,105 @@ def test_notification_cumulative_receive_budget() -> None:
     assert assembler.feed(b"\x5e\xc7\xff\xfe\xff\xff" + b"\x00" * 65534) is None
     with pytest.raises(ValueError, match="budget"):
         assembler.feed(b"\x00" * 65533)
+
+
+@pytest.mark.parametrize("size", [20, 64, 128, 255])
+def test_numbered_fragments_rejected_with_header_evidence(size: int) -> None:
+    body = FRAME[6:]
+    parts = [body[offset : offset + size] for offset in range(0, len(body), size)]
+    fragments = [
+        struct.pack(
+            ">2sHH", b"\x5e\xc7", index if index < len(parts) - 1 else 0xFFFF, len(part)
+        )
+        + part
+        for index, part in enumerate(parts)
+    ]
+    assert b"".join(fragment[6:] for fragment in fragments) == body
+    assert int.from_bytes(fragments[-1][2:4], "big") == 0xFFFF
+    for split in range(1, 6):
+        assembler = StatusResponseAssembler()
+        assert assembler.feed(fragments[0][:split]) is None
+        assert assembler.incomplete == "incomplete_header"
+        with pytest.raises(ProtocolError) as failure:
+            assembler.feed(fragments[0][split:])
+        assert failure.value.reason == "unsupported_sequence"
+        assert assembler.diagnostic_metadata()["headers"] == (
+            ("0x0000", 0, size, size),
+        )
+
+
+@pytest.mark.parametrize("sequence", [1, 0xFFFF])
+def test_other_unsupported_markers(sequence: int) -> None:
+    assembler = StatusResponseAssembler()
+    packet = struct.pack(">2sHH", b"\x5e\xc7", sequence, 64)
+    with pytest.raises(ProtocolError) as failure:
+        assembler.feed(packet)
+    assert failure.value.reason == "unsupported_sequence"
+    assert assembler.diagnostic_metadata()["headers"] == (
+        (f"0x{sequence:04X}", 0, 64, 64),
+    )
+
+
+@pytest.mark.parametrize(
+    ("packet", "reason"),
+    [
+        (b"private" + FRAME, "invalid_magic"),
+        (FRAME[:4] + b"\x00\x03", "invalid_length"),
+        (FRAME[:-1] + bytes([FRAME[-1] ^ 1]), "checksum"),
+        (frame(b"\xff\xff"), "compression"),
+        (encode(b"{"), "invalid_json"),
+        (encode(b"{}"), "invalid_envelope"),
+        (
+            encode(RECORDED.replace(b'"volume": 100', b'"volume": "private"')),
+            "invalid_fields",
+        ),
+        (encode(RECORDED.ljust(262_145, b" ")), "payload_limit"),
+        (b"x" * (128 * 1024 + 1), "receive_limit"),
+    ],
+)
+def test_protocol_failure_reason(packet: bytes, reason: str) -> None:
+    assembler = StatusResponseAssembler()
+    with pytest.raises(ProtocolError) as failure:
+        assembler.feed(packet)
+    assert failure.value.reason == reason
+    metadata = assembler.diagnostic_metadata()
+    if reason in ("invalid_magic", "receive_limit"):
+        assert metadata["headers"] == ()
+    assert "private" not in repr(metadata)
+
+
+def test_bounded_notification_diagnostics_and_header_boundary() -> None:
+    assembler = StatusResponseAssembler()
+    for _ in range(1000):
+        assert assembler.feed(b"") is None
+    for byte in FRAME[:-1]:
+        assert assembler.feed(bytes([byte])) is None
+    assert assembler.incomplete == "incomplete_body"
+    metadata = assembler.diagnostic_metadata()
+    assert metadata["notifications"] == 1304
+    assert metadata["lengths"] == (0,) * 32
+    assert metadata["lengths_truncated"] is True
+    assert metadata["last_length"] == 1
+    assert metadata["headers"] == (("0xFFFE", 1, 43, 299),)
+    assert metadata["buffered_bytes"] == 304
+    assert metadata["expected_bytes"] == 305
+    assert assembler.feed(FRAME[-1:]) == parse_status_payload(RECORDED)
+    assert assembler.diagnostic_metadata()["frames"] == 1
+
+
+def test_bounded_frame_diagnostics() -> None:
+    unrelated = json.loads(RECORDED)
+    unrelated["cmd"] = 999
+    packet = encode(json.dumps(unrelated).encode())
+    assembler = StatusResponseAssembler()
+    assert assembler.feed(packet * 128) is None
+    assert assembler.incomplete == "no_matching_response"
+    with pytest.raises(ProtocolError) as failure:
+        assembler.feed(FRAME)
+    assert failure.value.reason == "frame_limit"
+    metadata = assembler.diagnostic_metadata()
+    assert metadata["ignored_frames"] == 128
+    assert metadata["header_count"] == 129
+    assert metadata["headers_truncated"] is True
+    assert isinstance(metadata["headers"], tuple) and len(metadata["headers"]) == 16
+    assert metadata["last_header"] == ("0xFFFE", 1, 43, 299)

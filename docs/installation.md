@@ -42,12 +42,17 @@ Keep the audio equipment isolated throughout testing. The DX5 II supports fixed-
 
 ## Supervised acceptance test
 
-Proceed in order, checking the physical settings at each stage.
+Before enabling an existing entry or confirming a new device, enable [integration diagnostic logging](bluetooth.md#diagnostic-logging). Record the exact integration revision, Home Assistant and ESPHome versions and firmware labels privately. Verify the intended proxy is active and has an available connection slot. Confirm the connection path using Home Assistant's Bluetooth information and the test environment; an advertisement through a proxy does not establish that the active connection used that proxy. If the route cannot be confirmed, record it as unverified. Avoid interrupting other equipment.
+
+Proceed in order, checking the physical settings and the transaction diagnostics at each stage. Configuration validation automatically initiates the connection, status retrieval and cleanup. Successful validation creates the entry, whose initial refresh immediately performs another transaction. Observe these successive checkpoints in the logs.
 
 | Stage | Procedure | Expected result |
 | --- | --- | --- |
 | Discovery | Open Settings → Devices & services. Find TOPPING BLE, or use Add integration if discovery has not appeared. | Intended Bluetooth address is visible, settings unchanged. |
-| Configuration | Confirm that address. Open the registered DX5 II device. | Initial states are available, seven sensor entities appear, settings unchanged. |
+| BLE connectivity | Confirm the intended address and inspect the validation transaction. | Connection succeeds, expected GATT layout and properties pass, reported write capacity is at least 74 bytes. |
+| Protocol communication | Check subscription, request and reception diagnostics. | Status response validates, framing is identifiable, settings unchanged. |
+| Cleanup | Check unsubscribe and disconnect outcomes before further testing. | Cleanup succeeds, resources resolve and the proxy connection slot is released. |
+| Initial integration operation | Open the registered DX5 II device after the initial refresh. | Initial refresh and cleanup succeed; seven sensor entities appear, settings unchanged. |
 | Idle monitoring | Leave the isolated device untouched for ten successful polling cycles (approximately ten minutes). | Available states and baseline settings stay consistent. |
 | State synchronisation | Use the physical controls for a small volume reduction and mute test, one change at a time. | Home Assistant reflects changes after the next successful poll. Volume adjustment may cancel mute. |
 | Interruption | Temporarily interrupt the chosen proxy's connectivity using a safe method for your installation. Avoid power cycling the DX5 II. Restore the proxy. | Entities become unavailable after failed communication and recover after a successful poll, settings unchanged. |
@@ -60,8 +65,8 @@ Gain increases, output switching and high-volume tests are covered by synthetic 
 
 ### Stop conditions
 
-Stop testing immediately if volume, mute, gain, power, input or output changes unexpectedly, or if a pairing prompt, unexpected protocol behaviour or unresolved connection cleanup occurs. Disable the integration and keep the audio equipment isolated throughout investigation. If the device displays a fault or protection indication or heats abnormally, safely power it off. Preserve only sanitised diagnostic evidence.
+Stop testing immediately if volume, mute, gain, power, input or output changes unexpectedly, or if a pairing prompt, unexpected protocol behaviour or unresolved connection cleanup occurs. Abort an unfinished configuration flow or disable the configured integration and keep the audio equipment isolated throughout investigation. If cleanup remains unresolved, check proxy connectivity and confirm release before another supervised attempt. Restarting Home Assistant alone cannot establish that the physical connection was released. If the device displays a fault or protection indication or heats abnormally, safely power it off. Preserve only sanitised diagnostic evidence.
 
 When verification is complete, unload or remove the integration, restore safe device settings, power down the equipment and reconnect the audio system before returning it to normal operation.
 
-Record which stages passed, the actual firmware, Home Assistant and integration versions, the adapter type and any unexpected behaviour. Keep device addresses, logs and network details private.
+Record which stages passed, the actual firmware labels, Home Assistant, ESPHome and integration versions, adapter type, verified connection path and any unexpected behaviour. Include the sanitised transaction excerpts showing reported write capacity, notification count and lengths, header markers and length fields, validation result, cleanup and recovery. Confirm whether physical settings remained unchanged. Restore the previous logging level. Keep device addresses, original logs and network details private. If unsupported fragmentation occurs, preserve the available metadata and defer further protocol work until the required evidence has been established.
