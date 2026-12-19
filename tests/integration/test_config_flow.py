@@ -23,6 +23,9 @@ from .conftest import (
     FRAME,
     SCANNERS,
     SECOND,
+    UNSOLICITED,
+    WIRE,
+    WIRE_PARTS,
     SimulatedGatt,
     Simulation,
     advertise,
@@ -40,10 +43,11 @@ async def test_integration_discovery(hass: HomeAssistant) -> None:
     } in integration.manifest["bluetooth"]
 
 
-async def test_proxy_discovery_confirmation(
-    hass: HomeAssistant, simulation: Simulation
+@pytest.mark.parametrize("source", ["local", "proxy"])
+async def test_discovery_confirmation(
+    hass: HomeAssistant, simulation: Simulation, source: str
 ) -> None:
-    advertise(hass, name="TOPPING DX5 II", source="proxy")
+    advertise(hass, name="TOPPING DX5 II", source=source)
     await hass.async_block_till_done(wait_background_tasks=True)
     info = next(
         info
@@ -56,7 +60,7 @@ async def test_proxy_discovery_confirmation(
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "bluetooth_confirm"
     assert result["description_placeholders"] == {"address": ADDRESS}
-    assert info.source == SCANNERS["proxy"]
+    assert info.source == SCANNERS[source]
     simulation.connect.assert_not_called()
     duplicate = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_BLUETOOTH}, data=info
@@ -64,7 +68,8 @@ async def test_proxy_discovery_confirmation(
     assert duplicate["type"] is FlowResultType.ABORT
     assert duplicate["reason"] == "already_in_progress"
     simulation.connect.assert_not_called()
-    simulation.unregister.pop("local")()
+    simulation.unregister.pop("local" if source == "proxy" else "proxy")()
+    simulation.configure = lambda gatt: setattr(gatt, "response", UNSOLICITED + WIRE)
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
@@ -72,6 +77,10 @@ async def test_proxy_discovery_confirmation(
     assert all(device is info.device for device in simulation.devices)
     entry = result["result"]
     assert entry.unique_id == ADDRESS
+    assert entry.runtime_data.data.raw["volume"] == 147
+    assert len(entry.runtime_data.data.raw) == 49
+    for gatt in simulation.clients:
+        gatt.assert_released()
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -290,6 +299,7 @@ async def test_selection_failure(
         ("fragment", "unsupported_fragmentation"),
         ("checksum", "invalid_response"),
         ("timeout", "response_timeout"),
+        ("incomplete_fragments", "response_timeout"),
         ("cleanup", "cleanup_failed"),
         ("both", "cleanup_failed"),
     ],
@@ -321,11 +331,13 @@ async def test_validation_diagnostics(
 
     def configure(gatt: SimulatedGatt) -> None:
         if fault in ("fragment", "both"):
-            gatt.response = b"\x5e\xc7\x00\x00\x00\x40" + FRAME[6:70]
+            gatt.response = b"\x5e\xc7\x00\x01\x00\x40" + FRAME[6:70]
         if fault == "checksum":
             gatt.response = FRAME[:-1] + bytes([FRAME[-1] ^ 1])
         if fault == "timeout":
             gatt.response = FRAME[:3]
+        if fault == "incomplete_fragments":
+            gatt.response = WIRE_PARTS[0]
         if fault in ("cleanup", "both"):
             gatt.client.disconnect.side_effect = BleakError("private-canary-" + ADDRESS)
 

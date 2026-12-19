@@ -6,7 +6,7 @@
 - A TOPPING DX5 II within range of a connectable Bluetooth adapter. An ESPHome Bluetooth proxy must support active connections.
 - Access to Home Assistant's configuration directory for manual installation, or HACS for custom-repository installation.
 
-Version 0.1.0 implements read-only monitoring. The recorded Windows response uses numbered application-level fragments, which the current assembler rejects. Physical end-to-end operation through an ESPHome proxy awaits reassembly support and supervised verification. See [the protocol evidence](protocol.md#recorded-application-level-fragmentation).
+The integration implements read-only monitoring, including the recorded Windows response with numbered application-level fragments and validated unsolicited command 413 envelopes. Physical end-to-end operation through Home Assistant and an ESPHome proxy awaits supervised verification. See [the protocol evidence](protocol.md#recorded-application-level-fragmentation).
 
 Before installing or updating a test revision, disable any existing TOPPING BLE configuration entry and follow the physical isolation procedure below. An enabled existing entry can start polling automatically when Home Assistant restarts. Keep the entry disabled until the device is isolated and you have confirmed the intended Bluetooth address.
 

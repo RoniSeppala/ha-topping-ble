@@ -32,6 +32,20 @@ SCANNERS = {
 FRAME = bytes.fromhex(
     (Path(__file__).parents[1] / "unit/fixtures/dx5_ii_status_frame.hex").read_text()
 )
+WIRE_PARTS = [
+    bytes.fromhex(line)
+    for line in (
+        Path(__file__).parents[1] / "unit/fixtures/dx5_ii_status_wire_notifications.hex"
+    )
+    .read_text(encoding="ascii")
+    .splitlines()
+]
+WIRE = b"".join(WIRE_PARTS)
+UNSOLICITED = bytes.fromhex(
+    (
+        Path(__file__).parents[1] / "unit/fixtures/dx5_ii_cmd_413_synthetic.hex"
+    ).read_text(encoding="ascii")
+)
 REQUEST = bytes.fromhex(
     "5ec7fffe0044ab564ace4d51b23232b7d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca18ea28a5161525e7a740a480ecdce274252b25251da594c4924425abeada5a00336b2895"
 )
@@ -109,10 +123,12 @@ class SimulatedGatt:
         if self.disconnected is not None:
             self.disconnected(self.client)
 
-    def assert_released(self) -> None:
+    def assert_released(self, *, disconnected_early: bool = False) -> None:
         self.client.disconnect.assert_awaited()
         assert not self.client.is_connected
-        if self.client.start_notify.await_count:
+        if disconnected_early:
+            self.client.stop_notify.assert_not_awaited()
+        elif self.client.start_notify.await_count:
             self.client.stop_notify.assert_awaited_with(self.notify)
 
     def assert_read_only(self) -> None:

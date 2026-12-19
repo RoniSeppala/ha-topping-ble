@@ -19,10 +19,19 @@ from pytest_homeassistant.common import (  # type: ignore[import-untyped]
     async_fire_time_changed,
 )
 
+from custom_components.topping_ble import transport
 from custom_components.topping_ble.const import DOMAIN
 from custom_components.topping_ble.coordinator import ToppingCoordinator
 
-from .conftest import ADDRESS, SECOND, SimulatedGatt, Simulation, advertise
+from .conftest import (
+    ADDRESS,
+    SECOND,
+    WIRE,
+    WIRE_PARTS,
+    SimulatedGatt,
+    Simulation,
+    advertise,
+)
 from .test_transport import status_frame
 
 EXPECTED_STATES = {
@@ -221,10 +230,14 @@ async def test_independent_entries(hass: HomeAssistant, simulation: Simulation) 
 
 
 async def advance(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory, seconds: int
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    seconds: int,
+    *,
+    source: str = "local",
 ) -> None:
     freezer.tick(timedelta(seconds=seconds))
-    advertise(hass)
+    advertise(hass, source=source)
     async_fire_time_changed(hass)
     await hass.async_block_till_done(wait_background_tasks=True)
 
@@ -320,6 +333,7 @@ async def test_unload_during_transaction(
 
     def configure(gatt: SimulatedGatt) -> None:
         async def wait(*args: object, **kwargs: object) -> None:
+            gatt.emit(WIRE_PARTS[0])
             entered.set()
             await asyncio.Future[None]()
 
@@ -435,3 +449,66 @@ async def test_removal_retries_unresolved_connection(
         "require_restart": False
     }
     gatt.assert_released()
+
+
+@pytest.mark.parametrize("source", ["local", "proxy"])
+async def test_recorded_status_polling(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    freezer: FrozenDateTimeFactory,
+    source: str,
+) -> None:
+    advertise(hass, source=source)
+    simulation.configure = lambda gatt: setattr(gatt, "response", WIRE)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    coordinator: ToppingCoordinator = entry.runtime_data
+    snapshot = coordinator.data
+    assert len(snapshot.raw) == 49
+    entities = registered_entities(hass, entry)
+    expected = {**EXPECTED_STATES, "volume_raw": "147"}
+    assert_states(hass, entities, expected)
+
+    def configure(gatt: SimulatedGatt) -> None:
+        async def transmit(*args: object, **kwargs: object) -> None:
+            gatt.emit(WIRE_PARTS[0])
+            await gatt.disconnect()
+
+        gatt.client.write_gatt_char.side_effect = transmit
+
+    simulation.configure = configure
+    await advance(hass, freezer, 61, source=source)
+    assert not coordinator.last_update_success
+    assert coordinator.data is snapshot
+    assert_states(hass, entities, dict.fromkeys(entities, "unavailable"))
+    simulation.configure = lambda gatt: setattr(gatt, "response", WIRE)
+    await advance(hass, freezer, 61, source=source)
+    assert coordinator.last_update_success
+    assert_states(hass, entities, expected)
+    assert len(simulation.clients) == 3
+    for index, gatt in enumerate(simulation.clients):
+        gatt.client.write_gatt_char.assert_awaited_once()
+        gatt.assert_released(disconnected_early=index == 1)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_partial_status_timeout_preserves_snapshot(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    coordinator: ToppingCoordinator = entry.runtime_data
+    snapshot = coordinator.data
+    simulation.configure = lambda gatt: setattr(gatt, "response", WIRE_PARTS[0])
+    with patch.object(transport, "RESPONSE_TIMEOUT", 0.01):
+        await coordinator.async_refresh()
+    assert not coordinator.last_update_success
+    assert coordinator.data is snapshot
+    simulation.clients[-1].assert_released()
+    simulation.configure = lambda gatt: setattr(gatt, "response", WIRE)
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success
+    assert coordinator.data.raw["volume"] == 147
+    simulation.clients[-1].assert_released()
+    assert await hass.config_entries.async_unload(entry.entry_id)

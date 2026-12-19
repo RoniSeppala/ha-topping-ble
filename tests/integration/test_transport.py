@@ -14,7 +14,17 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.topping_ble import transport
 
-from .conftest import ADDRESS, FRAME, SECOND, SimulatedGatt, Simulation, advertise
+from .conftest import (
+    ADDRESS,
+    FRAME,
+    SECOND,
+    UNSOLICITED,
+    WIRE,
+    WIRE_PARTS,
+    SimulatedGatt,
+    Simulation,
+    advertise,
+)
 
 
 def status_frame(**settings: object) -> bytes:
@@ -231,6 +241,7 @@ async def test_cancellation_and_stale_callback(
 
     def configure(gatt: SimulatedGatt) -> None:
         async def wait(*args: object, **kwargs: object) -> None:
+            gatt.emit(WIRE_PARTS[0])
             entered.set()
             await asyncio.Future[None]()
 
@@ -246,7 +257,7 @@ async def test_cancellation_and_stale_callback(
         await task
     old = simulation.clients[0]
     old.assert_released()
-    old.emit(FRAME)
+    old.emit(b"".join(WIRE_PARTS[1:]))
     entered.clear()
 
     def configure_next(gatt: SimulatedGatt) -> None:
@@ -258,8 +269,8 @@ async def test_cancellation_and_stale_callback(
     simulation.configure = configure_next
     task = asyncio.create_task(transport.async_get_status(hass, ADDRESS))
     await entered.wait()
-    old.emit(FRAME)
-    simulation.clients[1].emit(status_frame(volume=101))
+    old.emit(b"".join(WIRE_PARTS[1:]))
+    simulation.clients[1].emit(UNSOLICITED + status_frame(volume=101))
     assert (await task).raw["volume"] == 101
     simulation.clients[1].assert_released()
 
@@ -495,7 +506,7 @@ async def test_independent_retrieval_and_cleanup_diagnostics(
 
     def configure(gatt: SimulatedGatt) -> None:
         if invalid:
-            gatt.response = struct.pack(">2sHH", b"\x5e\xc7", 0, 64) + FRAME[6:70]
+            gatt.response = struct.pack(">2sHH", b"\x5e\xc7", 1, 64) + FRAME[6:70]
         if cleanup_failure:
             gatt.client.disconnect.side_effect = BleakError(private)
 
@@ -550,6 +561,7 @@ async def test_independent_retrieval_and_cleanup_diagnostics(
         (b"", "no_response"),
         (FRAME[:3], "incomplete_header"),
         (FRAME[:20], "incomplete_body"),
+        (WIRE_PARTS[0], "incomplete_fragments"),
     ],
 )
 async def test_response_deadline_diagnostics(
@@ -636,7 +648,7 @@ async def test_parser_observation_survives_simultaneous_disconnect(
 
     def configure(gatt: SimulatedGatt) -> None:
         async def transmit(*args: object, **kwargs: object) -> None:
-            gatt.emit(b"\x5e\xc7\x00\x00\x00\x40" + FRAME[6:70])
+            gatt.emit(b"\x5e\xc7\x00\x01\x00\x40" + FRAME[6:70])
             await gatt.disconnect()
 
         gatt.client.write_gatt_char.side_effect = transmit
@@ -682,3 +694,37 @@ async def test_concurrent_transaction_correlation(
         )
     for gatt in simulation.clients:
         gatt.assert_released()
+
+
+@pytest.mark.parametrize("fault", ["disconnect", "checksum", "unsolicited"])
+async def test_numbered_failure_and_recovery(
+    hass: HomeAssistant, simulation: Simulation, fault: str
+) -> None:
+    advertise(hass)
+
+    def configure(gatt: SimulatedGatt) -> None:
+        async def transmit(*args: object, **kwargs: object) -> None:
+            gatt.emit(WIRE_PARTS[0])
+            if fault == "disconnect":
+                await gatt.disconnect()
+            elif fault == "checksum":
+                gatt.emit(b"".join(WIRE_PARTS[1:])[:-1] + bytes([WIRE[-1] ^ 1]))
+            else:
+                gatt.emit(UNSOLICITED[:-1] + bytes([UNSOLICITED[-1] ^ 1]))
+
+        gatt.client.write_gatt_char.side_effect = transmit
+
+    simulation.configure = configure
+    with pytest.raises(transport.CommunicationError) as failure:
+        await transport.async_get_status(hass, ADDRESS)
+    assert failure.value.reason == (
+        "disconnected" if fault == "disconnect" else "checksum"
+    )
+    simulation.clients[0].assert_released(disconnected_early=fault == "disconnect")
+    simulation.configure = lambda gatt: setattr(
+        gatt, "response", WIRE_PARTS[0] + UNSOLICITED + b"".join(WIRE_PARTS[1:])
+    )
+    status = await transport.async_get_status(hass, ADDRESS)
+    assert len(status.raw) == 49
+    assert status.raw["volume"] == 147
+    simulation.clients[1].assert_released()
