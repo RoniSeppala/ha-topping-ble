@@ -3,6 +3,7 @@
     "name": "TOPPING BLE",
     "codeowners": ["@RoniSeppala"],
     "config_flow": true,
+    "dependencies": ["bluetooth"],
     "documentation": "https://github.com/RoniSeppala/ha-topping-ble",
     "integration_type": "device",
     "iot_class": "local_polling",

@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from custom_components.topping_ble.protocol import (
+    StatusResponseAssembler,
     build_status_request,
     parse_status_payload,
     parse_status_response,
@@ -242,3 +243,71 @@ def test_recovery_after_invalid_response() -> None:
     with pytest.raises(ValueError):
         parse_status_response(FRAME[:-1])
     assert parse_status_response(FRAME) == parse_status_payload(RECORDED)
+
+
+@pytest.mark.parametrize("offset", range(1, len(FRAME)))
+def test_notification_split(offset: int) -> None:
+    assembler = StatusResponseAssembler()
+    assert assembler.feed(FRAME[:offset]) is None
+    assert assembler.feed(FRAME[offset:]) == parse_status_payload(RECORDED)
+
+
+def test_unrelated_notification_frames() -> None:
+    assembler = StatusResponseAssembler()
+    unrelated = json.loads(RECORDED)
+    unrelated["cmd"] = 999
+    wrong_session = json.loads(RECORDED)
+    wrong_session["session_id"] = 2
+    prefix = encode(json.dumps(unrelated).encode()) + encode(
+        json.dumps(wrong_session).encode()
+    )
+    assert assembler.feed(prefix + FRAME[:3]) is None
+    assert assembler.feed(FRAME[3:]) == parse_status_payload(RECORDED)
+
+
+@pytest.mark.parametrize(
+    "packet",
+    [
+        FRAME[:-1] + bytes([FRAME[-1] ^ 1]),
+        FRAME[:2] + b"\x00\x01" + FRAME[4:],
+        encode(b"{"),
+        encode(b"{}"),
+    ],
+)
+def test_notification_invalid_frame(packet: bytes) -> None:
+    with pytest.raises(ValueError):
+        StatusResponseAssembler().feed(packet)
+
+
+def test_notification_receive_budget() -> None:
+    assembler = StatusResponseAssembler()
+    with pytest.raises(ValueError, match="budget"):
+        assembler.feed(b"\x00" * (128 * 1024 + 1))
+
+
+def test_notification_frame_count_limit() -> None:
+    assembler = StatusResponseAssembler()
+    unrelated = json.loads(RECORDED)
+    unrelated["cmd"] = 999
+    frame = encode(json.dumps(unrelated).encode())
+    assert assembler.feed(frame * 128) is None
+    with pytest.raises(ValueError, match="count"):
+        assembler.feed(frame)
+
+
+@pytest.mark.parametrize(
+    ("field", "invalid"), [("type", 0), ("errcode", 1), ("session_id", True)]
+)
+def test_notification_invalid_envelope(field: str, invalid: object) -> None:
+    message = json.loads(RECORDED)
+    message[field] = invalid
+    with pytest.raises(ValueError):
+        StatusResponseAssembler().feed(encode(json.dumps(message).encode()))
+
+
+def test_notification_cumulative_receive_budget() -> None:
+    assembler = StatusResponseAssembler()
+    # The largest header-declared frame is incomplete by one byte.
+    assert assembler.feed(b"\x5e\xc7\xff\xfe\xff\xff" + b"\x00" * 65534) is None
+    with pytest.raises(ValueError, match="budget"):
+        assembler.feed(b"\x00" * 65533)

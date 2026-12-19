@@ -20,15 +20,11 @@ Successfully demonstrated so far:
 - Bluetooth device discovery through an ESPHome Bluetooth proxy
 - Direct BLE communication and device status retrieval using Python and Bleak on Windows
 
-Currently under development:
-
-- End-to-end communication through Home Assistant
-
-The repository includes a custom integration (`topping_ble`) for Home Assistant 2026.12.2. Home Assistant can discover the integration package and initiate its configuration flow. Manual setup aborts with a translated message because device setup is still under development. The lifecycle of synthetic configuration entries is exercised by hardware-independent integration tests.
+The repository includes a read-only custom integration (`topping_ble`) for Home Assistant 2026.12.2. It supports manual selection of a connectable DX5 II from Home Assistant's Bluetooth discovery cache, validation of the device's GATT layout and reported model, and recurring status retrieval with automatic retry and recovery. Each polling transaction uses a fresh connection and releases it after retrieving a validated status. The latest status, its retrieval timestamp and availability are maintained in configuration entry runtime data.
 
 The repository includes an offline status protocol module for the DX5 II. It reproduces the experimentally established status request and interprets recorded JSON and synthetic single-framed responses. See [docs/protocol.md](docs/protocol.md) for the evidence and limitations.
 
-Bluetooth discovery, device communication, entities and control are future milestones. Their implementation will use Home Assistant's Bluetooth infrastructure for both local adapters and compatible ESPHome Bluetooth proxies.
+The communication implementation uses Home Assistant's Bluetooth infrastructure for local adapters and compatible ESPHome Bluetooth proxies. Isolated Home Assistant tests exercise synthetic discovery and GATT communication, including 100 scheduled successful polls with a simulated interruption and recovery. See [Bluetooth setup and troubleshooting](docs/bluetooth.md) for requirements, operation and limitations. Physical end-to-end status retrieval through Home Assistant and the ESPHome proxy remains to be verified. Entities, device control and automatic Bluetooth discovery are future milestones.
 
 ## Hardware compatibility
 

@@ -12,6 +12,8 @@ _MAGIC = b"\x5e\xc7"
 _SINGLE_FRAME = 0xFFFE
 _HEADER = struct.Struct(">2sHH")
 _MAX_PAYLOAD_SIZE = 262_144
+_RECEIVE_BUDGET = 128 * 1024
+_MAX_RESPONSE_FRAMES = 128
 _STATUS_REQUEST = (
     b'{"cmd":278,"type":0,"session_id":1,"errcode":0,"errmsg":"","data":{}}'
 )
@@ -49,6 +51,10 @@ def build_status_request() -> bytes:
 
 def parse_status_response(packet: bytes) -> DeviceStatus:
     """Decode one complete single-framed status response."""
+    return parse_status_payload(_decode_frame(packet))
+
+
+def _frame_size(packet: bytes | bytearray) -> int:
     if len(packet) < _HEADER.size:
         raise ValueError("Incomplete frame header")
     magic, sequence, length = _HEADER.unpack_from(packet)
@@ -56,7 +62,13 @@ def parse_status_response(packet: bytes) -> DeviceStatus:
         raise ValueError("Invalid frame magic")
     if sequence != _SINGLE_FRAME:
         raise ValueError("Unsupported frame sequence")
-    if length != len(packet) - _HEADER.size or length < 4:
+    if length < 4:
+        raise ValueError("Invalid frame body length")
+    return _HEADER.size + int(length)
+
+
+def _decode_frame(packet: bytes) -> bytes:
+    if _frame_size(packet) != len(packet):
         raise ValueError("Invalid frame body length")
 
     compressed = packet[_HEADER.size : -4]
@@ -73,7 +85,7 @@ def parse_status_response(packet: bytes) -> DeviceStatus:
     if not decoder.eof or decoder.unconsumed_tail or decoder.unused_data:
         raise ValueError("Incomplete or trailing compressed data")
 
-    return parse_status_payload(payload)
+    return payload
 
 
 def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
@@ -98,6 +110,10 @@ def _finite_float(value: str) -> float:
 
 def parse_status_payload(payload: bytes) -> DeviceStatus:
     """Validate decoded UTF-8 JSON and preserve all raw status settings."""
+    return _parse_status_message(_decode_payload(payload))
+
+
+def _decode_payload(payload: bytes) -> dict[str, object]:
     if len(payload) > _MAX_PAYLOAD_SIZE:
         raise ValueError("Oversized status payload")
     try:
@@ -112,6 +128,10 @@ def parse_status_payload(payload: bytes) -> DeviceStatus:
 
     if not isinstance(message, dict):
         raise ValueError("Invalid status message object")
+    return message
+
+
+def _parse_status_message(message: dict[str, object]) -> DeviceStatus:
     for field, expected in (
         ("cmd", 278),
         ("type", 1),
@@ -130,3 +150,37 @@ def parse_status_payload(payload: bytes) -> DeviceStatus:
             raise ValueError(f"Missing or invalid status field: {field}")
 
     return DeviceStatus(MappingProxyType(data))
+
+
+class StatusResponseAssembler:
+    """Assemble single frames from notifications for one status transaction."""
+
+    def __init__(self) -> None:
+        self._buffer = bytearray()
+        self._received = 0
+        self._frames = 0
+
+    def feed(self, notification: bytes | bytearray) -> DeviceStatus | None:
+        """Return a correlated status once complete, or raise on invalid data."""
+        self._received += len(notification)
+        if self._received > _RECEIVE_BUDGET:
+            raise ValueError("Response receive budget exceeded")
+        self._buffer.extend(notification)
+        while len(self._buffer) >= _HEADER.size:
+            size = _frame_size(self._buffer)
+            if len(self._buffer) < size:
+                break
+            self._frames += 1
+            if self._frames > _MAX_RESPONSE_FRAMES:
+                raise ValueError("Response frame count exceeded")
+            message = _decode_payload(_decode_frame(bytes(self._buffer[:size])))
+            del self._buffer[:size]
+            for field in ("cmd", "type", "session_id", "errcode"):
+                if type(message.get(field)) is not int:
+                    raise ValueError("Invalid response envelope")
+            if message["type"] != 1 or not isinstance(message.get("data"), dict):
+                raise ValueError("Invalid response envelope")
+            if message["cmd"] != 278 or message["session_id"] != 1:
+                continue
+            return _parse_status_message(message)
+        return None

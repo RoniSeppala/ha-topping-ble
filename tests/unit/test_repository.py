@@ -37,6 +37,8 @@ def test_python_version_pins() -> None:
         "LICENSE",
         "README.md",
         "docs/development.md",
+        "docs/protocol.md",
+        "docs/bluetooth.md",
         "pyproject.toml",
         "uv.lock",
         "custom_components/topping_ble/manifest.json",

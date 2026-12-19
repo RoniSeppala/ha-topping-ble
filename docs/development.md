@@ -38,7 +38,7 @@ The direct tools match those used by Home Assistant 2026.12.2 in its [test requi
 | Ruff | 0.17.5 | Linting, import sorting and formatting |
 | mypy | 2.4.1 | Strict static type checking |
 
-The Linux Home Assistant test group additionally pins `homeassistant==2026.12.2` and `pytest-homeassistant[bluetooth]==2026.12.2`. The official test plugin supplies real Home Assistant Core instances, configuration entry helpers and Bluetooth test fixtures. Upgrade the two Home Assistant packages together.
+The Linux Home Assistant test group additionally pins `homeassistant==2026.12.2`, `pytest-homeassistant[bluetooth]==2026.12.2` and `bleak==3.0.2`. The Bleak pin matches the targeted Core Bluetooth integration's [manifest](https://github.com/home-assistant/core/blob/2026.12.2/homeassistant/components/bluetooth/manifest.json), which also declares `bleak-retry-connector==4.7.1`. The official test plugin supplies real Home Assistant Core instances, configuration entry helpers and Bluetooth test fixtures. Upgrade the two Home Assistant packages together and recheck the Bluetooth requirements.
 
 ## Development commands
 
@@ -78,9 +78,7 @@ unset UV_PROJECT_ENVIRONMENT
 
 The separate `.venv-ha` environment prevents the Home Assistant pytest plugin from affecting native unit tests. The official plugin requires asyncio auto mode for its asynchronous fixtures and requires disabling the standalone respx pytest plugin so that Home Assistant can install its HTTP library alias first. These options apply only to the Home Assistant test command. Native tests retain strict asyncio mode and explicit async markers.
 
-Tests use the official plugin's temporary Home Assistant configuration directory and synthetic entries. They exercise real integration discovery, the aborting configuration flow and translation, entry setup, reload, unload and removal, and independent entries. The fixtures isolate external network access and detect lingering tasks and timers. Registry checks ensure the integration introduces no devices or entities, and the tests check that Bluetooth is never set up. No device communication occurs.
-
-The integration's lifecycle currently allocates no device resources. Subsequent milestones will introduce discovery and read-only BLE communication through Home Assistant's Bluetooth infrastructure once device-specific evidence is available. Tests of physical compatibility will require separately authorised hardware verification.
+Tests use the official plugin's temporary Home Assistant configuration directory, mocked Bluetooth infrastructure and synthetic scanners and GATT clients. They verify the installed Bluetooth requirements against the targeted Core manifest and exercise manual device selection, the real discovery cache, configuration entry lifecycle, scheduled polling, simulated failures, recovery and resource cleanup. The synthetic GATT fixture uses the independently generated wire frame and checks every application write against the known 74-byte status request. Both the transport and coordinator tests run 100 successful transactions with an interruption and recovery, including scheduled polling through Home Assistant. Registry and task checks ensure the integration leaves no devices, entities or active transactions in the simulated environment. Physical compatibility requires separately authorised hardware verification.
 
 ## Continuous integration
 
@@ -94,7 +92,7 @@ The [CI workflow](../.github/workflows/ci.yml) runs on every pull request and pu
 | Dependency audit (advisory) | Known dependency vulnerabilities and adverse package statuses |
 | CI required | Requires every mandatory job to succeed, including all native platforms |
 
-Repository tests verify consistent Python version settings, required files, strict JSON syntax, ignore rules and the absence of tracked ignored files. Hassfest validates the integration manifest. The provisional `local_polling` classification describes the intended local status retrieval and must be confirmed when actual device communication is implemented.
+Repository tests verify consistent Python version settings, required files, strict JSON syntax, ignore rules and the absence of tracked ignored files. Hassfest validates the integration manifest. The `local_polling` classification describes the implemented periodic local status retrieval. Native tests include the protocol and notification assembler, and the Linux Home Assistant job checks all integration modules and simulated transactions.
 
 The workflow uses full commit SHA pins for actions and immutable image digests for the published validator containers. Checkout credentials are not persisted. Jobs use minimal token permissions, GitHub-hosted runners and explicit timeouts. Shared dependency caching is disabled.
 

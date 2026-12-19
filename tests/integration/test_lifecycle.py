@@ -1,74 +1,287 @@
-"""Exercise synthetic entries through Home Assistant's entry manager."""
+"""Exercise the coordinator and entry lifecycle through Home Assistant."""
 
+import asyncio
+from datetime import timedelta
+
+from bleak.exc import BleakError
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant.common import MockConfigEntry  # type: ignore[import-untyped]
+from homeassistant.helpers.update_coordinator import UpdateFailed
+from pytest_homeassistant.common import (  # type: ignore[import-untyped]
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from custom_components.topping_ble.const import DOMAIN
+from custom_components.topping_ble.coordinator import ToppingCoordinator
+
+from .conftest import ADDRESS, SECOND, SimulatedGatt, Simulation, advertise
 
 
 def assert_entry_state(entry: ConfigEntry, expected: ConfigEntryState) -> None:
-    """Check state after Home Assistant has performed a lifecycle transition."""
     assert entry.state is expected
 
 
-async def test_loaded_entry_isolation(hass: HomeAssistant) -> None:
-    entry = MockConfigEntry(domain=DOMAIN)
+def create_entry(
+    hass: HomeAssistant, address: str = ADDRESS, *, disable_polling: bool = False
+) -> MockConfigEntry:
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=address,
+        data={CONF_ADDRESS: address},
+        pref_disable_polling=disable_polling,
+    )
     entry.add_to_hass(hass)
-
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-    assert_entry_state(entry, ConfigEntryState.LOADED)
-    # The isolation fixture checks registries before the upstream fixture unloads it.
+    return entry
 
 
-async def test_entry_lifecycle(hass: HomeAssistant) -> None:
-    entry = MockConfigEntry(domain=DOMAIN)
-    entry.add_to_hass(hass)
+async def test_entry_lifecycle(hass: HomeAssistant, simulation: Simulation) -> None:
+    advertise(hass)
+    entry = create_entry(hass)
     entries = hass.config_entries
-
-    assert_entry_state(entry, ConfigEntryState.NOT_LOADED)
     assert await entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
     assert_entry_state(entry, ConfigEntryState.LOADED)
-
+    coordinator: ToppingCoordinator = entry.runtime_data
+    assert coordinator.data.raw["volume"] == 100
+    assert coordinator.last_update_success
+    assert coordinator.last_success is not None
     assert await entries.async_reload(entry.entry_id)
-    await hass.async_block_till_done()
     assert_entry_state(entry, ConfigEntryState.LOADED)
-
+    assert entry.runtime_data is not coordinator
     assert await entries.async_unload(entry.entry_id)
-    await hass.async_block_till_done()
     assert_entry_state(entry, ConfigEntryState.NOT_LOADED)
-
     assert await entries.async_setup(entry.entry_id)
-    await hass.async_block_till_done()
-    assert_entry_state(entry, ConfigEntryState.LOADED)
-
     assert await entries.async_remove(entry.entry_id) == {"require_restart": False}
-    await hass.async_block_till_done()
     assert not entries.async_entries(DOMAIN)
+    assert len(simulation.clients) == 3
+    for client in simulation.clients:
+        client.assert_released()
 
 
-async def test_independent_entries(hass: HomeAssistant) -> None:
-    first = MockConfigEntry(domain=DOMAIN, unique_id="synthetic-first")
-    second = MockConfigEntry(domain=DOMAIN, unique_id="synthetic-second")
-    first.add_to_hass(hass)
-    second.add_to_hass(hass)
-    entries = hass.config_entries
+async def test_initial_failure_retries(
+    hass: HomeAssistant, simulation: Simulation, freezer: FrozenDateTimeFactory
+) -> None:
+    entry = create_entry(hass)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert_entry_state(entry, ConfigEntryState.SETUP_RETRY)
+    await advance(hass, freezer, 61)
+    assert_entry_state(entry, ConfigEntryState.LOADED)
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
-    assert_entry_state(first, ConfigEntryState.NOT_LOADED)
-    assert_entry_state(second, ConfigEntryState.NOT_LOADED)
-    # Initial component setup loads every registered entry for the domain.
-    assert await entries.async_setup(first.entry_id)
+
+async def test_inconsistent_entry_identity(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=SECOND, data={CONF_ADDRESS: ADDRESS}
+    )
+    entry.add_to_hass(hass)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert_entry_state(entry, ConfigEntryState.SETUP_ERROR)
+    assert not simulation.clients
+
+
+async def test_independent_entries(hass: HomeAssistant, simulation: Simulation) -> None:
+    advertise(hass)
+    advertise(hass, SECOND)
+    first = create_entry(hass)
+    second = create_entry(hass, SECOND)
+    assert await hass.config_entries.async_setup(first.entry_id)
     await hass.async_block_till_done()
-    assert_entry_state(first, ConfigEntryState.LOADED)
-    assert_entry_state(second, ConfigEntryState.LOADED)
+    assert first.state is ConfigEntryState.LOADED
+    assert second.state is ConfigEntryState.LOADED
+    assert first.runtime_data is not second.runtime_data
+    assert set(simulation.addresses) == {ADDRESS, SECOND}
+    assert await hass.config_entries.async_unload(first.entry_id)
+    assert second.state is ConfigEntryState.LOADED
+    assert await hass.config_entries.async_unload(second.entry_id)
 
-    assert await entries.async_unload(first.entry_id)
-    await hass.async_block_till_done()
-    assert_entry_state(first, ConfigEntryState.NOT_LOADED)
-    assert_entry_state(second, ConfigEntryState.LOADED)
 
-    assert await entries.async_unload(second.entry_id)
+async def advance(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, seconds: int
+) -> None:
+    freezer.tick(timedelta(seconds=seconds))
+    advertise(hass)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_polling_backoff_and_stale_status(
+    hass: HomeAssistant, simulation: Simulation, freezer: FrozenDateTimeFactory
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    coordinator: ToppingCoordinator = entry.runtime_data
+    first = coordinator.data
+    retrieved = coordinator.last_success
+    assert retrieved is not None
+    simulation.configure = lambda gatt: setattr(
+        gatt.client.write_gatt_char, "side_effect", BleakError("interrupted")
+    )
+    interval = 60
+    for count, delay in enumerate((60, 120, 240, 300, 300), start=1):
+        await advance(hass, freezer, interval - 2)
+        assert len(simulation.clients) == count
+        await advance(hass, freezer, 3)
+        assert len(simulation.clients) == count + 1
+        assert not coordinator.last_update_success
+        assert coordinator.data is first
+        assert coordinator.last_success == retrieved
+        assert isinstance(coordinator.last_exception, UpdateFailed)
+        assert coordinator.last_exception.retry_after == delay
+        interval = delay
+    simulation.configure = lambda _: None
+    await advance(hass, freezer, 301)
+    assert coordinator.last_update_success
+    assert coordinator.last_success is not None
+    assert coordinator.last_success > retrieved
+    assert len(simulation.clients) == 7
+    await advance(hass, freezer, 61)
+    assert len(simulation.clients) == 8
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await advance(hass, freezer, 301)
+    assert len(simulation.clients) == 8
+
+
+async def test_polling_preference(
+    hass: HomeAssistant, simulation: Simulation, freezer: FrozenDateTimeFactory
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass, disable_polling=True)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await advance(hass, freezer, 301)
+    assert len(simulation.clients) == 1
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_unload_during_transaction(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    coordinator: ToppingCoordinator = entry.runtime_data
+    first = coordinator.data
+    entered = asyncio.Event()
+
+    def configure(gatt: SimulatedGatt) -> None:
+        async def wait(*args: object, **kwargs: object) -> None:
+            entered.set()
+            await asyncio.Future[None]()
+
+        gatt.client.write_gatt_char.side_effect = wait
+
+    simulation.configure = configure
+    task = asyncio.create_task(coordinator.async_refresh())
+    await entered.wait()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert task.cancelled()
+    assert coordinator.data is first
+    simulation.clients[-1].assert_released()
+
+
+async def test_shutdown(
+    hass: HomeAssistant, simulation: Simulation, freezer: FrozenDateTimeFactory
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    coordinator: ToppingCoordinator = entry.runtime_data
+    # Dispatch the registered stop handler without stopping the test instance.
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
     await hass.async_block_till_done()
-    assert_entry_state(second, ConfigEntryState.NOT_LOADED)
+    await coordinator.async_refresh()
+    assert len(simulation.clients) == 1
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_concurrent_shutdown_waits_for_cleanup(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    coordinator: ToppingCoordinator = entry.runtime_data
+    write_started = asyncio.Event()
+    cleanup_started = asyncio.Event()
+    release = asyncio.Event()
+
+    def configure(gatt: SimulatedGatt) -> None:
+        async def write(*args: object, **kwargs: object) -> None:
+            write_started.set()
+            await asyncio.Future[None]()
+
+        async def disconnect() -> None:
+            cleanup_started.set()
+            await release.wait()
+            await gatt.disconnect()
+
+        gatt.client.write_gatt_char.side_effect = write
+        gatt.client.disconnect.side_effect = disconnect
+
+    simulation.configure = configure
+    refresh = asyncio.create_task(coordinator.async_refresh())
+    await write_started.wait()
+    stop = asyncio.create_task(coordinator.async_shutdown())
+    await cleanup_started.wait()
+    unload = asyncio.create_task(hass.config_entries.async_unload(entry.entry_id))
+    await asyncio.sleep(0)
+    assert not unload.done()
+    release.set()
+    await stop
+    assert await unload
+    assert refresh.cancelled()
+    simulation.clients[-1].assert_released()
+
+
+async def test_100_scheduled_polls(
+    hass: HomeAssistant, simulation: Simulation, freezer: FrozenDateTimeFactory
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    coordinator: ToppingCoordinator = entry.runtime_data
+    for count in range(1, 101):
+        if count == 51:
+            previous = coordinator.data
+            simulation.configure = lambda gatt: setattr(
+                gatt.client.write_gatt_char, "side_effect", BleakError("interrupted")
+            )
+            await advance(hass, freezer, 61)
+            assert not coordinator.last_update_success
+            assert coordinator.data is previous
+            simulation.clients[-1].assert_released()
+            simulation.configure = lambda _: None
+        await advance(hass, freezer, 61)
+        assert len(simulation.clients) == count + 1 + (count >= 51)
+        assert coordinator.last_update_success
+        assert coordinator.data.raw["volume"] == 100
+        simulation.clients[-1].assert_released()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_removal_retries_unresolved_connection(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    coordinator: ToppingCoordinator = entry.runtime_data
+    simulation.configure = lambda gatt: setattr(
+        gatt.client.disconnect, "side_effect", BleakError("interrupted")
+    )
+    await coordinator.async_refresh()
+    assert not coordinator.last_update_success
+    gatt = simulation.clients[-1]
+    assert gatt.client.is_connected
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert gatt.client.is_connected
+    gatt.client.disconnect.side_effect = gatt.disconnect
+    assert await hass.config_entries.async_remove(entry.entry_id) == {
+        "require_restart": False
+    }
+    gatt.assert_released()

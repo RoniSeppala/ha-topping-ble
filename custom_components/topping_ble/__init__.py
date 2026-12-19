@@ -2,18 +2,57 @@
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from homeassistant.config_entries import ConfigEntry
-    from homeassistant.core import HomeAssistant
+    from homeassistant.core import Event, HomeAssistant
+
+    from .coordinator import ToppingConfigEntry
+
+_LOGGER = logging.getLogger(__name__)
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up a synthetic configuration entry."""
+async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> bool:
+    """Require a successful status update and start entry-owned polling."""
+    from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_STOP
+    from homeassistant.exceptions import ConfigEntryError
+
+    from .coordinator import ToppingCoordinator
+
+    address = entry.data.get(CONF_ADDRESS)
+    if not isinstance(address, str) or not address:
+        raise ConfigEntryError("Missing configured device address")
+    if entry.unique_id != address.upper():
+        raise ConfigEntryError("Configured device identity is inconsistent")
+    coordinator = ToppingCoordinator(hass, entry, address.upper())
+
+    async def on_stop(_: Event) -> None:
+        await coordinator.async_shutdown()
+
+    entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, on_stop))
+    await coordinator.async_config_entry_first_refresh()
+    entry.runtime_data = coordinator
+    entry.async_on_unload(coordinator.async_add_listener(lambda: None))
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Unload a configuration entry."""
+async def async_unload_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> bool:
+    """Release the entry's active transaction and scheduled updates."""
+    await entry.runtime_data.async_shutdown()
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> None:
+    """Retry any unresolved cleanup, including for entries already unloaded."""
+    from homeassistant.const import CONF_ADDRESS
+
+    from .transport import async_retry_cleanup
+
+    address = entry.data.get(CONF_ADDRESS)
+    if (
+        isinstance(address, str)
+        and entry.unique_id == address.upper()
+        and not await async_retry_cleanup(hass, address)
+    ):
+        _LOGGER.warning("Bluetooth connection cleanup remains unresolved after removal")
