@@ -37,6 +37,16 @@ Run the relevant local checks before submitting a pull request. Require the mand
 
 Explain and review changes to CI workflows, test requirements and security controls. Include meaningful tests for behavioural changes, covering applicable failure and recovery cases. Use the pull request template to report verification evidence and limitations.
 
+## Release policy
+
+[GitHub Releases](https://github.com/RoniSeppala/ha-topping-ble/releases) are the public release history and primary distribution mechanism for HACS and manual installations. Releases are cut from reviewed, verified commits on `main` when meaningful user-facing changes or important fixes warrant a new version.
+
+Use [Semantic Versioning](https://semver.org/) with `vMAJOR.MINOR.PATCH` Git tags and matching numeric `MAJOR.MINOR.PATCH` versions in `manifest.json`, `pyproject.toml` and `uv.lock`. During initial `0.x` development, increment PATCH for bug fixes and MINOR for new functionality or significant changes. Clearly describe compatibility changes, including breaking changes. Reserve `1.0.0` for an established compatibility commitment. Use GitHub's pre-release flag for previews with explicit verification limits.
+
+Contributors describe user-facing changes and compatibility impacts in their pull requests. Agents prepare release changes, verify the release candidate and create the draft release when authorised. The maintainer decides release timing, version and release type, merges preparation pull requests and publishes or promotes releases. Preserve existing published tags and releases. Correct a faulty release with a new version.
+
+Follow the [release guide](docs/releases.md) for preparation, publication checks and recovery.
+
 ## Testing and verification
 
 Verify your changes and provide relevant testing evidence in your pull request. Clearly distinguish between the following types of verification:

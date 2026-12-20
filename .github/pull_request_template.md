@@ -2,6 +2,11 @@
 
 Describe the purpose and scope.
 
+## Release notes and compatibility
+
+- Summarise user-facing changes for the next release, or state that there are none.
+- Describe compatibility changes, breaking changes, required migration steps and known limitations where applicable.
+
 ## Verification
 
 - List local checks and results, including the verification categories in [CONTRIBUTING.md](../CONTRIBUTING.md).

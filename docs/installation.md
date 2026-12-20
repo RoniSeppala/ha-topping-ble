@@ -6,7 +6,7 @@
 - A TOPPING DX5 II within range of a connectable Bluetooth adapter. An ESPHome Bluetooth proxy must support active connections.
 - Access to Home Assistant's configuration directory for manual installation, or HACS for custom-repository installation.
 
-The integration implements read-only monitoring, including the recorded Windows response with numbered application-level fragments and validated unsolicited command 413 envelopes. Physical Home Assistant monitoring succeeded on PR 11. The active connection route remains unconfirmed and the configurable and persistent monitoring behaviour requires supervised verification. See [the physical verification results](bluetooth.md#physical-home-assistant-verification).
+The integration implements read-only monitoring, including the recorded Windows response with numbered application-level fragments and validated unsolicited command 413 envelopes. Physical Home Assistant monitoring succeeded on PR 11. The active connection route remains unconfirmed and the configurable monitoring, pause, persistent mode and standby/wake behaviour require supervised physical Home Assistant verification. See [the physical verification results](bluetooth.md#physical-home-assistant-verification).
 
 Before installing or updating a test revision, disable any existing TOPPING BLE configuration entry and follow the physical isolation procedure below. An enabled existing entry can start polling automatically when Home Assistant restarts. Keep the entry disabled until the device is isolated and you have confirmed the intended Bluetooth address.
 
@@ -14,19 +14,28 @@ Before installing or updating a test revision, disable any existing TOPPING BLE 
 
 ### Manual installation
 
-1. Download the source archive of the exact GitHub pull request revision or the merged revision you intend to test.
+1. Select the intended version on [GitHub Releases](https://github.com/RoniSeppala/ha-topping-ble/releases), review its release notes and download its source archive. For supervised development testing, use the source archive of the exact pull request or merged commit instead.
 2. Extract it and copy the entire `custom_components/topping_ble` directory into your Home Assistant configuration directory under `custom_components`. The resulting manifest must be at `custom_components/topping_ble/manifest.json`. Back up any existing installation before replacing it.
 3. Restart Home Assistant.
 
 ### HACS custom repository
 
-After the changes have merged into the repository's default branch:
+Select a published release when available:
 
 1. Open HACS, choose **Custom repositories** from the menu and enter `https://github.com/RoniSeppala/ha-topping-ble`.
 2. Select the Integration category and add the repository.
-3. Download TOPPING BLE and restart Home Assistant.
+3. Open TOPPING BLE and select the intended release when downloading. For an early preview, enable **Show beta versions** using the HACS repository's beta switch and select the pre-release explicitly.
+4. Restart Home Assistant.
 
-See the [HACS custom repositories guide](https://www.hacs.xyz/docs/faq/custom_repositories/) for details. The first version uses custom-repository installation.
+See the [HACS custom repositories guide](https://www.hacs.xyz/docs/faq/custom_repositories/) and [beta versions switch](https://www.hacs.xyz/docs/use/entities/switch/) for details. Before the first release, manual installation of an exact revision is available for supervised testing.
+
+### Updates and rollback
+
+Read the release notes for compatibility, migration steps and verification limits before updating. Back up the Home Assistant configuration and existing integration, disable the existing entry and follow the physical isolation procedure below before testing the new version.
+
+In HACS, download or redownload the intended version using the repository's version selector. For manual installations, replace the integration directory with the complete directory from the intended release archive. Restart Home Assistant and confirm that the installed version is the intended one before supervised testing.
+
+If an update fails, disable the entry, select the last working release by the same installation method and restart Home Assistant. Restore the configuration backup if a release has introduced incompatible configuration changes. Keep the device isolated until safe behaviour is confirmed. See the [HACS repository controls](https://www.hacs.xyz/docs/use/repositories/dashboard/) for selecting versions.
 
 ## Prepare the isolated test device
 

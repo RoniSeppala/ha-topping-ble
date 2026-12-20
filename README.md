@@ -27,9 +27,11 @@ The read-only custom integration (`topping_ble`) targets Home Assistant 2026.12.
 
 The repository includes an offline status protocol module for the DX5 II. It reproduces the experimentally established status request and interprets recorded JSON, synthetic single-frame responses and the recorded numbered status response. Three follow-up Windows BLE captures established numbered application-level fragmentation and unsolicited sequence messages. The assembler reassembles ordered application fragments across arbitrary notification boundaries and ignores validated unsolicited command 413 messages without replying. See [docs/protocol.md](docs/protocol.md) for the evidence and limitations.
 
-The communication implementation uses Home Assistant's Bluetooth infrastructure for local adapters and compatible ESPHome Bluetooth proxies. Isolated Home Assistant tests exercise synthetic discovery and GATT communication, including 100 scheduled successful polls with a simulated interruption and recovery. [Physical Home Assistant verification of PR 11](docs/bluetooth.md#physical-home-assistant-verification) succeeded on DX5 II firmware V2.63. The exact active connection route and tested commit remain unconfirmed. The configurable polling intervals, pause behaviour and new persistent mode require separate supervised physical verification. Device control is outside the read-only milestone.
+The communication implementation uses Home Assistant's Bluetooth infrastructure for local adapters and compatible ESPHome Bluetooth proxies. Isolated Home Assistant tests exercise synthetic discovery and GATT communication, including 100 scheduled successful polls with a simulated interruption and recovery. [Physical Home Assistant verification of PR 11](docs/bluetooth.md#physical-home-assistant-verification) succeeded on DX5 II firmware V2.63. The exact active connection route and tested commit remain unconfirmed. The configurable polling intervals, pause behaviour, persistent mode and standby/wake notifications require separate supervised physical Home Assistant verification. Device control is outside the read-only milestone.
 
 ## Installation and testing
+
+Select a published version from [GitHub Releases](https://github.com/RoniSeppala/ha-topping-ble/releases) for installation and updates. Read the release notes for device and Home Assistant compatibility, verification evidence and known limitations. Early preview releases are intended for supervised testing and require pre-release selection in HACS. Until a release is published, testers can select an exact development revision manually.
 
 Follow the [installation and supervised hardware test guide](docs/installation.md) for manual or HACS custom-repository installation, initial configuration and safe physical verification. See [Bluetooth setup and troubleshooting](docs/bluetooth.md) for entity behaviour, requirements and limitations.
 
@@ -46,6 +48,8 @@ Additional TOPPING devices may be supported as their compatibility is establishe
 ## Development
 
 See [docs/development.md](docs/development.md) for native development, isolated Linux Home Assistant tests and the CI checks.
+
+See the [release guide](docs/releases.md) for release preparation and publication.
 
 ## AI-assisted development
 
