@@ -1,0 +1,109 @@
+# DX5 II outgoing control protocol investigation
+
+## Evidence and scope
+
+On 20 December 2026 the maintainer verified mute, volume, standby and wake commands using direct Windows BLE communication with the DX5 II. The [earlier protocol evidence](protocol.md) and [persistent experiments](persistent-ble.md) establish read-only requests and physical state-change notifications on firmware V2.63, Bluetooth firmware 1.04. The control experiment reported the same raw version fields (`xmos_version = 611`, `mcu_version = 611`, `bt_version = 260`). The displayed firmware versions come from the earlier physical verification. The results apply to the tested device and settings. Home Assistant remains read-only.
+
+## Outgoing framing and verified commands
+
+The 74-byte status query and all 12 setter writes used the same six-byte header, raw DEFLATE of compact UTF-8 JSON (level 9), and a four-byte big-endian CRC32 of the compressed bytes. The header comprises:
+
+| Offset | Bytes | Meaning |
+| --- | --- | --- |
+| 0–1 | `5e c7` | Magic |
+| 2–3 | `ff fe` | Complete single-frame message |
+| 4–5 | Length octets (interpreted as big-endian unsigned integer) | Body length, including checksum |
+| 6 onwards | Variable | Raw DEFLATE stream (no zlib wrapper) |
+| Last four | Big-endian CRC32 | Checksum of the compressed bytes |
+
+The experimental body limit was 255 bytes and the total frame was bounded by the negotiated write-without-response capacity. All observed high length octets were zero, leaving the semantics of a non-zero high octet unresolved. All ten connections reported MTU 263 and capacity 260. Only the established control characteristic received writes, without GATT responses. The request envelope uses integer `cmd`, `type` (0), `session_id`, `errcode` (0), string `errmsg` (empty) and object `data`.
+
+| Command | Verified data example | Experimental values |
+| --- | --- | --- |
+| 278 | `{}` | Status request with distinct positive session identifiers |
+| 260 | `{"is_mute": 1}` | Integer 0 (unmuted), 1 (muted), 83-byte frames |
+| 258 | `{"volume": 153}` | Integers 151, 152 and 153, 85-byte frames |
+| 256 | `{"is_on": 0}` | Integer 0 (standby), 1 (awake), 82-byte frames |
+
+The upstream BLE investigation on firmware V2.58 provided the initial schemas. Independent local capture and physical testing confirmed them. See the [upstream protocol](https://github.com/facemanfacey/dx5ii-ble-control/blob/main/docs/protocol.md) and [reference client](https://github.com/facemanfacey/dx5ii-ble-control/blob/main/src/dx5_ble.py).
+
+### Volume conversion and limits
+
+| Raw value | Independently observed display | Method |
+| --- | --- | --- |
+| 142 | −71.0 dB | Original and restored physical setting |
+| 151 | −75.5 dB | Quiet experimental baseline and setter |
+| 152 | −76.0 dB | Setter |
+| 153 | −76.5 dB | Setter |
+| 198 | −99.0 dB | Physical minimum, status-only read |
+
+The observed relation is `dB = -raw / 2`. The physical knob stopped at −99.0 dB (raw 198) with mute off. This supports the upstream documented quiet endpoint of 198 under the tested half-dB step, HPA BAL and low-gain settings. Raw 199, raw 0 (the inferred 0 dB endpoint), every intermediate value outside the explicit test points, and the 1 dB step setting have not been tested as BLE writes. The experiment excluded maximum-output writes and intentionally invalid values. The [official manual](https://dl.topping.audio/um/dx5_ii.pdf) documents selectable 0.5 and 1 dB steps and maximum fixed line-level output in DAC mode, which requires separate safeguards.
+
+### Authentication and response correlation
+
+Every control group opened a fresh GATT connection without initiating application authentication. The diagnostic used `pair=False`, preserving the existing operating-system pairing arrangements. Mute, volume, standby and wake all received successful acknowledgements without commands 1 or 2. Whether an existing pairing or previously established device authentication contributes to this result remains unverified. The upstream report describes a signed challenge-response on commands 1 and 2 and possible authentication for input selection. No local authentication exchange or input setter was attempted. Authentication traffic was unavailable for corroboration.
+
+All 46 status replies echoed the corresponding command and session identifier, even when successive queries used distinct IDs. All 12 setter acknowledgements used response `type = 1`, `errcode = 0`, an empty `errmsg`, the matching command and session identifier, and the integer value requested. No status or setter acknowledgement was missing or duplicated in this investigation. Acknowledgement delays ranged from 0.078 to 2.297 seconds after the outgoing write intent. Standby and wake used the same command with different values. The first standby also emitted an unsolicited Boolean power event using session ID 0, distinct from its correlated integer acknowledgement. The 94 sequence-only command-413 envelopes continued without application replies.
+
+Transport write completion, application acknowledgement and state reconciliation are distinct observations. In particular, wake returned a successful acknowledgement while the immediately following correlated full status still reported standby. A later fresh status and physical display confirmed wake. A production controller must therefore tolerate a bounded transition period, reconcile fresh state and withhold further control writes until the outcome is known. Acknowledgement alone cannot establish that the device has completed a transition.
+
+## Supervised investigation
+
+The maintainer isolated every headphone, line and trigger connection, stopped playback, paused Home Assistant monitoring and automations, and closed competing controllers. Original settings were awake, unmuted, −71.0 dB, USB input, HPA BAL output, low gain, half-dB step, volume/PEQ/crossfeed memory following output and auto-power set to never. The maintainer noted that other inputs may permit sleep, so USB remained selected. The physical knob established −75.5 dB before any control writes.
+
+Each operation had a preceding full status and explicit individual approval, one setter transmission, immediate status and an independent physical observation. The successful operations included at least 20 seconds of observation before requesting settled status, and both standby writes included at least 65 seconds. No setter was automatically retransmitted.
+
+| Operation | Result |
+| --- | --- |
+| Mute on, repeat on, off, repeat off | All four immediate and settled statuses and physical observations agreed. Repeats preserved the requested state. |
+| Volume 153, repeat 153, 152, 151 | All four immediate and settled statuses and physical displays agreed. Repeating 153 preserved −76.5 dB. |
+| Standby, repeat standby | Both statuses and physical observations agreed. Sampling changed from 2 to 0 on entry; other settings were retained. BLE remained connected through both observation intervals. |
+| Wake from a fresh standby connection | Successful correlated acknowledgement. Immediate status still reported standby, so the diagnostic stopped and disconnected. The maintainer observed awake at −75.5 dB, and a fresh status-only connection confirmed awake with sampling 2 and all remaining settings unchanged. |
+| Repeat wake on a fresh awake connection | One separately approved command preserved the awake state and all settings in immediate status. An unsolicited display-mode event (`344`, `display_mode = 0`) arrived about 29 seconds after the acknowledgement. The diagnostic fenced further writes and disconnected. The maintainer confirmed an accidental physical display change and the awake, quiet state. A fresh status-only query again reported the original display mode 2 and all quiet baseline settings. |
+| Quiet endpoint and restoration | The maintainer selected the physical minimum (−99.0 dB), verified by status as raw 198, unmuted. The original settings were then restored physically. The first restoration scan did not positively identify the target and sent no packet. A separately authorised read-only retry succeeded. All 49 original status fields matched exactly, and BLE cleanup succeeded. The maintainer elected to leave the audio equipment disconnected. |
+
+These observations support absolute mute, volume and power semantics. All tested repeats received acknowledgements and maintained their requested states. Repeat wake lacks an uninterrupted settled-status window because of the independently explained physical display change. The subsequent fresh status reconciled the state. Other firmware, outputs, gain modes, sleep triggers, pairing circumstances and Home Assistant control operation remain unverified.
+
+### Safety requirements for future control implementation
+
+- Validate exact types and supported values, negotiate and check actual write capacity, and keep production writes limited to independently established schemas.
+- Obtain current full status before control, including output, gain, mute, power, volume step and memory settings. Consider that switching output and waking can reveal a different remembered setting.
+- Explicitly set absolute values. Serialise operations, correlate replies with their outstanding requests, distinguish session-zero unsolicited events, and reconcile full status. An uncertain result requires bounded read-only verification and must fence further control writes. Avoid automatic retransmission, stale queued commands and unintended commands on reconnection.
+- Treat unexpected changes, malformed or incomplete responses and unresolved disconnects as failures. Handle the observed delayed wake state without interpreting the first acknowledgement as completed wake.
+- Validate any wider volume range and alternative gain/output modes before enabling them. Under supervision, physically isolate every audio and trigger connection, stop playback, pause competing controllers, confirm each operation and verify restoration with a fresh status read. Mute alone cannot provide physical isolation.
+
+## Capability inventory for maintainer review
+
+Compare the phone app and Web controller against the following candidates. Record labels, available choices, current values, editability and firmware differences. On 20 December 2026 the maintainer performed a quick comparison and judged the inventory reasonably close. Further discoveries may expand it, with detailed review deferred until the current candidates are implemented. Exact app labels, option lists, editability and firmware differences remain to be verified.
+
+| Candidate | Existing BLE evidence |
+| --- | --- |
+| Standby/wake, mute, volume | 256, 260, 258 notifications and status |
+| Input selection (USB, OPT, COAX, BT) | 262; partial mapping |
+| Output selection (all, HPA ALL, HPA SE, HPA BAL, LO ALL, LO SE, LO BAL) | 264; partial mapping |
+| Headphone gain | 354; low/high |
+| Balance, PCM filter, polarity, volume step, line output mode | `balance`, `filter`, `polarity`, `step`, `mode` |
+| PEQ enable, preset, available presets, individual band configuration, memory | 334 query hypothesis, 330, `peq_options`, `peq_memory_mode`; band commands unknown |
+| Crossfeed enable/type, convolution/simple presets, memory | `crossfeed_type`, `convolution`, `simple`, `crossfeed_memory_mode` |
+| Input selection method, enabled inputs/outputs | `input_option`, `input_options`, `output_options` |
+| USB class, S/PDIF compatibility, Bluetooth audio, aptX, volume memory | `usb_mode`, `spdif_select`, `audio_bt_enable`, `aptx_enable`, `volume_memory_mode` |
+| Theme, home display mode (normal/VU/FFT), brightness, dimming and timeout | `theme`, 344, `brightness_type`, `dim_screen_type`, `dim_screen_timeout` |
+| VU reference level, meter visibility, language | 372, `vu_display_mode`, `language` |
+| Auto standby/wake, trigger output, remote enable and mute behaviour | `power_trigger`, `trigger_out`, `remote_enable`, `remote_mute` |
+| Remote A/B and knob press/double press assignments | Corresponding status fields |
+| DC protection sensitivity | 394; documentation only |
+| Model, firmware, signal presence, sampling rate | Status and 298 |
+| Audio format, bit depth, Bluetooth codec | Unknown |
+| FFT and VU levels | Official app capability |
+| Available PCM, PEQ, crossfeed options | Status fields |
+| Firmware update, factory reset, profile import/export, cloud presets, Auto EQ | Official device/application capabilities; documentation only |
+
+References: [TOPPING Home app](https://toppingaudio.com/download/topping-home-app), [Web controller](https://home.toppingaudio.com/), [firmware V2.63 notes](https://toppingaudio.com/download/dx5-ii-version-v2-63-firmware-update), [device manual](https://dl.topping.audio/um/dx5_ii.pdf). The firmware notes report app FFT/VU support and changes to command response, standby/wake and input behaviour.
+
+## Offline verification
+
+The private Windows diagnostic used CPython 3.12.10 and Bleak 3.0.2 and extended the previous persistent status probe. Its synthetic self-tests reproduced the 74-byte status request, validated the proposed setter frames, exercised each primary operation and repeat, and tested delayed acknowledgement, mismatched and duplicate status, malformed or incomplete notifications, missing status, unexpected state, disconnection, refusal without permission, capacity gating and the write fence after failure. They also tested the separate repeat-wake sequence and fresh read-only reconciliation.
+
+The [sanitised bidirectional capture](../tests/unit/fixtures/dx5_ii_control_capture.json) preserves 10 connected sessions, 58 exact outgoing packet bytestrings (46 queries and 12 setters), 384 notification boundaries, 154 decoded messages and the relative times of write intents, transport completions, messages, accepted statuses and confirmations. It includes both stopped wake attempts, the unsuccessful restoration scan, the quiet-endpoint observation and the final recovery. Absolute timestamps, device identifiers, backend details and free-text maintainer confirmations are excluded. Structured physical observations were transcribed from the supervised experiment.
+
+The [recorded capture tests](../tests/unit/test_control_capture.py) independently verify request framing, lengths, checksum and compression, replay notification boundaries through the independent capture decoder, compare expected state changes with the actual responses and physical observations, and audit the recorded approval, write, acknowledgement, status and cleanup ordering. Synthetic negative cases exercise the capture audit and experimental value limits, including missing and delayed acknowledgement. The private probe self-tests exercise actual write prevention and failure fencing with simulated Bluetooth communication. The existing production tests retain status-only write auditing. Physical control through Home Assistant remains outside this investigation.
