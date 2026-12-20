@@ -62,6 +62,23 @@ The upstream BLE investigation on firmware V2.58 provided the initial schemas. I
 
 The observed relation is `dB = -raw / 2`. The physical knob stopped at −99.0 dB (raw 198) with mute off. This supports the upstream documented quiet endpoint of 198 under the tested half-dB step, HPA BAL and low-gain settings. Raw 199, raw 0 (the inferred 0 dB endpoint), every intermediate value outside the explicit test points, and the 1 dB step setting have not been tested as BLE writes. The experiment excluded maximum-output writes and intentionally invalid values. The [official manual](https://dl.topping.audio/um/dx5_ii.pdf) documents selectable 0.5 and 1 dB steps and maximum fixed line-level output in DAC mode, which requires separate safeguards.
 
+### Additional supervised status observations
+
+On 21 December 2026, a further isolated Windows BLE session (DX5 II firmware fields 611/611/260) retrieved complete status after individually confirmed front-panel actions. Each transaction used the same recorded 74-byte status query, validated the GATT characteristics and reported a 260-byte write capacity, then released its subscription and connection. The following observations establish read-side semantics, while setter support remains subject to outgoing evidence.
+
+| Setting or transition | Observed status and physical result |
+| --- | --- |
+| 0.5 dB step | `step = 0`, −52 dB raw 104, −80 dB raw 160 |
+| 1 dB step | `step = 1`, −81 dB raw 81, −99 dB raw 99; mute off |
+| Follow input | `volume_memory_mode = 0`; switching USB to OPT restored −30 dB (raw 60) from −80 dB (raw 160), low gain unchanged |
+| Follow output | `volume_memory_mode = 1` as in the earlier capture |
+| Disabled | `volume_memory_mode = 2`; changing memory mode while selected on OPT restored −99 dB. OPT subsequently entered standby because the input was disconnected, as confirmed by the maintainer. |
+| Disabled, PRE mode | With USB, HPA BAL and −80 dB, changing to LO BAL retained −80 dB. Reducing LO BAL to −80 dB before returning to HPA BAL also retained −80 dB. |
+| Fixed-level DAC mode | LO BAL, `mode = 1`, raw volume 0. The display showed no adjustable volume and the local volume controls had no effect. |
+| Return to PRE mode | LO BAL, `mode = 0`; restored −40 dB (raw 80), despite −80 dB before entering DAC mode and disabled volume memory. |
+
+The raw volume unit depends on the current `step` setting. Both observed step codes have the same physical quiet endpoint of −99 dB. Volume ceilings must be compared in a common decibel representation and a change of step invalidates pending volume requests. A fixed DAC line output requires a 0 dB limit independently of the stored adjustable volume. The measured transitions establish risks from memory and mode changes even when no volume setter is issued. Do not infer the destination's volume or gain from a previous observation or assume that a disabled memory setting guarantees every transition preserves volume.
+
 ### Authentication and response correlation
 
 Every control group opened a fresh GATT connection without initiating application authentication. The diagnostic used `pair=False`, preserving the existing operating-system pairing arrangements. Mute, volume, standby and wake all received successful acknowledgements without commands 1 or 2. Whether an existing pairing or previously established device authentication contributes to this result remains unverified. The upstream report describes a signed challenge-response on commands 1 and 2 and possible authentication for input selection. No local authentication exchange or input setter was attempted. Authentication traffic was unavailable for corroboration.
