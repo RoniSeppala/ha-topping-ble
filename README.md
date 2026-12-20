@@ -13,7 +13,7 @@ A local Home Assistant integration for monitoring and controlling compatible TOP
 
 ## Project status
 
-This project is in early development and publishes preview releases. The initial implementation targets the TOPPING DX5 II. The custom integration (`topping_ble`) targets Home Assistant 2026.12.2 and uses Home Assistant's Bluetooth infrastructure, so it works with local adapters that support active BLE connections and with compatible ESPHome Bluetooth proxies.
+This project is in early development and publishes preview releases. The initial implementation targets the TOPPING DX5 II. The custom integration (`topping_ble`) targets Home Assistant 2026.12.2 and uses Home Assistant's Bluetooth infrastructure, and is intended to work with local adapters that support active BLE connections and with compatible ESPHome Bluetooth proxies.
 
 What the integration provides:
 
@@ -47,7 +47,7 @@ The initial target device is the TOPPING DX5 II DAC and headphone amplifier.
 
 The integration is intended to work with Home Assistant Bluetooth adapters that support active BLE connections.
 
-For installations without a suitable local Bluetooth adapter, an ESP32 development board running the ESPHome Bluetooth Proxy firmware can provide remote Bluetooth connectivity.
+For installations without a suitable local Bluetooth adapter, a compatible ESPHome Bluetooth proxy with active connection support can provide remote Bluetooth connectivity. The adapter or proxy route used in the physical Home Assistant test remains unconfirmed. See the verification table above.
 
 Additional TOPPING devices may be supported as their compatibility is established.
 
