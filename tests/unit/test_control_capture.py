@@ -446,16 +446,15 @@ def test_synthetic_missing_or_delayed_ack_can_be_reconciled(delayed: bool) -> No
     audit_session(session, require_all_acknowledgements=delayed)
 
 
-def test_production_encodes_recorded_mute_and_status_requests() -> None:
+def test_production_encodes_all_recorded_control_and_status_requests() -> None:
     for session in SESSIONS.values():
         for event in session["events"]:
             if event["event"] != "write_intent":
                 continue
             request = event["message"]
-            if request["cmd"] in (260, 278):
-                assert build_request(
-                    request["cmd"], request["session_id"], request["data"]
-                ) == bytes.fromhex(event["hex"])
+            assert build_request(
+                request["cmd"], request["session_id"], request["data"]
+            ) == bytes.fromhex(event["hex"])
 
 
 @pytest.mark.parametrize("value", [True, False, -1, 2, 1.0, "1", None])
@@ -513,7 +512,14 @@ def test_production_rejects_invalid_session_id(sid: Any) -> None:
 @pytest.mark.parametrize(
     "command,arguments",
     [
-        (258, {"volume": 151}),
+        (258, {"volume": 150}),
+        (258, {"volume": 154}),
+        (258, {"volume": 198}),
+        (258, {"volume": True}),
+        (256, {"is_on": 2}),
+        (256, {"is_on": True}),
+        (262, {"input_type": 0}),
+        (264, {"output_type": 4}),
         (260, {}),
         (260, {"is_mute": 1, "volume": 151}),
         (278, []),

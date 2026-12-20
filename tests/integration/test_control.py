@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry
 
@@ -47,6 +48,10 @@ class ControlDevice:
         self.ack_hold: asyncio.Event | None = None
         self.setter_entered = asyncio.Event()
         self.emit_mute_event = True
+        self.delayed_wake = False
+        self.wake_pending = False
+        self.stuck_wake = False
+        self.partial_after_volume = False
 
     def configure(self, gatt: SimulatedGatt) -> None:
         gatt.control = True
@@ -62,8 +67,28 @@ class ControlDevice:
                     self.entered.set()
                     await self.hold.wait()
                 gatt.emit_status(status_frame(is_mute=self.mute, **self.settings))
+                if self.partial_after_volume and self.settings["volume"] == 152:
+                    self.partial_after_volume = False
+                    gatt.emit(UNSOLICITED[:4])
+                if self.wake_pending:
+                    self.wake_pending = False
+                    self.settings["is_on"] = 1
                 if self.fault == "output_reconciliation":
                     gatt.emit(event_frame(264, output_type=4))
+                return
+            if request["cmd"] in (256, 258):
+                field = "is_on" if request["cmd"] == 256 else "volume"
+                value = request["data"][field]
+                if request["cmd"] == 256 and value == 1 and self.stuck_wake:
+                    pass
+                elif request["cmd"] == 256 and value == 1 and self.delayed_wake:
+                    self.wake_pending = True
+                else:
+                    self.settings[field] = value
+                if self.ack_hold is not None:
+                    self.setter_entered.set()
+                    await self.ack_hold.wait()
+                gatt.emit(response_frame({**request, "type": 1}))
                 return
             assert request["cmd"] == 260
             value = request["data"]["is_mute"]
@@ -107,7 +132,7 @@ def switch_id(hass: HomeAssistant, entry_id: str) -> str:
         for entity in entity_registry.async_entries_for_config_entry(
             entity_registry.async_get(hass), entry_id
         )
-        if entity.domain == "switch"
+        if entity.unique_id.endswith("_mute_control")
     )
 
 
@@ -121,6 +146,342 @@ async def turn(hass: HomeAssistant, entity_id: str, value: int) -> None:
 
 
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_power_transition_and_volume_controls(
+    hass: HomeAssistant, simulation: Simulation, mode: str
+) -> None:
+    device = ControlDevice()
+    device.delayed_wake = True
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass,
+        options={
+            CONF_CONTROL_ENABLED: True,
+            CONF_CONNECTION_MODE: mode,
+            "max_volume_hpa_bal": 151,
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entities = entity_registry.async_entries_for_config_entry(
+        entity_registry.async_get(hass), entry.entry_id
+    )
+    power = next(
+        entity.entity_id
+        for entity in entities
+        if entity.unique_id.endswith("_power_control")
+    )
+    volume = next(
+        entity.entity_id
+        for entity in entities
+        if entity.unique_id.endswith("_volume_control")
+    )
+    await turn(hass, power, 0)
+    simulation.clients[-1].expected_new_setters.append((256, 0))
+    assert hass.states.is_state(power, "off")
+    await turn(hass, power, 1)
+    simulation.clients[-1].expected_new_setters.append((256, 1))
+    assert hass.states.is_state(power, "on")
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": volume, "value": -76.5}, blocking=True
+    )
+    simulation.clients[-1].expected_new_setters.append((258, 153))
+    assert hass.states.is_state(volume, "-76.5")
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_coalescing_and_expired_volume_never_write_late(
+    hass: HomeAssistant, simulation: Simulation, mode: str
+) -> None:
+    device = ControlDevice()
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass,
+        options={
+            CONF_CONTROL_ENABLED: True,
+            CONF_CONNECTION_MODE: mode,
+            "max_volume_hpa_bal": 151,
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    runtime = entry.runtime_data
+    with patch.object(coordinator, "VOLUME_COALESCE", 0.02):
+        first = asyncio.create_task(runtime.async_set_volume(-76))
+        await asyncio.sleep(0)
+        last = asyncio.create_task(runtime.async_set_volume(-76.5))
+        with pytest.raises(HomeAssistantError, match="superseded"):
+            await first
+        await last
+    simulation.clients[-1].expected_new_setters.append((258, 153))
+    device.hold = asyncio.Event()
+    with patch.multiple(coordinator, CONTROL_DEADLINE=0.1, VOLUME_COALESCE=0):
+        expired = asyncio.create_task(runtime.async_set_volume(-76))
+        await device.entered.wait()
+        await asyncio.sleep(0.15)
+        device.hold.set()
+        with pytest.raises(HomeAssistantError, match="authorisation ended"):
+            await expired
+    assert device.settings["volume"] == 153
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_unmute_and_wake_require_configured_limit(
+    hass: HomeAssistant, simulation: Simulation, mode: str
+) -> None:
+    device = ControlDevice()
+    device.mute = 1
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass, options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: mode}
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    with pytest.raises(HomeAssistantError, match="limit"):
+        await entry.runtime_data.async_set_mute(0)
+    await entry.runtime_data.async_set_power(0)
+    simulation.clients[-1].expected_new_setters.append((256, 0))
+    with pytest.raises(HomeAssistantError, match="limit"):
+        await entry.runtime_data.async_set_power(1)
+    assert device.settings["is_on"] == 0 and device.mute == 1
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_options_validate_and_clear_volume_limits_without_setters(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    device = ControlDevice()
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    options = {
+        CONF_CONNECTION_MODE: "fresh",
+        CONF_CONTROL_ENABLED: True,
+        CONF_MONITORING_ENABLED: True,
+        CONF_POLLING_MODE: "60_seconds",
+    }
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    invalid = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {**options, "max_volume_hpa_bal": "-75.25"}
+    )
+    assert invalid["type"] is FlowResultType.FORM
+    assert invalid["errors"] == {"max_volume_hpa_bal": "invalid_volume_limit"}
+    result = await hass.config_entries.options.async_configure(
+        flow["flow_id"],
+        {**options, "max_volume_hpa_bal": "-76.5", "max_volume_lo_bal": "0"},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["max_volume_hpa_bal"] == 153
+    assert entry.options["max_volume_lo_bal"] == 0
+    assert entry.runtime_data.effective_volume_limit == -76.5
+    assert device.settings["volume"] == 151
+    with pytest.raises(HomeAssistantError, match="maximum"):
+        await entry.runtime_data.async_set_volume(-76)
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {**options, "max_volume_hpa_bal": "", "max_volume_lo_bal": "0"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert "max_volume_hpa_bal" not in entry.options
+    assert entry.runtime_data.effective_volume_limit is None
+    assert device.settings["volume"] == 151
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_volume_request_waiting_for_poll_cannot_use_changed_volume(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    device = ControlDevice()
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass, options={CONF_CONTROL_ENABLED: True, "max_volume_hpa_bal": 151}
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    runtime = entry.runtime_data
+    device.hold = asyncio.Event()
+    refresh = asyncio.create_task(runtime.async_request_refresh())
+    await device.entered.wait()
+    with patch.object(coordinator, "VOLUME_COALESCE", 0):
+        control = asyncio.create_task(runtime.async_set_volume(-76))
+        await asyncio.sleep(0)
+        device.settings["volume"] = 153
+        device.hold.set()
+        await refresh
+        with pytest.raises(HomeAssistantError):
+            await control
+    assert device.settings["volume"] == 153
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_peq_event_during_volume_preflight_fences_control(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    device = ControlDevice()
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass,
+        options={
+            CONF_CONTROL_ENABLED: True,
+            CONF_CONNECTION_MODE: "persistent",
+            "max_volume_hpa_bal": 151,
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    device.hold = asyncio.Event()
+    with patch.object(coordinator, "VOLUME_COALESCE", 0):
+        control = asyncio.create_task(entry.runtime_data.async_set_volume(-76))
+        await device.entered.wait()
+        simulation.clients[-1].emit(event_frame(330, peq_index=1))
+        device.hold.set()
+        with pytest.raises(HomeAssistantError, match="state_mismatch"):
+            await control
+    assert device.settings["volume"] == 151
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_unconfirmed_wake_remains_fenced_across_reload_until_full_status(
+    hass: HomeAssistant, simulation: Simulation, mode: str
+) -> None:
+    device = ControlDevice()
+    device.settings["is_on"] = 0
+    device.stuck_wake = True
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass,
+        options={
+            CONF_CONTROL_ENABLED: True,
+            CONF_CONNECTION_MODE: mode,
+            "max_volume_hpa_bal": 151,
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    power = next(
+        entity.entity_id
+        for entity in entity_registry.async_entries_for_config_entry(
+            entity_registry.async_get(hass), entry.entry_id
+        )
+        if entity.unique_id.endswith("_power_control")
+    )
+    with patch.object(transport, "POWER_TRANSITION_TIMEOUT", 0.1):
+        with pytest.raises(HomeAssistantError, match="transition_timeout"):
+            await entry.runtime_data.async_set_power(1)
+    simulation.clients[-1].expected_new_setters.append((256, 1))
+    assert not entry.runtime_data.available_for(256)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert not entry.runtime_data.available_for(256)
+    with pytest.raises(HomeAssistantError):
+        await entry.runtime_data.async_set_power(1)
+    device.settings["is_on"] = 1
+    if mode == "persistent":
+        simulation.clients[-1].emit(event_frame(256, is_on=True))
+        assert not entry.runtime_data.available_for(256)
+    await entry.runtime_data.async_request_refresh()
+    await wait_until(lambda: entry.runtime_data.available_for(256))
+    assert hass.states.is_state(power, "on")
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("latest_valid", [True, False])
+async def test_pending_volume_after_submitted_setter_uses_only_latest_request(
+    hass: HomeAssistant, simulation: Simulation, latest_valid: bool
+) -> None:
+    device = ControlDevice()
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass,
+        options={
+            CONF_CONTROL_ENABLED: True,
+            CONF_CONNECTION_MODE: "persistent",
+            "max_volume_hpa_bal": 151,
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    runtime = entry.runtime_data
+    device.ack_hold = asyncio.Event()
+    with patch.object(coordinator, "VOLUME_COALESCE", 0):
+        active = asyncio.create_task(runtime.async_set_volume(-76))
+        await device.setter_entered.wait()
+        pending = asyncio.create_task(runtime.async_set_volume(-75.5))
+        await asyncio.sleep(0)
+        latest = asyncio.create_task(
+            runtime.async_set_volume(-76.5 if latest_valid else -75)
+        )
+        await asyncio.sleep(0)
+        device.ack_hold.set()
+        await active
+        with pytest.raises(HomeAssistantError, match="superseded"):
+            await pending
+        if latest_valid:
+            await latest
+        else:
+            with pytest.raises(HomeAssistantError, match="Unsupported"):
+                await latest
+    simulation.clients[-1].expected_new_setters.append((258, 152))
+    if latest_valid:
+        simulation.clients[-1].expected_new_setters.append((258, 153))
+        # A queued target can reuse the immediately preceding full confirmation.
+        assert [
+            decode_request(call.args[1])["cmd"]
+            for call in simulation.clients[-1].client.write_gatt_char.call_args_list
+        ] == [278, 278, 258, 278, 258, 278]
+    assert device.settings["volume"] == (153 if latest_valid else 152)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_reusable_volume_status_expires_during_partial_message_wait(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    device = ControlDevice()
+    device.partial_after_volume = True
+    device.ack_hold = asyncio.Event()
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass,
+        options={
+            CONF_CONTROL_ENABLED: True,
+            CONF_CONNECTION_MODE: "persistent",
+            "max_volume_hpa_bal": 151,
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    runtime = entry.runtime_data
+    monitor = runtime._persistent_monitor
+    assert monitor is not None
+    session = monitor._session
+    assert session is not None
+    gatt = simulation.clients[-1]
+    with patch.multiple(coordinator, VOLUME_COALESCE=0, VOLUME_BASELINE_REUSE=0.1):
+        active = asyncio.create_task(runtime.async_set_volume(-76))
+        await device.setter_entered.wait()
+        pending = asyncio.create_task(runtime.async_set_volume(-76.5))
+        await asyncio.sleep(0)
+        device.ack_hold.set()
+        await active
+        gatt.expected_new_setters.append((258, 152))
+        await wait_until(
+            lambda: session._request_active and session._partial_done is not None
+        )
+        await asyncio.sleep(0.15)
+        gatt.emit(UNSOLICITED[4:])
+        with pytest.raises(HomeAssistantError, match="authorisation ended"):
+            await pending
+    assert device.settings["volume"] == 152
+    assert gatt.client.is_connected
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
 async def test_mute_and_unmute(
     hass: HomeAssistant, simulation: Simulation, mode: str
 ) -> None:
@@ -129,7 +490,12 @@ async def test_mute_and_unmute(
     advertise(hass)
     with patch.multiple(persistent, EVENT_DEBOUNCE=0.02, MIN_REQUEST_INTERVAL=0):
         entry = create_entry(
-            hass, options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: mode}
+            hass,
+            options={
+                CONF_CONTROL_ENABLED: True,
+                CONF_CONNECTION_MODE: mode,
+                "max_volume_hpa_bal": 150,
+            },
         )
         assert await hass.config_entries.async_setup(entry.entry_id)
         entity = switch_id(hass, entry.entry_id)
@@ -158,11 +524,12 @@ async def test_mute_and_unmute(
                     for call in gatt.client.write_gatt_char.call_args_list[
                         persistent_writes:
                     ]
-                ] == [260]
+                ] == ([260] if value == 1 else [278, 260])
+                count = 2 if value == 1 else 3
                 await wait_until(
                     lambda: (
                         len(gatt.client.write_gatt_char.call_args_list)
-                        == persistent_writes + 2
+                        == persistent_writes + count
                     )
                 )
                 assert [
@@ -170,7 +537,7 @@ async def test_mute_and_unmute(
                     for call in gatt.client.write_gatt_char.call_args_list[
                         persistent_writes:
                     ]
-                ] == [260, 278]
+                ] == ([260, 278] if value == 1 else [278, 260, 278])
         if mode == "persistent":
             device.mute = 1
             simulation.clients[-1].emit(event_frame(260, is_mute=True))
@@ -373,7 +740,7 @@ async def test_persistent_background_reconciliation_fences_silent_state_mismatch
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_persistent_rapid_mute_toggles_do_not_block_on_status_read(
+async def test_persistent_rapid_mute_toggles_revalidate_before_unmute(
     hass: HomeAssistant, simulation: Simulation
 ) -> None:
     device = ControlDevice()
@@ -383,7 +750,11 @@ async def test_persistent_rapid_mute_toggles_do_not_block_on_status_read(
     with patch.multiple(persistent, EVENT_DEBOUNCE=0.05, MIN_REQUEST_INTERVAL=0):
         entry = create_entry(
             hass,
-            options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: "persistent"},
+            options={
+                CONF_CONTROL_ENABLED: True,
+                CONF_CONNECTION_MODE: "persistent",
+                "max_volume_hpa_bal": 150,
+            },
         )
         assert await hass.config_entries.async_setup(entry.entry_id)
         entity = switch_id(hass, entry.entry_id)
@@ -396,12 +767,12 @@ async def test_persistent_rapid_mute_toggles_do_not_block_on_status_read(
         assert [
             decode_request(call.args[1])["cmd"]
             for call in gatt.client.write_gatt_char.call_args_list
-        ] == [278, 260, 260]
-        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 4)
+        ] == [278, 260, 278, 260]
+        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 5)
         assert [
             decode_request(call.args[1])["cmd"]
             for call in gatt.client.write_gatt_char.call_args_list
-        ] == [278, 260, 260, 278]
+        ] == [278, 260, 278, 260, 278]
         # Dirty session with safe reconciled state reads 278 first, then writes 260.
         with patch.object(persistent, "EVENT_DEBOUNCE", 5):
             gatt.emit(event_frame(330, peq_index=1))
@@ -410,18 +781,18 @@ async def test_persistent_rapid_mute_toggles_do_not_block_on_status_read(
         assert [
             decode_request(call.args[1])["cmd"]
             for call in gatt.client.write_gatt_char.call_args_list
-        ] == [278, 260, 260, 278, 278, 260]
+        ] == [278, 260, 278, 260, 278, 278, 260]
         # Post-control physical events during debounce update or clear the baseline cleanly.
         device.settings["volume"] = 152
         gatt.emit(event_frame(258, volume=152))
-        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 7)
+        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 8)
         assert gatt.client.is_connected
         assert entry.runtime_data.data.raw["volume"] == 152
         await turn(hass, entity, 0)
         gatt.expected_setters.append(0)
         device.settings["input_type"] = 1
         gatt.emit(event_frame(262, input_type=1))
-        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 9)
+        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 11)
         assert gatt.client.is_connected
         assert hass.states.is_state(entity, "unavailable")
         assert await hass.config_entries.async_unload(entry.entry_id)
@@ -529,8 +900,9 @@ async def test_unload_fences_pending_control_before_setter(
 
 
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])
+@pytest.mark.parametrize("command", [260, 258])
 async def test_cancellation_resistant_setter_fences_replacement_connection(
-    hass: HomeAssistant, simulation: Simulation, mode: str
+    hass: HomeAssistant, simulation: Simulation, mode: str, command: int
 ) -> None:
     device = ControlDevice()
     entered = asyncio.Event()
@@ -544,7 +916,7 @@ async def test_cancellation_resistant_setter_fences_replacement_connection(
         async def late_setter(
             characteristic: Any, payload: bytes, *, response: bool
         ) -> None:
-            if decode_request(payload)["cmd"] == 260:
+            if decode_request(payload)["cmd"] == command:
                 entered.set()
                 try:
                     await release.wait()
@@ -559,27 +931,50 @@ async def test_cancellation_resistant_setter_fences_replacement_connection(
     advertise(hass)
     with patch.multiple(transport, DISCONNECT_TIMEOUT=0.02, UNSUBSCRIBE_TIMEOUT=0.02):
         entry = create_entry(
-            hass, options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: mode}
+            hass,
+            options={
+                CONF_CONTROL_ENABLED: True,
+                CONF_CONNECTION_MODE: mode,
+                "max_volume_hpa_bal": 151,
+            },
         )
         assert await hass.config_entries.async_setup(entry.entry_id)
         old = entry.runtime_data
-        control = asyncio.create_task(old.async_set_mute(1))
+        control = asyncio.create_task(
+            old.async_set_mute(1) if command == 260 else old.async_set_volume(-76)
+        )
         await entered.wait()
         gatt = simulation.clients[-1]
-        gatt.expected_setters.append(1)
+        pending = None
+        if command == 260:
+            gatt.expected_setters.append(1)
+        else:
+            gatt.expected_new_setters.append((258, 152))
+            pending = asyncio.create_task(old.async_set_volume(-76.5))
+            await asyncio.sleep(0)
         assert await hass.config_entries.async_unload(entry.entry_id)
         with pytest.raises(asyncio.CancelledError):
             await control
+        if pending is not None:
+            with pytest.raises(HomeAssistantError, match="superseded or invalidated"):
+                await pending
         assert cancelled.is_set()
         assert not old.control_available
         with pytest.raises(transport.CommunicationError, match="previous_cleanup"):
             await transport.async_get_status(hass, old.address)
         release.set()
-        await wait_until(lambda: device.mute == 1)
+        await wait_until(
+            lambda: (
+                device.mute == 1 if command == 260 else device.settings["volume"] == 152
+            )
+        )
         assert await transport.async_retry_cleanup(hass, old.address)
-        assert old.data.raw["is_mute"] == 0
+        field, initial, target = (
+            ("is_mute", 0, 1) if command == 260 else ("volume", 151, 152)
+        )
+        assert old.data.raw[field] == initial
         assert await hass.config_entries.async_setup(entry.entry_id)
-        assert entry.runtime_data.data.raw["is_mute"] == 1
+        assert entry.runtime_data.data.raw[field] == target
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 

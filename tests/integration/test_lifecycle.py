@@ -66,9 +66,13 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
     assert device.manufacturer == "TOPPING"
     assert device.model == "DX5 II"
     entities = entity_registry.async_entries_for_config_entry(registry, entry.entry_id)
-    assert len(entities) == 11
+    assert len(entities) == 13
     assert {entity.unique_id for entity in entities if entity.domain == "switch"} == {
-        f"{entry.unique_id}_mute_control"
+        f"{entry.unique_id}_mute_control",
+        f"{entry.unique_id}_power_control",
+    }
+    assert {entity.unique_id for entity in entities if entity.domain == "number"} == {
+        f"{entry.unique_id}_volume_control"
     }
     assert {
         entity.unique_id.removeprefix(f"{entry.unique_id}_")
@@ -79,7 +83,7 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
     return {
         entity.unique_id.removeprefix(f"{entry.unique_id}_"): entity.entity_id
         for entity in entities
-        if entity.domain not in ("button", "switch")
+        if entity.domain not in ("button", "switch", "number")
     }
 
 

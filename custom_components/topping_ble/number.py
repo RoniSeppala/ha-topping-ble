@@ -1,0 +1,46 @@
+"""Opt-in volume control confined to experimentally verified setter values."""
+
+from homeassistant.components.number import NumberEntity, NumberMode
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+from .coordinator import ToppingConfigEntry
+from .entity import ToppingEntity
+from .protocol import VOLUME_SETTER_VALUES
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ToppingConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Register the volume control with stable identity."""
+    async_add_entities([VolumeControl(entry.runtime_data, "volume_control")])
+
+
+class VolumeControl(ToppingEntity, NumberEntity):
+    """Express measured absolute volume settings in decibels."""
+
+    _attr_native_min_value = -max(VOLUME_SETTER_VALUES) / 2
+    _attr_native_max_value = -min(VOLUME_SETTER_VALUES) / 2
+    _attr_native_step = 0.5
+    _attr_native_unit_of_measurement = "dB"
+    _attr_mode = NumberMode.SLIDER
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.available_for(258)
+
+    @property
+    def native_value(self) -> float | None:
+        if self.coordinator.data is None:
+            return None
+        raw = self.coordinator.data.raw["volume"]
+        return -raw / 2 if type(raw) is int and 1 <= raw <= 198 else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, float | None]:
+        return {"effective_maximum_db": self.coordinator.effective_volume_limit}
+
+    async def async_set_native_value(self, value: float) -> None:
+        await self.coordinator.async_set_volume(value)

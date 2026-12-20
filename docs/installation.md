@@ -8,7 +8,7 @@ Use this when: installing the integration, or planning or running a supervised p
 - A TOPPING DX5 II within range of a connectable Bluetooth adapter. An ESPHome Bluetooth proxy must support active connections.
 - Access to Home Assistant's configuration directory for manual installation, or HACS for custom-repository installation.
 
-The integration implements monitoring and opt-in mute control, including the recorded Windows response with numbered application-level fragments and validated unsolicited command 413 envelopes. Physical Home Assistant monitoring succeeded on PR 11. The active connection route remains unconfirmed and the configurable monitoring, pause, persistent mode and standby/wake behaviour require supervised physical Home Assistant verification. See [the physical verification results](bluetooth.md#physical-home-assistant-verification).
+The integration implements monitoring and opt-in power, volume and mute controls, including the recorded Windows response with numbered application-level fragments and validated unsolicited command 413 envelopes. Physical Home Assistant monitoring succeeded on PR 11. The active connection route remains unconfirmed and the configurable monitoring, pause, persistent mode and outgoing controls require supervised physical Home Assistant verification. See [the physical verification results](bluetooth.md#physical-home-assistant-verification).
 
 Before installing or updating a test revision, disable any existing TOPPING BLE configuration entry and follow the physical isolation procedure below. An enabled existing entry can start polling automatically when Home Assistant restarts. Keep the entry disabled until the device is isolated and you have confirmed the intended Bluetooth address.
 
@@ -41,7 +41,7 @@ If an update fails, disable the entry, select the last working release by the sa
 
 ## Prepare the isolated test device
 
-Physical verification of new revisions must be supervised. Keep device control disabled during the monitoring acceptance tests. Enable it only for the supervised mute-control procedure below. Verify safe operation with the actual firmware and the changed monitoring behaviour.
+Physical verification of new revisions must be supervised. Keep device control disabled during the monitoring acceptance tests. Enable it only for the supervised control procedures below. Verify safe operation with the actual firmware and the changed monitoring behaviour.
 
 1. Stop all playback, close competing control applications and switch off the DX5 II, downstream amplifiers and active speakers.
 2. Disconnect headphones, RCA/XLR outputs and any 12 V triggers.
@@ -63,10 +63,10 @@ Proceed in order, checking the physical settings and the transaction diagnostics
 | BLE connectivity | Confirm the intended address and inspect the validation transaction. | Connection succeeds, expected GATT layout and properties pass, reported write capacity is at least 74 bytes. |
 | Protocol communication | Check subscription, request and reception diagnostics. | Status response validates, framing is identifiable, settings unchanged. |
 | Cleanup | Check unsubscribe and disconnect outcomes before further testing. | Cleanup succeeds, resources resolve and the proxy connection slot is released. |
-| Initial integration operation | Open the registered DX5 II device after the initial refresh. | Initial refresh and cleanup succeed; eight monitoring entities, two communication-management buttons and an unavailable Mute control switch appear, settings unchanged. |
+| Initial integration operation | Open the registered DX5 II device after the initial refresh. | Initial refresh and cleanup succeed; eight monitoring entities, two communication-management buttons and three unavailable control entities appear, settings unchanged. |
 | Idle monitoring | Leave the isolated device untouched for ten successful polling cycles at the default interval. | Available states and baseline settings stay consistent. |
 | Polling intervals | In the entry's options select 15, 30 and 60 seconds in turn. Observe at least three completed transactions per interval. | One fresh retrieval after each change, then approximately the selected delay after each cleanup before the next connection. No overlapping transactions or unexpected state changes. |
-| Pause while idle | Clear Monitoring enabled in the entry options. Wait longer than the selected interval and invoke Home Assistant's update entity action. | Device and all eleven entities remain registered and unavailable. No new status retrieval occurs. |
+| Pause while idle | Clear Monitoring enabled in the entry options. Wait longer than the selected interval and invoke Home Assistant's update entity action. | Device and all thirteen entities remain registered and unavailable. No new status retrieval occurs. |
 | Pause during communication | Enable monitoring again, then clear Monitoring enabled while a transaction is in progress. Inspect the transaction and cleanup logs. | Active communication is cancelled, cleanup resolves, and further connections cease. |
 | Persistence and resume | Restart Home Assistant while paused, then enable monitoring in the entry options. | The selected interval and pause persist through restart. Enabling monitoring initiates one fresh retrieval and restores the schedule and entity availability. |
 | State synchronisation | Use the physical controls for a small volume reduction and mute test, one change at a time. | Home Assistant reflects changes after the next successful poll. Volume adjustment may cancel mute. |
@@ -105,15 +105,27 @@ Perform this procedure only after the monitoring tests pass. Keep headphones, al
 For each connection mode, complete these steps, confirming each action at the physical display before proceeding.
 
 1. With **Enable device control** cleared, confirm the switch is unavailable and that setup and retrieval leave all settings unchanged.
-2. Select **Enable device control** in the integration options. Confirm that the switch and read-only mute sensor reflect the actual mute state and settings remain unchanged after reload.
+2. Select **Enable device control** in the integration options and set the HPA BAL low-gain maximum to −75.5 dB for the isolated quiet test. Confirm that the switch and read-only mute sensor reflect the actual mute state and settings remain unchanged after reload.
 3. Explicitly turn the switch on and confirm the physical mute indication, switch and sensor all agree. In persistent mode, confirm prompt response (~0.2 seconds on a clean session) followed by a background status reconciliation in debug logs; in fresh mode, confirm a single temporary connection performing status validation, the mute write and correlated acknowledgement before cleanup. Repeat the on request and confirm unchanged settings.
-4. Explicitly turn the switch off and confirm the physical unmute indication, both entities and the quiet baseline. Repeat off and confirm unchanged settings. In persistent mode, also verify a quick on-then-off toggle sequence responds cleanly without blocking on an intermediate status read.
+4. Explicitly turn the switch off and confirm the physical unmute indication, both entities and the quiet baseline. Repeat off and confirm unchanged settings. In persistent mode unmute must obtain current status to check the volume limit, while mute-on can retain the fast acknowledgement path.
 5. Mute and unmute locally, verifying state synchronisation after each change. Enter standby locally and confirm the switch becomes unavailable. Wake locally and confirm availability returns after status validation.
 6. Interrupt the Bluetooth route during monitoring. Confirm unavailability and read-only recovery, with no unsolicited change to settings. With outputs still isolated, repeat the test during an individually authorised control request. Treat any failed command as uncertain and check the physical display and all settings before further requests.
 7. Pause, resume, reload and restart, checking that the opt-in setting persists and that no mute changes occur without an explicit request. Disable control and verify the switch is unavailable.
 8. Restore the original device settings manually and verify fresh full status, then follow the restoration procedure below.
 
 Record the observed physical state, raw status before and after each request, connection mode, explicit action, acknowledgement, status verification and cleanup. Stop immediately on any discrepancy. Home Assistant control and HACS runtime installation are separately verified outcomes.
+
+### Power and volume control acceptance test (preview)
+
+Use the same isolated device, firmware, quiet settings and explicit HPA BAL limit as above. Work in each connection mode separately. Confirm device control is enabled and no other controller is active. Each setter is an individually authorised action.
+
+1. Establish awake, unmuted status at −75.5 dB. Set **Volume control** to −76.0 dB and then −76.5 dB. Verify the physical display, number, raw sensor and unchanged safety settings after each confirmed response.
+2. Restore −75.5 dB through the control and verify that the configured maximum is respected. Change the configured maximum to −76.5 dB without transmitting any setter; verify the louder setting remains reported, a −76.0 dB request is rejected, and an explicit −76.5 dB reduction is accepted. Restore the test limit of −75.5 dB.
+3. Explicitly turn **Power control** off. Confirm standby, continued read-only monitoring, and unavailable volume and mute controls. Wait at least 65 seconds and confirm the retained settings.
+4. Explicitly turn power on. Verify that acknowledgement alone does not publish awake; the switch and sensor should agree with confirmed full status and the physical device. No additional setter is issued during the transition.
+5. Restore the original device settings manually and confirm fresh full status, then follow the restoration procedure below.
+
+Volume writes beyond these three measured values, volume adjustment under mute, input and output setters, and fixed-level DAC control require additional protocol evidence before production enablement. Do not send speculative setters as part of this acceptance test.
 
 ### Stop conditions
 

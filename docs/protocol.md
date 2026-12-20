@@ -183,7 +183,7 @@ The upstream BLE project reports command IDs 256 (power), 258 (volume), 260 (mut
 
 ## Fixtures and verification
 
-The [outgoing control investigation](control-protocol.md) subsequently verified the setter schemas for power, mute and volume through supervised direct Windows BLE communication. Its bidirectional fixture records correlated acknowledgements and delayed wake-state reconciliation. Production supports opt-in absolute mute and unmute. The other setters remain experimental.
+The [outgoing control investigation](control-protocol.md) subsequently verified the setter schemas for power, mute and volume through supervised direct Windows BLE communication. Its bidirectional fixture records correlated acknowledgements and delayed wake-state reconciliation. The integration exposes preview power, mute and volume controls under the verified configuration, with volume writes restricted to raw values 151–153. Input and output selection remain experimental.
 
 Keep original experimental material in the ignored `.captures/` or `.diagnostics/` directories. Inspect the complete response for credentials, device addresses, serial numbers, personal identifiers and other sensitive information. Preserve protocol-relevant values, document necessary redactions and retain sanitised decoded JSON and wire-format fixtures where appropriate. Generate synthetic frames independently for unobserved scenarios.
 
