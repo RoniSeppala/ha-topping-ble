@@ -44,6 +44,10 @@ def test_python_version_pins() -> None:
         "README.md",
         "docs/development.md",
         "docs/protocol.md",
+        "docs/README.md",
+        "docs/agents/parallel-work.md",
+        "docs/control-protocol.md",
+        "docs/persistent-ble.md",
         "docs/bluetooth.md",
         "pyproject.toml",
         "uv.lock",
@@ -147,3 +151,30 @@ def test_no_tracked_ignored_files() -> None:
     assert not result.stdout, (
         f"Tracked files match repository ignore rules: {result.stdout.split(chr(0))}"
     )
+
+
+def test_docs_index_lists_every_document() -> None:
+    index = (ROOT / "docs/README.md").read_text(encoding="utf-8")
+    documents = sorted((ROOT / "docs").rglob("*.md"))
+    missing = [
+        path.relative_to(ROOT / "docs").as_posix()
+        for path in documents
+        if path.name != "README.md"
+        and f"]({path.relative_to(ROOT / 'docs').as_posix()})" not in index
+    ]
+    assert not missing, f"docs/README.md does not link: {missing}"
+
+
+def test_agent_instructions_stay_small_and_link_required_files() -> None:
+    agents = ROOT / "AGENTS.md"
+    assert agents.stat().st_size <= 8192, "AGENTS.md must stay under 8 KiB"
+    text = agents.read_text(encoding="utf-8")
+    for target in (
+        "README.md",
+        "CONTRIBUTING.md",
+        "docs/README.md",
+        "docs/agents/parallel-work.md",
+        "docs/development.md",
+        "docs/releases.md",
+    ):
+        assert f"]({target})" in text, f"AGENTS.md must link {target}"

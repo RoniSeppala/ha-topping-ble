@@ -1,5 +1,7 @@
 # Install and safely test TOPPING BLE
 
+Use this when: installing the integration, or planning or running a supervised physical test. Agents never start a physical test on their own: ask the maintainer first (see [parallel work](agents/parallel-work.md#5-hardware-testing)). Follow the stop conditions at the end of this guide.
+
 ## Requirements
 
 - Home Assistant 2026.12.2 with Bluetooth configured.

@@ -1,6 +1,6 @@
 ## Changes
 
-Describe the purpose and scope.
+Describe the purpose and scope. Link the issue (`Closes #N`).
 
 ## Release notes and compatibility
 
@@ -18,7 +18,8 @@ Describe the purpose and scope.
 - [ ] Relevant tests, metadata, documentation and dependency pins are consistent.
 - [ ] Changes to CI, test requirements and security controls are explained.
 - [ ] The diff contains no private information, credentials or temporary artefacts.
+- [ ] Rebased on current `main`, with no edits to files reserved for another type of PR ([file ownership](../docs/agents/parallel-work.md#3-respect-file-ownership)).
 
 ## AI assistance
 
-Disclose substantial AI assistance, if applicable.
+Disclose substantial AI assistance, if applicable. If an agent made this change, name the agent or tool.

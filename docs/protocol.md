@@ -1,5 +1,31 @@
 # TOPPING DX5 II status protocol
 
+Use this when: parsing, framing or assembling DX5 II messages, or changing status handling. The tables below are the quick reference. The sections after them are the evidence record. Evidence labels: **verified (hardware)**, **verified (simulated)**, **recorded**, **inferred**, **unknown**.
+
+## Quick reference
+
+| Fact | Value | Evidence |
+| --- | --- | --- |
+| Service / write / notify UUIDs | `000090fb-…`, `00008efa-…`, `00009cf1-…` (full UUIDs below) | Verified (hardware): Windows, DX5 II V2.63; corroborated upstream on V2.58 |
+| Write method, capacity | Write without response, 260 bytes (MTU 263) | Verified (hardware): Windows only. Other backends and ESPHome proxies unknown |
+| Frame layout | Magic `5E C7`, 2-byte sequence marker, 2-byte big-endian length, raw DEFLATE of JSON, 4-byte big-endian CRC32 of the compressed bytes | Verified (hardware) |
+| Status request | Command `278`, session ID 1, 74 bytes, compression level 9 | Verified (hardware), reproduced independently in tests |
+| Status response | Command 278, type 1, session ID 1, error code 0, 49 fields (V2.63) | Recorded (Windows) |
+| Response fragmentation | Numbered application fragments `0000`…, final marker `FFFF`; CRC32 spans all bodies | Recorded (3 captures, Windows). Other paths unknown |
+| Non-zero high length octet | Not observed | Unknown |
+| Raw version fields `611`, `611`, `260` | Meaning (6.11, 6.11, 2.60) | Unknown (inferred) |
+| Command `413` | Unsolicited `seq` message about every 10 s, no reply needed over a 25-minute idle window | Verified (hardware) for no reply on Windows; purpose inferred |
+| Unsolicited state events | Commands 256, 258, 260, 262, 264, 298, 330, 354 (table in "Continuous notification decoding") | Recorded |
+| Input labels | 0 USB, 1 OPT, 3 BT | Verified (hardware) V2.63 |
+| Output labels | 2 LO ALL, 4 HPA BAL, 6 LO BAL | Verified (hardware) V2.63 |
+| Other input and output codes, additional status fields | Meaning | Unknown |
+| Volume | `dB = -raw / 2` at tested points; see [control-protocol.md](control-protocol.md#volume-conversion-and-limits) | Verified (hardware) at test points only |
+| Device authentication | The protocol does not authenticate the device | Documented limitation |
+
+Rules for code changes: validate length, magic, sequence, CRC32 and decompressed size before parsing, and enforce the stated limits (128 frames, 128 KiB, 262,144 bytes decompressed, 10 s deadline). Reject malformed input without changing state. Do not infer new commands or values from this table.
+
+## Evidence record
+
 ## Evidence and scope
 
 The initial read-only experiment used the Python `dx5_probe.py` script with Bleak on Windows and a direct BLE connection to a TOPPING DX5 II. The script scanned for a single matching device, checked the control service and characteristic properties, subscribed to notifications, and sent command `278` after confirming the write size was sufficient. The reported request size was 74 bytes and the write limit was 260 bytes. The device was powered on and using USB input. The device returned a successful status message containing 31 settings.

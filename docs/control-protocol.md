@@ -1,5 +1,28 @@
 # DX5 II outgoing control protocol investigation
 
+Use this when: sending or changing any command that alters the DX5 II, or testing control on hardware. Hardware testing needs the maintainer's supervision (see [parallel work](agents/parallel-work.md#5-hardware-testing)). Evidence labels: **verified (hardware)**, **verified (simulated)**, **recorded**, **inferred**, **unknown**.
+
+## Quick reference
+
+| Command | Data | Verified values | Evidence |
+| --- | --- | --- | --- |
+| 260 mute | `{"is_mute": 0 or 1}` | 0 unmuted, 1 muted, repeats keep state | Verified (hardware), direct Windows BLE, V2.63. Implemented in production as the opt-in Mute switch. Home Assistant control not yet verified on hardware |
+| 258 volume | `{"volume": raw}` | 151, 152, 153 written. 142 and 198 read only | Verified (hardware). Not implemented in production |
+| 256 power | `{"is_on": 0 or 1}` | 0 standby, 1 awake. Wake acknowledgement arrives before the device reports awake | Verified (hardware). Not implemented in production |
+| Input, output, gain, balance, filter and all other setters | | | Unknown: never written |
+| Volume values 199 and 0, other steps (1 dB), other firmware, outputs and gain modes | | | Unknown: untested as writes |
+| Authentication (commands 1 and 2) | Not needed for the tested commands | Reason unknown (pairing may contribute) | Verified (hardware) for the tested commands only |
+
+Hard constraints for any control code:
+
+- Write only the independently established schemas and values above. Validate type and range. Reject everything else.
+- Read current full status first. Set absolute values. Serialise writes and correlate each acknowledgement with its command and session ID.
+- An acknowledgement does not prove the transition finished. Reconcile with fresh status and withhold further writes until the outcome is known. After an uncertain result, allow only bounded read-only verification.
+- Never retransmit automatically. Never send stale or queued commands after reconnection.
+- Never raise volume, unmute or change gain, input or output without an explicit request. Waking or switching output can reveal a different remembered volume.
+
+## Evidence record
+
 ## Evidence and scope
 
 On 20 December 2026 the maintainer verified mute, volume, standby and wake commands using direct Windows BLE communication with the DX5 II. The [earlier protocol evidence](protocol.md) and [persistent experiments](persistent-ble.md) establish read-only requests and physical state-change notifications on firmware V2.63, Bluetooth firmware 1.04. The control experiment reported the same raw version fields (`xmos_version = 611`, `mcu_version = 611`, `bt_version = 260`). The displayed firmware versions come from the earlier physical verification. The results apply to the tested device and settings. Home Assistant was read-only during this experiment. The subsequent mute-control preview uses the verified command and requires separate supervised Home Assistant validation.

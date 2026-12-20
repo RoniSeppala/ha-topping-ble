@@ -1,5 +1,7 @@
 # Read-only Bluetooth operation
 
+Use this when: working on discovery, config flow, entities, polling, the connection lifecycle, mute control behaviour or user troubleshooting. Technical protocol details are in [protocol.md](protocol.md). Home Assistant 2026.12.2 is the targeted version.
+
 ## Requirements and device selection
 
 Use Home Assistant 2026.12.2 with Bluetooth configured and at least one adapter capable of active BLE GATT connections. A local adapter or a compatible ESPHome Bluetooth proxy with active connections enabled can provide this capability. Passive-only scanners cannot retrieve status. Ensure the DX5 II is powered, Bluetooth is available and the device is within range. An ESPHome proxy is optional.
