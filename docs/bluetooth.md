@@ -20,7 +20,7 @@ Establishing the concurrent BLE connection limit would require a separately auth
 
 ## Entities
 
-The integration creates one device for each configured Bluetooth address. The eight entities share a single status retrieval and have stable identifiers across restarts and reloads.
+The integration creates one device for each configured Bluetooth address. Eight monitoring entities share status retrieval and have stable identifiers across restarts and reloads.
 
 | Entity | Recorded example | Interpretation |
 | --- | --- | --- |
@@ -33,11 +33,11 @@ The integration creates one device for each configured Bluetooth address. The ei
 | Output code (raw) | 4 | Integer output code |
 | Headphone gain code (raw) | 0 | Integer gain code |
 
-Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. Input and output labels use the [verified code mappings](protocol.md#status-interpretation). Unknown codes remain visible in the corresponding raw sensor. Raw values have no assigned unit or conversion. All entities are read-only.
+Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. Input and output labels use the [verified code mappings](protocol.md#status-interpretation). Unknown codes remain visible in the corresponding raw sensor. Raw values have no assigned unit or conversion. All monitoring entities are read-only. Two additional buttons manage communication with the device.
 
 ## Connection lifecycle and polling
 
-The integration uses Home Assistant to resolve the device address and select the available connection path. Each transaction establishes a new connection through `bleak-retry-connector`, validates the GATT layout and capacity, subscribes to notifications and transmits the verified 74-byte status request using write without response. It assembles and validates the reply before unsubscribing and disconnecting. Notifications and connection state belong to that transaction. Only one transaction per address can run at a time.
+The integration uses Home Assistant to resolve the device address and select the available connection path. Each connection is established through `bleak-retry-connector`, validates the GATT layout and capacity, subscribes to notifications and transmits the verified 74-byte status request using write without response. It assembles and validates the reply before publishing state. Connection ownership includes notification callbacks, pending backend operations and disconnection. Only one connection owner per address can run at a time.
 
 | Operation | Deadline or interval |
 | --- | ---: |
@@ -49,15 +49,33 @@ The integration uses Home Assistant to resolve the device address and select the
 | Notification cleanup | 5 seconds |
 | Disconnection | 10 seconds |
 | Normal polling | 15, 30 or 60 seconds (default 60) |
-| Consecutive failure backoff | 60, 120, 240, then 300 seconds maximum |
+| Fresh-mode consecutive failure backoff | 60, 120, 240, then 300 seconds maximum |
+| Persistent-mode reconnect backoff | 5, 15, 30, 60, 120, then 300 seconds maximum |
 
-In **Settings → Devices & services → TOPPING BLE**, open the configuration entry's options to select the polling interval or clear **Monitoring enabled** to pause monitoring. Existing entries inherit the 60-second enabled defaults. Settings persist across restarts. Polling is scheduled approximately one selected interval after transaction completion, with Home Assistant's normal scheduling stagger. A ten-second transaction therefore results in approximately 25, 40 or 70 seconds between transaction starts. Refresh requests during active communication are discarded.
+In the TOPPING BLE configuration entry options under **Settings > Devices & services**, select **Connection mode**, **Polling interval** or clear **Monitoring enabled**. Existing entries inherit fresh connections, 60-second polling and enabled monitoring. Settings persist across restarts.
 
-Enabled entry setup requires a successful status retrieval and uses Home Assistant's configuration entry retry handling on temporary errors. After setup, communication failures mark the device unavailable while preserving the previous validated snapshot and timestamp. A successful retrieval restores availability and the selected polling interval. The integration respects Home Assistant's polling preference. Changing options reloads the entry, stops scheduled and active communication and waits for cleanup. Pausing retains the device and entities as unavailable and prevents manual refreshes. Resuming or changing an enabled interval initiates a fresh retrieval. If an operation exceeds its deadline, the integration cancels it and waits within the cleanup budget for the backend to settle. If the operation or disconnection remains unresolved, later attempts must complete that connection's cleanup before starting a new transaction.
+| Mode | Monitoring behaviour | Device-page button |
+| --- | --- | --- |
+| Fresh connection (default) | Establish, subscribe, retrieve, unsubscribe and disconnect for every poll. Schedule the next poll approximately one selected interval after cleanup, with Home Assistant's normal scheduling stagger. | Retrieve status |
+| Persistent connection (opt-in) | Establish and subscribe once, obtain a validated full status, then publish verified unsolicited events and periodically reconcile full status on the same connection. | Reconnect |
 
-The integration communicates only with the selected address, using the verified status command. There is no automatic pairing, request splitting or fallback to a different write method.
+Persistent mode occupies an active Bluetooth connection slot throughout monitoring. Other BLE devices or TOPPING control applications may contend for connection slots or access to the DAC. The 42-minute direct Windows session and the recorded notifications support this design. Physical compatibility through Home Assistant remains to be verified. See the [persistent BLE investigation](persistent-ble.md).
 
-A direct Windows connection remained active through a 25-minute idle period and 24 further requests at the supported polling intervals. See the [persistent BLE investigation and proposed design](persistent-ble.md) for empirical results and the caveats of retaining a connection slot. The tested session used the Windows WinRT backend; a Home Assistant persistent mode remains a proposed feature.
+### Persistent updates and recovery
+
+Validated volume, mute, known input and known gain events update monitoring entities immediately. Duplicate values do not produce another publication. Output changes schedule a full status refresh because the output selection can also change volume without a separate notification. While reconciliation is pending, the previous coherent output/volume pair is retained, including when a volume notification arrives. Sampling and PEQ-index events and unrecognised input or gain codes also cause reconciliation. Independent events arriving during a request are retained when a response could otherwise overwrite them, with a follow-up refresh for ambiguous ordering. The full response remains the source for power and other unreported changes.
+
+Refresh triggers are coalesced with a 500 ms debounce and a maximum two-second debounce window, with at least two seconds between a completed request and the next request. Periodic status reconciliation uses the selected interval after completion and continues independently of ordinary unsolicited events. Communication and partial assembly deadlines are bounded. The direct Windows experiment measured status response latency around 1-2 seconds. Home Assistant notification delivery and refresh latency depend on the adapter or proxy and require measurement.
+
+A lost, timed-out or invalid session makes monitoring entities unavailable promptly. The last validated snapshot is retained internally. The integration retries with delays of 5, 15, 30, 60, 120 and 300 seconds, capped at 300 seconds until a connection succeeds. A full valid status restores availability; 60 seconds of stable operation resets the backoff. Each new session resolves the current connection path and validates the device again. If notification delivery or the link silently fails, periodic status retrieval detects failed communication. Home Assistant's system polling preference suppresses periodic retrieval in both modes. Persistent notifications, event-triggered reconciliation, manual requests and reconnects continue, but silent failure detection may be delayed while periodic requests are disabled.
+
+### Manual refresh and connection release
+
+**Retrieve status** starts one immediate read-only fresh transaction when idle. **Reconnect** releases the persistent session and establishes a new one, including full initial status validation. Both buttons retain their identifiers. Only the button for the selected mode is available, even if the corresponding monitoring entities are unavailable. Repeated presses and native update requests are coalesced or discarded while communication is in progress. A reconnect press during the automatic retry delay can expedite one attempt per recovery episode without resetting the automatic backoff. Home Assistant's native `homeassistant.update_entity` and `homeassistant.reload_config_entry` actions remain available.
+
+Enabled entry setup requires a successful status retrieval and uses Home Assistant's configuration entry retry handling on temporary errors. Option changes reload the entry. Pause, unload, reload, shutdown, connection-mode changes and manual reconnect all stop new requests and fence old callbacks before waiting for pending operations, unsubscribing and disconnecting. Pausing retains the device, eight monitoring entities and both buttons as unavailable. Resuming establishes communication in the selected mode. If an operation exceeds its deadline, the integration cancels it and waits within the cleanup budget for the backend to settle. If the operation or disconnection remains unresolved, cleanup-only retries continue with bounded backoff, even while monitoring is paused or the entry has been unloaded. The previous owner must resolve before another connection can start. At Home Assistant shutdown the integration makes a bounded final cleanup attempt.
+
+The integration communicates only with the selected address, using the immutable 74-byte status request. There is no automatic pairing, application acknowledgement, request splitting or fallback to a different write method. Neither button changes device settings.
 
 ## Troubleshooting
 
@@ -72,7 +90,7 @@ A direct Windows connection remained active through a 25-minute idle period and 
 | Unsupported protocol sequence | BLE communication reached the response parser. The assembler rejects unexpected sequence transitions, including orphan terminal markers and overlapping assemblies. Stop the supervised test and retain the sequence and length metadata. |
 | Invalid response | Check the reported validation reason, such as checksum, compression, envelope, fields or receive limits. |
 | Bluetooth cleanup failed | Check notification cleanup, pending operation settlement and disconnect outcomes. Stop supervised testing pending investigation. |
-| Cleanup remains unresolved | Check adapter or proxy connectivity. The integration will retry disconnection before attempting a fresh connection. |
+| Cleanup remains unresolved | Check adapter or proxy connectivity. The integration retries cleanup with bounded backoff, including while paused or unloaded, and blocks further connections until resolved. |
 
 ## Diagnostic logging
 
@@ -86,7 +104,7 @@ logger:
 
 For runtime logging, use **Developer tools > Actions**, select `logger.set_level` and set `custom_components.topping_ble` to `debug`. For a test involving restart, use the YAML configuration to retain the level across startup. Read Home Assistant Core logs under **Settings > System > Logs**. Restore the previous level after the test. See the [logger documentation](https://www.home-assistant.io/integrations/logger/).
 
-Transaction numbers identify a connection and its cleanup retries within one running process. Debug messages identify resolution, connection, GATT checks, initial and final reported write capacity, subscription, request transmission, response parsing, cleanup and elapsed times. A completed write is a backend operation outcome; a validated status is the protocol outcome. The response summary reports accepted notification count, total bytes, the first 32 notification lengths and last length, plus the first 16 recognised headers and last header. Truncation flags indicate omitted samples. Header tuples use `(sequence, high length octet, low length octet, declared body length)`. Frame count, ignored frames, buffered bytes and expected frame size help interpret incomplete responses. Header and length observations are untrusted metadata.
+Transaction numbers identify a connection and its cleanup retries within one running process. Debug messages identify resolution, connection, GATT checks, initial and final reported write capacity, subscription, request transmission, response parsing, cleanup and elapsed times. A completed write is a backend operation outcome; a validated status is the protocol outcome. The fresh-transaction response summary reports accepted notification count, total bytes, the first 32 notification lengths and last length, plus the first 16 recognised headers and last header. Truncation flags indicate omitted samples. Header tuples use `(sequence, high length octet, low length octet, declared body length)`. Frame count, ignored frames, buffered bytes and expected frame size help interpret incomplete responses. Header and length observations are untrusted metadata.
 
 For example, the following synthetic excerpts describe an unexpected numbered sequence followed by a failed disconnect:
 
@@ -97,7 +115,7 @@ Transaction 12: cleanup success=False resolved=False ...
 Transaction 12: Bluetooth connection cleanup remains unresolved
 ```
 
-The configuration flow reports cleanup failure when retrieval and cleanup both fail. The debug output preserves both causes. A failed unsubscribe followed by successful disconnection is reported as unsuccessful cleanup with resolved resources. A retained unresolved transaction blocks new connections and subsequent attempts retry cleanup first. Successful normal transactions produce debug messages; availability transitions use Home Assistant's coordinator logging and unresolved cleanup generates a warning once per retained transaction.
+The configuration flow reports cleanup failure when retrieval and cleanup both fail. The debug output preserves both causes. A failed unsubscribe followed by successful disconnection is reported as unsuccessful cleanup with resolved resources. A retained unresolved transaction blocks new connections and subsequent attempts retry cleanup first. Successful normal transactions and persistent status validation produce debug messages. Persistent failures record the sanitised reason and retry delay. Unresolved cleanup generates a warning once per retained transaction.
 
 Integration messages exclude device addresses, names, private backend exception text and raw payloads. Keep logging scoped to the integration. Broader Home Assistant, Bluetooth and dependency logs may contain private identifiers or payloads. Review and sanitise all excerpts before sharing, and keep original material in ignored local directories. See [the contribution and hardware safety guidance](../CONTRIBUTING.md) before physical verification.
 
@@ -122,4 +140,4 @@ The maintainer reported successful physical testing of [PR 11](https://github.co
 
 Automatic discovery, BLE connection and protocol communication succeeded. All seven entities present in PR 11 functioned and synchronised with the DX5 II. Monitoring worked during device sleep, recovered after Bluetooth obstruction and automatically resumed following a Home Assistant restart. Polling stopped after integration removal. No unexpected physical device state changes were observed.
 
-The exact tested commit and active Bluetooth connection route remain unconfirmed. See [the recorded transaction measurements](protocol.md#home-assistant-transaction-evidence). The new polling intervals, pause behaviour and output entity require separate supervised physical verification.
+The exact tested commit and active Bluetooth connection route remain unconfirmed. See [the recorded transaction measurements](protocol.md#home-assistant-transaction-evidence). The configurable polling intervals, pause behaviour, output entity, persistent connection mode and manual buttons require separate supervised physical verification.

@@ -9,7 +9,9 @@ from pathlib import Path
 import pytest
 
 from custom_components.topping_ble.protocol import (
+    PersistentDecoder,
     ProtocolError,
+    StatusEvent,
     StatusResponseAssembler,
     build_status_request,
     parse_status_payload,
@@ -668,3 +670,76 @@ def test_bounded_frame_diagnostics() -> None:
     assert metadata["headers_truncated"] is True
     assert isinstance(metadata["headers"], tuple) and len(metadata["headers"]) == 16
     assert metadata["last_header"] == ("0xFFFE", 1, 43, 299)
+
+
+@pytest.mark.parametrize("split", [1, 2, 5, 6, 9, 64, 128, 300, 1024])
+def test_persistent_message_boundaries(split: int) -> None:
+    """Drain every frame, including events after a matched response."""
+    event = encode(
+        b'{"cmd":258,"type":1,"session_id":0,"errcode":0,"errmsg":"","data":{"volume":151}}'
+    )
+    stream = (
+        UNSOLICITED + WIRE_PARTS[0] + event + b"".join(WIRE_PARTS[1:]) + event + FRAME
+    )
+    decoder = PersistentDecoder()
+    received = []
+    for offset in range(0, len(stream), split):
+        received.extend(decoder.feed_messages(stream[offset : offset + split]))
+    assert received == [
+        StatusEvent("volume", 151),
+        parse_status_payload(
+            json.dumps(
+                {
+                    "cmd": 278,
+                    "type": 1,
+                    "session_id": 1,
+                    "errcode": 0,
+                    "data": WIRE_STATUS,
+                }
+            ).encode()
+        ),
+        StatusEvent("volume", 151),
+        parse_status_response(FRAME),
+    ]
+    assert not decoder.has_partial
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"type": 0},
+        {"session_id": 1},
+        {"errcode": 1},
+        {"errmsg": "error"},
+        {"data": {"volume": True}},
+        {"data": {"volume": 1.0}},
+        {"data": {"volume": 10, "is_mute": True}},
+        {"data": {}},
+    ],
+)
+def test_persistent_rejects_malformed_event(changes: dict[str, object]) -> None:
+    message = {
+        "cmd": 258,
+        "type": 1,
+        "session_id": 0,
+        "errcode": 0,
+        "errmsg": "",
+        "data": {"volume": 151},
+    }
+    with pytest.raises(ProtocolError):
+        PersistentDecoder().feed_messages(
+            encode(json.dumps({**message, **changes}).encode())
+        )
+
+
+def test_continuous_decoder_budget_is_per_message() -> None:
+    decoder = PersistentDecoder()
+    for _ in range(300):
+        assert len(decoder.feed_messages(WIRE + UNSOLICITED)) == 1
+    assert decoder.diagnostic_metadata()["bytes"] == 300 * (
+        len(WIRE) + len(UNSOLICITED)
+    )
+    assert not decoder.has_partial
+    with pytest.raises(ProtocolError, match="frame count"):
+        for sequence in range(129):
+            decoder.feed_messages(struct.pack(">2sHH", b"\x5e\xc7", sequence, 1) + b"x")

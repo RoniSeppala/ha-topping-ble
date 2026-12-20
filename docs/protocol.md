@@ -83,7 +83,7 @@ The maintainer supplied transaction measurements from the [physical PR 11 test](
 
 There are two distinct forms of fragmentation. Bluetooth notification fragmentation divides the bytes of a single protocol frame across GATT notifications. Application-level fragmentation uses multiple protocol headers with numbered sequences and a final `0xFFFF` marker. The assembler supports both forms, including split headers, split bodies and multiple frames per notification. It concatenates positive-length fragment bodies starting at sequence zero, accepts successive numbered fragments and completes the message on `FFFF`. Duplicate, missing, reversed and overlapping sequences are rejected. Offline tests exercise all 304 two-part splits of the synthetic single frame and all 700 two-part splits of the recorded numbered response, including coalesced and byte-at-a-time reception.
 
-Each transaction owns a separate assembler and notification callback. A frame may arrive in several notifications, including a split six-byte header. The assembler waits for each full declared body and validates the whole message CRC32 before bounded decompression and JSON decoding. Complete unrelated single-frame messages can occur between numbered fragments. An overlapping matching status response fails the transaction. It accepts a body length up to 65,535 bytes, a cumulative notification budget of 128 KiB and at most 128 complete frames per transaction. The per-message decompressed payload limit is 262,144 bytes. Malformed frames, unsupported sequence markers and exceeded limits fail the transaction. An incomplete frame or numbered message fails when the response deadline expires after 10 seconds.
+Each fresh transaction owns a separate assembler and notification callback. A frame may arrive in several notifications, including a split six-byte header. The assembler waits for each full declared body and validates the whole message CRC32 before bounded decompression and JSON decoding. Complete unrelated single-frame messages can occur between numbered fragments. An overlapping matching status response fails the transaction. It accepts a body length up to 65,535 bytes, a cumulative notification budget of 128 KiB and at most 128 complete frames per transaction. The per-message decompressed payload limit is 262,144 bytes. Malformed frames, unsupported sequence markers and exceeded limits fail the transaction. An incomplete frame or numbered message fails when the response deadline expires after 10 seconds.
 
 Valid response envelopes with a different command or session ID are ignored. The accepted status must have command 278, response type 1, session ID 1, error code 0, the required status fields and the observed device name `DX5 II`. The verified request uses a fixed session ID. Fresh connections, a single outstanding request per address and transaction-specific callbacks isolate earlier connections and discard pre-request notifications. The session ID and CRC32 provide correlation and integrity checks. Neither authenticates the device, and a responding device could imitate the verified protocol.
 
@@ -98,6 +98,26 @@ The pattern suggests a keepalive mechanism. Its precise purpose remains unknown.
 With integration debug logging enabled, each request reports bounded metadata for notifications admitted to its assembler. Frame header tuples contain the sequence marker, high length octet, low length octet and big-endian declared body length. Headers are observed only at recognised frame boundaries with valid magic. The first 16 headers and the last observed header are retained for the summary, along with counts, buffered bytes, expected frame size, pending fragment body bytes and expected sequence number when available. An unsupported marker is recorded before rejection. Pre-request and stale notifications are excluded.
 
 An unsupported sequence is evidence that notifications reached the response parser. The captured frame sequence establishes the layout seen on Windows, and the assembler rejects invalid sequence transitions. An incomplete numbered assembly at the deadline is reported as `incomplete_fragments`. Compare sequence and length metadata with the recorded frames when diagnosing Home Assistant failures. The previous Home Assistant logs were unavailable for analysis, so the exact failure stage remains unresolved. Connection contention is another plausible failure mode. See [Bluetooth troubleshooting](bluetooth.md#troubleshooting).
+
+## Continuous notification decoding
+
+Persistent mode uses the same validated frame decoding, CRC32, bounded raw DEFLATE and strict JSON parsing. Its limits apply to pending messages rather than the connection lifetime. A numbered assembly may occupy at most 128 frames and 128 KiB of compressed body data; buffered notification and decompressed payload limits are also checked. An incomplete frame or numbered message has a ten-second deadline starting with its first partial bytes, unaffected by intervening standalone envelopes. Completing one message and beginning another starts a new deadline. A continuous session can process complete messages indefinitely within these limits.
+
+The [PR 13 captures](persistent-ble.md#physical-state-change-notifications) establish the following unsolicited type 1, session ID 0, error code 0 envelopes, with an empty error message and exactly one data field.
+
+| Command | Field | Validated value | Monitoring behaviour |
+| --- | --- | --- | --- |
+| 258 | `volume` | Integer | Publish raw value; defer if output reconciliation is pending |
+| 260 | `is_mute` | Boolean | Normalise to integer 0 or 1 and publish |
+| 262 | `input_type` | Integer | Publish verified codes 0, 1, 3; reconcile other codes |
+| 264 | `output_type` | Integer | Reconcile full status including associated volume |
+| 354 | `headphone_gain` | Integer | Publish observed codes 0, 1; reconcile other codes |
+| 298 | `sampling` | Integer | Trigger reconciliation |
+| 330 | `peq_index` | Integer | Trigger reconciliation |
+
+Command `413` continues to be validated and consumed without an application reply. Unknown well-framed messages of the supported response envelope type are ignored. Invalid framing, malformed recognised events, uncorrelated status responses and duplicate status responses invalidate the connection before further requests. Every complete message in a notification is decoded before dispatch, including messages following a valid status. Malformed input does not provide a partial status update.
+
+The request remains fixed at session ID 1. A delayed duplicate status that arrives during a subsequent request may be indistinguishable from that request's actual response. Serialised requests, request spacing and generation fencing mitigate observable ambiguity. Distinguishing such a duplicate conclusively would require separately verified protocol correlation beyond the current request evidence.
 
 ## Status interpretation
 

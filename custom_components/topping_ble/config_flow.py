@@ -18,8 +18,12 @@ from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import callback
 
 from .const import (
+    CONF_CONNECTION_MODE,
     CONF_MONITORING_ENABLED,
     CONF_POLLING_MODE,
+    CONNECTION_FRESH,
+    CONNECTION_PERSISTENT,
+    DEFAULT_CONNECTION_MODE,
     DEFAULT_MONITORING_ENABLED,
     DEFAULT_POLLING_MODE,
     DOMAIN,
@@ -227,6 +231,9 @@ class ToppingOptionsFlow(OptionsFlowWithReload):
         """Apply changed settings through the native entry reload lifecycle."""
         options = self.config_entry.options
         current = {
+            CONF_CONNECTION_MODE: options.get(
+                CONF_CONNECTION_MODE, DEFAULT_CONNECTION_MODE
+            ),
             CONF_POLLING_MODE: options.get(CONF_POLLING_MODE, DEFAULT_POLLING_MODE),
             CONF_MONITORING_ENABLED: options.get(
                 CONF_MONITORING_ENABLED, DEFAULT_MONITORING_ENABLED
@@ -234,6 +241,14 @@ class ToppingOptionsFlow(OptionsFlowWithReload):
         }
         schema = probatio.Schema(
             {
+                probatio.Required(
+                    CONF_CONNECTION_MODE, default=current[CONF_CONNECTION_MODE]
+                ): probatio.In(
+                    {
+                        CONNECTION_FRESH: "Fresh connection for each status retrieval",
+                        CONNECTION_PERSISTENT: "Persistent connection (holds a Bluetooth connection slot)",
+                    }
+                ),
                 probatio.Required(
                     CONF_MONITORING_ENABLED, default=current[CONF_MONITORING_ENABLED]
                 ): bool,

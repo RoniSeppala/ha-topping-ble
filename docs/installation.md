@@ -6,7 +6,7 @@
 - A TOPPING DX5 II within range of a connectable Bluetooth adapter. An ESPHome Bluetooth proxy must support active connections.
 - Access to Home Assistant's configuration directory for manual installation, or HACS for custom-repository installation.
 
-The integration implements read-only monitoring, including the recorded Windows response with numbered application-level fragments and validated unsolicited command 413 envelopes. Physical Home Assistant monitoring succeeded on PR 11. The active connection route remains unconfirmed and the configurable monitoring behaviour requires supervised verification. See [the physical verification results](bluetooth.md#physical-home-assistant-verification).
+The integration implements read-only monitoring, including the recorded Windows response with numbered application-level fragments and validated unsolicited command 413 envelopes. Physical Home Assistant monitoring succeeded on PR 11. The active connection route remains unconfirmed and the configurable and persistent monitoring behaviour requires supervised verification. See [the physical verification results](bluetooth.md#physical-home-assistant-verification).
 
 Before installing or updating a test revision, disable any existing TOPPING BLE configuration entry and follow the physical isolation procedure below. An enabled existing entry can start polling automatically when Home Assistant restarts. Keep the entry disabled until the device is isolated and you have confirmed the intended Bluetooth address.
 
@@ -52,10 +52,10 @@ Proceed in order, checking the physical settings and the transaction diagnostics
 | BLE connectivity | Confirm the intended address and inspect the validation transaction. | Connection succeeds, expected GATT layout and properties pass, reported write capacity is at least 74 bytes. |
 | Protocol communication | Check subscription, request and reception diagnostics. | Status response validates, framing is identifiable, settings unchanged. |
 | Cleanup | Check unsubscribe and disconnect outcomes before further testing. | Cleanup succeeds, resources resolve and the proxy connection slot is released. |
-| Initial integration operation | Open the registered DX5 II device after the initial refresh. | Initial refresh and cleanup succeed; eight sensor entities appear, settings unchanged. |
+| Initial integration operation | Open the registered DX5 II device after the initial refresh. | Initial refresh and cleanup succeed; eight monitoring entities and two communication-management buttons appear, settings unchanged. |
 | Idle monitoring | Leave the isolated device untouched for ten successful polling cycles at the default interval. | Available states and baseline settings stay consistent. |
 | Polling intervals | In the entry's options select 15, 30 and 60 seconds in turn. Observe at least three completed transactions per interval. | One fresh retrieval after each change, then approximately the selected delay after each cleanup before the next connection. No overlapping transactions or unexpected state changes. |
-| Pause while idle | Clear Monitoring enabled in the entry options. Wait longer than the selected interval and invoke Home Assistant's update entity action. | Device and all eight entities remain registered and unavailable. No new status retrieval occurs. |
+| Pause while idle | Clear Monitoring enabled in the entry options. Wait longer than the selected interval and invoke Home Assistant's update entity action. | Device and all ten entities remain registered and unavailable. No new status retrieval occurs. |
 | Pause during communication | Enable monitoring again, then clear Monitoring enabled while a transaction is in progress. Inspect the transaction and cleanup logs. | Active communication is cancelled, cleanup resolves, and further connections cease. |
 | Persistence and resume | Restart Home Assistant while paused, then enable monitoring in the entry options. | The selected interval and pause persist through restart. Enabling monitoring initiates one fresh retrieval and restores the schedule and entity availability. |
 | State synchronisation | Use the physical controls for a small volume reduction and mute test, one change at a time. | Home Assistant reflects changes after the next successful poll. Volume adjustment may cancel mute. |
@@ -65,7 +65,25 @@ Proceed in order, checking the physical settings and the transaction diagnostics
 
 For proxy-specific verification, ensure the device is reached through the intended ESPHome proxy. Home Assistant can choose another connectable adapter when one is available. See [Bluetooth operation](bluetooth.md) for polling intervals, raw values and troubleshooting.
 
-Gain increases, output switching and high-volume tests are covered by synthetic response tests. Keep the physical test limited to safe local settings.
+Keep the physical test limited to safe local settings. High-volume testing is unnecessary. Gain and output changes can affect other equipment; keep all audio outputs and triggers disconnected throughout the following supervised tests.
+
+### Persistent mode acceptance test
+
+After the fresh-connection baseline passes, open the integration options and select **Persistent connection** explicitly. Keep the same isolated device and check the stop conditions below throughout the test. Record notification and full-status timing, confirmed active connection route and exact integration revision. Perform the test on each available intended connection route separately.
+
+| Stage | Procedure | Expected result |
+| --- | --- | --- |
+| Initial session | Enable persistent monitoring with the default interval. | Initial full status succeeds and the BLE slot remains occupied. Reconnect is available; Retrieve status is unavailable. |
+| Sustained monitoring | Leave the connection active for at least 45 minutes, including the three polling intervals in separate sessions and a quiet period. | Repeated status succeeds on each retained connection, no unexpected physical changes or unbounded reconnects. |
+| Unsolicited settings | Make small safe local volume reductions, toggle mute, select input and test gain with outputs isolated. Compare the display with Home Assistant after each change. | Validated independent values update promptly; periodic full retrieval confirms them. |
+| Output and volume memory | With all outputs disconnected, switch output using the local DAC controls, then restore the original output. | Output and associated volume reconcile together after a full status response. No integration-initiated control change. |
+| Manual reconnect | Press Reconnect, including during a status request. | The old subscription and BLE slot release, one new session validates full status and notifications resume. |
+| Interruption and recovery | Interrupt only the intended Bluetooth route safely and restore it. Observe reconnect delays. Try Reconnect during a retry delay. | Monitoring entities become unavailable, retries follow bounded backoff, full status restores availability after reconnection. One manual press can expedite recovery. |
+| Pause and resume | Pause while idle and again during a status request. Leave paused beyond the selected interval, then resume. | Old connection releases, both buttons and monitoring entities become unavailable, no new requests while paused. Resuming validates a new session. |
+| Mode and lifecycle changes | Switch to fresh mode and press Retrieve status. Switch back, reload and restart Home Assistant. | Every replaced session releases cleanly. The selected mode and entity IDs persist, and Retrieve status uses one fresh transaction. |
+| Removal | Unload or remove the persistent entry. | The Bluetooth slot releases and further requests and reconnects cease. |
+
+If disabling Home Assistant's system polling for a test, verify that independent events and manual operations continue while periodic requests cease. Re-enable polling after the test to retain silent failure detection. Record any backend-specific differences in timing or connection release.
 
 ### Stop conditions
 

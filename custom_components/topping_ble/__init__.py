@@ -31,13 +31,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> b
         await coordinator.async_shutdown()
 
     entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, on_stop))
-    if coordinator.monitoring_enabled:
-        await coordinator.async_config_entry_first_refresh()
-        _LOGGER.debug("Initial entry refresh succeeded")
-    entry.runtime_data = coordinator
-    await hass.config_entries.async_forward_entry_setups(
-        entry, [Platform.SENSOR, Platform.BINARY_SENSOR]
-    )
+    try:
+        if coordinator.monitoring_enabled:
+            await coordinator.async_config_entry_first_refresh()
+            _LOGGER.debug("Initial entry refresh succeeded")
+        entry.runtime_data = coordinator
+        await hass.config_entries.async_forward_entry_setups(
+            entry, [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON]
+        )
+    except BaseException:
+        # A concurrent shutdown can be awaiting cancellation of this setup task.
+        if not coordinator.stopping:
+            await coordinator.async_shutdown()
+        raise
     _LOGGER.debug("Entry platforms set up")
     return True
 
@@ -48,7 +54,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> 
 
     await entry.runtime_data.async_shutdown()
     if not await hass.config_entries.async_unload_platforms(
-        entry, [Platform.SENSOR, Platform.BINARY_SENSOR]
+        entry, [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON]
     ):
         return False
     _LOGGER.debug("Entry unloaded")
