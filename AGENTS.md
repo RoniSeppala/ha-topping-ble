@@ -23,13 +23,14 @@ HA TOPPING BLE is a Home Assistant custom integration (`custom_components/toppin
 
 ## Workflow
 
-1. Check no open PR or branch already covers your issue. Open a draft PR (`Closes #N`) as your claim. Details: [docs/agents/parallel-work.md](docs/agents/parallel-work.md).
-2. Work only in your own git worktree and branch, created from fresh `origin/main`. Inspect the branch and working tree first and preserve other contributors' work.
-3. Keep changes small and focused, on a branch named per [CONTRIBUTING.md](CONTRIBUTING.md). Discuss substantial changes with the maintainer first.
-4. Define acceptance criteria before implementing. Reproduce a reported defect before fixing it when feasible.
-5. Run focused checks, then broader ones, from [docs/development.md](docs/development.md). Investigate and fix failures and rerun.
-6. Review the complete diff (staged, unstaged and untracked) before publishing.
-7. Rebase on `origin/main`, push your branch, update the PR, and monitor CI to completion. Fix failures yourself.
+1. Check no open PR or branch already covers your issue. If one does, stop and report to the maintainer.
+2. Create your own git worktree and branch from fresh `origin/main` and work only there. Preserve other contributors' work.
+3. Push the branch and open a draft PR (`Closes #N`) as your claim, before doing the main work. Details: [docs/agents/parallel-work.md](docs/agents/parallel-work.md).
+4. Keep changes small and focused, on a branch named per [CONTRIBUTING.md](CONTRIBUTING.md). Discuss substantial changes with the maintainer first.
+5. Define acceptance criteria before implementing. Reproduce a reported defect before fixing it when feasible.
+6. Run focused checks, then broader ones, from [docs/development.md](docs/development.md). Investigate and fix failures and rerun.
+7. Review the complete diff (staged, unstaged and untracked) before publishing.
+8. Rebase on `origin/main`, push your branch, update the PR, and monitor CI to completion. Fix failures yourself.
 
 ## Engineering
 

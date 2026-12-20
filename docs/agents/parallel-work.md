@@ -9,16 +9,17 @@ Use this when: several agents (Codex, Antigravity or others) and people work on 
 
 ## 1. Claim the task
 
-Run these before writing any code. If an open PR or branch already covers the issue, stop and report it to the maintainer.
+Order: check, create your worktree (section 2), then push and open the draft PR. Run the check before writing any code. If an open PR or branch already covers the issue, stop and report it to the maintainer.
 
 ```shell
 gh pr list --repo RoniSeppala/ha-topping-ble --state open --search "#<N>"
 git ls-remote --heads origin
 ```
 
-After creating your worktree (below), push the branch and open a draft PR. The draft PR is the claim.
+GitHub rejects a PR with no commits, so make an empty first commit, push and open the draft PR. The draft PR is the claim.
 
 ```shell
+git commit --allow-empty -m "chore: start work on #<N>"
 git push -u origin <branch>
 gh pr create --repo RoniSeppala/ha-topping-ble --draft --base main --title "<title>" --body "Closes #<N>
 
@@ -70,7 +71,8 @@ Some files change only in one kind of PR. Edit them in any other PR only if your
 - All DX5 II testing is supervised. The device accepts one BLE connection, and its volume, mute and power state is shared physical state.
 - When your task needs the device: finish all offline work (mocks, recorded fixtures, simulated tests) first. Then ask the maintainer "Are you ready to supervise hardware testing for #<N>?" and wait for an explicit yes. Another agent may already be using it.
 - Follow the acceptance and stop procedures in [../installation.md](../installation.md) and the safety rules in [../control-protocol.md](../control-protocol.md).
-- Do not retry in a loop if the device is busy or disconnects unexpectedly. Stop and report.
+- Do not retry in a loop if the device is busy or disconnects unexpectedly. Stop and report. If you already know another agent is using it, tell the maintainer instead of waiting silently.
+- Approval applies to one supervised session. Ask again for a new session or after the maintainer ends one.
 - When finished, record in your PR when testing started and ended and the device state you left (power, input, output, volume, mute).
 
 ## 6. Handoff
