@@ -73,6 +73,14 @@ Take ownership of appropriate testing and verification within the authorised tas
 - Claim successful CI validation only when relevant checks have completed successfully. Report absent, pending or unavailable checks accurately.
 - Reserve merging for the human maintainer.
 
+## Release workflow
+
+- Follow [CONTRIBUTING.md](CONTRIBUTING.md#release-policy) and [docs/releases.md](docs/releases.md) for versioning, release preparation, verification and recovery.
+- Identify user-facing changes, compatibility changes and verification limits in every pull request so they can be included in release notes.
+- When authorised to prepare a release, recommend a version and release type, update the version metadata in a focused pull request, prepare release notes, run local checks and monitor CI. After the maintainer merges the preparation changes, verify the exact merged commit and its CI results before creating a draft GitHub release targeting that commit.
+- Present the draft link, target commit, verification results and remaining limitations to the maintainer. Reserve release publication, promotion and decisions about withdrawing published releases for the human maintainer.
+- After publication, verify the public release and tag, inspect the downloadable integration and report HACS verification separately, using an authorised isolated environment when available.
+
 ## Maintaining these instructions
 
 This document is living repository-specific development guidance.

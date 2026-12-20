@@ -1,6 +1,7 @@
 """Verify repository metadata and committed file hygiene."""
 
 import json
+import re
 import struct
 import subprocess
 import tomllib
@@ -32,6 +33,7 @@ def test_python_version_pins() -> None:
         "hacs.json",
         "custom_components/topping_ble/brand/icon.png",
         "docs/installation.md",
+        "docs/releases.md",
         ".gitignore",
         ".python-version",
         ".github/workflows/ci.yml",
@@ -65,6 +67,9 @@ def test_installation_metadata() -> None:
         if package["name"] == project["project"]["name"]
     )
     assert manifest["version"] == project["project"]["version"] == package["version"]
+    assert re.fullmatch(
+        r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", manifest["version"]
+    )
     assert hacs["name"] == manifest["name"]
     assert (
         f"homeassistant=={hacs['homeassistant']}; sys_platform == 'linux'"
