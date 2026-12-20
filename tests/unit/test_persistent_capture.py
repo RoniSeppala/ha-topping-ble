@@ -17,6 +17,7 @@ from custom_components.topping_ble.protocol import (
 )
 
 FIXTURE = Path(__file__).with_name("fixtures") / "dx5_ii_persistent_capture.json"
+STANDBY_FIXTURE = FIXTURE.with_name("dx5_ii_standby_capture.json")
 
 
 def decode_notifications(notifications: list[dict[str, Any]]) -> list[object]:
@@ -53,14 +54,16 @@ def decode_notifications(notifications: list[dict[str, Any]]) -> list[object]:
     return messages
 
 
-def windows() -> list[dict[str, Any]]:
+def windows(fixture: Path = FIXTURE) -> list[dict[str, Any]]:
     """Load sanitised, self-contained windows of recorded traffic."""
-    result: list[dict[str, Any]] = json.loads(FIXTURE.read_bytes())["windows"]
+    result: list[dict[str, Any]] = json.loads(fixture.read_bytes())["windows"]
     assert result
     return result
 
 
-@pytest.mark.parametrize("window", windows(), ids=lambda window: window["label"])
+@pytest.mark.parametrize(
+    "window", windows() + windows(STANDBY_FIXTURE), ids=lambda window: window["label"]
+)
 def test_recorded_persistent_window(window: dict[str, Any]) -> None:
     notifications = window["notifications"]
     offsets = [item["offset_s"] for item in notifications]
@@ -232,11 +235,14 @@ def test_recorded_physical_action(
             assert type(msg["data"]["is_mute"]) is bool
 
 
-@pytest.mark.parametrize("window", windows(), ids=lambda window: window["label"])
+@pytest.mark.parametrize(
+    "window", windows() + windows(STANDBY_FIXTURE), ids=lambda window: window["label"]
+)
 def test_continuous_decoder_recorded_window(window: dict[str, Any]) -> None:
     """Replay every captured message through the persistent production decoder."""
     decoder = PersistentDecoder()
     field_by_command = {
+        256: "is_on",
         258: "volume",
         260: "is_mute",
         262: "input_type",
@@ -249,7 +255,7 @@ def test_continuous_decoder_recorded_window(window: dict[str, Any]) -> None:
     for message in window["messages"]:
         if message["cmd"] == 278:
             expected.append(DeviceStatus(message["data"]))
-        elif message["cmd"] != 413:
+        elif message["cmd"] not in (413, 344, 372, 394):
             field = field_by_command[message["cmd"]]
             expected.append(
                 StatusEvent(
@@ -263,3 +269,72 @@ def test_continuous_decoder_recorded_window(window: dict[str, Any]) -> None:
         received.extend(decoder.feed_messages(bytes.fromhex(notification["hex"])))
     assert received == expected
     assert not decoder.has_partial
+
+
+def test_recorded_standby_and_wake() -> None:
+    """Compare both supervised transitions and fresh reads with the physical display."""
+    captures = {window["label"]: window for window in windows(STANDBY_FIXTURE)}
+    for label, power in (
+        ("standby_1", False),
+        ("wake_1", True),
+        ("standby_2", False),
+        ("wake_2", True),
+    ):
+        events = [msg for msg in captures[label]["messages"] if msg["cmd"] == 256]
+        assert events == [
+            {
+                "cmd": 256,
+                "type": 1,
+                "session_id": 0,
+                "errcode": 0,
+                "errmsg": "",
+                "data": {"is_on": power},
+            }
+        ]
+        assert events[0]["data"]["is_on"] is power
+    expected_status = {
+        "active_baseline": 1,
+        "active_baseline_repeat": 1,
+        "standby_1_immediate": 0,
+        "standby_1_after_65s": 0,
+        "wake_1_immediate": 1,
+        "wake_1_settled": 1,
+        "repeat_active": 1,
+        "standby_2_immediate": 0,
+        "standby_2_after_65s": 0,
+        "fresh_standby_1": 0,
+        "fresh_standby_2": 0,
+        "wake_2_immediate": 1,
+        "wake_2_settled": 1,
+        "fresh_awake": 1,
+    }
+    for label, power_code in expected_status.items():
+        window = captures[label]
+        messages = [msg for msg in window["messages"] if msg["cmd"] == 278]
+        assert len(messages) == 1
+        assert type(messages[0]["data"]["is_on"]) is int
+        assert messages[0]["data"]["is_on"] == power_code
+        assert messages[0]["data"]["sampling"] == (2 if power_code else 0)
+        assembler = StatusResponseAssembler()
+        results = [
+            result
+            for notification in window["notifications"]
+            if (result := assembler.feed(bytes.fromhex(notification["hex"])))
+            is not None
+        ]
+        assert len(results) == 1
+        assert results[0].raw["is_on"] == power_code
+    for index in (1, 2):
+        before = captures[f"standby_{index}_immediate"]
+        held = captures[f"standby_{index}_after_65s"]
+        hold = captures[f"standby_{index}_hold"]
+        assert before["session"] == held["session"] == hold["session"]
+        assert (
+            held["start_after_subscription_s"] - before["start_after_subscription_s"]
+            >= 65
+        )
+        assert len(hold["messages"]) >= 6
+        assert all(message["cmd"] == 413 for message in hold["messages"])
+    assert (
+        captures["fresh_standby_1"]["session"] != captures["fresh_standby_2"]["session"]
+    )

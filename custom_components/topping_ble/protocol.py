@@ -364,6 +364,7 @@ class StatusEvent:
 
 
 _EVENT_FIELDS = {
+    256: "is_on",
     258: "volume",
     260: "is_mute",
     262: "input_type",
@@ -411,7 +412,7 @@ class PersistentDecoder(StatusResponseAssembler):
             ):
                 raise ProtocolError("invalid_envelope", "Invalid state event envelope")
             value = data[field]
-            if type(value) is not (bool if field == "is_mute" else int):
+            if type(value) is not (bool if field in ("is_on", "is_mute") else int):
                 raise ProtocolError("invalid_fields", "Invalid state event value")
             value = int(value)
             reconcile = (

@@ -732,6 +732,53 @@ def test_persistent_rejects_malformed_event(changes: dict[str, object]) -> None:
         )
 
 
+@pytest.mark.parametrize("power", [False, True])
+def test_persistent_power_event(power: bool) -> None:
+    message = {
+        "cmd": 256,
+        "type": 1,
+        "session_id": 0,
+        "errcode": 0,
+        "errmsg": "",
+        "data": {"is_on": power},
+    }
+    packet = encode(json.dumps(message).encode())
+    decoder = PersistentDecoder()
+    assert (
+        decoder.feed_messages(packet + packet) == [StatusEvent("is_on", int(power))] * 2
+    )
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"type": 0},
+        {"session_id": 1},
+        {"errcode": 1},
+        {"errmsg": "error"},
+        {"data": {"is_on": 0}},
+        {"data": {"is_on": 1}},
+        {"data": {"is_on": "false"}},
+        {"data": {"is_on": None}},
+        {"data": {"is_on": False, "volume": 151}},
+        {"data": {}},
+    ],
+)
+def test_persistent_rejects_malformed_power_event(changes: dict[str, object]) -> None:
+    message = {
+        "cmd": 256,
+        "type": 1,
+        "session_id": 0,
+        "errcode": 0,
+        "errmsg": "",
+        "data": {"is_on": False},
+    }
+    with pytest.raises(ProtocolError):
+        PersistentDecoder().feed_messages(
+            encode(json.dumps({**message, **changes}).encode())
+        )
+
+
 def test_continuous_decoder_budget_is_per_message() -> None:
     decoder = PersistentDecoder()
     for _ in range(300):
