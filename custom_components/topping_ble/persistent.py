@@ -19,6 +19,7 @@ from .protocol import (
 from .transport import (
     CONTROL_WAIT_TIMEOUT,
     CommunicationError,
+    ControlRejected,
     PersistentSession,
     async_persistent_session,
 )
@@ -112,6 +113,7 @@ class PersistentMonitor:
             await asyncio.gather(self._task, return_exceptions=True)
 
     def _on_lost(self) -> None:
+        self.coordinator.invalidate_pending_volume()
         if (
             self._ready
             and self._healthy_since is not None
@@ -164,6 +166,21 @@ class PersistentMonitor:
     def _on_event(self, event: StatusEvent) -> None:
         if self._stopping:
             return
+        if not self._controlling and (
+            event.field == "output_type"
+            or event.field
+            in (
+                "is_on",
+                "is_mute",
+                "volume",
+                "input_type",
+                "headphone_gain",
+                "peq_index",
+            )
+            and self.coordinator.data is not None
+            and self.coordinator.data.raw.get(event.field) != event.value
+        ):
+            self.coordinator.invalidate_pending_volume()
         if event.field == "output_type":
             self._output_dirty = True
             if self._requesting:
@@ -194,15 +211,25 @@ class PersistentMonitor:
             if event.field == "is_on":
                 self._schedule_event_refresh()
 
-    async def set_mute(
-        self, value: int, authorised: Callable[[], bool]
+    async def set_control(
+        self,
+        command: int,
+        value: int,
+        authorised: Callable[[], bool],
+        policy: Callable[[DeviceStatus], None],
+        submitted: Callable[[DeviceStatus], None],
+        deadline: float,
+        context: DeviceStatus,
+        reuse_until: float,
     ) -> DeviceStatus:
         """Operate immediately on a clean session or reconcile pending events first."""
         session = self._session
         if session is None or not self._ready:
             raise CommunicationError("No ready session", "control", "not_ready")
         try:
-            async with asyncio.timeout(CONTROL_WAIT_TIMEOUT):
+            async with asyncio.timeout_at(
+                min(deadline, self._loop.time() + CONTROL_WAIT_TIMEOUT)
+            ):
                 await self._operation.acquire()
         except TimeoutError:
             raise CommunicationError(
@@ -212,8 +239,17 @@ class PersistentMonitor:
             if self._stopping or self._session is not session or not self._ready:
                 raise CommunicationError("Session changed", "control", "not_ready")
             session.check_live()
-            if self._control_dirty:
+            if not authorised():
+                raise ControlRejected(
+                    "Control authorisation ended", "control", "not_ready"
+                )
+            reconciled = False
+            if self._control_dirty or (
+                (command != 260 or value == 0)
+                and self._pending_control_baseline is not None
+            ):
                 await self._retrieve_locked(session)
+                reconciled = True
                 if self._stopping or self._session is not session or not self._ready:
                     raise CommunicationError("Session changed", "control", "not_ready")
                 session.check_live()
@@ -222,12 +258,46 @@ class PersistentMonitor:
                     raise CommunicationError(
                         "State reconciliation pending", "control", "state_mismatch"
                     )
-            baseline = self.coordinator.data
+            # Mute-on retains the merged clean-session fast path. New setters
+            # and unmute need fresh settings that may change without an event.
+            reuse_volume = (
+                command == 258
+                and self._loop.time() < reuse_until
+                and self.coordinator.data == context
+            )
+            baseline = (
+                self.coordinator.data
+                if reconciled or (command == 260 and value == 1) or reuse_volume
+                else None
+            )
+
+            def authorised_at_submission() -> bool:
+                return authorised() and (
+                    not reuse_volume or reconciled or self._loop.time() < reuse_until
+                )
+
             self._controlling = True
-            after = await session.set_mute(value, authorised, baseline=baseline)
-            if after is not baseline:
+            was_submitted = False
+
+            def mark_submitted(before: DeviceStatus) -> None:
+                nonlocal was_submitted
+                was_submitted = True
+                submitted(before)
+
+            after = await session.set_control(
+                command,
+                value,
+                authorised_at_submission,
+                policy,
+                mark_submitted,
+                baseline=baseline,
+            )
+            if command == 260 and was_submitted:
                 self._pending_control_baseline = after
                 self._schedule_post_control_refresh()
+            elif command != 260:
+                self._pending_control_baseline = None
+                self._control_dirty = False
             return after
         finally:
             self._controlling = False
@@ -286,7 +356,16 @@ class PersistentMonitor:
                 self._healthy_since = now
                 _LOGGER.debug("Persistent monitoring validated and available")
             self.coordinator.last_success = datetime.now(UTC)
-            self._publish(result)
+            self.coordinator.reconcile_volume_context(result)
+            recovered = (
+                not self._control_dirty
+                and self._event_due is None
+                and self.coordinator.confirm_power_recovery(result)
+            )
+            if recovered:
+                self.coordinator.async_set_updated_data(result)
+            else:
+                self._publish(result)
             if not self._first.done():
                 self._first.set_result(result)
         finally:

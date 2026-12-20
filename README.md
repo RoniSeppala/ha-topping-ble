@@ -21,7 +21,7 @@ What the integration provides:
 - Recurring status retrieval at a selectable 15, 30 or 60 second interval, with automatic retry and recovery. Fresh connections are the default.
 - Opt-in persistent monitoring that holds a BLE connection, publishes validated state-change notifications immediately and reconnects with bounded backoff.
 - Eight read-only monitoring entities, plus **Retrieve status** and **Reconnect** buttons. Monitoring can be paused to release the connection.
-- An opt-in **Mute control** switch. Device control is disabled by default.
+- Opt-in **Mute control** and **Power control** switches and an evidence-limited **Volume control** number. Device control is disabled by default.
 
 Verification status of each feature (the safety-relevant column is the last one):
 
@@ -31,9 +31,11 @@ Verification status of each feature (the safety-relevant column is the last one)
 | Configurable polling and pause | Not applicable | Done | Pending | [Bluetooth](docs/bluetooth.md#connection-lifecycle-and-polling) |
 | Persistent monitoring | Done (including a 25-minute idle period) | Done | Pending | [Persistent BLE](docs/persistent-ble.md) |
 | Standby and wake notifications | Done | Done | Pending | [Standby investigation](docs/persistent-ble.md#standby-and-wake-investigation-pr-15) |
-| Mute control (preview) | Done (mute, volume, standby and wake commands) | Done | Pending | [Control protocol](docs/control-protocol.md) |
+| Mute control (preview) | Done | Done | Pending | [Control protocol](docs/control-protocol.md) |
+| Power control (preview) | Done | Done | Pending | [Control protocol](docs/control-protocol.md) |
+| Volume control (preview) | Done at three quiet setter values | Done | Pending | [Control protocol](docs/control-protocol.md#volume-conversion-and-limits) |
 
-Only mute control is implemented for outgoing commands. Volume, standby and wake commands were verified in the direct BLE experiments but are not exposed by the integration. Mute control is restricted to the verified DX5 II firmware and safety settings. See [docs/protocol.md](docs/protocol.md) for the status protocol evidence and limitations.
+Control is restricted to the verified DX5 II firmware and safety settings. The volume setter accepts −76.5, −76.0 and −75.5 dB until a wider range is verified. Explicit output volume limits are required for volume increases, wake and unmute. Input and output setter semantics, additional output and gain combinations and fixed-level DAC control remain unverified. See [Bluetooth control](docs/bluetooth.md#mute-control) for safeguards and limitations.
 
 ## Installation and testing
 

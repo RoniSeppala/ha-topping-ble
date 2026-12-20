@@ -1,0 +1,82 @@
+"""Exercise volume ceilings and evidence-gated command policy."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from custom_components.topping_ble.control import (
+    effective_limit,
+    validate_policy,
+    volume_to_raw,
+)
+from custom_components.topping_ble.protocol import DeviceStatus, ProtocolError
+
+
+def status(**changes: object) -> DeviceStatus:
+    raw = json.loads(
+        (Path(__file__).parent / "fixtures/dx5_ii_status_wire.json").read_bytes()
+    )["data"]
+    return DeviceStatus({**raw, "volume": 151, **changes})
+
+
+@pytest.mark.parametrize("value,raw", [(-99, 198), (-76.5, 153), ("-35.5", 71), (0, 0)])
+def test_volume_conversion(value: object, raw: int) -> None:
+    assert volume_to_raw(value) == raw
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        True,
+        None,
+        "nan",
+        "inf",
+        "-99.5",
+        -0.25,
+        0.5,
+        "-0.500000000000000000000000000001",
+    ],
+)
+def test_invalid_volume(value: object) -> None:
+    with pytest.raises(ProtocolError):
+        volume_to_raw(value)
+
+
+def test_combined_output_limit_and_gain() -> None:
+    limits = {
+        "max_volume_hpa_se": 50,
+        "max_volume_hpa_bal": 70,
+        "max_volume_lo_se": 30,
+        "max_volume_lo_bal": 40,
+        "max_volume_hpa_bal_high": 100,
+    }
+    assert effective_limit(limits, "ALL", 0) == 70
+    assert effective_limit(limits, "LO ALL", 1) == 40
+    assert effective_limit(limits, "HPA BAL", 1) == 100
+    assert effective_limit(limits, "HPA ALL", 1) is None
+    assert effective_limit({**limits, "max_volume_lo_bal": True}, "ALL", 0) is None
+
+
+def test_ceiling_enforcement_and_safe_reductions() -> None:
+    options = {"max_volume_hpa_bal": 152}
+    validate_policy(status(), 258, 153, options)
+    validate_policy(status(), 260, 1, {})
+    validate_policy(status(), 256, 0, {})
+    validate_policy(status(), 258, 153, {})
+    with pytest.raises(ProtocolError, match="maximum"):
+        validate_policy(status(volume=153), 258, 151, options)
+    with pytest.raises(ProtocolError, match="maximum"):
+        validate_policy(status(is_mute=1), 260, 0, options)
+    with pytest.raises(ProtocolError, match="limit"):
+        validate_policy(status(volume=153), 258, 151, {})
+    with pytest.raises(ProtocolError, match="under mute"):
+        validate_policy(status(is_mute=1), 258, 153, options)
+
+
+def test_wake_checks_retained_status() -> None:
+    validate_policy(status(is_on=0), 256, 1, {"max_volume_hpa_bal": 151})
+    with pytest.raises(ProtocolError, match="maximum"):
+        validate_policy(status(is_on=0), 256, 1, {"max_volume_hpa_bal": 152})
+    with pytest.raises(ProtocolError, match="mode"):
+        validate_policy(status(mode=1), 256, 1, {"max_volume_hpa_bal": 0})

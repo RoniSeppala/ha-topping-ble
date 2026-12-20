@@ -38,7 +38,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> b
         entry.runtime_data = coordinator
         await hass.config_entries.async_forward_entry_setups(
             entry,
-            [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SWITCH],
+            [
+                Platform.SENSOR,
+                Platform.BINARY_SENSOR,
+                Platform.BUTTON,
+                Platform.SWITCH,
+                Platform.NUMBER,
+            ],
         )
     except BaseException:
         # A concurrent shutdown can be awaiting cancellation of this setup task.
@@ -56,7 +62,13 @@ async def async_unload_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> 
     await entry.runtime_data.async_shutdown()
     if not await hass.config_entries.async_unload_platforms(
         entry,
-        [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SWITCH],
+        [
+            Platform.SENSOR,
+            Platform.BINARY_SENSOR,
+            Platform.BUTTON,
+            Platform.SWITCH,
+            Platform.NUMBER,
+        ],
     ):
         return False
     _LOGGER.debug("Entry unloaded")

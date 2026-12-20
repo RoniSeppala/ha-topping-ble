@@ -29,6 +29,14 @@ _CORE_FIELDS = {
     "headphone_gain": int,
 }
 
+# Only values actually written during the supervised control experiment.
+VOLUME_SETTER_VALUES = (151, 152, 153)
+CONTROL_ARGUMENTS = {
+    256: ("is_on", (0, 1)),
+    258: ("volume", VOLUME_SETTER_VALUES),
+    260: ("is_mute", (0, 1)),
+}
+
 
 class ProtocolError(ValueError):
     """A validation failure with a fixed, sanitised reason."""
@@ -69,10 +77,10 @@ def build_request(cmd: int, session_id: int, data: Mapping[str, object]) -> byte
         or not (
             (cmd == 278 and not data)
             or (
-                cmd == 260
-                and data.keys() == {"is_mute"}
-                and type(data["is_mute"]) is int
-                and data["is_mute"] in (0, 1)
+                cmd in CONTROL_ARGUMENTS
+                and data.keys() == {CONTROL_ARGUMENTS[cmd][0]}
+                and type(data[CONTROL_ARGUMENTS[cmd][0]]) is int
+                and data[CONTROL_ARGUMENTS[cmd][0]] in CONTROL_ARGUMENTS[cmd][1]
             )
         )
     ):
@@ -126,9 +134,11 @@ _CONTROL_SETTINGS = {
 }
 
 
-def validate_control_status(status: DeviceStatus) -> None:
+def validate_control_status(status: DeviceStatus, *, power: bool = False) -> None:
     """Reject missing or unsupported safety settings before control."""
     for field, allowed in _CONTROL_SETTINGS.items():
+        if power and field == "is_on":
+            allowed = (0, 1)
         value = status.raw.get(field)
         expected_type = str if field == "device_name" else int
         if type(value) is not expected_type or value not in allowed:
@@ -139,9 +149,17 @@ def validate_control_status(status: DeviceStatus) -> None:
 
 def verify_mute(before: DeviceStatus, after: DeviceStatus, value: int) -> None:
     """Confirm the requested mute and unchanged safety settings."""
-    validate_control_status(after)
+    verify_control(before, after, 260, value)
+
+
+def verify_control(
+    before: DeviceStatus, after: DeviceStatus, command: int, value: int
+) -> None:
+    """Confirm the requested setting and unchanged safety settings."""
+    validate_control_status(after, power=command == 256)
+    changed = CONTROL_ARGUMENTS[command][0]
     for field in _CONTROL_SETTINGS:
-        expected = value if field == "is_mute" else before.raw[field]
+        expected = value if field == changed else before.raw[field]
         if after.raw[field] != expected:
             raise ProtocolError(
                 "state_mismatch", f"Unexpected control setting: {field}"
