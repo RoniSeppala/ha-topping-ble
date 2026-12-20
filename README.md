@@ -19,6 +19,7 @@ Successfully demonstrated so far:
 
 - Bluetooth device discovery through an ESPHome Bluetooth proxy
 - Direct BLE communication and device status retrieval using Python and Bleak on Windows
+- Persistent direct Windows BLE monitoring, including a 25-minute idle period, repeated requests on the same connection and unsolicited state-change notifications. See the [investigation and proposed integration design](docs/persistent-ble.md).
 - Physical end-to-end Home Assistant monitoring of the DX5 II on PR 11, including recovery and removal
 
 The read-only custom integration (`topping_ble`) targets Home Assistant 2026.12.2. It supports Bluetooth discovery and manual selection of a connectable DX5 II, confirmation of the selected address, validation of the expected GATT layout and reported model, and recurring status retrieval with automatic retry and recovery. Each polling transaction uses a fresh connection and releases it after retrieving a validated status. Home Assistant registers a device with eight read-only entities. Monitoring can be paused or configured to poll 15, 30 or 60 seconds after each completed transaction.
