@@ -240,9 +240,167 @@ async def test_output_change_during_status_request(
         assert await hass.config_entries.async_unload(entry_id)
 
 
+async def test_power_events_and_reconciliation(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    with patch.multiple(
+        persistent, MIN_REQUEST_INTERVAL=0.01, EVENT_DEBOUNCE=0.01, MAX_EVENT_DELAY=0.03
+    ):
+        entry_id = await setup_persistent(hass, simulation, disable_polling=True)
+        entry = hass.config_entries.async_get_entry(entry_id)
+        assert entry is not None
+        coordinator = entry.runtime_data
+        entities = registered_entities(hass, entry)
+        client = simulation.clients[0]
+        for power, volume, count in ((False, 80, 2), (True, 151, 3)):
+            client.response = status_frame(is_on=int(power), volume=volume)
+            event = event_frame(256, is_on=power)
+            client.emit(event)
+            assert coordinator.data.raw["is_on"] == int(power)
+            state = hass.states.get(entities["power"])
+            assert state is not None
+            assert state.state == ("on" if power else "off")
+            assert client.client.write_gatt_char.await_count == count - 1
+            with patch.object(
+                coordinator,
+                "async_update_listeners",
+                wraps=coordinator.async_update_listeners,
+            ) as publish:
+                client.emit(event)
+                publish.assert_not_called()
+            await wait_until(lambda: coordinator.data.raw["volume"] == volume)
+            client.emit(event)
+            await asyncio.sleep(0.05)
+            assert client.client.write_gatt_char.await_count == count
+        assert len(simulation.clients) == 1
+        assert await hass.config_entries.async_unload(entry_id)
+        client.assert_released()
+
+
+async def test_standby_lifecycle(hass: HomeAssistant, simulation: Simulation) -> None:
+    entry_id = await setup_persistent(hass, simulation, disable_polling=True)
+    entry = hass.config_entries.async_get_entry(entry_id)
+    assert entry is not None
+    entities = registered_entities(hass, entry)
+    first = simulation.clients[0]
+    first.emit(event_frame(256, is_on=False))
+    assert_states(hass, entities, {**EXPECTED_STATES, "power": "off"})
+    await change_options(hass, entry, 15, False, CONNECTION_PERSISTENT)
+    first.assert_released()
+    first.emit(event_frame(256, is_on=True))
+    assert_states(hass, entities, dict.fromkeys(EXPECTED_STATES, "unavailable"))
+    assert len(simulation.clients) == 1
+
+    def standby(gatt: SimulatedGatt) -> None:
+        configure(gatt)
+        gatt.response = status_frame(is_on=0)
+        assert all(not old.client.is_connected for old in simulation.clients[:-1])
+
+    simulation.configure = standby
+    await change_options(hass, entry, 30, True, CONNECTION_PERSISTENT)
+    second = simulation.clients[-1]
+    assert_states(hass, entities, {**EXPECTED_STATES, "power": "off"})
+    assert await hass.config_entries.async_reload(entry_id)
+    second.assert_released()
+    third = simulation.clients[-1]
+    assert_states(hass, entities, {**EXPECTED_STATES, "power": "off"})
+
+    def fresh_standby(gatt: SimulatedGatt) -> None:
+        gatt.response = status_frame(is_on=0)
+        assert all(not old.client.is_connected for old in simulation.clients[:-1])
+
+    simulation.configure = fresh_standby
+    await change_options(hass, entry, 30)
+    third.assert_released()
+    simulation.clients[-1].assert_released()
+    assert_states(hass, entities, {**EXPECTED_STATES, "power": "off"})
+    assert await hass.config_entries.async_unload(entry_id)
+
+
+@pytest.mark.parametrize("silent", [False, True])
+async def test_standby_connection_failure_recovery(
+    hass: HomeAssistant, simulation: Simulation, silent: bool
+) -> None:
+    with (
+        patch.multiple(persistent, MIN_REQUEST_INTERVAL=0.01, BACKOFF=(0.05,)),
+        patch.object(transport, "RESPONSE_TIMEOUT", 0.03),
+    ):
+        entry_id = await setup_persistent(hass, simulation, disable_polling=True)
+        entry = hass.config_entries.async_get_entry(entry_id)
+        assert entry is not None
+        entities = registered_entities(hass, entry)
+        first = simulation.clients[0]
+        first.response = b"" if silent else status_frame(is_on=0)
+        first.emit(event_frame(256, is_on=False))
+        assert_states(hass, entities, {**EXPECTED_STATES, "power": "off"})
+        if not silent:
+            await first.disconnect()
+        await wait_until(lambda: not entry.runtime_data.last_update_success)
+        assert_states(hass, entities, dict.fromkeys(EXPECTED_STATES, "unavailable"))
+        await wait_until(lambda: entry.runtime_data.last_update_success)
+        first.assert_released(disconnected_early=not silent)
+        assert len(simulation.clients) == 2
+        assert_states(hass, entities, EXPECTED_STATES)
+        assert await hass.config_entries.async_unload(entry_id)
+
+
+@pytest.mark.parametrize("power", [False, True])
+async def test_power_event_during_status_request(
+    hass: HomeAssistant, simulation: Simulation, power: bool
+) -> None:
+    with patch.multiple(
+        persistent, MIN_REQUEST_INTERVAL=0.01, EVENT_DEBOUNCE=0.01, MAX_EVENT_DELAY=0.03
+    ):
+        entry_id = await setup_persistent(hass, simulation, disable_polling=True)
+        entry = hass.config_entries.async_get_entry(entry_id)
+        assert entry is not None
+        coordinator = entry.runtime_data
+        client = simulation.clients[0]
+        if power:
+            client.response = status_frame(is_on=0, volume=80)
+            client.emit(event_frame(256, is_on=False))
+            await wait_until(lambda: coordinator.data.raw["volume"] == 80)
+        entered = asyncio.Event()
+        release = asyncio.Event()
+        second_entered = asyncio.Event()
+        second_release = asyncio.Event()
+
+        async def reconcile(*args: object, **kwargs: object) -> None:
+            second_entered.set()
+            await second_release.wait()
+            client.emit(status_frame(is_on=int(power), volume=151))
+
+        async def transmit(*args: object, **kwargs: object) -> None:
+            entered.set()
+            await release.wait()
+            client.emit(status_frame(is_on=int(not power)))
+            client.client.write_gatt_char.side_effect = reconcile
+
+        client.client.write_gatt_char.side_effect = transmit
+        await coordinator.async_request_refresh()
+        await entered.wait()
+        client.emit(event_frame(256, is_on=power))
+        assert coordinator.data.raw["is_on"] == int(power)
+        release.set()
+        await second_entered.wait()
+        assert coordinator.data.raw["is_on"] == int(power)
+        second_release.set()
+        await wait_until(lambda: coordinator.data.raw["volume"] == 151)
+        assert coordinator.data.raw["is_on"] == int(power)
+        assert len(simulation.clients) == 1
+        assert await hass.config_entries.async_unload(entry_id)
+        client.assert_released()
+
+
 @pytest.mark.parametrize(
     "bad",
-    [FRAME, b"bad!!!", event_frame(260, is_mute=1), event_frame(264, output_type=True)],
+    [
+        FRAME,
+        b"bad!!!",
+        event_frame(260, is_mute=1),
+        event_frame(264, output_type=True),
+        event_frame(256, is_on=0),
+    ],
 )
 async def test_invalid_unsolicited_data_reconnects(
     hass: HomeAssistant, simulation: Simulation, bad: bytes

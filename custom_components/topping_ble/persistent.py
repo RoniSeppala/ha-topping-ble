@@ -143,6 +143,8 @@ class PersistentMonitor:
             self._publish(
                 DeviceStatus(MappingProxyType({**status.raw, event.field: event.value}))
             )
+            if event.field == "is_on":
+                self._schedule_event_refresh()
 
     async def _retrieve(self, session: PersistentSession) -> None:
         """Preserve newer event values and reconcile the coupled output/volume."""

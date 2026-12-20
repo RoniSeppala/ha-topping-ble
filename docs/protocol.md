@@ -103,10 +103,11 @@ An unsupported sequence is evidence that notifications reached the response pars
 
 Persistent mode uses the same validated frame decoding, CRC32, bounded raw DEFLATE and strict JSON parsing. Its limits apply to pending messages rather than the connection lifetime. A numbered assembly may occupy at most 128 frames and 128 KiB of compressed body data; buffered notification and decompressed payload limits are also checked. An incomplete frame or numbered message has a ten-second deadline starting with its first partial bytes, unaffected by intervening standalone envelopes. Completing one message and beginning another starts a new deadline. A continuous session can process complete messages indefinitely within these limits.
 
-The [PR 13 captures](persistent-ble.md#physical-state-change-notifications) establish the following unsolicited type 1, session ID 0, error code 0 envelopes, with an empty error message and exactly one data field.
+The [PR 13 captures](persistent-ble.md#physical-state-change-notifications) and [PR 15 standby investigation](persistent-ble.md#standby-and-wake-investigation-pr-15) establish the following unsolicited type 1, session ID 0, error code 0 envelopes, with an empty error message and exactly one data field.
 
 | Command | Field | Validated value | Monitoring behaviour |
 | --- | --- | --- | --- |
+| 256 | `is_on` | Boolean | Normalise to integer 0 or 1, publish changed power and reconcile full status |
 | 258 | `volume` | Integer | Publish raw value; defer if output reconciliation is pending |
 | 260 | `is_mute` | Boolean | Normalise to integer 0 or 1 and publish |
 | 262 | `input_type` | Integer | Publish verified codes 0, 1, 3; reconcile other codes |
@@ -164,5 +165,6 @@ Keep original experimental material in the ignored `.captures/` or `.diagnostics
 - [dx5_ii_status_wire.json](../tests/unit/fixtures/dx5_ii_status_wire.json) contains the decoded 49-field response corresponding to the physical wire fixture. The generic device name and numeric settings are preserved without redaction.
 - [dx5_ii_cmd_413_synthetic.hex](../tests/unit/fixtures/dx5_ii_cmd_413_synthetic.hex) is an independently generated single-frame example of the observed command 413 envelope, using synthetic session and sequence identifiers 42 and 43.
 - [dx5_ii_persistent_capture.json](../tests/unit/fixtures/dx5_ii_persistent_capture.json) contains selected recorded notification windows from the persistent connection investigation, with exact wire bytes, relative timing and independently decoded messages. See [the investigation](persistent-ble.md) for recording conditions and verification.
+- [dx5_ii_standby_capture.json](../tests/unit/fixtures/dx5_ii_standby_capture.json) contains retained and fresh standby status retrievals, two standby/wake event sequences and passive traffic during both standby holds. See [the standby investigation](persistent-ble.md#standby-and-wake-investigation-pr-15).
 
 The recorded JSON tests verify interpretation of actual device output. Offline fixture checks independently verify the captured sequence, lengths, checksum and decompressed JSON, and the current payload parser accepts the complete status. The independent experimental decoder also validated all 700 two-part splits of the captured stream and rejected six malformed or incomplete fragment sequences. The synthetic frame tests verify offline framing, checksums, compression, parsing, notification assembly and error handling. Home Assistant integration tests exercise the protocol through simulated GATT connections. The production assembler replays the recorded fragments and returns all 49 captured status fields. Simulated Home Assistant tests exercise configuration validation, initial refresh, polling, interruptions and recovery using the recorded numbered response. Physical end-to-end Home Assistant verification of PR 11 succeeded as recorded in [Bluetooth operation](bluetooth.md#physical-home-assistant-verification).
