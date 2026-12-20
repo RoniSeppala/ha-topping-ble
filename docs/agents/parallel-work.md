@@ -5,16 +5,24 @@ Use this when: several agents (Codex, Antigravity or others) and people work on 
 ## Principles
 
 - One implementation task = one GitHub issue = one branch = one worktree = one PR.
-- Explicit maintainer assignment is the authoritative allocation of implementation tasks. An assignment authorises the agent to create the associated branch and draft PR, commit, push and update the PR through CI. If assigned work has no issue yet, obtain or create one as authorised by the maintainer.
-- Read-only reviews and planning do not require a claim or a dedicated worktree.
+- Explicit maintainer assignment—either directly or by approving a plan—allocates implementation work and authorises the agent to create a missing GitHub issue, create the isolated worktree and branch, open the draft PR, commit, push, mark the PR ready for review and see CI through to completion without re-confirming each step.
+- Keep reviews and planning read-only: do not modify repository files, create task worktrees or open issues or PRs while planning. Include the planned issue, branch and PR breakdown in the plan so approval covers execution end to end. If an approved plan spans distinct tasks or file-ownership boundaries (section 3), split them into separate issues, worktrees and PRs.
 
 ## 1. Claim the task
 
-Order: confirm the assignment, check, create your worktree (section 2), then push and open the draft PR. Run the check before writing any code. If an open PR or branch already covers the issue, resolve the overlap with the maintainer before starting new work.
+Order: confirm assignment or plan approval, check for overlaps, create the issue if none exists yet, create your worktree (section 2), then push and open the draft PR. Run the overlap check before creating an issue or writing any code. If an open issue, PR or branch already covers the work, resolve the overlap with the maintainer before starting new work.
 
 ```shell
-gh pr list --repo RoniSeppala/ha-topping-ble --state open --search "#<N>"
+gh issue list --repo RoniSeppala/ha-topping-ble --state open
+gh pr list --repo RoniSeppala/ha-topping-ble --state open
 git ls-remote --heads origin
+```
+
+If no issue number was supplied, create a focused issue and record `<N>` from the returned issue URL:
+
+```shell
+gh issue create --repo RoniSeppala/ha-topping-ble --title "<title>" --body "<problem, context and acceptance scope>"
+gh issue view <N> --repo RoniSeppala/ha-topping-ble --json number,title,url
 ```
 
 GitHub rejects a PR with no commits, so make an empty first commit, push and open the draft PR. The draft PR makes the assigned work visible.
@@ -64,6 +72,7 @@ Some files change only in one kind of PR. Edit them in any other PR only if your
 
 - Keep PRs small. List expected files in your draft PR. Another PR touching the same files is a signal to ask the maintainer.
 - Before requesting review and before the final push, fetch `origin`, record the expected remote branch commit as described below, and rebase onto `origin/main`.
+- Once local verification passes and the PR body follows the [pull request template](../../.github/pull_request_template.md), push the rebased branch, mark the draft PR ready for review (`gh pr ready`), and monitor CI checks to completion.
 - Resolve `uv.lock` conflicts by taking `origin/main`'s file and rerunning `uv lock`. Never merge it by hand.
 - Never force-push a branch you did not create. Before rebasing, record the expected remote branch commit SHA and verify it is the revision you intend to replace. After rebasing your own branch, use `git push --force-with-lease=refs/heads/<branch>:<expected-remote-sha> origin HEAD:refs/heads/<branch>`. If the lease fails, investigate the remote changes before retrying.
 - If two PRs overlap, the later one rebases onto the earlier one after it merges.
