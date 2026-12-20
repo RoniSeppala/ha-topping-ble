@@ -4,9 +4,10 @@ from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .control import volume_in_half_db
 from .coordinator import ToppingConfigEntry
 from .entity import ToppingEntity
-from .protocol import VOLUME_SETTER_VALUES
+from .protocol import VOLUME_SETTER_VALUES, ProtocolError
 
 
 async def async_setup_entry(
@@ -35,8 +36,11 @@ class VolumeControl(ToppingEntity, NumberEntity):
     def native_value(self) -> float | None:
         if self.coordinator.data is None:
             return None
-        raw = self.coordinator.data.raw["volume"]
-        return -raw / 2 if type(raw) is int and 1 <= raw <= 198 else None
+        status = self.coordinator.data.raw
+        try:
+            return -volume_in_half_db(status["volume"], status.get("step")) / 2
+        except ProtocolError:
+            return None
 
     @property
     def extra_state_attributes(self) -> dict[str, float | None]:

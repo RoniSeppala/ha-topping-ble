@@ -31,7 +31,7 @@ _OUTPUT_PORTS = {
 
 
 def volume_to_raw(value: object) -> int:
-    """Convert exact half-decibel values without rounding toward louder output."""
+    """Convert decibels into the fixed half-decibel units used for ceilings."""
     if type(value) not in (int, float, str):
         raise ProtocolError("invalid_volume", "Invalid volume")
     try:
@@ -44,6 +44,16 @@ def volume_to_raw(value: object) -> int:
     if db != Decimal(-raw) / 2:
         raise ProtocolError("invalid_volume", "Use half-decibel values from -99 to 0")
     return raw
+
+
+def volume_in_half_db(raw: object, step: object) -> int:
+    """Express measured wire volume in the same units as configured ceilings."""
+    if type(raw) is not int or type(step) is not int or step not in (0, 1):
+        raise ProtocolError("invalid_volume", "Unknown volume or volume step")
+    attenuation = raw * (step + 1)
+    if not 0 <= attenuation <= 198:
+        raise ProtocolError("invalid_volume", "Volume outside measured range")
+    return attenuation
 
 
 def effective_limit(
@@ -84,9 +94,10 @@ def validate_policy(
     """Check the live, verified configuration and applicable volume ceiling."""
     validate_request(command, value)
     validate_control_status(status, power=command == 256)
-    current = status.raw["volume"]
+    step = status.raw["step"]
+    current = volume_in_half_db(status.raw["volume"], step)
     gain = status.raw["headphone_gain"]
-    assert type(current) is int and type(gain) is int
+    assert type(gain) is int
     if command == 258 and status.raw["is_mute"] != 0:
         raise ProtocolError(
             "policy_rejected", "Volume adjustment under mute is unverified"
@@ -95,9 +106,9 @@ def validate_policy(
         return
     limit = effective_limit(options, status.output_name, gain)
     if command == 258:
-        if limit is None and value > current:
+        target = volume_in_half_db(value, step)
+        if limit is None and target > current:
             return
-        target = value
     else:
         target = current
     if limit is None:

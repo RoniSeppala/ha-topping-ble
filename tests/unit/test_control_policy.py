@@ -8,6 +8,7 @@ import pytest
 from custom_components.topping_ble.control import (
     effective_limit,
     validate_policy,
+    volume_in_half_db,
     volume_to_raw,
 )
 from custom_components.topping_ble.protocol import DeviceStatus, ProtocolError
@@ -23,6 +24,22 @@ def status(**changes: object) -> DeviceStatus:
 @pytest.mark.parametrize("value,raw", [(-99, 198), (-76.5, 153), ("-35.5", 71), (0, 0)])
 def test_volume_conversion(value: object, raw: int) -> None:
     assert volume_to_raw(value) == raw
+
+
+@pytest.mark.parametrize(
+    "raw,step,attenuation",
+    [(104, 0, 104), (160, 0, 160), (81, 1, 162), (99, 1, 198), (0, 0, 0)],
+)
+def test_measured_volume_units(raw: int, step: int, attenuation: int) -> None:
+    assert volume_in_half_db(raw, step) == attenuation
+
+
+@pytest.mark.parametrize(
+    "raw,step", [(100, 1), (199, 0), (-1, 0), (81, 2), (81, None), (True, 1)]
+)
+def test_invalid_wire_volume(raw: object, step: object) -> None:
+    with pytest.raises(ProtocolError):
+        volume_in_half_db(raw, step)
 
 
 @pytest.mark.parametrize(
