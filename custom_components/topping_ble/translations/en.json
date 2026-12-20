@@ -36,7 +36,7 @@
         "step": {
             "init": {
                 "title": "Monitoring",
-                "description": "Choose fresh or persistent Bluetooth connections, the status reconciliation interval, or pause monitoring. Persistent mode holds an active Bluetooth connection slot and may affect competing BLE applications.",
+                "description": "Choose fresh or persistent Bluetooth connections, the status reconciliation interval, or pause monitoring. Persistent mode holds an active Bluetooth connection slot for prompt push updates and mute control response, and may affect competing BLE applications; fresh mode connects and reads status for each operation.",
                 "data": {
                     "monitoring_enabled": "Monitoring enabled",
                     "connection_mode": "Connection mode",

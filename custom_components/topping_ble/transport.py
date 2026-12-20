@@ -5,6 +5,7 @@ import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from itertools import count
+from types import MappingProxyType
 from typing import Any, Literal
 
 import bleak
@@ -851,18 +852,26 @@ class PersistentSession(_Transaction):
         return status
 
     async def set_mute(
-        self, value: int, authorised: Callable[[], bool]
+        self,
+        value: int,
+        authorised: Callable[[], bool],
+        *,
+        baseline: DeviceStatus | None = None,
     ) -> DeviceStatus:
-        """Perform one absolute command between two fresh validated reads."""
+        """Perform one absolute mute command with pre-state and ack verification."""
         # Validate before reading or writing anything on behalf of this request.
         build_request(260, 1, {"is_mute": value})
         if self._control_events is not None:
             raise CommunicationError("Another control is active", "control", "busy")
         self._control_events = []
         try:
-            before = await self.read_status()
-            validate_control_status(before)
-            self._check_control_events(before)
+            if baseline is None:
+                before = await self.read_status()
+                validate_control_status(before)
+                self._check_control_events(before)
+            else:
+                before = baseline
+                validate_control_status(before)
             if not authorised():
                 raise CommunicationError(
                     "Control authorisation ended", "control", "not_ready"
@@ -881,7 +890,7 @@ class PersistentSession(_Transaction):
 
             result = await self._exchange(260, {"is_mute": value}, check_before_write)
             assert isinstance(result, CommandAcknowledgement)
-            after = await self.read_status()
+            after = DeviceStatus(MappingProxyType({**before.raw, "is_mute": value}))
             verify_mute(before, after, value)
             self._check_control_events(after)
             return after

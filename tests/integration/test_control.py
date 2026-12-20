@@ -46,6 +46,7 @@ class ControlDevice:
         self.entered = asyncio.Event()
         self.ack_hold: asyncio.Event | None = None
         self.setter_entered = asyncio.Event()
+        self.emit_mute_event = True
 
     def configure(self, gatt: SimulatedGatt) -> None:
         gatt.control = True
@@ -66,7 +67,7 @@ class ControlDevice:
                 return
             assert request["cmd"] == 260
             value = request["data"]["is_mute"]
-            if self.fault != "mismatch":
+            if self.fault not in ("mismatch", "silent_mute_mismatch"):
                 self.mute = value
             if self.fault == "missing":
                 return
@@ -82,10 +83,16 @@ class ControlDevice:
                 gatt.emit(response_frame({**acknowledgement, "cmd": 999}))
             if self.fault == "volume_change":
                 self.settings["volume"] = 152
+            if self.fault == "conflicting_volume_event":
+                self.settings["volume"] = 152
+                gatt.emit(event_frame(258, volume=152))
+            if self.fault == "output_during_setter":
+                gatt.emit(event_frame(264, output_type=4))
             if self.fault == "malformed":
                 gatt.emit(b"\x00" * 6)
                 return
-            gatt.emit(event_frame(260, is_mute=bool(self.mute)))
+            if self.emit_mute_event and self.fault != "silent_mute_mismatch":
+                gatt.emit(event_frame(260, is_mute=bool(self.mute)))
             if self.ack_hold is not None:
                 self.setter_entered.set()
                 await self.ack_hold.wait()
@@ -120,31 +127,55 @@ async def test_mute_and_unmute(
     device = ControlDevice()
     simulation.configure = device.configure
     advertise(hass)
-    entry = create_entry(
-        hass, options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: mode}
-    )
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    entity = switch_id(hass, entry.entry_id)
-    assert hass.states.is_state(entity, "off")
-    await entry.runtime_data.async_set_mute(0)
-    for value in (1, 0):
-        before = len(simulation.clients)
-        await turn(hass, entity, value)
-        assert len(simulation.clients) == before + (mode == "fresh")
-        gatt = simulation.clients[-1]
-        gatt.expected_setters.append(value)
-        assert [
-            decode_request(call.args[1])["cmd"]
-            for call in gatt.client.write_gatt_char.call_args_list[-3:]
-        ] == [278, 260, 278]
-        assert device.mute == value
-        assert hass.states.is_state(entity, "on" if value else "off")
-        assert entry.runtime_data.data.raw["is_mute"] == value
-    if mode == "persistent":
-        device.mute = 1
-        simulation.clients[-1].emit(event_frame(260, is_mute=True))
-        assert hass.states.is_state(entity, "on")
-    assert await hass.config_entries.async_unload(entry.entry_id)
+    with patch.multiple(persistent, EVENT_DEBOUNCE=0.02, MIN_REQUEST_INTERVAL=0):
+        entry = create_entry(
+            hass, options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: mode}
+        )
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        entity = switch_id(hass, entry.entry_id)
+        assert hass.states.is_state(entity, "off")
+        await entry.runtime_data.async_set_mute(0)
+        for value in (1, 0):
+            before = len(simulation.clients)
+            persistent_writes = len(
+                simulation.clients[-1].client.write_gatt_char.call_args_list
+            )
+            await turn(hass, entity, value)
+            assert len(simulation.clients) == before + (mode == "fresh")
+            gatt = simulation.clients[-1]
+            gatt.expected_setters.append(value)
+            assert device.mute == value
+            assert hass.states.is_state(entity, "on" if value else "off")
+            assert entry.runtime_data.data.raw["is_mute"] == value
+            if mode == "fresh":
+                assert [
+                    decode_request(call.args[1])["cmd"]
+                    for call in gatt.client.write_gatt_char.call_args_list
+                ] == [278, 260]
+            else:
+                assert [
+                    decode_request(call.args[1])["cmd"]
+                    for call in gatt.client.write_gatt_char.call_args_list[
+                        persistent_writes:
+                    ]
+                ] == [260]
+                await wait_until(
+                    lambda: (
+                        len(gatt.client.write_gatt_char.call_args_list)
+                        == persistent_writes + 2
+                    )
+                )
+                assert [
+                    decode_request(call.args[1])["cmd"]
+                    for call in gatt.client.write_gatt_char.call_args_list[
+                        persistent_writes:
+                    ]
+                ] == [260, 278]
+        if mode == "persistent":
+            device.mute = 1
+            simulation.clients[-1].emit(event_frame(260, is_mute=True))
+            assert hass.states.is_state(entity, "on")
+        assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])
@@ -157,7 +188,8 @@ async def test_mute_and_unmute(
         "disconnect",
         "boolean_ack",
         "wrong_command",
-        "volume_change",
+        "conflicting_volume_event",
+        "output_during_setter",
         "malformed",
     ],
 )
@@ -253,15 +285,14 @@ async def test_control_waits_for_status_and_rejects_concurrent_requests(
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-@pytest.mark.parametrize("mode", ["fresh", "persistent"])
 async def test_fresh_safety_check_rejects_stale_cached_state(
-    hass: HomeAssistant, simulation: Simulation, mode: str
+    hass: HomeAssistant, simulation: Simulation
 ) -> None:
     device = ControlDevice()
     simulation.configure = device.configure
     advertise(hass)
     entry = create_entry(
-        hass, options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: mode}
+        hass, options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: "fresh"}
     )
     assert await hass.config_entries.async_setup(entry.entry_id)
     device.settings["is_on"] = 0
@@ -269,6 +300,131 @@ async def test_fresh_safety_check_rejects_stale_cached_state(
         await entry.runtime_data.async_set_mute(1)
     assert device.mute == 0
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    "events",
+    [
+        [(264, {"output_type": 4})],
+        [(256, {"is_on": False}), (256, {"is_on": True})],
+        [(330, {"peq_index": 1})],
+        [(298, {"sampling": 0})],
+        [(262, {"input_type": 2})],
+    ],
+)
+async def test_persistent_dirty_session_reconciles_before_control(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    events: list[tuple[int, dict[str, object]]],
+) -> None:
+    device = ControlDevice()
+    simulation.configure = device.configure
+    advertise(hass)
+    with patch.object(persistent, "EVENT_DEBOUNCE", 5):
+        entry = create_entry(
+            hass,
+            options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: "persistent"},
+        )
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        gatt = simulation.clients[-1]
+        device.settings["step"] = 1
+        for event_cmd, event_data in events:
+            gatt.emit(event_frame(event_cmd, **event_data))
+        with pytest.raises(HomeAssistantError, match="unsafe_status"):
+            await entry.runtime_data.async_set_mute(1)
+        assert device.mute == 0
+        assert [
+            decode_request(call.args[1])["cmd"]
+            for call in gatt.client.write_gatt_char.call_args_list
+        ] == [278, 278]
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("fault", ["volume_change", "silent_mute_mismatch"])
+async def test_persistent_background_reconciliation_fences_silent_state_mismatch(
+    hass: HomeAssistant, simulation: Simulation, fault: str
+) -> None:
+    device = ControlDevice()
+    device.emit_mute_event = False
+    simulation.configure = device.configure
+    advertise(hass)
+    with patch.multiple(
+        persistent, EVENT_DEBOUNCE=0.02, MIN_REQUEST_INTERVAL=0, BACKOFF=(0.02,)
+    ):
+        entry = create_entry(
+            hass,
+            options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: "persistent"},
+        )
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        entity = switch_id(hass, entry.entry_id)
+        first_gatt = simulation.clients[-1]
+        device.fault = fault
+        await turn(hass, entity, 1)
+        first_gatt.expected_setters.append(1)
+        await wait_until(lambda: not first_gatt.client.is_connected)
+        device.fault = ""
+        device.settings["volume"] = 151
+        await wait_until(
+            lambda: (
+                len(simulation.clients) >= 2 and entry.runtime_data.control_available
+            )
+        )
+        assert hass.states.is_state(entity, "on" if device.mute else "off")
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_persistent_rapid_mute_toggles_do_not_block_on_status_read(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    device = ControlDevice()
+    device.emit_mute_event = False
+    simulation.configure = device.configure
+    advertise(hass)
+    with patch.multiple(persistent, EVENT_DEBOUNCE=0.05, MIN_REQUEST_INTERVAL=0):
+        entry = create_entry(
+            hass,
+            options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: "persistent"},
+        )
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        entity = switch_id(hass, entry.entry_id)
+        gatt = simulation.clients[-1]
+        await turn(hass, entity, 1)
+        assert hass.states.is_state(entity, "on")
+        await turn(hass, entity, 0)
+        assert hass.states.is_state(entity, "off")
+        gatt.expected_setters.extend([1, 0])
+        assert [
+            decode_request(call.args[1])["cmd"]
+            for call in gatt.client.write_gatt_char.call_args_list
+        ] == [278, 260, 260]
+        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 4)
+        assert [
+            decode_request(call.args[1])["cmd"]
+            for call in gatt.client.write_gatt_char.call_args_list
+        ] == [278, 260, 260, 278]
+        # Dirty session with safe reconciled state reads 278 first, then writes 260.
+        with patch.object(persistent, "EVENT_DEBOUNCE", 5):
+            gatt.emit(event_frame(330, peq_index=1))
+        await turn(hass, entity, 1)
+        gatt.expected_setters.append(1)
+        assert [
+            decode_request(call.args[1])["cmd"]
+            for call in gatt.client.write_gatt_char.call_args_list
+        ] == [278, 260, 260, 278, 278, 260]
+        # Post-control physical events during debounce update or clear the baseline cleanly.
+        device.settings["volume"] = 152
+        gatt.emit(event_frame(258, volume=152))
+        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 7)
+        assert gatt.client.is_connected
+        assert entry.runtime_data.data.raw["volume"] == 152
+        await turn(hass, entity, 0)
+        gatt.expected_setters.append(0)
+        device.settings["input_type"] = 1
+        gatt.emit(event_frame(262, input_type=1))
+        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 9)
+        assert gatt.client.is_connected
+        assert hass.states.is_state(entity, "unavailable")
+        assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])
@@ -356,11 +512,13 @@ async def test_unload_fences_pending_control_before_setter(
     device = ControlDevice()
     simulation.configure = device.configure
     advertise(hass)
-    with patch.object(persistent, "MIN_REQUEST_INTERVAL", 0):
+    with patch.multiple(persistent, EVENT_DEBOUNCE=5, MIN_REQUEST_INTERVAL=0):
         entry = create_entry(
             hass, options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: mode}
         )
         assert await hass.config_entries.async_setup(entry.entry_id)
+        if mode == "persistent":
+            simulation.clients[-1].emit(event_frame(330, peq_index=1))
         device.hold = asyncio.Event()
         control = asyncio.create_task(entry.runtime_data.async_set_mute(1))
         await device.entered.wait()
@@ -432,15 +590,18 @@ async def test_output_event_fences_control_even_if_output_code_matches(
     device = ControlDevice()
     simulation.configure = device.configure
     advertise(hass)
-    entry = create_entry(
-        hass, options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: mode}
-    )
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    device.fault = "output_reconciliation"
-    with pytest.raises(HomeAssistantError, match="state_mismatch"):
-        await entry.runtime_data.async_set_mute(1)
-    assert device.mute == 0
-    assert await hass.config_entries.async_unload(entry.entry_id)
+    with patch.object(persistent, "EVENT_DEBOUNCE", 5):
+        entry = create_entry(
+            hass, options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: mode}
+        )
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        device.fault = "output_reconciliation"
+        if mode == "persistent":
+            simulation.clients[-1].emit(event_frame(264, output_type=4))
+        with pytest.raises(HomeAssistantError, match="state_mismatch"):
+            await entry.runtime_data.async_set_mute(1)
+        assert device.mute == 0
+        assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])
