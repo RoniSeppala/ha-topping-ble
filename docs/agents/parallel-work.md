@@ -4,7 +4,7 @@ Use this when: several agents (Codex, Antigravity or others) and people work on 
 
 ## Principles
 
-- One task = one GitHub issue = one branch = one worktree = one PR.
+- One implementation task = one GitHub issue = one branch = one worktree = one PR.
 - Explicit maintainer assignment is the authoritative allocation of implementation tasks. An assignment authorises the agent to create the associated branch and draft PR, commit, push and update the PR through CI. If assigned work has no issue yet, obtain or create one as authorised by the maintainer.
 - Read-only reviews and planning do not require a claim or a dedicated worktree.
 
@@ -63,7 +63,7 @@ Some files change only in one kind of PR. Edit them in any other PR only if your
 ## 4. Avoid and resolve conflicts
 
 - Keep PRs small. List expected files in your draft PR. Another PR touching the same files is a signal to ask the maintainer.
-- Rebase onto `origin/main` before requesting review and before the final push: `git fetch origin && git rebase origin/main`.
+- Before requesting review and before the final push, fetch `origin`, record the expected remote branch commit as described below, and rebase onto `origin/main`.
 - Resolve `uv.lock` conflicts by taking `origin/main`'s file and rerunning `uv lock`. Never merge it by hand.
 - Never force-push a branch you did not create. Before rebasing, record the expected remote branch commit SHA and verify it is the revision you intend to replace. After rebasing your own branch, use `git push --force-with-lease=refs/heads/<branch>:<expected-remote-sha> origin HEAD:refs/heads/<branch>`. If the lease fails, investigate the remote changes before retrying.
 - If two PRs overlap, the later one rebases onto the earlier one after it merges.

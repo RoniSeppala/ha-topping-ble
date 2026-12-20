@@ -26,7 +26,7 @@ HA TOPPING BLE is a Home Assistant custom integration (`custom_components/toppin
 Implementation tasks require explicit maintainer assignment. Read-only reviews and planning are exempt from the claim and worktree requirements.
 
 1. Check no open PR or branch already covers your issue. Resolve overlaps with the maintainer before starting new work.
-2. Create your own git worktree and branch from fresh `origin/main` and work only there. Preserve other contributors' work.
+2. Use your own isolated git worktree and branch from fresh `origin/main` and work only there. Preserve other contributors' work.
 3. Push the branch and open a draft PR (`Closes #N`) to make the assignment visible before doing the main work. Details, including worktree lifecycle and cleanup: [docs/agents/parallel-work.md](docs/agents/parallel-work.md).
 4. Keep changes small and focused, on a branch named per [CONTRIBUTING.md](CONTRIBUTING.md). Discuss substantial changes with the maintainer first.
 5. Define acceptance criteria before implementing. Reproduce a reported defect before fixing it when feasible.

@@ -25,7 +25,7 @@ This guide covers native development on Windows, Linux and macOS, with a separat
 
 ## Prerequisites and setup
 
-Each agent and contributor works in a separate git worktree with its own `.venv` ([parallel work](agents/parallel-work.md#2-isolate-your-work)).
+Each agent implementation task uses a separate git worktree with its own `.venv` ([parallel work](agents/parallel-work.md#2-isolate-your-work)).
 
 Install Git and [uv 0.13.17](https://github.com/astral-sh/uv/releases/tag/0.13.17) for your operating system, following the [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/). Make the `uv` executable available on your shell's `PATH`. If you already have uv installed, ensure it matches the required version.
 
