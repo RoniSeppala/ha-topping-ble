@@ -24,6 +24,7 @@ from pytest_homeassistant.common import (  # type: ignore[import-untyped]
 from custom_components.topping_ble import async_unload_entry, transport
 from custom_components.topping_ble.const import (
     CONF_CONNECTION_MODE,
+    CONF_CONTROL_ENABLED,
     CONF_MONITORING_ENABLED,
     CONF_POLLING_MODE,
     CONNECTION_FRESH,
@@ -65,7 +66,10 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
     assert device.manufacturer == "TOPPING"
     assert device.model == "DX5 II"
     entities = entity_registry.async_entries_for_config_entry(registry, entry.entry_id)
-    assert len(entities) == 10
+    assert len(entities) == 11
+    assert {entity.unique_id for entity in entities if entity.domain == "switch"} == {
+        f"{entry.unique_id}_mute_control"
+    }
     assert {
         entity.unique_id.removeprefix(f"{entry.unique_id}_")
         for entity in entities
@@ -75,7 +79,7 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
     return {
         entity.unique_id.removeprefix(f"{entry.unique_id}_"): entity.entity_id
         for entity in entities
-        if entity.domain != "button"
+        if entity.domain not in ("button", "switch")
     }
 
 
@@ -558,6 +562,7 @@ async def change_options(
             CONF_POLLING_MODE: f"{seconds}_seconds",
             CONF_MONITORING_ENABLED: enabled,
             CONF_CONNECTION_MODE: connection_mode,
+            CONF_CONTROL_ENABLED: False,
         },
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY

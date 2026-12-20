@@ -43,7 +43,7 @@ The immutable status request encodes the following compact JSON.
 {"cmd":278,"type":0,"session_id":1,"errcode":0,"errmsg":"","data":{}}
 ```
 
-Compression at level 9 on CPython 3.14.10 reproduced the 74-byte request, including the 68-byte body and CRC32 `0x336B2895`. The integration sends those exact immutable bytes without runtime encoding. Tests independently decode the request and verify its empty data payload, command and frame checksum. Simulated GATT tests audit every recorded application write, including fault-injected transactions.
+Compression at level 9 on CPython 3.14.10 reproduced the 74-byte request, including the 68-byte body and CRC32 `0x336B2895`. The first query on a connection sends those exact bytes. Subsequent requests use the same encoding with distinct positive session identifiers, as verified in the [outgoing control investigation](control-protocol.md). Tests independently decode the request and verify its empty data payload, command and frame checksum. Simulated GATT tests audit every recorded application write, including fault-injected transactions.
 
 The upstream documentation describes a zero byte followed by a one-byte length and a repeated overall length in fragmented messages. Its [reassembler](https://github.com/facemanfacey/dx5ii-ble-control/blob/main/src/dx5_ble.py) consumes the low length octet as the individual fragment length. The physical response below corroborates per-fragment lengths. All observed high length octets were zero, so both a 16-bit big-endian length and a reserved byte followed by an 8-bit length remain plausible. The existing synthetic 305-byte response has a 299-byte body and exercises the implementation's 16-bit length interpretation. Physical frames with a non-zero high length octet remain unverified.
 
@@ -147,7 +147,7 @@ The maintainer confirmed the following input and output labels during physical t
 | Output | 4 | HPA BAL |
 | Output | 6 | LO BAL |
 
-`DeviceStatus.input_name` and `DeviceStatus.output_name` return these labels or `None` for unverified codes. The upstream reports a volume encoding of twice the negative dB value. During the follow-up experiment, the maintainer independently confirmed that raw volume 147 corresponded to approximately −73.5 dB on the device display. The subsequent [control investigation](control-protocol.md#volume-conversion-and-limits) confirmed additional points and the physical quiet endpoint of raw 198 (−99.0 dB). The full setter range remains unverified. No conversion or range validation is applied to raw settings.
+`DeviceStatus.input_name` and `DeviceStatus.output_name` return these labels or `None` for unverified codes. The upstream reports a volume encoding of twice the negative dB value. During the follow-up experiment, the maintainer independently confirmed that raw volume 147 corresponded to approximately −73.5 dB on the device display. The subsequent [control investigation](control-protocol.md#volume-conversion-and-limits) confirmed additional points and the physical quiet endpoint of raw 198 (−99.0 dB). The full setter range remains unverified. Raw monitoring settings retain their original values. The control preview separately validates safety-relevant settings before any setter.
 
 The follow-up status response contains 18 additional fields compared with the historical 31-field recording. Their names and raw integer values are preserved in the [49-field status fixture](../tests/unit/fixtures/dx5_ii_status_wire.json). Meanings and supported ranges for additional settings require independent verification.
 
@@ -157,7 +157,7 @@ The upstream BLE project reports command IDs 256 (power), 258 (volume), 260 (mut
 
 ## Fixtures and verification
 
-The [outgoing control investigation](control-protocol.md) subsequently verified the setter schemas for power, mute and volume through supervised direct Windows BLE communication. Its bidirectional fixture records correlated acknowledgements and delayed wake-state reconciliation. Production writes remain status-only.
+The [outgoing control investigation](control-protocol.md) subsequently verified the setter schemas for power, mute and volume through supervised direct Windows BLE communication. Its bidirectional fixture records correlated acknowledgements and delayed wake-state reconciliation. Production supports opt-in absolute mute and unmute. The other setters remain experimental.
 
 Keep original experimental material in the ignored `.captures/` or `.diagnostics/` directories. Inspect the complete response for credentials, device addresses, serial numbers, personal identifiers and other sensitive information. Preserve protocol-relevant values, document necessary redactions and retain sanitised decoded JSON and wire-format fixtures where appropriate. Generate synthetic frames independently for unobserved scenarios.
 

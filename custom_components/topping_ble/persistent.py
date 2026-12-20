@@ -4,12 +4,18 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Callable
 from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 from .protocol import DeviceStatus, StatusEvent
-from .transport import CommunicationError, PersistentSession, async_persistent_session
+from .transport import (
+    CONTROL_WAIT_TIMEOUT,
+    CommunicationError,
+    PersistentSession,
+    async_persistent_session,
+)
 
 if TYPE_CHECKING:
     from .coordinator import ToppingCoordinator
@@ -47,6 +53,8 @@ class PersistentMonitor:
         self._event_first: float | None = None
         self._event_due: float | None = None
         self._requesting = False
+        self._operation = asyncio.Lock()
+        self._controlling = False
         self._request_events: dict[str, int] = {}
         self._output_dirty = False
         self._output_during_request = False
@@ -124,7 +132,7 @@ class PersistentMonitor:
         self._wake.set()
 
     def _on_event(self, event: StatusEvent) -> None:
-        if self._stopping:
+        if self._stopping or self._controlling:
             return
         if event.field == "output_type":
             self._output_dirty = True
@@ -146,7 +154,35 @@ class PersistentMonitor:
             if event.field == "is_on":
                 self._schedule_event_refresh()
 
+    async def set_mute(
+        self, value: int, authorised: Callable[[], bool]
+    ) -> DeviceStatus:
+        """Wait for the current read and operate only on its connection generation."""
+        session = self._session
+        if session is None or not self._ready:
+            raise CommunicationError("No ready session", "control", "not_ready")
+        try:
+            async with asyncio.timeout(CONTROL_WAIT_TIMEOUT):
+                await self._operation.acquire()
+        except TimeoutError:
+            raise CommunicationError(
+                "Status retrieval still active", "control", "busy"
+            ) from None
+        try:
+            if self._stopping or self._session is not session or not self._ready:
+                raise CommunicationError("Session changed", "control", "not_ready")
+            session.check_live()
+            self._controlling = True
+            return await session.set_mute(value, authorised)
+        finally:
+            self._controlling = False
+            self._operation.release()
+
     async def _retrieve(self, session: PersistentSession) -> None:
+        async with self._operation:
+            await self._retrieve_locked(session)
+
+    async def _retrieve_locked(self, session: PersistentSession) -> None:
         """Preserve newer event values and reconcile the coupled output/volume."""
         self._requesting = True
         self._request_events.clear()
@@ -235,7 +271,12 @@ class PersistentMonitor:
                 async with async_persistent_session(
                     self.coordinator.hass, self.coordinator.address, session
                 ):
-                    await self._monitor(session)
+                    try:
+                        await self._monitor(session)
+                    finally:
+                        session.invalidate("monitor_ended")
+                        async with self._operation:
+                            pass
             except CommunicationError as error:
                 self._on_lost()
                 if not self._first.done():

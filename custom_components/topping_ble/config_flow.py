@@ -19,11 +19,13 @@ from homeassistant.core import callback
 
 from .const import (
     CONF_CONNECTION_MODE,
+    CONF_CONTROL_ENABLED,
     CONF_MONITORING_ENABLED,
     CONF_POLLING_MODE,
     CONNECTION_FRESH,
     CONNECTION_PERSISTENT,
     DEFAULT_CONNECTION_MODE,
+    DEFAULT_CONTROL_ENABLED,
     DEFAULT_MONITORING_ENABLED,
     DEFAULT_POLLING_MODE,
     DOMAIN,
@@ -231,6 +233,9 @@ class ToppingOptionsFlow(OptionsFlowWithReload):
         """Apply changed settings through the native entry reload lifecycle."""
         options = self.config_entry.options
         current = {
+            CONF_CONTROL_ENABLED: options.get(
+                CONF_CONTROL_ENABLED, DEFAULT_CONTROL_ENABLED
+            ),
             CONF_CONNECTION_MODE: options.get(
                 CONF_CONNECTION_MODE, DEFAULT_CONNECTION_MODE
             ),
@@ -241,6 +246,9 @@ class ToppingOptionsFlow(OptionsFlowWithReload):
         }
         schema = probatio.Schema(
             {
+                probatio.Required(
+                    CONF_CONTROL_ENABLED, default=current[CONF_CONTROL_ENABLED]
+                ): bool,
                 probatio.Required(
                     CONF_CONNECTION_MODE, default=current[CONF_CONNECTION_MODE]
                 ): probatio.In(
