@@ -1,0 +1,95 @@
+# Persistent BLE monitoring investigation
+
+## Experimental conditions
+
+On 20 December 2026, the maintainer and diagnostic probe tested one TOPPING DX5 II using direct Windows BLE communication (CPython 3.12.10, Bleak 3.0.2, WinRT). The maintainer reported device firmware V2.63 and Bluetooth firmware 1.04. The full status retained raw firmware fields `xmos_version = 611`, `mcu_version = 611` and `bt_version = 260`. Their relationship with the displayed firmware versions remains unknown.
+
+The probe matched the target against its locally recorded identity, resolved the verified service and characteristics, confirmed an MTU of 263 bytes and write capacity of 260 bytes, and subscribed to notifications before requesting status. Every application write was the independently verified 74-byte command `278` packet using session ID 1. All audio outputs remained disconnected, competing applications and Home Assistant monitoring were paused, and only the maintainer made physical changes. The probe continuously recorded notification boundaries, bytes, decoded envelopes and relative timing, with bounded capture size, message assembly and request deadlines. Offline self-tests exercised exact writes, repeated requests, arbitrary response splits, interleaved standalone messages, duplicate responses, invalid data, timeouts, disconnects, capacity gating and unexpected changes.
+
+Bleak's installed WinRT backend sets `GattSession.maintain_connection = True`. This requests session persistence from Windows. The observations establish application-level GATT session continuity, including continuing notifications and successful subsequent writes. The experiment did not capture link-layer exchanges or establish whether Windows could recover a brief link interruption transparently. No Home Assistant or ESPHome proxy persistent session was exercised.
+
+## Endurance and polling
+
+The first passive connection received 22 command `413` messages over approximately 221 seconds. It then received an unsolicited command `258` message reporting the existing volume of 151 (−75.5 dB). The maintainer confirmed that the DAC controls had been untouched. The initial probe conservatively stopped on that unfamiliar envelope, unsubscribed and disconnected without sending an application write. After independently comparing the reported volume with the confirmed display value, the probe was restarted with a guard allowing that exact unchanged-volume envelope.
+
+The second connection remained active for 42 minutes 15 seconds from subscription to successful cleanup. It completed the entire automated programme on the same connection. The first status request followed five minutes of passive observation and returned in 1.266 seconds. Exactly 1,500 seconds after the initial status retrieval completed, the same request returned an identical 49-field status in 1.344 seconds. The 25-minute idle window contained 149 unanswered command `413` messages. Periodic status requests and command `413` acknowledgements were therefore unnecessary for maintaining the tested session over this idle period.
+
+The probe then sent 24 further status requests, with intervals measured from the preceding request's completion:
+
+| Interval | Successful requests | Minimum latency | Median latency | Maximum latency |
+| --- | ---: | ---: | ---: | ---: |
+| 15 s | 16/16 | 1.250 s | 1.313 s | 1.375 s |
+| 30 s | 4/4 | 1.281 s | 1.313 s | 1.328 s |
+| 60 s | 4/4 | 1.328 s | 1.336 s | 1.344 s |
+
+All status responses in this connection contained the same 49 settings. The response command, type and session remained `278`, `1` and `1`. No unexpected disconnect, timeout, malformed response or duplicate status was observed. There was no evident degradation in response time. The probe also retrieved the baseline for the first manual action, bringing the session total to 27 successful requests. It ended the connection when the maintainer's action window expired, with successful cleanup. A fresh connection was subsequently used for the manual actions.
+
+The second connection received 251 command `413` messages with consecutive integer sequence values (`27222` through `27472`), each one greater than its envelope session ID. The median interval was approximately 10.078 seconds, with a range of 9.953–11.281 seconds. No response was sent to any of them. The notification capture includes command `413` immediately before the first numbered status fragment and immediately after the final fragment. No standalone message between numbered fragments was observed in this session. The fixture tests preserve the observed ordering and use the existing per-transaction assembler for compatible recorded responses.
+
+These observations support a persistent status session with fixed session ID `1` on this device and Windows backend. An application acknowledgement for command `413` is unnecessary under the measured conditions. Whether the firmware has a longer inactivity deadline, or whether other backends require different connection handling, remains unverified. The effect of polling on an inactivity deadline could not be established, because the session already survived without polling.
+
+## Physical state-change notifications
+
+On a fresh connection, the probe retrieved a baseline before each maintainer action, opened a timestamped observation window, recorded unsolicited messages and retrieved a complete status afterwards. All physical changes were made while audio outputs were isolated. The maintainer had initially decreased volume to −76.5 dB after the previous session had closed, so starting at that value, the probe captured restoration to −75.5 dB, a repeated decrease and restoration. The other changes followed the same baseline/observation/status procedure.
+
+Every listed state-change message was an individually framed, CRC-valid raw DEFLATE JSON envelope with type 1, session ID 0, error code 0 and an empty error message. Each carried a single field.
+
+| Physical action | Unsolicited command and data | Complete status change |
+| --- | --- | --- |
+| Volume decrease (−75.5 to −76.5 dB) | `258`: `volume` 152, 153, 153 | `volume` 151 → 153 |
+| Volume restore | `258`: `volume` 152, 151, 151 | `volume` 153 → 151 |
+| Mute on/off | `260`: `is_mute` true/false | `is_mute` 0 → 1 → 0 |
+| USB → OPT | `262` (`input_type` 1), `298` (`sampling` 0 twice) | `input_type` 0 → 1, `sampling` 2 → 0 |
+| HPA BAL → LO BAL | `330` (`peq_index` 7), `264` (`output_type` 6) | `output_type` 4 → 6, `volume` 151 → 80 |
+| LO BAL → HPA BAL | `330` (`peq_index` 3), `264` (`output_type` 2), `330` (`peq_index` 1), `264` (`output_type` 4) | `output_type` 6 → 4, `volume` 80 → 151 |
+| Headphone gain low/high/low | `354`: `headphone_gain` 1 then 0 | `headphone_gain` 0 → 1 → 0 |
+
+The volume notifications include duplicate final values, and one occurred without a physical change. The mute event uses JSON booleans while the full status uses integers. The output selection traversed an intermediate output code 2 and emitted PEQ index notifications. The maintainer confirmed that volume memory follows the output device. The volume changed when switching output even though no separate volume notification was recorded in either output-action window. `peq_index` is absent from the 49-field status response. The semantics and complete range of that field and the sampling codes remain unverified.
+
+These results support treating state-change notifications as partial updates or refresh triggers. A full status refresh following an output change is important because associated settings can change without separate notifications. Debounce/coalesce rapid sequential notifications and validate the event-specific schema, including the different mute value representation. A monotonic capture records when the observation window started and when notifications arrived. The precise instant at which the maintainer manipulated the control was not instrumented, so exact action-to-notification latency cannot be calculated from these recordings.
+
+## Bluetooth audio coexistence
+
+The maintainer selected BT input and connected a phone while the BLE session remained active. Command `262` reported input code 3, command `298` reported sampling code 1, and command `258` reported volume 151. Subsequent full status confirmed BT input, HPA BAL output, gain code 0 and volume 151. The maintainer chose to keep all outputs disconnected and used the DAC's VU display to establish playback. Nine status requests at 30-second intervals succeeded, with a latency range of 1.328–1.766 seconds (median 1.563 seconds). The maintainer deliberately paused and resumed playback approximately two minutes into the test. The complete GATT session, including physical actions and playback, lasted approximately 13 minutes 48 seconds and released successfully.
+
+The phone remained playing while the probe disconnected and started a new BLE connection. The fresh connection succeeded and completed nine more status requests at 30-second intervals, with latencies of 1.312–1.438 seconds (median 1.390 seconds). The maintainer reported that playback appeared uninterrupted during this second test and continued after BLE disconnection. The session lasted approximately 5 minutes 8 seconds, and notification teardown and disconnection succeeded. Both connection orders therefore supported BLE monitoring and visually confirmed Bluetooth audio playback under the tested conditions. Audio continuity was evaluated visually through the DAC display. Audible interruptions and audio quality remain unverified. After BLE cleanup, the maintainer paused playback and restored USB input, with restoration of the original audio arrangement and resumption of Home Assistant monitoring deferred by choice.
+
+## Evidence and limitations
+
+Across all four connections, the private journals record 66 exact status-request writes, 66 successful status responses and 386 command `413` messages. Every observed disconnect callback was associated with intentional cleanup, and all subscriptions and connections were released successfully. The two early stops arose from the unknown unchanged-volume event and the expired manual-action window. Neither was a device disconnection or response timeout. The sequence values advanced by one within each session, and all observed `413` sequence values were one greater than the envelope session ID. No standalone message appeared between numbered fragments in these recordings. The recorded adjacent-message cases complement the existing synthetic interleaving tests.
+
+The [sanitised capture](../tests/unit/fixtures/dx5_ii_persistent_capture.json) contains 56 representative contiguous notification windows (311 notifications and 131 independently decoded messages). It preserves exact notification bytes, order, relative start times from subscription, and relative arrival times within each selected window. Session labels are local ordinal identifiers. Absolute timestamps, device identifiers, backend details and maintainer confirmations were excluded. The response payloads contain the generic device name and numeric or boolean settings. No payload values or wire bytes were redacted or regenerated. The original journals and private diagnostic scripts remain in the ignored `.captures/` directory.
+
+[Recorded-response tests](../tests/unit/test_persistent_capture.py) independently verify frame headers, lengths, fragment order, CRC32, raw DEFLATE decoding and JSON. They compare the idle baseline and subsequent status with independently confirmed display values, verify full status changes and unsolicited event payloads for all tested physical settings, and replay compatible status windows through the existing production assembler. Persistent operation itself was measured through the private Windows probe. The current integration opens fresh connections. Further testing must cover other firmware, longer sessions, device sleep and wake, concurrent BLE users, Home Assistant lifecycle behaviour and the connection route through local adapters or ESPHome proxies.
+
+## Proposed integration design
+
+The existing integration opens a fresh connection for each status retrieval. A persistent GATT session would retain the validated connection and notification subscription between requests. The following design is a proposal for a separate implementation task. The [existing polling and pause options](bluetooth.md#connection-lifecycle-and-polling) continue to define the current behaviour.
+
+### Configuration and lifecycle
+
+- Add a connection mode option to each configuration entry, with fresh connections as the default and persistent operation as an opt-in. Preserve existing polling interval choices and their completion-based scheduling. Pausing monitoring must release the connection regardless of the connection mode.
+- Let the entry's coordinator own the persistent session and its lifecycle. Retain the existing per-address exclusion and cleanup protection so validation, polling, reload and shutdown cannot establish competing connections.
+- Resolve a connectable device through Home Assistant Bluetooth on each new connection, using `bleak-retry-connector` and a new Bleak client. Use the same abstraction for local adapters and ESPHome Bluetooth proxies. A persistent session occupies an active connection slot throughout its lifetime, which may affect other devices and control applications. Document this trade-off in the option description.
+- Check the expected GATT service, characteristic properties and write capacity before subscribing, then retrieve and validate a full status snapshot. Never send a control command as part of connection setup or recovery.
+- Keep the connection only while monitoring is enabled. On pause, unload, reload, shutdown or communication failure, cancel pending work, unsubscribe and resolve backend cleanup before releasing per-address ownership. Retain explicit cleanup failure handling. A lost session marks the device unavailable until full status retrieval succeeds on a fresh connection. Reuse the existing bounded failure backoff.
+
+Home Assistant's [Bluetooth integration guidance](https://developers.home-assistant.io/docs/core/bluetooth/api/) recommends resolving devices through its shared Bluetooth infrastructure, using fresh clients for new connections and allowing for connection failures. The persistent mode must integrate with that lifecycle on every supported connection path.
+
+### Message processing and correlation
+
+- Own one continuous notification decoder per session. Bound individual message assembly, fragment counts, decompression size and assembly deadlines. The current 128-frame transaction limit and cumulative receive budget cannot serve as lifetime limits. Keep diagnostic counters and retained samples bounded.
+- Dispatch complete validated envelopes independently of notification boundaries. A status request has at most one outstanding response. Match command, type, session ID and error code before interpreting status fields. Fixed session ID `1` cannot distinguish a delayed duplicate response to a previous request from the current response. Treat unexpected responses or an incomplete message at a request deadline as ambiguous, and dispose of that session before another request. Isolate callbacks and pending state by connection generation.
+- Process unsolicited state updates only when their semantics, types and applicable values are independently established. Keep full status retrieval as the authoritative reconciliation mechanism and preserve the last validated snapshot when incoming data is malformed. A known event can trigger a coalesced refresh if its payload cannot safely update state directly.
+- Do not add unsolicited-message acknowledgements, authentication exchanges or other application writes without separate protocol evidence and hardware authorisation. An unknown well-framed envelope does not establish that it is safe to reply.
+
+### Verification before enabling persistent mode
+
+Extend the existing protocol, simulated GATT and Home Assistant lifecycle tests to cover:
+
+- Continuous reception beyond 128 complete frames, arbitrary notification splits, interleaved standalone messages and fragmented status responses.
+- Repeated requests with one pending response, duplicate and uncorrelated responses, partial assemblies, timeouts, stale callbacks and invalid unsolicited events.
+- Availability and reconnect backoff after disconnect, adapter or proxy failure, resource contention, and unresolved cleanup.
+- Pause, resume, interval or mode changes, unload, reload and shutdown during both idle and active communication. Verify that every application write remains the immutable command `278` packet and that the fresh-connection default continues to work.
+
+Physical verification must cover an actual Home Assistant local adapter and an ESPHome proxy with active connections enabled, including sustained sessions, contention for connection slots, sleep and wake, Bluetooth audio coexistence and recovery. Windows WinRT GATT session observations alone cannot establish compatibility across these backends.
