@@ -116,8 +116,25 @@ jobs:
                   version: "0.13.17"
                   enable-cache: false
             - run: uv sync --locked
-            - run: uv run --locked pytest tests/unit/test_repository.py
+            - run: uv run --locked pytest tests/unit/test_repository.py tests/distribution
             - run: git diff --exit-code --stat HEAD
+
+    hacs:
+        name: HACS validation
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+        env:
+            HACS_IMAGE: ghcr.io/hacs/action:sha-79c9f2a@sha256:cd00fe11ceb74bd469c8511c32d37020c6bb42542d42d37a75be0878c28912a1
+        steps:
+            - name: Validate integration at the intended revision
+              env:
+                  INPUT_GITHUB_TOKEN: ${{ github.token }}
+                  CATEGORY: integration
+                  REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+                  REPOSITORY_REF: ${{ github.event.pull_request.head.sha || github.sha }}
+              run: docker run --rm -e INPUT_GITHUB_TOKEN -e CATEGORY -e REPOSITORY -e REPOSITORY_REF "$HACS_IMAGE"
 
     dependency-audit:
         name: Dependency audit (advisory)
@@ -142,7 +159,7 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 5
         permissions: {}
-        needs: [native, home-assistant, repository]
+        needs: [native, home-assistant, repository, hacs]
         if: ${{ always() }}
         steps:
             - name: Require every mandatory job to succeed
@@ -150,6 +167,7 @@ jobs:
                   NATIVE: ${{ needs.native.result }}
                   HOME_ASSISTANT: ${{ needs.home-assistant.result }}
                   REPOSITORY: ${{ needs.repository.result }}
+                  HACS: ${{ needs.hacs.result }}
               run: |
-                  printf 'Native: %s\nHome Assistant: %s\nRepository: %s\n' "$NATIVE" "$HOME_ASSISTANT" "$REPOSITORY"
-                  test "$NATIVE" = success && test "$HOME_ASSISTANT" = success && test "$REPOSITORY" = success
+                  printf 'Native: %s\nHome Assistant: %s\nRepository: %s\nHACS: %s\n' "$NATIVE" "$HOME_ASSISTANT" "$REPOSITORY" "$HACS"
+                  test "$NATIVE" = success && test "$HOME_ASSISTANT" = success && test "$REPOSITORY" = success && test "$HACS" = success

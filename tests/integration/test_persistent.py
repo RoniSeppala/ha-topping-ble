@@ -210,12 +210,12 @@ async def test_output_change_during_status_request(
         async def reconcile(*args: object, **kwargs: object) -> None:
             second_entered.set()
             await second_release.wait()
-            client.emit(client.response)
+            client.emit_status(client.response)
 
         async def transmit(*args: object, **kwargs: object) -> None:
             entered.set()
             await release.wait()
-            client.emit(status_frame(volume=80, output_type=6, is_mute=0))
+            client.emit_status(status_frame(volume=80, output_type=6, is_mute=0))
             client.client.write_gatt_char.side_effect = reconcile
 
         client.client.write_gatt_char.side_effect = transmit
@@ -368,12 +368,12 @@ async def test_power_event_during_status_request(
         async def reconcile(*args: object, **kwargs: object) -> None:
             second_entered.set()
             await second_release.wait()
-            client.emit(status_frame(is_on=int(power), volume=151))
+            client.emit_status(status_frame(is_on=int(power), volume=151))
 
         async def transmit(*args: object, **kwargs: object) -> None:
             entered.set()
             await release.wait()
-            client.emit(status_frame(is_on=int(not power)))
+            client.emit_status(status_frame(is_on=int(not power)))
             client.client.write_gatt_char.side_effect = reconcile
 
         client.client.write_gatt_char.side_effect = transmit
@@ -749,7 +749,7 @@ async def test_unknown_later_event_supersedes_known_override(
         async def transmit(*args: object, **kwargs: object) -> None:
             entered.set()
             await release.wait()
-            client.emit(status_frame(input_type=17))
+            client.emit_status(status_frame(input_type=17))
             client.client.write_gatt_char.side_effect = client.transmit
 
         client.client.write_gatt_char.side_effect = transmit
@@ -775,7 +775,7 @@ async def test_initial_output_churn_has_bounded_setup(
         configure(gatt)
 
         async def transmit(*args: object, **kwargs: object) -> None:
-            gatt.emit(event_frame(264, output_type=6) + FRAME)
+            gatt.emit(event_frame(264, output_type=6) + gatt.correlate(FRAME))
 
         gatt.client.write_gatt_char.side_effect = transmit
 
@@ -816,7 +816,7 @@ async def test_pause_fences_late_backend_write(
             except asyncio.CancelledError:
                 cancelled.set()
                 await release.wait()
-            client.emit(status_frame(volume=999))
+            client.emit_status(status_frame(volume=999))
 
         client.client.write_gatt_char.side_effect = late_write
         old = entry.runtime_data

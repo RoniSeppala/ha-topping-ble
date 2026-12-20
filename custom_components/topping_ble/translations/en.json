@@ -40,12 +40,16 @@
                 "data": {
                     "monitoring_enabled": "Monitoring enabled",
                     "connection_mode": "Connection mode",
-                    "polling_mode": "Polling interval"
+                    "polling_mode": "Polling interval",
+                    "control_enabled": "Enable device control"
                 }
             }
         }
     },
     "entity": {
+        "switch": {
+            "mute_control": {"name": "Mute control"}
+        },
         "button": {
             "retrieve_status": {"name": "Retrieve status"},
             "reconnect": {"name": "Reconnect"}

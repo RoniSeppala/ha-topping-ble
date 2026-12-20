@@ -1,4 +1,4 @@
-"""Shared identity and coordinator behaviour for read-only entities."""
+"""Shared identity and coordinator behaviour for device entities."""
 
 from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity

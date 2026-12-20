@@ -1,5 +1,8 @@
 """Fixtures using Home Assistant's synthetic Bluetooth infrastructure."""
 
+import json
+import struct
+import zlib
 from collections.abc import AsyncIterator, Callable
 from contextlib import ExitStack
 from pathlib import Path
@@ -51,6 +54,27 @@ REQUEST = bytes.fromhex(
 )
 
 
+def decode_request(payload: bytes) -> dict[str, Any]:
+    """Independently audit the framing and outgoing envelope."""
+    assert payload[:4] == b"\x5e\xc7\xff\xfe"
+    assert int.from_bytes(payload[4:6], "big") == len(payload) - 6
+    assert zlib.crc32(payload[6:-4]) == int.from_bytes(payload[-4:], "big")
+    message: dict[str, Any] = json.loads(zlib.decompress(payload[6:-4], wbits=-15))
+    assert message["type"] == message["errcode"] == 0
+    assert message["errmsg"] == ""
+    assert type(message["session_id"]) is int and message["session_id"] > 0
+    return message
+
+
+def response_frame(message: dict[str, Any]) -> bytes:
+    compressed = zlib.compress(json.dumps(message).encode(), wbits=-15)
+    return (
+        struct.pack(">2sHH", b"\x5e\xc7", 65534, len(compressed) + 4)
+        + compressed
+        + zlib.crc32(compressed).to_bytes(4, "big")
+    )
+
+
 def advertise(
     hass: HomeAssistant,
     address: str = ADDRESS,
@@ -89,6 +113,8 @@ class SimulatedGatt:
         self.callback: Callable[[Any, bytearray], None] | None = None
         self.disconnected: Callable[[Any], None] | None = None
         self.persistent = False
+        self.expected_setters: list[int] = []
+        self.control = False
         self.pre_request = FRAME
         self.response = FRAME
         self.chunks = [1, 3, 5, 15]
@@ -110,12 +136,54 @@ class SimulatedGatt:
     ) -> None:
         assert self.callback is not None
         assert characteristic is self.write
-        assert payload == REQUEST
+        request = decode_request(payload)
+        assert request["cmd"] == 278 and request["data"] == {}
         assert response is False
         start = 0
-        for end in [*self.chunks, len(self.response)]:
-            self.emit(self.response[start:end])
+        data = self.correlate(self.response)
+        for end in [*self.chunks, len(data)]:
+            self.emit(data[start:end])
             start = end
+
+    def correlate(self, frame: bytes) -> bytes:
+        """Adapt synthetic status responses to the actual query session."""
+        call = self.client.write_gatt_char.call_args
+        session_id = decode_request(call.args[1])["session_id"]
+        if session_id == 1 or not frame:
+            return frame
+        if frame == WIRE:
+            # Preserve the recorded first request and independently construct
+            # numbered fragments for subsequent synthetic session identifiers.
+            message = json.loads(
+                (
+                    Path(__file__).parents[1] / "unit/fixtures/dx5_ii_status_wire.json"
+                ).read_text()
+            )
+            message["session_id"] = session_id
+            compressed = zlib.compress(json.dumps(message).encode(), wbits=-15)
+            body = compressed + zlib.crc32(compressed).to_bytes(4, "big")
+            parts = [body[offset : offset + 122] for offset in range(0, len(body), 122)]
+            return b"".join(
+                struct.pack(
+                    ">2sHH",
+                    b"\x5e\xc7",
+                    0xFFFF if index == len(parts) - 1 else index,
+                    len(part),
+                )
+                + part
+                for index, part in enumerate(parts)
+            )
+        elif frame[:4] == b"\x5e\xc7\xff\xfe" and int.from_bytes(
+            frame[4:6], "big"
+        ) + 6 == len(frame):
+            message = json.loads(zlib.decompress(frame[6:-4], wbits=-15))
+        else:
+            return frame
+        message["session_id"] = session_id
+        return response_frame(message)
+
+    def emit_status(self, frame: bytes) -> None:
+        self.emit(self.correlate(frame))
 
     def emit(self, data: bytes) -> None:
         assert self.callback is not None
@@ -134,22 +202,37 @@ class SimulatedGatt:
         elif self.client.start_notify.await_count:
             self.client.stop_notify.assert_awaited_with(self.notify)
 
-    def assert_read_only(self) -> None:
+    def assert_application_writes(self) -> None:
         """Audit all calls, including those with overridden side effects."""
         self.client.pair.assert_not_called()
         self.client.unpair.assert_not_called()
         self.client.write_gatt_descriptor.assert_not_called()
         writes = self.client.write_gatt_char.call_args_list
-        if not self.persistent:
+        if not self.persistent and not self.control:
             assert len(writes) <= 1
+        setters = []
+        sessions = []
         for write in writes:
-            assert write.args == (self.write, REQUEST)
+            assert write.args[0] is self.write
+            request = decode_request(write.args[1])
+            sessions.append(request["session_id"])
+            if request["cmd"] == 260:
+                assert self.control and request["data"].keys() == {"is_mute"}
+                value = request["data"]["is_mute"]
+                assert type(value) is int and value in (0, 1)
+                setters.append(value)
+            else:
+                assert request["cmd"] == 278 and request["data"] == {}
+                if request["session_id"] == 1:
+                    assert write.args[1] == REQUEST
             assert write.kwargs == {"response": False}
             assert self.client.start_notify.await_count == 1
             operations = [call[0] for call in self.client.method_calls]
             assert operations.index("start_notify") < operations.index(
                 "write_gatt_char"
             )
+        assert sessions == list(range(1, len(sessions) + 1))
+        assert setters == self.expected_setters
 
 
 class Simulation:
@@ -218,6 +301,6 @@ async def simulation(
                 assert connection.kwargs["pair"] is False
                 assert connection.kwargs["use_services_cache"] is False
             for gatt in sim.clients:
-                gatt.assert_read_only()
+                gatt.assert_application_writes()
             for remove in sim.unregister.values():
                 remove()

@@ -1,8 +1,8 @@
-"""Read-only DX5 II transactions through Home Assistant Bluetooth."""
+"""DX5 II transactions through Home Assistant Bluetooth."""
 
 import asyncio
 import logging
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from itertools import count
 from typing import Any, Literal
@@ -18,17 +18,23 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.util.hass_dict import HassKey
 
 from .protocol import (
+    CommandAcknowledgement,
     DeviceStatus,
     PersistentDecoder,
     ProtocolError,
     StatusEvent,
     StatusResponseAssembler,
+    build_request,
     build_status_request,
+    validate_control_status,
+    verify_mute,
 )
 
 _LOGGER = logging.getLogger(__name__)
 _TRANSACTION_IDS = count(1)
-type Purpose = Literal["validation", "initial_refresh", "poll", "status", "persistent"]
+type Purpose = Literal[
+    "validation", "initial_refresh", "poll", "status", "persistent", "control"
+]
 
 SERVICE_UUID = "000090fb-0000-1000-8000-00805f9b34fb"
 WRITE_UUID = "00008efa-0000-1000-8000-00805f9b34fb"
@@ -37,6 +43,7 @@ CONNECT_TIMEOUT = 25
 CAPACITY_TIMEOUT = 2
 SUBSCRIBE_TIMEOUT = 5
 WRITE_TIMEOUT = 5
+CONTROL_WAIT_TIMEOUT = 15
 RESPONSE_TIMEOUT = 10
 UNSUBSCRIBE_TIMEOUT = 5
 DISCONNECT_TIMEOUT = 10
@@ -730,7 +737,14 @@ class PersistentSession(_Transaction):
         self._decoder = PersistentDecoder()
         self._partial_timer: asyncio.TimerHandle | None = None
         self._partial_done: asyncio.Future[None] | None = None
-        self._response: asyncio.Future[DeviceStatus] | None = None
+        self._response: asyncio.Future[DeviceStatus | CommandAcknowledgement] | None = (
+            None
+        )
+        self._session_ids = count(1)
+        self._session_id = 1
+        self._command = 278
+        self._arguments: Mapping[str, object] | None = None
+        self._control_events: list[StatusEvent] | None = None
         self._request_active = False
         self._write: BleakGATTCharacteristic | None = None
         self._accepting = True
@@ -769,12 +783,22 @@ class PersistentSession(_Transaction):
             return
         try:
             generation = self._decoder.assembly_generation
-            messages = self._decoder.feed_messages(data)
-            statuses = [msg for msg in messages if isinstance(msg, DeviceStatus)]
+            messages = self._decoder.feed_messages(
+                data,
+                session_id=self._session_id,
+                command=self._command,
+                arguments=self._arguments,
+                strict=self._control_events is not None,
+            )
+            statuses = [msg for msg in messages if not isinstance(msg, StatusEvent)]
             response = self._response
             if statuses and (len(statuses) != 1 or response is None or response.done()):
                 raise ProtocolError("unexpected_status", "Uncorrelated status response")
-            if statuses and statuses[0].raw["device_name"] != "DX5 II":
+            if (
+                statuses
+                and isinstance(statuses[0], DeviceStatus)
+                and statuses[0].raw["device_name"] != "DX5 II"
+            ):
                 raise ProtocolError("model_mismatch", "Unexpected device model")
             if self._partial_timer is not None and (
                 not self._decoder.has_partial
@@ -790,6 +814,14 @@ class PersistentSession(_Transaction):
                 self._partial_timer = self._loop.call_later(
                     RESPONSE_TIMEOUT, self.invalidate, "incomplete_message"
                 )
+            if self._control_events is not None:
+                self._control_events.extend(
+                    message for message in messages if isinstance(message, StatusEvent)
+                )
+                if len(self._control_events) > 128:
+                    raise ProtocolError(
+                        "event_limit", "Excessive state events during control"
+                    )
             # An output switch anywhere in this batch fences volume updates
             # before dispatching independent events in their received order.
             for message in messages:
@@ -813,7 +845,83 @@ class PersistentSession(_Transaction):
         self.check_live()
 
     async def read_status(self) -> DeviceStatus:
-        """Send the immutable request and accept only one correlated status."""
+        """Retrieve a complete status correlated to this request."""
+        status = await self._exchange(278, {})
+        assert isinstance(status, DeviceStatus)
+        return status
+
+    async def set_mute(
+        self, value: int, authorised: Callable[[], bool]
+    ) -> DeviceStatus:
+        """Perform one absolute command between two fresh validated reads."""
+        # Validate before reading or writing anything on behalf of this request.
+        build_request(260, 1, {"is_mute": value})
+        if self._control_events is not None:
+            raise CommunicationError("Another control is active", "control", "busy")
+        self._control_events = []
+        try:
+            before = await self.read_status()
+            validate_control_status(before)
+            self._check_control_events(before)
+            if not authorised():
+                raise CommunicationError(
+                    "Control authorisation ended", "control", "not_ready"
+                )
+            if before.raw["is_mute"] == value:
+                return before
+
+            def check_before_write() -> None:
+                if not authorised():
+                    raise CommunicationError(
+                        "Control authorisation ended", "control", "not_ready"
+                    )
+                self._check_control_events(before)
+                assert self._control_events is not None
+                self._control_events.clear()
+
+            result = await self._exchange(260, {"is_mute": value}, check_before_write)
+            assert isinstance(result, CommandAcknowledgement)
+            after = await self.read_status()
+            verify_mute(before, after, value)
+            self._check_control_events(after)
+            return after
+        except ProtocolError as error:
+            self.invalidate(error.reason)
+            raise CommunicationError(
+                "Control verification failed", "control", error.reason
+            ) from None
+        except asyncio.CancelledError:
+            self.invalidate("control_cancelled")
+            raise
+        finally:
+            self._control_events = None
+
+    def _check_control_events(self, status: DeviceStatus) -> None:
+        assert self._control_events is not None
+        for event in self._control_events:
+            if event.field == "output_type":
+                # Even an unchanged output code may carry a different remembered
+                # volume. A fresh read alone cannot establish event ordering.
+                raise ProtocolError("state_mismatch", "Output reconciliation required")
+            if event.field in (
+                "is_on",
+                "is_mute",
+                "volume",
+                "input_type",
+                "headphone_gain",
+            ):
+                if status.raw[event.field] != event.value:
+                    raise ProtocolError(
+                        "state_mismatch", "Conflicting state event during control"
+                    )
+
+    async def _exchange(
+        self,
+        command: int,
+        arguments: Mapping[str, object],
+        before_write: Callable[[], None] | None = None,
+    ) -> DeviceStatus | CommandAcknowledgement:
+        """Send a single correlated request using the bounded transport steps."""
         self.check_live()
         assert self.client is not None and self._write is not None
         if self._request_active:
@@ -822,7 +930,9 @@ class PersistentSession(_Transaction):
             )
         self._request_active = True
         client, write = self.client, self._write
-        response: asyncio.Future[DeviceStatus] = self._loop.create_future()
+        response: asyncio.Future[DeviceStatus | CommandAcknowledgement] = (
+            self._loop.create_future()
+        )
 
         async def transmit() -> None:
             while self._partial_done is not None:
@@ -831,7 +941,15 @@ class PersistentSession(_Transaction):
                 )
                 self.check_live()
             self.check_live()
-            request = build_status_request()
+            if before_write is not None:
+                before_write()
+            self._session_id = next(self._session_ids)
+            if self._session_id > 65535:
+                self.invalidate("session_ids_exhausted")
+                self.check_live()
+            self._command = command
+            self._arguments = arguments
+            request = build_request(command, self._session_id, arguments)
             if write.max_write_without_response_size < len(request):
                 self.invalidate("insufficient_capacity")
                 self.check_live()
@@ -839,36 +957,76 @@ class PersistentSession(_Transaction):
             await client.write_gatt_char(write, request, response=False)
 
         try:
-            await self._step("write_status", transmit(), WRITE_TIMEOUT, self.lost)
+            await self._step(
+                "write_status" if command == 278 else "write_control",
+                transmit(),
+                WRITE_TIMEOUT,
+                self.lost,
+            )
             status = await self._step("response", response, RESPONSE_TIMEOUT, self.lost)
             self.check_live()
-            _LOGGER.debug("Transaction %d: persistent status validated", self.number)
+            _LOGGER.debug("Transaction %d: correlated response validated", self.number)
             return status
         except CommunicationError as error:
             self.invalidate(error.reason)
             assert self.failure is not None
             raise self.failure from None
+        except asyncio.CancelledError:
+            self.invalidate("request_cancelled")
+            raise
         finally:
             self._request_active = False
             self._response = None
+            self._command = 278
+            self._arguments = None
             response.cancel()
 
 
 @asynccontextmanager
 async def async_persistent_session(
-    hass: HomeAssistant, address: str, session: PersistentSession
+    hass: HomeAssistant,
+    address: str,
+    session: PersistentSession,
+    *,
+    strict_cleanup: bool = False,
 ) -> AsyncIterator[PersistentSession]:
     """Hold the same exclusion and cleanup guarantees as fresh retrieval."""
     address = address.upper()
     await _claim(hass, address, session)
+    primary: CommunicationError | None = None
+    completed = False
     try:
         await session.connect(hass, address)
         yield session
+        completed = True
+    except CommunicationError as error:
+        primary = error
+        raise
     finally:
         session.invalidate("closed")
         try:
-            await _finish(session)
+            cleaned = await _finish(session)
+            if not cleaned and primary is not None:
+                primary.cleanup_failed = True
+                primary.cleanup_resolved = session.resolved
+            if strict_cleanup and completed and not cleaned:
+                cleanup_error = CommunicationError(
+                    "Connection cleanup failed", "cleanup", "cleanup_failed"
+                )
+                cleanup_error.cleanup_failed = True
+                cleanup_error.cleanup_resolved = session.resolved
+                raise cleanup_error
         finally:
             session.active = False
             if session.resolved:
                 _forget(hass.data[_TRANSACTIONS], address)
+
+
+async def async_set_mute(
+    hass: HomeAssistant, address: str, value: int, authorised: Callable[[], bool]
+) -> DeviceStatus:
+    """Complete an entire control operation on a single temporary connection."""
+    session = PersistentSession(lambda _: None, lambda: None)
+    session.purpose = "control"
+    async with async_persistent_session(hass, address, session, strict_cleanup=True):
+        return await session.set_mute(value, authorised)

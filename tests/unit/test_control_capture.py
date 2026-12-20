@@ -4,12 +4,23 @@ import copy
 import json
 import struct
 import zlib
+from collections import deque
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from custom_components.topping_ble.protocol import build_status_request
+from custom_components.topping_ble.protocol import (
+    CommandAcknowledgement,
+    DeviceStatus,
+    PersistentDecoder,
+    ProtocolError,
+    StatusEvent,
+    build_request,
+    build_status_request,
+    validate_control_status,
+    verify_mute,
+)
 from tests.unit.test_persistent_capture import decode_notifications
 
 FIXTURE = Path(__file__).with_name("fixtures") / "dx5_ii_control_capture.json"
@@ -433,3 +444,95 @@ def test_synthetic_missing_or_delayed_ack_can_be_reconciled(delayed: bool) -> No
         ack["offset_s"] = events[index - 1]["offset_s"]
         events.insert(index, ack)
     audit_session(session, require_all_acknowledgements=delayed)
+
+
+def test_production_encodes_recorded_mute_and_status_requests() -> None:
+    for session in SESSIONS.values():
+        for event in session["events"]:
+            if event["event"] != "write_intent":
+                continue
+            request = event["message"]
+            if request["cmd"] in (260, 278):
+                assert build_request(
+                    request["cmd"], request["session_id"], request["data"]
+                ) == bytes.fromhex(event["hex"])
+
+
+@pytest.mark.parametrize("value", [True, False, -1, 2, 1.0, "1", None])
+def test_production_rejects_invalid_mute_values(value: object) -> None:
+    with pytest.raises(ProtocolError):
+        build_request(260, 1, {"is_mute": value})
+
+
+def test_production_correlates_recorded_mute_notifications() -> None:
+    decoder = PersistentDecoder()
+    # The diagnostic sent the immediate query before the setter acknowledgement
+    # arrived. Its responses still arrived in request order. Replay those
+    # boundaries with the oldest outstanding request as the expected response.
+    pending: deque[dict[str, Any]] = deque()
+    received: list[DeviceStatus | StatusEvent | CommandAcknowledgement] = []
+    expected: list[DeviceStatus | CommandAcknowledgement] = []
+    for event in SESSIONS["mute"]["events"]:
+        if event["event"] == "write_intent":
+            pending.append(event["message"])
+        elif event["event"] == "notify":
+            request: dict[str, Any] = (
+                pending[0] if pending else {"cmd": 278, "session_id": 1, "data": {}}
+            )
+            messages = decoder.feed_messages(
+                bytes.fromhex(event["hex"]),
+                command=request["cmd"],
+                session_id=request["session_id"],
+                arguments=request["data"],
+                strict=True,
+            )
+            received.extend(messages)
+            for message in messages:
+                if not isinstance(message, StatusEvent):
+                    pending.popleft()
+        elif event["event"] == "message":
+            message = event["message"]
+            if message["cmd"] == 278:
+                status = DeviceStatus(message["data"])
+                validate_control_status(status)
+                expected.append(status)
+            elif message["cmd"] == 260 and message["session_id"] != 0:
+                expected.append(CommandAcknowledgement(260, message["session_id"]))
+    assert [
+        message for message in received if not isinstance(message, StatusEvent)
+    ] == expected
+    assert not decoder.has_partial and not pending
+
+
+@pytest.mark.parametrize("sid", [0, -1, 65536, True, 1.0, "1"])
+def test_production_rejects_invalid_session_id(sid: Any) -> None:
+    with pytest.raises(ProtocolError):
+        build_request(278, sid, {})
+
+
+@pytest.mark.parametrize(
+    "command,arguments",
+    [
+        (258, {"volume": 151}),
+        (260, {}),
+        (260, {"is_mute": 1, "volume": 151}),
+        (278, []),
+        (278, {"is_mute": 1}),
+    ],
+)
+def test_production_rejects_unsupported_request_schema(
+    command: int, arguments: Any
+) -> None:
+    with pytest.raises(ProtocolError):
+        build_request(command, 1, arguments)
+
+
+def test_production_verifies_recorded_mute_transitions() -> None:
+    session = SESSIONS["mute"]
+    for index, value in enumerate((1, 1, 0, 0), 1):
+        phase = f"mute_{index}"
+        before = DeviceStatus(status(session, phase + "_before"))
+        after = DeviceStatus(status(session, phase + "_immediate"))
+        verify_mute(before, after, value)
+        with pytest.raises(ProtocolError, match="volume"):
+            verify_mute(before, DeviceStatus({**after.raw, "volume": 198}), value)

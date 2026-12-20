@@ -59,9 +59,93 @@ class DeviceStatus:
         return {2: "LO ALL", 4: "HPA BAL", 6: "LO BAL"}.get(code)
 
 
-def build_status_request() -> bytes:
-    """Return the immutable, independently reproduced command 278 request."""
-    return _STATUS_REQUEST
+def build_request(cmd: int, session_id: int, data: Mapping[str, object]) -> bytes:
+    """Encode only established outgoing request schemas."""
+    if type(session_id) is not int or not 1 <= session_id <= 65535:
+        raise ProtocolError("invalid_session", "Invalid request session identifier")
+    if (
+        not isinstance(data, Mapping)
+        or type(cmd) is not int
+        or not (
+            (cmd == 278 and not data)
+            or (
+                cmd == 260
+                and data.keys() == {"is_mute"}
+                and type(data["is_mute"]) is int
+                and data["is_mute"] in (0, 1)
+            )
+        )
+    ):
+        raise ProtocolError("invalid_command", "Unsupported command or arguments")
+    message = {
+        "cmd": cmd,
+        "type": 0,
+        "session_id": session_id,
+        "errcode": 0,
+        "errmsg": "",
+        "data": dict(data),
+    }
+    compressed = zlib.compress(
+        json.dumps(message, separators=(",", ":")).encode(), level=9, wbits=-15
+    )
+    body = compressed + zlib.crc32(compressed).to_bytes(4, "big")
+    if len(body) > 255:
+        raise ProtocolError("invalid_length", "Unsupported outgoing frame length")
+    return _HEADER.pack(_MAGIC, _SINGLE_FRAME, len(body)) + body
+
+
+def build_status_request(session_id: int = 1) -> bytes:
+    """Encode a status query with its connection-local identifier."""
+    if type(session_id) is int and session_id == 1:
+        return _STATUS_REQUEST
+    return build_request(278, session_id, {})
+
+
+# Control is limited to the firmware and configuration used during the
+# supervised setter experiment. Raw volume 198 is the observed quiet endpoint.
+_CONTROL_SETTINGS = {
+    "device_name": ("DX5 II",),
+    "xmos_version": (611,),
+    "mcu_version": (611,),
+    "bt_version": (260,),
+    "is_on": (1,),
+    "is_mute": (0, 1),
+    "volume": range(1, 199),
+    "input_type": (0,),
+    "output_type": (4,),
+    "headphone_gain": (0,),
+    "step": (0,),
+    "mode": (0,),
+    "balance": (0,),
+    "power_trigger": (0,),
+    "trigger_out": (0,),
+    "remote_mute": (0,),
+    "volume_memory_mode": (1,),
+    "peq_memory_mode": (1,),
+    "crossfeed_memory_mode": (1,),
+}
+
+
+def validate_control_status(status: DeviceStatus) -> None:
+    """Reject missing or unsupported safety settings before control."""
+    for field, allowed in _CONTROL_SETTINGS.items():
+        value = status.raw.get(field)
+        expected_type = str if field == "device_name" else int
+        if type(value) is not expected_type or value not in allowed:
+            raise ProtocolError(
+                "unsafe_status", f"Unsupported control setting: {field}"
+            )
+
+
+def verify_mute(before: DeviceStatus, after: DeviceStatus, value: int) -> None:
+    """Confirm the requested mute and unchanged safety settings."""
+    validate_control_status(after)
+    for field in _CONTROL_SETTINGS:
+        expected = value if field == "is_mute" else before.raw[field]
+        if after.raw[field] != expected:
+            raise ProtocolError(
+                "state_mismatch", f"Unexpected control setting: {field}"
+            )
 
 
 def parse_status_response(packet: bytes) -> DeviceStatus:
@@ -157,11 +241,13 @@ def _decode_payload(payload: bytes) -> dict[str, object]:
     return message
 
 
-def _parse_status_message(message: dict[str, object]) -> DeviceStatus:
+def _parse_status_message(
+    message: dict[str, object], session_id: int = 1
+) -> DeviceStatus:
     for field, expected in (
         ("cmd", 278),
         ("type", 1),
-        ("session_id", 1),
+        ("session_id", session_id),
         ("errcode", 0),
     ):
         value = message.get(field)
@@ -375,6 +461,14 @@ _EVENT_FIELDS = {
 }
 
 
+@dataclass(frozen=True)
+class CommandAcknowledgement:
+    """A correlated, validated setter response."""
+
+    command: int
+    session_id: int
+
+
 class PersistentDecoder(StatusResponseAssembler):
     """Decode a continuous stream with per-message resource limits."""
 
@@ -382,10 +476,16 @@ class PersistentDecoder(StatusResponseAssembler):
         super().__init__(continuous=True)
 
     def feed_messages(
-        self, notification: bytes | bytearray
-    ) -> list[DeviceStatus | StatusEvent]:
+        self,
+        notification: bytes | bytearray,
+        *,
+        session_id: int = 1,
+        command: int = 278,
+        arguments: Mapping[str, object] | None = None,
+        strict: bool = False,
+    ) -> list[DeviceStatus | StatusEvent | CommandAcknowledgement]:
         """Validate the entire notification before dispatching its messages."""
-        results: list[DeviceStatus | StatusEvent] = []
+        results: list[DeviceStatus | StatusEvent | CommandAcknowledgement] = []
         for message in self._messages(notification):
             cmd = message["cmd"]
             assert isinstance(cmd, int)
@@ -398,7 +498,32 @@ class PersistentDecoder(StatusResponseAssembler):
                     raise ProtocolError(
                         "unsupported_sequence", "Overlapping status response"
                     )
-                results.append(_parse_status_message(message))
+                if command != 278:
+                    raise ProtocolError(
+                        "unexpected_status", "Unexpected status response"
+                    )
+                results.append(_parse_status_message(message, session_id))
+                continue
+            if message["session_id"] != 0 and (strict or command != 278):
+                data = message["data"]
+                if (
+                    cmd != command
+                    or command == 278
+                    or message["session_id"] != session_id
+                    or message["errcode"] != 0
+                    or message.get("errmsg") != ""
+                    or arguments is None
+                    or not isinstance(data, dict)
+                    or data.keys() != arguments.keys()
+                    or any(
+                        type(data[key]) is not type(value) or data[key] != value
+                        for key, value in arguments.items()
+                    )
+                ):
+                    raise ProtocolError(
+                        "invalid_ack", "Unexpected command acknowledgement"
+                    )
+                results.append(CommandAcknowledgement(cmd, session_id))
                 continue
             if (field := _EVENT_FIELDS.get(cmd)) is None:
                 continue
