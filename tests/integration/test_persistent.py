@@ -42,7 +42,7 @@ from .test_lifecycle import (
     create_entry,
     registered_entities,
 )
-from .test_transport import status_frame
+from .test_transport import invalid_errmsg_frame, status_frame
 
 
 def configure(gatt: SimulatedGatt) -> None:
@@ -644,6 +644,28 @@ async def test_invalid_or_missing_status_recovery(
         )
         client.assert_released()
         assert await hass.config_entries.async_unload(entry_id)
+
+
+@pytest.mark.parametrize("errmsg", [{"errmsg": "error"}, {}, {"errmsg": 0}])
+async def test_invalid_status_error_message_recovery(
+    hass: HomeAssistant, simulation: Simulation, errmsg: dict[str, object]
+) -> None:
+    with patch.multiple(persistent, MIN_REQUEST_INTERVAL=0.01, BACKOFF=(0.03,)):
+        entry_id = await setup_persistent(hass, simulation, disable_polling=True)
+        entry = hass.config_entries.async_get_entry(entry_id)
+        assert entry is not None
+        client = simulation.clients[0]
+        client.response = invalid_errmsg_frame(errmsg)
+        await entry.runtime_data.async_request_refresh()
+        await wait_until(lambda: not entry.runtime_data.last_update_success)
+        await wait_until(
+            lambda: (
+                len(simulation.clients) == 2 and entry.runtime_data.last_update_success
+            )
+        )
+        client.assert_released()
+        assert await hass.config_entries.async_unload(entry_id)
+        simulation.clients[1].assert_released()
 
 
 async def test_partial_deadline_restarts_for_new_message(

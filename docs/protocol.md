@@ -45,7 +45,7 @@ The upstream [DX5 II BLE protocol documentation](https://github.com/facemanfacey
 | Notify characteristic | `00009cf1-0000-1000-8000-00805f9b34fb` |
 | Write method | Write without response |
 | Status command | `278` |
-| Successful response | `cmd = 278`, `type = 1`, `session_id = 1`, `errcode = 0` |
+| Successful response | `cmd = 278`, `type = 1`, `session_id = 1`, `errcode = 0`, `errmsg = ""` |
 
 The transport resolves the two characteristics within the expected service, requires the verified properties and a write capacity of at least 74 bytes, and subscribes before transmitting the status request. See [Bluetooth operation](bluetooth.md) for the transaction lifecycle.
 
@@ -148,7 +148,7 @@ The request remains fixed at session ID 1. A delayed duplicate status that arriv
 
 ## Status interpretation
 
-`parse_status_payload()` validates decoded UTF-8 JSON. `parse_status_response()` validates single-frame magic, sequence, length and checksum before bounded raw DEFLATE decompression, requires complete consumption of a single compressed stream, and applies the same JSON validation. Both reject payloads exceeding 262,144 bytes, duplicate JSON keys, non-standard numeric constants, unsupported numeric overflow and unexpected response metadata. Invalid messages raise `ProtocolError`, a subclass of `ValueError` with a sanitised failure reason.
+`parse_status_payload()` validates decoded UTF-8 JSON. `parse_status_response()` validates single-frame magic, sequence, length and checksum before bounded raw DEFLATE decompression, requires complete consumption of a single compressed stream, and applies the same JSON validation. Both reject payloads exceeding 262,144 bytes, duplicate JSON keys, non-standard numeric constants, unsupported numeric overflow and unexpected response metadata. Direct parsing, fresh polling and persistent monitoring use the same status validation, requiring an empty string `errmsg`. Missing, non-empty or incorrectly typed error messages are invalid response envelopes. Invalid messages raise `ProtocolError`, a subclass of `ValueError` with a sanitised failure reason.
 
 `DeviceStatus.raw` preserves all recorded settings, including additional fields. The seven required fields use the types observed in the recording. `device_name` is a string, and `is_on`, `is_mute`, `volume`, `input_type`, `output_type` and `headphone_gain` are integers. JSON booleans and floating-point values are rejected for integer fields. Additional settings are retained as decoded JSON values.
 

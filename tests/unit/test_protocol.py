@@ -344,6 +344,38 @@ def test_invalid_device_name(invalid: object) -> None:
         parse_status_payload(json.dumps(message).encode())
 
 
+@pytest.mark.parametrize(
+    "errmsg",
+    [
+        {"errmsg": "error"},
+        {},
+        {"errmsg": None},
+        {"errmsg": 0},
+        {"errmsg": False},
+        {"errmsg": []},
+        {"errmsg": {}},
+    ],
+)
+def test_invalid_status_error_message(errmsg: dict[str, object]) -> None:
+    message = json.loads(RECORDED)
+    del message["errmsg"]
+    message.update(errmsg)
+    payload = json.dumps(message).encode()
+    packet = encode(payload)
+    with pytest.raises(ProtocolError) as error:
+        parse_status_payload(payload)
+    assert error.value.reason == "invalid_envelope"
+    with pytest.raises(ProtocolError) as error:
+        parse_status_response(packet)
+    assert error.value.reason == "invalid_envelope"
+    with pytest.raises(ProtocolError) as error:
+        StatusResponseAssembler().feed(packet)
+    assert error.value.reason == "invalid_envelope"
+    with pytest.raises(ProtocolError) as error:
+        PersistentDecoder().feed_messages(packet)
+    assert error.value.reason == "invalid_envelope"
+
+
 def test_recovery_after_invalid_response() -> None:
     with pytest.raises(ValueError):
         parse_status_response(FRAME[:-1])
@@ -694,6 +726,7 @@ def test_persistent_message_boundaries(split: int) -> None:
                     "type": 1,
                     "session_id": 1,
                     "errcode": 0,
+                    "errmsg": "",
                     "data": WIRE_STATUS,
                 }
             ).encode()

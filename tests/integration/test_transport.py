@@ -24,6 +24,7 @@ from .conftest import (
     SimulatedGatt,
     Simulation,
     advertise,
+    response_frame,
 )
 
 
@@ -36,6 +37,30 @@ def status_frame(**settings: object) -> bytes:
         + compressed
         + zlib.crc32(compressed).to_bytes(4, "big")
     )
+
+
+def invalid_errmsg_frame(errmsg: dict[str, object]) -> bytes:
+    message = json.loads(zlib.decompress(FRAME[6:-4], wbits=-15))
+    del message["errmsg"]
+    message.update(errmsg)
+    return response_frame(message)
+
+
+@pytest.mark.parametrize("errmsg", [{"errmsg": "error"}, {}, {"errmsg": 0}])
+async def test_invalid_status_error_message_recovery(
+    hass: HomeAssistant, simulation: Simulation, errmsg: dict[str, object]
+) -> None:
+    advertise(hass)
+    simulation.configure = lambda gatt: setattr(
+        gatt, "response", invalid_errmsg_frame(errmsg)
+    )
+    with pytest.raises(transport.CommunicationError) as error:
+        await transport.async_get_status(hass, ADDRESS)
+    assert error.value.reason == "invalid_envelope"
+    simulation.clients[0].assert_released()
+    simulation.configure = lambda _: None
+    assert (await transport.async_get_status(hass, ADDRESS)).raw["volume"] == 100
+    simulation.clients[1].assert_released()
 
 
 async def test_repeated_transactions_and_recovery(

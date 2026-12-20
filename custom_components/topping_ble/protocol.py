@@ -254,6 +254,9 @@ def _parse_status_message(
         if type(value) is not int or value != expected:
             raise ProtocolError("invalid_envelope", f"Unexpected response {field}")
 
+    if message.get("errmsg") != "":
+        raise ProtocolError("invalid_envelope", "Invalid status errmsg")
+
     data = message.get("data")
     if not isinstance(data, dict):
         raise ProtocolError("invalid_fields", "Invalid status data object")
@@ -490,10 +493,6 @@ class PersistentDecoder(StatusResponseAssembler):
             cmd = message["cmd"]
             assert isinstance(cmd, int)
             if cmd == 278:
-                if message.get("errmsg") != "":
-                    raise ProtocolError(
-                        "invalid_envelope", "Invalid status error message"
-                    )
                 if self._next_sequence is not None:
                     raise ProtocolError(
                         "unsupported_sequence", "Overlapping status response"
