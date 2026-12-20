@@ -4,7 +4,7 @@ import json
 import math
 import struct
 import zlib
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
@@ -183,7 +183,10 @@ def _parse_status_message(message: dict[str, object]) -> DeviceStatus:
 class StatusResponseAssembler:
     """Assemble complete messages from notifications for one status transaction."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, continuous: bool = False) -> None:
+        self._continuous = continuous
+        self._fragment_count = 0
+        self._generation = 0
         self._buffer = bytearray()
         self._fragments = bytearray()
         self._next_sequence: int | None = None
@@ -198,6 +201,16 @@ class StatusResponseAssembler:
         self._header_count = 0
         self._header_observed = False
         self._expected: int | None = None
+
+    @property
+    def assembly_generation(self) -> int:
+        """Change when the oldest pending message completes."""
+        return self._generation
+
+    @property
+    def has_partial(self) -> bool:
+        """Whether a frame or numbered message is still incomplete."""
+        return bool(self._buffer or self._next_sequence is not None)
 
     @property
     def incomplete(self) -> str:
@@ -250,30 +263,38 @@ class StatusResponseAssembler:
     def _assemble_body(self, sequence: int, body: bytes) -> bytes | None:
         if sequence == _SINGLE_FRAME:
             return body
+        self._fragment_count += 1
+        if self._fragment_count > _MAX_RESPONSE_FRAMES:
+            raise ProtocolError("frame_limit", "Message frame count exceeded")
+        if len(self._fragments) + len(body) > _RECEIVE_BUDGET:
+            raise ProtocolError("receive_limit", "Message receive budget exceeded")
         self._fragments.extend(body)
         if sequence != _FINAL_FRAGMENT:
             self._next_sequence = sequence + 1
             return None
         complete = bytes(self._fragments)
         self._fragments.clear()
+        self._fragment_count = 0
         self._next_sequence = None
         return complete
 
-    def feed(self, notification: bytes | bytearray) -> DeviceStatus | None:
-        """Return a correlated status once complete, or raise on invalid data."""
+    def _messages(self, notification: bytes | bytearray) -> Iterator[dict[str, object]]:
+        """Decode complete envelopes, preserving any partial assembly."""
         length = len(notification)
         self._notifications = min(self._notifications + 1, 2**31 - 1)
         if len(self._lengths) < 32:
             self._lengths.append(length)
         self._last_length = length
-        self._received += length
-        if self._received > _RECEIVE_BUDGET:
+        self._received = min(self._received + length, 2**31 - 1)
+        if (
+            len(self._buffer) + length if self._continuous else self._received
+        ) > _RECEIVE_BUDGET:
             raise ProtocolError("receive_limit", "Response receive budget exceeded")
         self._buffer.extend(notification)
         while len(self._buffer) >= _HEADER.size:
             header = _frame_header(self._buffer)
             if not self._header_observed:
-                self._header_count += 1
+                self._header_count = min(self._header_count + 1, 2**31 - 1)
                 if len(self._headers) < 16:
                     self._headers.append(header)
                 self._last_header = header
@@ -284,8 +305,8 @@ class StatusResponseAssembler:
             self._expected = size
             if len(self._buffer) < size:
                 break
-            self._frames += 1
-            if self._frames > _MAX_RESPONSE_FRAMES:
+            self._frames = min(self._frames + 1, 2**31 - 1)
+            if not self._continuous and self._frames > _MAX_RESPONSE_FRAMES:
                 raise ProtocolError("frame_limit", "Response frame count exceeded")
             body = bytes(self._buffer[_HEADER.size : size])
             del self._buffer[:size]
@@ -294,6 +315,8 @@ class StatusResponseAssembler:
             complete = self._assemble_body(sequence, body)
             if complete is None:
                 continue
+            if self._next_sequence is None:
+                self._generation = (self._generation + 1) % (2**31)
             message = _decode_payload(_decode_body(complete))
             for field in ("cmd", "type", "session_id", "errcode"):
                 if type(message.get(field)) is not int:
@@ -311,10 +334,15 @@ class StatusResponseAssembler:
                     raise ProtocolError(
                         "invalid_envelope", "Invalid unsolicited envelope"
                     )
-                self._ignored += 1
+                self._ignored = min(self._ignored + 1, 2**31 - 1)
                 continue
             if message["type"] != 1 or not isinstance(data, dict):
                 raise ProtocolError("invalid_envelope", "Invalid response envelope")
+            yield message
+
+    def feed(self, notification: bytes | bytearray) -> DeviceStatus | None:
+        """Return a correlated status once complete, or raise on invalid data."""
+        for message in self._messages(notification):
             if message["cmd"] != 278 or message["session_id"] != 1:
                 self._ignored += 1
                 continue
@@ -324,3 +352,72 @@ class StatusResponseAssembler:
                 )
             return _parse_status_message(message)
         return None
+
+
+@dataclass(frozen=True)
+class StatusEvent:
+    """An independently observed state event or reconciliation trigger."""
+
+    field: str
+    value: int
+    reconcile: bool = False
+
+
+_EVENT_FIELDS = {
+    258: "volume",
+    260: "is_mute",
+    262: "input_type",
+    264: "output_type",
+    354: "headphone_gain",
+    298: "sampling",
+    330: "peq_index",
+}
+
+
+class PersistentDecoder(StatusResponseAssembler):
+    """Decode a continuous stream with per-message resource limits."""
+
+    def __init__(self) -> None:
+        super().__init__(continuous=True)
+
+    def feed_messages(
+        self, notification: bytes | bytearray
+    ) -> list[DeviceStatus | StatusEvent]:
+        """Validate the entire notification before dispatching its messages."""
+        results: list[DeviceStatus | StatusEvent] = []
+        for message in self._messages(notification):
+            cmd = message["cmd"]
+            assert isinstance(cmd, int)
+            if cmd == 278:
+                if message.get("errmsg") != "":
+                    raise ProtocolError(
+                        "invalid_envelope", "Invalid status error message"
+                    )
+                if self._next_sequence is not None:
+                    raise ProtocolError(
+                        "unsupported_sequence", "Overlapping status response"
+                    )
+                results.append(_parse_status_message(message))
+                continue
+            if (field := _EVENT_FIELDS.get(cmd)) is None:
+                continue
+            data = message["data"]
+            if (
+                message["session_id"] != 0
+                or message["errcode"] != 0
+                or message.get("errmsg") != ""
+                or not isinstance(data, dict)
+                or data.keys() != {field}
+            ):
+                raise ProtocolError("invalid_envelope", "Invalid state event envelope")
+            value = data[field]
+            if type(value) is not (bool if field == "is_mute" else int):
+                raise ProtocolError("invalid_fields", "Invalid state event value")
+            value = int(value)
+            reconcile = (
+                field in ("output_type", "sampling", "peq_index")
+                or (field == "input_type" and value not in (0, 1, 3))
+                or (field == "headphone_gain" and value not in (0, 1))
+            )
+            results.append(StatusEvent(field, value, reconcile))
+        return results

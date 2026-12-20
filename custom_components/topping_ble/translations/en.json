@@ -36,15 +36,20 @@
         "step": {
             "init": {
                 "title": "Monitoring",
-                "description": "Pause status retrieval or choose the delay between completed transactions and the next scheduled poll.",
+                "description": "Choose fresh or persistent Bluetooth connections, the status reconciliation interval, or pause monitoring. Persistent mode holds an active Bluetooth connection slot and may affect competing BLE applications.",
                 "data": {
                     "monitoring_enabled": "Monitoring enabled",
+                    "connection_mode": "Connection mode",
                     "polling_mode": "Polling interval"
                 }
             }
         }
     },
     "entity": {
+        "button": {
+            "retrieve_status": {"name": "Retrieve status"},
+            "reconnect": {"name": "Reconnect"}
+        },
         "binary_sensor": {
             "power": {"name": "Power"},
             "mute": {"name": "Mute"}

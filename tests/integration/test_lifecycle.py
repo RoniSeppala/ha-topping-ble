@@ -23,8 +23,10 @@ from pytest_homeassistant.common import (  # type: ignore[import-untyped]
 
 from custom_components.topping_ble import async_unload_entry, transport
 from custom_components.topping_ble.const import (
+    CONF_CONNECTION_MODE,
     CONF_MONITORING_ENABLED,
     CONF_POLLING_MODE,
+    CONNECTION_FRESH,
     DOMAIN,
 )
 from custom_components.topping_ble.coordinator import ToppingCoordinator
@@ -63,11 +65,17 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
     assert device.manufacturer == "TOPPING"
     assert device.model == "DX5 II"
     entities = entity_registry.async_entries_for_config_entry(registry, entry.entry_id)
-    assert len(entities) == 8
+    assert len(entities) == 10
+    assert {
+        entity.unique_id.removeprefix(f"{entry.unique_id}_")
+        for entity in entities
+        if entity.domain == "button"
+    } == {"retrieve_status", "reconnect"}
     assert all(entity.device_id == device.id for entity in entities)
     return {
         entity.unique_id.removeprefix(f"{entry.unique_id}_"): entity.entity_id
         for entity in entities
+        if entity.domain != "button"
     }
 
 
@@ -536,13 +544,21 @@ async def test_partial_status_timeout_preserves_snapshot(
 
 
 async def change_options(
-    hass: HomeAssistant, entry: ConfigEntry, seconds: int, enabled: bool = True
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    seconds: int,
+    enabled: bool = True,
+    connection_mode: str = CONNECTION_FRESH,
 ) -> None:
     flow = await hass.config_entries.options.async_init(entry.entry_id)
     assert flow["type"] is FlowResultType.FORM
     result = await hass.config_entries.options.async_configure(
         flow["flow_id"],
-        {CONF_POLLING_MODE: f"{seconds}_seconds", CONF_MONITORING_ENABLED: enabled},
+        {
+            CONF_POLLING_MODE: f"{seconds}_seconds",
+            CONF_MONITORING_ENABLED: enabled,
+            CONF_CONNECTION_MODE: connection_mode,
+        },
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()

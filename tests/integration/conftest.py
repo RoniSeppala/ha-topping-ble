@@ -88,6 +88,8 @@ class SimulatedGatt:
         self.client.services.get_service.return_value = self.service
         self.callback: Callable[[Any, bytearray], None] | None = None
         self.disconnected: Callable[[Any], None] | None = None
+        self.persistent = False
+        self.pre_request = FRAME
         self.response = FRAME
         self.chunks = [1, 3, 5, 15]
         self.client.start_notify.side_effect = self.subscribe
@@ -100,7 +102,8 @@ class SimulatedGatt:
         assert characteristic is self.notify
         self.callback = callback
         # An unsolicited pre-request response must never satisfy the request.
-        self.emit(FRAME)
+        if self.pre_request:
+            self.emit(self.pre_request)
 
     async def transmit(
         self, characteristic: Any, payload: bytes, *, response: bool
@@ -137,7 +140,8 @@ class SimulatedGatt:
         self.client.unpair.assert_not_called()
         self.client.write_gatt_descriptor.assert_not_called()
         writes = self.client.write_gatt_char.call_args_list
-        assert len(writes) <= 1
+        if not self.persistent:
+            assert len(writes) <= 1
         for write in writes:
             assert write.args == (self.write, REQUEST)
             assert write.kwargs == {"response": False}

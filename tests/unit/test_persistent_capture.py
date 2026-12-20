@@ -9,6 +9,9 @@ from typing import Any
 import pytest
 
 from custom_components.topping_ble.protocol import (
+    DeviceStatus,
+    PersistentDecoder,
+    StatusEvent,
     StatusResponseAssembler,
     parse_status_payload,
 )
@@ -227,3 +230,36 @@ def test_recorded_physical_action(
         )
         if msg["cmd"] == 260:
             assert type(msg["data"]["is_mute"]) is bool
+
+
+@pytest.mark.parametrize("window", windows(), ids=lambda window: window["label"])
+def test_continuous_decoder_recorded_window(window: dict[str, Any]) -> None:
+    """Replay every captured message through the persistent production decoder."""
+    decoder = PersistentDecoder()
+    field_by_command = {
+        258: "volume",
+        260: "is_mute",
+        262: "input_type",
+        264: "output_type",
+        354: "headphone_gain",
+        298: "sampling",
+        330: "peq_index",
+    }
+    expected: list[DeviceStatus | StatusEvent] = []
+    for message in window["messages"]:
+        if message["cmd"] == 278:
+            expected.append(DeviceStatus(message["data"]))
+        elif message["cmd"] != 413:
+            field = field_by_command[message["cmd"]]
+            expected.append(
+                StatusEvent(
+                    field,
+                    int(message["data"][field]),
+                    field in ("output_type", "sampling", "peq_index"),
+                )
+            )
+    received = []
+    for notification in window["notifications"]:
+        received.extend(decoder.feed_messages(bytes.fromhex(notification["hex"])))
+    assert received == expected
+    assert not decoder.has_partial

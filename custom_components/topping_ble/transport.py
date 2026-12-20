@@ -2,7 +2,8 @@
 
 import asyncio
 import logging
-from collections.abc import Awaitable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from itertools import count
 from typing import Any, Literal
 
@@ -12,19 +13,22 @@ from bleak.backends.characteristic import BleakGATTCharacteristic
 from bleak.backends.device import BLEDevice
 from bleak_retry_connector import BleakOutOfConnectionSlotsError, establish_connection
 from homeassistant.components import bluetooth
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.util.hass_dict import HassKey
 
 from .protocol import (
     DeviceStatus,
+    PersistentDecoder,
     ProtocolError,
+    StatusEvent,
     StatusResponseAssembler,
     build_status_request,
 )
 
 _LOGGER = logging.getLogger(__name__)
 _TRANSACTION_IDS = count(1)
-type Purpose = Literal["validation", "initial_refresh", "poll", "status"]
+type Purpose = Literal["validation", "initial_refresh", "poll", "status", "persistent"]
 
 SERVICE_UUID = "000090fb-0000-1000-8000-00805f9b34fb"
 WRITE_UUID = "00008efa-0000-1000-8000-00805f9b34fb"
@@ -80,6 +84,11 @@ class _Transaction:
         self.notify: BleakGATTCharacteristic | None = None
         self.pending: asyncio.Future[Any] | None = None
         self.active = True
+        self.connected = False
+        self.cleanup_timer: asyncio.TimerHandle | None = None
+        self.cleanup_stop: Callable[[], None] | None = None
+        self.cleanup_attempts = 0
+        self.cleanup_waiter: asyncio.Future[None] | None = None
 
     @property
     def resolved(self) -> bool:
@@ -183,22 +192,17 @@ class _Transaction:
             )
         return device
 
-    async def retrieve(self, hass: HomeAssistant, address: str) -> DeviceStatus:
-        loop = asyncio.get_running_loop()
-        disconnected: asyncio.Future[None] = loop.create_future()
-        response: asyncio.Future[DeviceStatus | CommunicationError] = (
-            loop.create_future()
-        )
-        assembler = StatusResponseAssembler()
-        accepting = False
-        connected = False
+    async def open(
+        self,
+        hass: HomeAssistant,
+        address: str,
+        on_disconnect: Callable[[BleakClient], None],
+        on_notification: Callable[[BleakGATTCharacteristic, bytearray], None],
+        disconnected: asyncio.Future[None],
+    ) -> tuple[BleakClient, BleakGATTCharacteristic]:
+        """Establish, validate and subscribe through the shared Bluetooth path."""
         transaction = self
         stage = "resolution"
-        observed = "no_response"
-        request_start: float | None = None
-        first_notification: float | None = None
-        started = loop.time()
-        _LOGGER.debug("Transaction %d [%s]: started", self.number, self.purpose)
 
         # Resolve the current Bleak class at runtime: Home Assistant wraps it to
         # route connections through the selected local adapter or remote proxy.
@@ -206,41 +210,6 @@ class _Transaction:
             def __init__(self, *args: Any, **kwargs: Any) -> None:
                 super().__init__(*args, **kwargs)
                 transaction.client = self
-
-        def on_disconnect(_: BleakClient) -> None:
-            if connected and not disconnected.done():
-                disconnected.set_result(None)
-
-        def on_notification(_: BleakGATTCharacteristic, data: bytearray) -> None:
-            nonlocal observed, first_notification
-            if not accepting or response.done() or disconnected.done():
-                return
-            if first_notification is None and request_start is not None:
-                first_notification = loop.time() - request_start
-            try:
-                status = assembler.feed(data)
-                if status is not None:
-                    if status.raw["device_name"] != "DX5 II":
-                        raise IncompatibleDevice(
-                            "Unexpected device model", "response", "model_mismatch"
-                        )
-                    observed = "validated"
-                    response.set_result(status)
-            except ProtocolError as error:
-                observed = error.reason
-                response.set_result(
-                    CommunicationError(
-                        "Invalid status response", "response", error.reason
-                    )
-                )
-            except IncompatibleDevice as error:
-                observed = error.reason
-                response.set_result(error)
-            except ValueError:
-                observed = "invalid_response"
-                response.set_result(
-                    CommunicationError("Invalid status response", "response", observed)
-                )
 
         async def connect() -> BleakClient:
             self.client = await establish_connection(
@@ -258,7 +227,7 @@ class _Transaction:
             _LOGGER.debug("Transaction %d: connectable device resolved", self.number)
             stage = "connect"
             client = await self._step(stage, connect(), CONNECT_TIMEOUT)
-            connected = True
+            self.connected = True
             if not client.is_connected:
                 raise CommunicationError("Device disconnected", stage, "disconnected")
             if client.address.upper() != address:
@@ -356,6 +325,70 @@ class _Transaction:
                 disconnected,
             )
 
+            return client, write
+        except CommunicationError:
+            raise
+        except Exception:
+            raise CommunicationError(
+                "Bluetooth transaction failed", stage, "backend_failure"
+            ) from None
+
+    async def retrieve(self, hass: HomeAssistant, address: str) -> DeviceStatus:
+        loop = asyncio.get_running_loop()
+        disconnected: asyncio.Future[None] = loop.create_future()
+        response: asyncio.Future[DeviceStatus | CommunicationError] = (
+            loop.create_future()
+        )
+        assembler = StatusResponseAssembler()
+        accepting = False
+        stage = "resolution"
+        observed = "no_response"
+        request_start: float | None = None
+        first_notification: float | None = None
+        started = loop.time()
+        _LOGGER.debug("Transaction %d [%s]: started", self.number, self.purpose)
+
+        def on_disconnect(_: BleakClient) -> None:
+            if self.connected and not disconnected.done():
+                disconnected.set_result(None)
+
+        def on_notification(_: BleakGATTCharacteristic, data: bytearray) -> None:
+            nonlocal observed, first_notification
+            if not accepting or response.done() or disconnected.done():
+                return
+            if first_notification is None and request_start is not None:
+                first_notification = loop.time() - request_start
+            try:
+                status = assembler.feed(data)
+                if status is not None:
+                    if status.raw["device_name"] != "DX5 II":
+                        raise IncompatibleDevice(
+                            "Unexpected device model", "response", "model_mismatch"
+                        )
+                    observed = "validated"
+                    response.set_result(status)
+            except ProtocolError as error:
+                observed = error.reason
+                response.set_result(
+                    CommunicationError(
+                        "Invalid status response", "response", error.reason
+                    )
+                )
+            except IncompatibleDevice as error:
+                observed = error.reason
+                response.set_result(error)
+            except ValueError:
+                observed = "invalid_response"
+                response.set_result(
+                    CommunicationError("Invalid status response", "response", observed)
+                )
+
+        try:
+            client, write = await self.open(
+                hass, address, on_disconnect, on_notification, disconnected
+            )
+            request = build_status_request()
+
             async def transmit() -> None:
                 nonlocal accepting, request_start
                 request_start = loop.time()
@@ -402,7 +435,7 @@ class _Transaction:
                 "Bluetooth transaction failed", stage, "backend_failure"
             ) from None
         finally:
-            accepting = connected = False
+            accepting = self.connected = False
             response.cancel()
             disconnected.cancel()
             if request_start is not None and _LOGGER.isEnabledFor(logging.DEBUG):
@@ -509,6 +542,62 @@ class _Transaction:
 _TRANSACTIONS: HassKey[dict[str, _Transaction]] = HassKey("topping_ble_transactions")
 
 
+def _cancel_cleanup_retry(transaction: _Transaction) -> None:
+    if transaction.cleanup_timer is not None:
+        transaction.cleanup_timer.cancel()
+        transaction.cleanup_timer = None
+    if transaction.cleanup_stop is not None:
+        transaction.cleanup_stop()
+        transaction.cleanup_stop = None
+
+
+def _forget(transactions: dict[str, _Transaction], address: str) -> None:
+    _cancel_cleanup_retry(transactions.pop(address))
+
+
+def _schedule_cleanup_retry(
+    hass: HomeAssistant, address: str, transaction: _Transaction
+) -> None:
+    """Retain a cleanup-only owner after the associated entry has stopped."""
+    if transaction.cleanup_timer is not None or hass.is_stopping:
+        return
+    delays = (5, 15, 30, 60, 120, 300)
+    delay = delays[transaction.cleanup_attempts]
+    transaction.cleanup_attempts = min(
+        transaction.cleanup_attempts + 1, len(delays) - 1
+    )
+
+    async def on_stop(_: Event) -> None:
+        transaction.cleanup_stop = None
+        _cancel_cleanup_retry(transaction)
+        if hass.data.get(_TRANSACTIONS, {}).get(address) is transaction:
+            if transaction.cleanup_waiter is not None:
+                await asyncio.shield(transaction.cleanup_waiter)
+            if hass.data.get(_TRANSACTIONS, {}).get(address) is transaction:
+                await async_retry_cleanup(hass, address)
+
+    async def retry_owner() -> None:
+        if hass.data.get(_TRANSACTIONS, {}).get(address) is transaction:
+            await async_retry_cleanup(hass, address)
+
+    @callback
+    def retry() -> None:
+        transaction.cleanup_timer = None
+        if (
+            hass.data.get(_TRANSACTIONS, {}).get(address) is transaction
+            and not hass.is_stopping
+        ):
+            hass.async_create_background_task(
+                retry_owner(), "TOPPING BLE connection cleanup"
+            )
+
+    if transaction.cleanup_stop is None:
+        transaction.cleanup_stop = hass.bus.async_listen_once(
+            EVENT_HOMEASSISTANT_STOP, on_stop
+        )
+    transaction.cleanup_timer = hass.loop.call_later(delay, retry)
+
+
 async def _finish(transaction: _Transaction) -> bool:
     """Complete bounded cleanup even if the caller is cancelled again."""
     cleanup = asyncio.create_task(transaction.cleanup())
@@ -523,12 +612,16 @@ async def _finish(transaction: _Transaction) -> bool:
     return cleanup.result()
 
 
-async def async_get_status(
-    hass: HomeAssistant, address: str, *, purpose: Purpose = "status"
-) -> DeviceStatus:
-    """Retrieve one validated status, with one active transaction per address."""
+async def _claim(hass: HomeAssistant, address: str, transaction: _Transaction) -> None:
+    """Exclude competing owners, including clients awaiting late cleanup."""
     address = address.upper()
     transactions = hass.data.setdefault(_TRANSACTIONS, {})
+    while (
+        previous := transactions.get(address)
+    ) is not None and previous.cleanup_waiter is not None:
+        # A cleanup-only retry may have started just before a resumed entry.
+        # Await its bounded attempt, then recheck ownership before connecting.
+        await asyncio.shield(previous.cleanup_waiter)
     if (previous := transactions.get(address)) is not None:
         if previous.active:
             _LOGGER.debug(
@@ -551,9 +644,19 @@ async def async_get_status(
         finally:
             previous.active = False
             if previous.resolved:
-                transactions.pop(address)
+                _forget(transactions, address)
 
-    transaction = transactions[address] = _Transaction(purpose)
+    transactions[address] = transaction
+
+
+async def async_get_status(
+    hass: HomeAssistant, address: str, *, purpose: Purpose = "status"
+) -> DeviceStatus:
+    """Retrieve one validated status, with one active transaction per address."""
+    address = address.upper()
+    transaction = _Transaction(purpose)
+    await _claim(hass, address, transaction)
+    transactions = hass.data[_TRANSACTIONS]
     primary: CommunicationError | None = None
     try:
         status = await transaction.retrieve(hass, address)
@@ -569,7 +672,7 @@ async def async_get_status(
         finally:
             transaction.active = False
             if transaction.resolved:
-                transactions.pop(address)
+                _forget(transactions, address)
     if not cleaned:
         error = CommunicationError(
             "Connection cleanup failed", "cleanup", "cleanup_failed"
@@ -590,14 +693,182 @@ async def async_retry_cleanup(hass: HomeAssistant, address: str) -> bool:
             "Transaction %d: cleanup retry blocked by active transaction",
             transaction.number,
         )
+        if transaction.cleanup_stop is not None:
+            _schedule_cleanup_retry(hass, address.upper(), transaction)
         return False
     _LOGGER.debug(
         "Transaction %d: retrying cleanup during teardown", transaction.number
     )
     transaction.active = True
+    waiter = transaction.cleanup_waiter = asyncio.get_running_loop().create_future()
     try:
         return await _finish(transaction)
     finally:
         transaction.active = False
+        transaction.cleanup_waiter = None
+        waiter.set_result(None)
         if transaction.resolved:
-            transactions.pop(address.upper())
+            _forget(transactions, address.upper())
+        else:
+            _schedule_cleanup_retry(hass, address.upper(), transaction)
+
+
+class PersistentSession(_Transaction):
+    """One validated subscription, accepting at most one outstanding response."""
+
+    def __init__(
+        self,
+        on_event: Callable[[StatusEvent], None],
+        on_lost: Callable[[], None],
+    ) -> None:
+        super().__init__("persistent")
+        self._loop = asyncio.get_running_loop()
+        self.lost: asyncio.Future[None] = self._loop.create_future()
+        self.failure: CommunicationError | None = None
+        self._on_event = on_event
+        self._on_lost = on_lost
+        self._decoder = PersistentDecoder()
+        self._partial_timer: asyncio.TimerHandle | None = None
+        self._partial_done: asyncio.Future[None] | None = None
+        self._response: asyncio.Future[DeviceStatus] | None = None
+        self._request_active = False
+        self._write: BleakGATTCharacteristic | None = None
+        self._accepting = True
+
+    def invalidate(self, reason: str) -> None:
+        """Fence callbacks and pending requests before starting cleanup."""
+        if not self._accepting:
+            return
+        self._accepting = False
+        self.connected = False
+        if self._partial_timer is not None:
+            self._partial_timer.cancel()
+            self._partial_timer = None
+        if self._partial_done is not None:
+            self._partial_done.cancel()
+            self._partial_done = None
+        self.failure = CommunicationError("Persistent session ended", "session", reason)
+        self.lost.set_result(None)
+        self._on_lost()
+
+    def check_live(self) -> None:
+        """Reject a request or result from an invalidated session."""
+        if self.failure is not None:
+            raise self.failure
+        if self.client is not None and not self.client.is_connected:
+            self.invalidate("disconnected")
+            assert self.failure is not None
+            raise self.failure
+
+    def _on_disconnect(self, _: BleakClient) -> None:
+        if self.connected:
+            self.invalidate("disconnected")
+
+    def _on_notification(self, _: BleakGATTCharacteristic, data: bytearray) -> None:
+        if not self._accepting:
+            return
+        try:
+            generation = self._decoder.assembly_generation
+            messages = self._decoder.feed_messages(data)
+            statuses = [msg for msg in messages if isinstance(msg, DeviceStatus)]
+            response = self._response
+            if statuses and (len(statuses) != 1 or response is None or response.done()):
+                raise ProtocolError("unexpected_status", "Uncorrelated status response")
+            if statuses and statuses[0].raw["device_name"] != "DX5 II":
+                raise ProtocolError("model_mismatch", "Unexpected device model")
+            if self._partial_timer is not None and (
+                not self._decoder.has_partial
+                or generation != self._decoder.assembly_generation
+            ):
+                self._partial_timer.cancel()
+                self._partial_timer = None
+                assert self._partial_done is not None
+                self._partial_done.set_result(None)
+                self._partial_done = None
+            if self._decoder.has_partial and self._partial_timer is None:
+                self._partial_done = self._loop.create_future()
+                self._partial_timer = self._loop.call_later(
+                    RESPONSE_TIMEOUT, self.invalidate, "incomplete_message"
+                )
+            # An output switch anywhere in this batch fences volume updates
+            # before dispatching independent events in their received order.
+            for message in messages:
+                if isinstance(message, StatusEvent) and message.field == "output_type":
+                    self._on_event(message)
+            for message in messages:
+                if isinstance(message, StatusEvent):
+                    if message.field != "output_type":
+                        self._on_event(message)
+                else:
+                    assert response is not None
+                    response.set_result(message)
+        except ProtocolError as error:
+            self.invalidate(error.reason)
+
+    async def connect(self, hass: HomeAssistant, address: str) -> None:
+        """Validate the GATT route before any application request."""
+        _, self._write = await self.open(
+            hass, address, self._on_disconnect, self._on_notification, self.lost
+        )
+        self.check_live()
+
+    async def read_status(self) -> DeviceStatus:
+        """Send the immutable request and accept only one correlated status."""
+        self.check_live()
+        assert self.client is not None and self._write is not None
+        if self._request_active:
+            raise CommunicationError(
+                "Another status request is active", "session", "active_request"
+            )
+        self._request_active = True
+        client, write = self.client, self._write
+        response: asyncio.Future[DeviceStatus] = self._loop.create_future()
+
+        async def transmit() -> None:
+            while self._partial_done is not None:
+                await asyncio.wait(
+                    (self._partial_done, self.lost), return_when=asyncio.FIRST_COMPLETED
+                )
+                self.check_live()
+            self.check_live()
+            request = build_status_request()
+            if write.max_write_without_response_size < len(request):
+                self.invalidate("insufficient_capacity")
+                self.check_live()
+            self._response = response
+            await client.write_gatt_char(write, request, response=False)
+
+        try:
+            await self._step("write_status", transmit(), WRITE_TIMEOUT, self.lost)
+            status = await self._step("response", response, RESPONSE_TIMEOUT, self.lost)
+            self.check_live()
+            _LOGGER.debug("Transaction %d: persistent status validated", self.number)
+            return status
+        except CommunicationError as error:
+            self.invalidate(error.reason)
+            assert self.failure is not None
+            raise self.failure from None
+        finally:
+            self._request_active = False
+            self._response = None
+            response.cancel()
+
+
+@asynccontextmanager
+async def async_persistent_session(
+    hass: HomeAssistant, address: str, session: PersistentSession
+) -> AsyncIterator[PersistentSession]:
+    """Hold the same exclusion and cleanup guarantees as fresh retrieval."""
+    address = address.upper()
+    await _claim(hass, address, session)
+    try:
+        await session.connect(hass, address)
+        yield session
+    finally:
+        session.invalidate("closed")
+        try:
+            await _finish(session)
+        finally:
+            session.active = False
+            if session.resolved:
+                _forget(hass.data[_TRANSACTIONS], address)
