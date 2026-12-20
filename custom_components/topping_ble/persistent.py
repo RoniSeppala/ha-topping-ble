@@ -9,7 +9,13 @@ from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from .protocol import DeviceStatus, StatusEvent
+from .protocol import (
+    DeviceStatus,
+    ProtocolError,
+    StatusEvent,
+    validate_control_status,
+    verify_mute,
+)
 from .transport import (
     CONTROL_WAIT_TIMEOUT,
     CommunicationError,
@@ -58,6 +64,8 @@ class PersistentMonitor:
         self._request_events: dict[str, int] = {}
         self._output_dirty = False
         self._output_during_request = False
+        self._control_dirty = False
+        self._pending_control_baseline: DeviceStatus | None = None
 
     async def start(self) -> DeviceStatus:
         """Require initial validation before entry setup can succeed."""
@@ -131,16 +139,43 @@ class PersistentMonitor:
         self._event_due = min(now + EVENT_DEBOUNCE, self._event_first + MAX_EVENT_DELAY)
         self._wake.set()
 
+    def _schedule_post_control_refresh(self) -> None:
+        now = self._loop.time()
+        if self._control_dirty and self._event_due is not None:
+            self._wake.set()
+            return
+        self._event_first = now
+        self._event_due = now + EVENT_DEBOUNCE
+        self._wake.set()
+
+    def _update_pending_control_baseline(self, field: str, value: int) -> None:
+        if self._pending_control_baseline is None:
+            return
+        updated = DeviceStatus(
+            MappingProxyType({**self._pending_control_baseline.raw, field: value})
+        )
+        try:
+            validate_control_status(updated)
+        except ProtocolError:
+            self._pending_control_baseline = None
+        else:
+            self._pending_control_baseline = updated
+
     def _on_event(self, event: StatusEvent) -> None:
-        if self._stopping or self._controlling:
+        if self._stopping:
             return
         if event.field == "output_type":
             self._output_dirty = True
             if self._requesting:
                 self._output_during_request = True
         if event.reconcile:
-            self._request_events.pop(event.field, None)
-            self._schedule_event_refresh()
+            self._control_dirty = True
+            self._pending_control_baseline = None
+            if not self._controlling:
+                self._request_events.pop(event.field, None)
+                self._schedule_event_refresh()
+            return
+        if self._controlling:
             return
         if self._requesting:
             self._request_events[event.field] = event.value
@@ -148,6 +183,11 @@ class PersistentMonitor:
             return
         status = self.coordinator.data
         if status.raw[event.field] != event.value:
+            if event.field == "is_on":
+                self._control_dirty = True
+                self._pending_control_baseline = None
+            else:
+                self._update_pending_control_baseline(event.field, event.value)
             self._publish(
                 DeviceStatus(MappingProxyType({**status.raw, event.field: event.value}))
             )
@@ -157,7 +197,7 @@ class PersistentMonitor:
     async def set_mute(
         self, value: int, authorised: Callable[[], bool]
     ) -> DeviceStatus:
-        """Wait for the current read and operate only on its connection generation."""
+        """Operate immediately on a clean session or reconcile pending events first."""
         session = self._session
         if session is None or not self._ready:
             raise CommunicationError("No ready session", "control", "not_ready")
@@ -172,8 +212,23 @@ class PersistentMonitor:
             if self._stopping or self._session is not session or not self._ready:
                 raise CommunicationError("Session changed", "control", "not_ready")
             session.check_live()
+            if self._control_dirty:
+                await self._retrieve_locked(session)
+                if self._stopping or self._session is not session or not self._ready:
+                    raise CommunicationError("Session changed", "control", "not_ready")
+                session.check_live()
+                if self._control_dirty:
+                    session.invalidate("state_mismatch")
+                    raise CommunicationError(
+                        "State reconciliation pending", "control", "state_mismatch"
+                    )
+            baseline = self.coordinator.data
             self._controlling = True
-            return await session.set_mute(value, authorised)
+            after = await session.set_mute(value, authorised, baseline=baseline)
+            if after is not baseline:
+                self._pending_control_baseline = after
+                self._schedule_post_control_refresh()
+            return after
         finally:
             self._controlling = False
             self._operation.release()
@@ -206,14 +261,31 @@ class PersistentMonitor:
                     raw[field] = value
             if not self._output_during_request:
                 self._output_dirty = False
+            if not self._output_dirty and self._event_due is None:
+                self._control_dirty = False
             session.check_live()
+            result = DeviceStatus(MappingProxyType(raw))
+            if (
+                self._pending_control_baseline is not None
+                and not self._output_during_request
+            ):
+                expected = self._pending_control_baseline
+                self._pending_control_baseline = None
+                expected_mute = expected.raw["is_mute"]
+                assert type(expected_mute) is int
+                try:
+                    verify_mute(expected, result, expected_mute)
+                except ProtocolError as error:
+                    session.invalidate(error.reason)
+                    raise CommunicationError(
+                        "Control verification failed", "control", error.reason
+                    ) from None
             now = self._loop.time()
             if not self._ready:
                 self._ready = True
                 self._healthy_since = now
                 _LOGGER.debug("Persistent monitoring validated and available")
             self.coordinator.last_success = datetime.now(UTC)
-            result = DeviceStatus(MappingProxyType(raw))
             self._publish(result)
             if not self._first.done():
                 self._first.set_result(result)
@@ -264,7 +336,8 @@ class PersistentMonitor:
         """Own connection generations and bounded automatic recovery."""
         while not self._stopping:
             self._event_first = self._event_due = None
-            self._manual_refresh = self._output_dirty = False
+            self._manual_refresh = self._output_dirty = self._control_dirty = False
+            self._pending_control_baseline = None
             self._healthy_since = None
             self._session = session = PersistentSession(self._on_event, self._on_lost)
             try:
