@@ -1,8 +1,31 @@
 # Development environment
 
+Use this when: setting up, running checks, updating dependencies or changing CI. Native development works on Windows, Linux and macOS. Home Assistant integration tests need Linux (or WSL).
+
+## Quick reference
+
+Run from the repository root (your worktree). Pinned versions: uv 0.13.17, CPython 3.14.10.
+
+| Purpose | Command |
+| --- | --- |
+| Set up | `uv sync --locked` |
+| Lint | `uv run --locked ruff check .` |
+| Format check | `uv run --locked ruff format --check .` |
+| Auto-fix and format | `uv run --locked ruff check --fix .` then `uv run --locked ruff format .` |
+| Types | `uv run --locked mypy custom_components/topping_ble/protocol.py tests/unit` |
+| Unit tests | `uv run --locked pytest tests/unit` |
+| Repository tests | `uv run --locked pytest tests/unit/test_repository.py tests/distribution` |
+| Dependency audit (advisory) | `uv audit --locked` |
+| Whitespace check | `git diff --check origin/main HEAD` |
+| Home Assistant tests (Linux only) | see [Home Assistant integration tests](#home-assistant-integration-tests-linux) |
+
+CI is the final authority: the `CI required` check must pass on the last revision of your PR. Never edit `uv.lock` by hand.
+
 This guide covers native development on Windows, Linux and macOS, with a separate Linux environment for Home Assistant integration tests.
 
 ## Prerequisites and setup
+
+Each agent and contributor works in a separate git worktree with its own `.venv` ([parallel work](agents/parallel-work.md#2-isolate-your-work)).
 
 Install Git and [uv 0.13.17](https://github.com/astral-sh/uv/releases/tag/0.13.17) for your operating system, following the [uv installation guide](https://docs.astral.sh/uv/getting-started/installation/). Make the `uv` executable available on your shell's `PATH`. If you already have uv installed, ensure it matches the required version.
 
@@ -78,7 +101,17 @@ unset UV_PROJECT_ENVIRONMENT
 
 The separate `.venv-ha` environment prevents the Home Assistant pytest plugin from affecting native unit tests. The official plugin requires asyncio auto mode for its asynchronous fixtures and requires disabling the standalone respx pytest plugin so that Home Assistant can install its HTTP library alias first. These options apply only to the Home Assistant test command. Native tests retain strict asyncio mode and explicit async markers.
 
-Tests use the official plugin's temporary Home Assistant configuration directory, mocked Bluetooth infrastructure and synthetic scanners and GATT clients. They verify the installed Bluetooth requirements against the targeted Core manifest and exercise discovery confirmation, manual selection, device and entity registration, state updates, the configuration entry lifecycle, scheduled polling, simulated failures and recovery. Recorded numbered responses are replayed through simulated configuration validation, initial refresh and polling, including partial responses and recovery. The synthetic GATT fixture audits recorded application writes, including fault-injected operations, against the independently reproduced 74-byte status request. Both the transport and coordinator tests run 100 successful transactions with an interruption and recovery. Registry and task checks verify persistent identities across unload and reload, removal of registrations when the entry is deleted and connection cleanup. Monitoring options tests exercise all three polling intervals, all six interval changes, completion-based scheduling during slow communication, paused entry setup and manual refresh suppression, active cancellation, rapid reloads, failure backoff, unresolved cleanup and recovery. Entity tests check verified input and output labels alongside raw codes. Persistent-mode tests replay captured event windows, exercise more than 100 requests in a single simulated session, verify independent event updates and output/volume reconciliation, and cover periodic scheduling, recovery and release. Tests also exercise the manual buttons, opt-in mute switch and read-only recovery after uncertain control, and audit every application write. Physical compatibility requires separately authorised hardware verification.
+Tests use the official plugin's temporary Home Assistant configuration directory, mocked Bluetooth infrastructure and synthetic scanners and GATT clients. They never touch physical hardware. Physical compatibility requires separately authorised, supervised hardware verification. The audit in each area also checks every application write against the independent 74-byte status request fixture.
+
+| Test file | Covers |
+| --- | --- |
+| `tests/integration/test_config_flow.py` | Discovery confirmation, manual selection, validation, options |
+| `tests/integration/test_transport.py` | GATT transactions, fragments, failures, 100 transactions with recovery |
+| `tests/integration/test_lifecycle.py` | Entities, registries, polling intervals, pause, reload, backoff, cleanup |
+| `tests/integration/test_persistent.py` | Persistent subscriptions, events, reconciliation, standby and wake, recovery |
+| `tests/integration/test_control.py` | Opt-in mute switch, write audit, read-only recovery after uncertain control |
+
+Add a row when you add a test file. Recorded responses are replayed from the fixtures described in [protocol.md](protocol.md#fixtures-and-verification).
 
 ## Continuous integration
 

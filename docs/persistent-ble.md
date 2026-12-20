@@ -1,5 +1,23 @@
 # Persistent BLE monitoring investigation
 
+Use this when: changing connection lifecycle, polling, reconnection, unsolicited-event handling or standby/wake behaviour. Evidence labels: **verified (hardware)**, **verified (simulated)**, **recorded**, **inferred**, **unknown**.
+
+## Quick reference
+
+| Fact | Result | Evidence |
+| --- | --- | --- |
+| Persistent session | One connection stayed healthy for 42 minutes, including a 25-minute idle period, with no polling or command `413` replies | Verified (hardware): direct Windows BLE (Bleak 3.0.2), DX5 II V2.63 |
+| Polling on one connection | 15, 30 and 60 second intervals all succeeded (24 requests) | Verified (hardware): Windows |
+| State-change events | Volume, mute, input, output, gain, sampling and PEQ index notifications. Output changes also change volume without a volume event, so reconcile full status | Recorded |
+| Standby and wake | Power events (command 256) arrive. The BLE connection stays up during standby. Status works in standby and `sampling` changes 2 to 0 | Recorded (Windows) |
+| Bluetooth audio coexistence | BLE status requests worked during phone Bluetooth playback, judged visually on the DAC display | Verified (hardware), audible quality unknown |
+| Persistence through Home Assistant, a local adapter or an ESPHome proxy | | Unknown: pending supervised physical verification |
+| Other firmware, longer sessions, concurrent BLE users | | Unknown |
+
+Implementation rules: persistent mode is opt-in and fresh connections stay the default. Treat unsolicited events as partial updates or refresh triggers. Validate each event schema, debounce rapid events and reconcile full status after power and output changes.
+
+## Evidence record
+
 ## Experimental conditions
 
 On 20 December 2026, the maintainer and diagnostic probe tested one TOPPING DX5 II using direct Windows BLE communication (CPython 3.12.10, Bleak 3.0.2, WinRT). The maintainer reported device firmware V2.63 and Bluetooth firmware 1.04. The full status retained raw firmware fields `xmos_version = 611`, `mcu_version = 611` and `bt_version = 260`. Their relationship with the displayed firmware versions remains unknown.
