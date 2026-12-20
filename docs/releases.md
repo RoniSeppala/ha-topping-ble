@@ -1,60 +1,74 @@
 # Release guide
 
-[GitHub Releases](https://github.com/RoniSeppala/ha-topping-ble/releases) provide versioned downloads for HACS and manual installation. Follow the [release policy](../CONTRIBUTING.md#release-policy). The repository already has the [HACS integration layout](https://www.hacs.xyz/docs/publish/integration/), so GitHub's automatically generated source archives and tagged integration files are sufficient for distribution.
+Policy: [CONTRIBUTING.md](../CONTRIBUTING.md#release-policy). [GitHub Releases](https://github.com/RoniSeppala/ha-topping-ble/releases) are the distribution channel for HACS and manual installs, so GitHub's source archive of the tagged commit is the release. Agents prepare and verify. The maintainer decides, merges and publishes. Only one agent prepares a release at a time (see [parallel work](agents/parallel-work.md#3-respect-file-ownership)).
 
-## Responsibilities
+## Who does what
 
-| Activity | Responsibility |
+| Step | Who |
 | --- | --- |
-| Identify user-facing changes and verification limits | Contributors and development agents in each pull request |
-| Decide release timing, version and preview or regular release | Maintainer, informed by the agent's recommendation |
-| Prepare metadata, documentation, release notes, checks and preparation pull request | Release preparation agent |
-| Review and merge the preparation pull request | Maintainer |
-| Verify merged commit and CI, create and review draft | Release preparation agent |
-| Review evidence and publish or promote the release | Maintainer |
-| Verify public release, tag and available distribution checks | Release preparation agent |
+| Recommend version and release type, with reasons | Agent |
+| Decide timing, version and type | Maintainer |
+| Prepare the release PR (versions, lockfile, notes) | Agent |
+| Review and merge the release PR | Maintainer |
+| Verify the merged commit and create the draft | Agent |
+| Review the evidence and publish or promote | Maintainer |
+| Verify the public release | Agent |
 
-Physical hardware testing requires explicit authorisation and follows the [supervised verification procedure](installation.md). Report physical and simulated verification separately.
+Physical hardware testing needs the maintainer's supervision (see [installation.md](installation.md)). Report physical and simulated results separately.
 
-## Prepare a release
+## Choose the release type
 
-1. Inspect the published releases, tags and current `main`. Review changes since the previous release, or all relevant changes for the first release. Recommend a version and release type, including the reasons for any compatibility change.
-2. With the maintainer's agreement, create a focused release preparation branch from `main`. Set `custom_components/topping_ble/manifest.json` and `pyproject.toml` to the agreed numeric version, update `uv.lock` using `uv lock` with the pinned development environment and review the lockfile diff for unintended dependency changes. If the agreed version already matches all three files, retain it. Review HACS metadata and user documentation for compatibility with the actual candidate.
-3. Prepare the user-facing release notes using the structure below. Base claims on the actual source, tests and documented hardware observations. Include relevant pull request links.
-4. Run the applicable checks in the [development guide](development.md), including the repository metadata test and locked dependency verification. Review the complete diff, create the preparation pull request and monitor CI. Investigate failures and record the disposition of dependency audit findings.
-5. After the maintainer merges the pull request, identify the full SHA of the candidate commit on `main`. Verify the mandatory `CI required` check passed for that exact commit (the push-to-main run) and review its advisory dependency audit. Recheck the release contents and version metadata at that commit. If additional changes are needed, prepare a new pull request and repeat verification.
+| | Pre-release (preview) | Regular release |
+| --- | --- | --- |
+| Use when | Some features lack physical Home Assistant verification | Every feature claimed in the notes was physically verified in Home Assistant on the release commit |
+| GitHub settings | `--prerelease`, title `vX.Y.Z preview` | No pre-release flag, title `vX.Y.Z` |
+| Notes must | List the unverified behaviour and the acceptance tests still required | State the verified firmware, Home Assistant version and connection route |
+| Extra checks | None | The maintainer confirms the hardware results for the exact commit. No open safety issues. Upgrade from the previous regular release works. The release installs from the stable HACS channel. |
 
-### Release notes
+An unchanged preview can be promoted to a regular release once those extra checks pass for the same commit, with updated notes and the maintainer's approval. If source changes are needed, make a new version.
 
-- **Overview** with the version, release type and intended audience.
-- **Changes** describing user-facing features and fixes, with relevant pull request links.
-- **Compatibility and installation** covering the supported device evidence, Home Assistant requirements, HACS or manual installation, breaking changes and any migration or recovery requirements.
-- **Verification** listing checks and results for the target commit, with the categories in [CONTRIBUTING.md](../CONTRIBUTING.md#testing-and-verification).
-- **Known limitations** covering unsupported or unverified behaviour and outstanding hardware acceptance tests.
+## Prepare the release
 
-The first release, [`v0.1.0`](https://github.com/RoniSeppala/ha-topping-ble/releases/tag/v0.1.0), is a preview of read-only DX5 II monitoring. Its notes cover fresh and opt-in persistent connections, monitoring intervals, pause, recovery and standby/wake notifications. The candidate targets Home Assistant 2026.12.2. Earlier physical Home Assistant results cover PR 11 on DX5 II firmware V2.63, with the exact tested commit and active connection route unconfirmed. Configurable monitoring, persistence and standby/wake on the release candidate still require supervised physical Home Assistant verification unless subsequently verified and documented. See [Bluetooth verification](bluetooth.md#physical-home-assistant-verification) and [standby and wake evidence](persistent-ble.md#standby-and-wake-investigation-pr-15). The `v0.2.0` pre-release adds opt-in mute control using the verified outgoing command protocol. It retains the Home Assistant 2026.12.2 target and requires supervised physical validation of both monitoring and control. Follow the [mute acceptance procedure](installation.md#mute-control-acceptance-test-preview).
+1. Review published releases, tags and `main`. Recommend a version and release type ([Semantic Versioning](https://semver.org/), see the policy).
+2. After the maintainer agrees, branch from `main`. Set the same numeric version in `custom_components/topping_ble/manifest.json` and `pyproject.toml`. Run `uv lock` and check the `uv.lock` diff changes only the project version. Check HACS metadata and user documentation against the actual candidate.
+3. Write the release notes from the actual source, tests and recorded hardware results.
+4. Run the checks in [development.md](development.md), review the full diff, open the release PR and monitor CI.
+5. After the maintainer merges, take the full SHA of the merge commit on `main`. Confirm `CI required` passed for that exact commit, and review its advisory dependency audit. If anything needs changing, make a new PR.
+
+## Release notes
+
+Use these headings. Keep them brief and factual.
+
+1. **Overview**: version, release type, audience.
+2. **Changes**: user-facing features and fixes, with PR links.
+3. **Compatibility and installation**: tested device and firmware, Home Assistant version, HACS or manual install, breaking changes, migration or recovery steps.
+4. **Verification**: checks and results for the exact commit, using the categories in [CONTRIBUTING.md](../CONTRIBUTING.md#testing-and-verification).
+5. **Known limitations**: unsupported or unverified behaviour and outstanding acceptance tests.
 
 ## Create the draft
 
-Use the configured GitHub authentication and confirm the intended repository, version, and verified commit before creating a draft. Check for an existing tag or release with the same version on GitHub, including drafts. If one already exists, inspect it and resolve the discrepancy with the maintainer before continuing. Never reuse a published version for different code.
-
-The [GitHub CLI](https://cli.github.com/manual/gh_release_create) can create a draft targeting the full verified SHA. The following PowerShell example uses the first preview version. Replace the commit and release notes path with the verified full SHA and a temporary Markdown file containing the prepared release notes.
+Use the configured GitHub authentication. First check that no tag or release (including drafts) already uses the version. If one does, stop and ask the maintainer. Never reuse a published version for different code.
 
 ```powershell
-$releaseTag = 'v0.1.0'
-$releaseCommit = '<verified full commit SHA>'
-$releaseNotes = '<path to release notes Markdown file>'
-gh release create $releaseTag --repo RoniSeppala/ha-topping-ble --target $releaseCommit --title "$releaseTag preview" --notes-file $releaseNotes --draft --prerelease
+$tag = 'vX.Y.Z'
+$sha = '<verified full commit SHA>'
+$notes = '<path to release notes Markdown file>'
+gh release create $tag --repo RoniSeppala/ha-topping-ble --target $sha --title "$tag preview" --notes-file $notes --draft --prerelease
 ```
 
-For a regular release, omit `--prerelease` and use the version as the title. Confirm the resulting release is a draft with the agreed version, target SHA, notes and pre-release status. Report the draft link, verification evidence and limitations to the maintainer. If the authenticated tool cannot create or inspect the draft, report the blocker.
+For a regular release, drop `--prerelease` and use `--title "$tag"`. Then confirm the draft has the right version, target SHA, notes and pre-release status, and give the maintainer the draft link, verification evidence and limitations. If you cannot create or inspect the draft, report the blocker.
 
-## Maintainer publication
+## Publish and verify
 
-Review the draft and the reported verification evidence. Confirm the version, release type, exact target commit, compatibility statements and limitations. Publish the release from GitHub after approval. An unchanged preview can be promoted to a regular release after sufficient verification of the same commit, with updated notes and maintainer approval. If any source changes are necessary, prepare a new version instead.
+The maintainer reviews the draft and publishes it. Afterwards the agent checks that:
 
-## Verify publication and recovery
+- the release is public and the tag points at the intended SHA,
+- the tag matches the version in `manifest.json`,
+- the source archive contains the whole `custom_components/topping_ble` directory and the HACS metadata,
+- HACS can select and download it in an authorised isolated environment (with beta versions enabled for a preview).
 
-After publication, verify that the release is public and the tag resolves to the intended SHA, that the tag matches the manifest version, and that the downloadable source archive contains the full `custom_components/topping_ble` directory and HACS metadata. Confirm the release is selectable and downloadable in HACS in an authorised isolated environment, with beta versions enabled for a preview. Record any unavailable checks explicitly. See the [installation guide](installation.md#hacs-custom-repository) for the user procedure.
+Record any check that could not be done.
 
-If the release is defective, document the affected version, limitations and recovery instructions. Preserve its published tag. The maintainer can decide whether to amend its notes or withdraw the release from distribution. Prepare fixes through the standard pull request and release process using a new version. Users can return to the last working release or restore their Home Assistant backup as described in [updates and rollback](installation.md#updates-and-rollback).
+## If a release is defective
+
+Keep the published tag. Document the affected version, its limitations and how to recover. The maintainer decides whether to amend the notes or withdraw the release. Fix forward with a new version. Users can go back to the last working release or restore their Home Assistant backup ([updates and rollback](installation.md#updates-and-rollback)).
