@@ -1,6 +1,6 @@
 # Python virtual environments
 /.venv/
-/.venv-ha/
+/.venv-*/
 /venv/
 /env/
 /.direnv/
