@@ -400,8 +400,8 @@ async def test_coalescing_and_expired_volume_never_write_late(
         first = asyncio.create_task(runtime.async_set_volume(-76))
         await asyncio.sleep(0)
         last = asyncio.create_task(runtime.async_set_volume(-76.5))
-        with pytest.raises(HomeAssistantError, match="superseded"):
-            await first
+        # A replaced request finishes silently; the latest reports the outcome.
+        await first
         await last
     simulation.clients[-1].expected_new_setters.append((258, 153))
     device.hold = asyncio.Event()
@@ -413,6 +413,39 @@ async def test_coalescing_and_expired_volume_never_write_late(
         with pytest.raises(HomeAssistantError, match="authorisation ended"):
             await expired
     assert device.settings["volume"] == 153
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_volume_superseded_during_preflight_finishes_silently(
+    hass: HomeAssistant, simulation: Simulation, mode: str
+) -> None:
+    """Rapid slider movement: only the latest target is written, without errors."""
+    device = ControlDevice()
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass,
+        options={
+            CONF_CONTROL_ENABLED: True,
+            CONF_CONNECTION_MODE: mode,
+            "max_volume_hpa_bal": 151,
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    runtime = entry.runtime_data
+    device.hold = asyncio.Event()
+    with patch.object(coordinator, "VOLUME_COALESCE", 0):
+        first = asyncio.create_task(runtime.async_set_volume(-76))
+        await device.entered.wait()
+        latest = asyncio.create_task(runtime.async_set_volume(-77))
+        await asyncio.sleep(0)
+        device.hold.set()
+        await first
+        await latest
+    simulation.clients[-1].expected_new_setters.append((258, 154))
+    assert device.settings["volume"] == 154
+    assert runtime.last_update_success
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -835,8 +868,7 @@ async def test_pending_volume_after_submitted_setter_uses_only_latest_request(
         await asyncio.sleep(0)
         device.ack_hold.set()
         await active
-        with pytest.raises(HomeAssistantError, match="superseded"):
-            await pending
+        await pending
         if latest_valid:
             await latest
         else:
@@ -1660,7 +1692,7 @@ async def test_cancellation_resistant_setter_fences_replacement_connection(
         with pytest.raises(asyncio.CancelledError):
             await control
         if pending is not None:
-            with pytest.raises(HomeAssistantError, match="superseded or invalidated"):
+            with pytest.raises(HomeAssistantError, match="Volume request invalidated"):
                 await pending
         assert cancelled.is_set()
         assert not old.control_available

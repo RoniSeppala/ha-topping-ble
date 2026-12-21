@@ -72,6 +72,9 @@ class ControlIntent:
     deadline: float
     context: DeviceStatus
     cancelled: bool = False
+    # Cancelled only because a newer volume request replaced it before any
+    # setter was written: the newer request reports the outcome instead.
+    superseded: bool = False
     submitted: bool = False
     reuse_until: float = 0.0
 
@@ -210,6 +213,18 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         ):
             self._intent.cancelled = True
 
+    def _supersede_volume(self) -> None:
+        """Replace unsent volume requests with a newer volume request."""
+        for request in (self._pending_volume, self._intent):
+            if (
+                request is not None
+                and request.command == 258
+                and not request.submitted
+                and not request.cancelled
+            ):
+                request.superseded = True
+        self.invalidate_pending_volume()
+
     def reconcile_volume_context(self, status: DeviceStatus) -> None:
         """Revoke an unsent volume request when monitoring observes a change."""
         request = self._pending_volume or self._intent
@@ -261,7 +276,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     async def async_set_volume(self, value: float) -> None:
         """Keep only the latest unsubmitted absolute volume request."""
         had_pending = self._pending_volume is not None
-        self.invalidate_pending_volume()
+        self._supersede_volume()
         try:
             if type(value) not in (int, float):
                 raise ProtocolError("invalid_volume", "Volume must be numeric")
@@ -294,7 +309,10 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if self._pending_volume is request:
                 self._pending_volume = None
         if request.cancelled:
-            raise HomeAssistantError("Volume request superseded or invalidated")
+            if request.superseded:
+                _LOGGER.debug("Volume request superseded by a newer request")
+                return
+            raise HomeAssistantError("Volume request invalidated")
         await self._execute(request)
 
     def confirm_power_recovery(self, status: DeviceStatus) -> bool:
@@ -432,11 +450,17 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 self.reconcile_volume_context(error.status)
                 self.confirm_power_recovery(error.status)
                 self.async_set_updated_data(error.status)
+            if request.superseded and not error.cleanup_failed:
+                _LOGGER.debug("Volume request superseded before write: %s", error)
+                return
             raise HomeAssistantError(str(error)) from None
         except CommunicationError as error:
             if error.reason not in ("busy", "not_ready"):
                 self.invalidate_pending_volume()
                 self.async_set_update_error(UpdateFailed(str(error)))
+            elif request.superseded:
+                _LOGGER.debug("Volume request superseded before write: %s", error)
+                return
             raise HomeAssistantError(str(error)) from None
         except asyncio.CancelledError:
             self.invalidate_pending_volume()
