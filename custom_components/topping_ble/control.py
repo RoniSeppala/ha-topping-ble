@@ -10,6 +10,10 @@ from .protocol import (
     validate_control_status,
 )
 
+# Recorded display-mode (344) and VU-meter (372) notifications do not alter
+# audio routing or safety-gating control fields.
+BENIGN_UNSOLICITED_COMMANDS = frozenset({344, 372})
+
 LIMIT_KEYS = (
     "max_volume_hpa_se",
     "max_volume_hpa_bal",
@@ -119,3 +123,18 @@ def validate_policy(
         raise ProtocolError(
             "policy_rejected", "Requested volume exceeds the configured maximum"
         )
+
+
+def is_baseline_fresh(
+    *,
+    now: float,
+    full_status_at: float | None,
+    dirty: bool,
+    max_age: float,
+) -> bool:
+    """Return True only when cached status comes from a recent clean full read."""
+    return (
+        not dirty
+        and full_status_at is not None
+        and 0.0 <= (now - full_status_at) <= max_age
+    )

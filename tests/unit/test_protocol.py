@@ -13,6 +13,7 @@ from custom_components.topping_ble.protocol import (
     ProtocolError,
     StatusEvent,
     StatusResponseAssembler,
+    UnrecognisedEvent,
     build_status_request,
     parse_status_payload,
     parse_status_response,
@@ -823,3 +824,30 @@ def test_continuous_decoder_budget_is_per_message() -> None:
     with pytest.raises(ProtocolError, match="frame count"):
         for sequence in range(129):
             decoder.feed_messages(struct.pack(">2sHH", b"\x5e\xc7", sequence, 1) + b"x")
+
+
+def test_persistent_unrecognised_event_decoding_and_validation() -> None:
+    decoder = PersistentDecoder()
+    benign = encode(
+        b'{"cmd":372,"type":1,"session_id":0,"errcode":0,"errmsg":"","data":{"vu_meter_level":0}}'
+    )
+    unknown = encode(
+        b'{"cmd":390,"type":1,"session_id":0,"errcode":0,"errmsg":"","data":{"unknown_setting":1}}'
+    )
+    uncorrelated = encode(
+        b'{"cmd":390,"type":1,"session_id":2,"errcode":0,"errmsg":"","data":{"unknown_setting":1}}'
+    )
+    assert decoder.feed_messages(benign + unknown + uncorrelated) == [
+        UnrecognisedEvent(372),
+        UnrecognisedEvent(390),
+    ]
+    with pytest.raises(ProtocolError) as ack_error:
+        decoder.feed_messages(uncorrelated, strict=True)
+    assert ack_error.value.reason == "invalid_ack"
+    for invalid in (
+        b'{"cmd":390,"type":1,"session_id":0,"errcode":1,"errmsg":"","data":{}}',
+        b'{"cmd":390,"type":1,"session_id":0,"errcode":0,"errmsg":"fail","data":{}}',
+    ):
+        with pytest.raises(ProtocolError) as env_error:
+            decoder.feed_messages(encode(invalid))
+        assert env_error.value.reason == "invalid_envelope"

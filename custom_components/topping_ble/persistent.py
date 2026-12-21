@@ -9,15 +9,18 @@ from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
+from .control import BENIGN_UNSOLICITED_COMMANDS, is_baseline_fresh
 from .protocol import (
     DeviceStatus,
     ProtocolError,
     StatusEvent,
+    UnrecognisedEvent,
     validate_control_status,
     verify_mute,
 )
 from .transport import (
     CONTROL_WAIT_TIMEOUT,
+    RESPONSE_TIMEOUT,
     CommunicationError,
     ControlRejected,
     PersistentSession,
@@ -67,6 +70,12 @@ class PersistentMonitor:
         self._output_during_request = False
         self._control_dirty = False
         self._pending_control_baseline: DeviceStatus | None = None
+        self._full_status_at: float | None = None
+        self._last_retrieve_at = 0.0
+
+    @property
+    def _baseline_max_age(self) -> float:
+        return self.interval + RESPONSE_TIMEOUT + MIN_REQUEST_INTERVAL
 
     async def start(self) -> DeviceStatus:
         """Require initial validation before entry setup can succeed."""
@@ -114,6 +123,12 @@ class PersistentMonitor:
 
     def _on_lost(self) -> None:
         self.coordinator.invalidate_pending_volume()
+        if self._pending_control_baseline is not None:
+            _LOGGER.debug(
+                "Session lost before post-control status verification completed"
+            )
+            self._pending_control_baseline = None
+        self._full_status_at = None
         if (
             self._ready
             and self._healthy_since is not None
@@ -162,6 +177,16 @@ class PersistentMonitor:
             self._pending_control_baseline = None
         else:
             self._pending_control_baseline = updated
+
+    def _on_unrecognised(self, event: UnrecognisedEvent) -> None:
+        if self._stopping or event.command in BENIGN_UNSOLICITED_COMMANDS:
+            return
+        if not self._controlling:
+            self.coordinator.invalidate_pending_volume()
+        self._control_dirty = True
+        self._pending_control_baseline = None
+        if not self._controlling or self._requesting:
+            self._schedule_event_refresh()
 
     def _on_event(self, event: StatusEvent) -> None:
         if self._stopping:
@@ -243,10 +268,20 @@ class PersistentMonitor:
                 raise ControlRejected(
                     "Control authorisation ended", "control", "not_ready"
                 )
+            max_age = self._baseline_max_age
             reconciled = False
-            if self._control_dirty or (
-                (command != 260 or value == 0)
-                and self._pending_control_baseline is not None
+            if (
+                self._control_dirty
+                or (command != 260 and self._pending_control_baseline is not None)
+                or (
+                    command == 260
+                    and not is_baseline_fresh(
+                        now=self._loop.time(),
+                        full_status_at=self._full_status_at,
+                        dirty=self._control_dirty,
+                        max_age=max_age,
+                    )
+                )
             ):
                 await self._retrieve_locked(session)
                 reconciled = True
@@ -258,8 +293,14 @@ class PersistentMonitor:
                     raise CommunicationError(
                         "State reconciliation pending", "control", "state_mismatch"
                     )
-            # Mute-on retains the merged clean-session fast path. New setters
-            # and unmute need fresh settings that may change without an event.
+            # Mute and unmute share the fast cached path while the full-status
+            # baseline remains clean and within its monotonic freshness bound.
+            reuse_mute = command == 260 and is_baseline_fresh(
+                now=self._loop.time(),
+                full_status_at=self._full_status_at,
+                dirty=self._control_dirty,
+                max_age=max_age,
+            )
             reuse_volume = (
                 command == 258
                 and self._loop.time() < reuse_until
@@ -267,13 +308,26 @@ class PersistentMonitor:
             )
             baseline = (
                 self.coordinator.data
-                if reconciled or (command == 260 and value == 1) or reuse_volume
+                if reconciled or reuse_mute or reuse_volume
                 else None
             )
+            baseline_verified = reconciled or self._pending_control_baseline is None
 
             def authorised_at_submission() -> bool:
-                return authorised() and (
-                    not reuse_volume or reconciled or self._loop.time() < reuse_until
+                now = self._loop.time()
+                return (
+                    authorised()
+                    and (not reuse_volume or reconciled or now < reuse_until)
+                    and (
+                        command != 260
+                        or reconciled
+                        or is_baseline_fresh(
+                            now=now,
+                            full_status_at=self._full_status_at,
+                            dirty=self._control_dirty,
+                            max_age=max_age,
+                        )
+                    )
                 )
 
             self._controlling = True
@@ -291,6 +345,7 @@ class PersistentMonitor:
                 policy,
                 mark_submitted,
                 baseline=baseline,
+                baseline_verified=baseline_verified,
             )
             if command == 260 and was_submitted:
                 self._pending_control_baseline = after
@@ -351,6 +406,9 @@ class PersistentMonitor:
                         "Control verification failed", "control", error.reason
                     ) from None
             now = self._loop.time()
+            self._last_retrieve_at = now
+            if not self._control_dirty:
+                self._full_status_at = now
             if not self._ready:
                 self._ready = True
                 self._healthy_since = now
@@ -381,7 +439,6 @@ class PersistentMonitor:
 
     async def _monitor(self, session: PersistentSession) -> None:
         await self._retrieve(session)
-        completed = self._loop.time()
         while True:
             session.check_live()
             now = self._loop.time()
@@ -395,7 +452,7 @@ class PersistentMonitor:
             entry = self.coordinator.config_entry
             assert entry is not None
             if not entry.pref_disable_polling:
-                deadlines.append(completed + self.interval)
+                deadlines.append(self._last_retrieve_at + self.interval)
             if self._manual_refresh:
                 deadlines.append(now)
             if self._event_due is not None:
@@ -404,12 +461,11 @@ class PersistentMonitor:
                 # Recheck the system preference without sending a BLE request.
                 await self._wait(self.interval)
                 continue
-            due = max(min(deadlines), completed + MIN_REQUEST_INTERVAL)
+            due = max(min(deadlines), self._last_retrieve_at + MIN_REQUEST_INTERVAL)
             if due > now:
                 await self._wait(due - now)
                 continue
             await self._retrieve(session)
-            completed = self._loop.time()
 
     async def _run(self) -> None:
         """Own connection generations and bounded automatic recovery."""
@@ -417,8 +473,13 @@ class PersistentMonitor:
             self._event_first = self._event_due = None
             self._manual_refresh = self._output_dirty = self._control_dirty = False
             self._pending_control_baseline = None
+            self._full_status_at = None
             self._healthy_since = None
-            self._session = session = PersistentSession(self._on_event, self._on_lost)
+            self._session = session = PersistentSession(
+                self._on_event,
+                self._on_lost,
+                on_unrecognised=self._on_unrecognised,
+            )
             try:
                 async with async_persistent_session(
                     self.coordinator.hass, self.coordinator.address, session

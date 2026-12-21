@@ -524,12 +524,11 @@ async def test_mute_and_unmute(
                     for call in gatt.client.write_gatt_char.call_args_list[
                         persistent_writes:
                     ]
-                ] == ([260] if value == 1 else [278, 260])
-                count = 2 if value == 1 else 3
+                ] == [260]
                 await wait_until(
                     lambda: (
                         len(gatt.client.write_gatt_char.call_args_list)
-                        == persistent_writes + count
+                        == persistent_writes + 2
                     )
                 )
                 assert [
@@ -537,7 +536,7 @@ async def test_mute_and_unmute(
                     for call in gatt.client.write_gatt_char.call_args_list[
                         persistent_writes:
                     ]
-                ] == ([260, 278] if value == 1 else [278, 260, 278])
+                ] == [260, 278]
         if mode == "persistent":
             device.mute = 1
             simulation.clients[-1].emit(event_frame(260, is_mute=True))
@@ -677,6 +676,7 @@ async def test_fresh_safety_check_rejects_stale_cached_state(
         [(330, {"peq_index": 1})],
         [(298, {"sampling": 0})],
         [(262, {"input_type": 2})],
+        [(390, {"unknown_setting": 1})],
     ],
 )
 async def test_persistent_dirty_session_reconciles_before_control(
@@ -700,6 +700,8 @@ async def test_persistent_dirty_session_reconciles_before_control(
         with pytest.raises(HomeAssistantError, match="unsafe_status"):
             await entry.runtime_data.async_set_mute(1)
         assert device.mute == 0
+        assert gatt.client.is_connected
+        assert entry.runtime_data.last_update_success
         assert [
             decode_request(call.args[1])["cmd"]
             for call in gatt.client.write_gatt_char.call_args_list
@@ -740,7 +742,7 @@ async def test_persistent_background_reconciliation_fences_silent_state_mismatch
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_persistent_rapid_mute_toggles_revalidate_before_unmute(
+async def test_persistent_rapid_mute_toggles_do_not_block_on_status_read(
     hass: HomeAssistant, simulation: Simulation
 ) -> None:
     device = ControlDevice()
@@ -767,12 +769,12 @@ async def test_persistent_rapid_mute_toggles_revalidate_before_unmute(
         assert [
             decode_request(call.args[1])["cmd"]
             for call in gatt.client.write_gatt_char.call_args_list
-        ] == [278, 260, 278, 260]
-        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 5)
+        ] == [278, 260, 260]
+        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 4)
         assert [
             decode_request(call.args[1])["cmd"]
             for call in gatt.client.write_gatt_char.call_args_list
-        ] == [278, 260, 278, 260, 278]
+        ] == [278, 260, 260, 278]
         # Dirty session with safe reconciled state reads 278 first, then writes 260.
         with patch.object(persistent, "EVENT_DEBOUNCE", 5):
             gatt.emit(event_frame(330, peq_index=1))
@@ -781,20 +783,109 @@ async def test_persistent_rapid_mute_toggles_revalidate_before_unmute(
         assert [
             decode_request(call.args[1])["cmd"]
             for call in gatt.client.write_gatt_char.call_args_list
-        ] == [278, 260, 278, 260, 278, 278, 260]
+        ] == [278, 260, 260, 278, 278, 260]
         # Post-control physical events during debounce update or clear the baseline cleanly.
         device.settings["volume"] = 152
         gatt.emit(event_frame(258, volume=152))
-        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 8)
+        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 7)
         assert gatt.client.is_connected
         assert entry.runtime_data.data.raw["volume"] == 152
         await turn(hass, entity, 0)
         gatt.expected_setters.append(0)
         device.settings["input_type"] = 1
         gatt.emit(event_frame(262, input_type=1))
-        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 11)
+        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 9)
         assert gatt.client.is_connected
         assert hass.states.is_state(entity, "unavailable")
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_persistent_baseline_freshness_benign_events_and_optimistic_repeat(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    device = ControlDevice()
+    device.emit_mute_event = False
+    simulation.configure = device.configure
+    advertise(hass)
+    with patch.multiple(persistent, EVENT_DEBOUNCE=5, MIN_REQUEST_INTERVAL=0):
+        entry = create_entry(
+            hass,
+            options={
+                CONF_CONTROL_ENABLED: True,
+                CONF_CONNECTION_MODE: "persistent",
+                "max_volume_hpa_bal": 150,
+            },
+        )
+        hass.config_entries.async_update_entry(entry, pref_disable_polling=True)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        runtime = entry.runtime_data
+        monitor = runtime._persistent_monitor
+        assert monitor is not None
+        gatt = simulation.clients[-1]
+        initial_success = runtime.last_success
+        assert initial_success is not None
+        # Benign display/VU notifications do not dirty the cached baseline.
+        gatt.emit(event_frame(344, display_mode=2))
+        gatt.emit(event_frame(372, vu_meter_level=0))
+        assert not monitor._control_dirty
+        await runtime.async_set_mute(1)
+        gatt.expected_setters.append(1)
+        # Ack-derived optimistic mute does not overwrite last_success or block repeat mute.
+        assert runtime.last_success == initial_success
+        await runtime.async_set_mute(1)
+        gatt.expected_setters.append(1)
+        assert [
+            decode_request(call.args[1])["cmd"]
+            for call in gatt.client.write_gatt_char.call_args_list
+        ] == [278, 260, 260]
+        # Complete post-control confirmation, then expire the monotonic baseline
+        # age while periodic polling is disabled.
+        await runtime.async_request_refresh()
+        await wait_until(lambda: monitor._pending_control_baseline is None)
+        assert [
+            decode_request(call.args[1])["cmd"]
+            for call in gatt.client.write_gatt_char.call_args_list
+        ] == [278, 260, 260, 278]
+        # Confirmed mute state now short-circuits a third mute(1) without writing.
+        await runtime.async_set_mute(1)
+        assert [
+            decode_request(call.args[1])["cmd"]
+            for call in gatt.client.write_gatt_char.call_args_list
+        ] == [278, 260, 260, 278]
+        assert monitor._full_status_at is not None
+        monitor._full_status_at -= monitor._baseline_max_age + 1
+        device.settings["step"] = 1
+        with pytest.raises(HomeAssistantError, match="unsafe_status"):
+            await runtime.async_set_mute(0)
+        assert gatt.client.is_connected
+        assert runtime.last_update_success
+        assert [
+            decode_request(call.args[1])["cmd"]
+            for call in gatt.client.write_gatt_char.call_args_list
+        ] == [278, 260, 260, 278, 278]
+        # Restore a safe baseline, then verify benign vs unrecognised events mid-setter.
+        device.settings["step"] = 0
+        await runtime.async_request_refresh()
+        await wait_until(lambda: runtime.control_available)
+        device.ack_hold = asyncio.Event()
+        task = asyncio.create_task(runtime.async_set_mute(0))
+        await device.setter_entered.wait()
+        gatt.emit(event_frame(344, display_mode=2))
+        gatt.emit(event_frame(372, vu_meter_level=0))
+        device.ack_hold.set()
+        await task
+        gatt.expected_setters.append(0)
+        device.ack_hold = asyncio.Event()
+        device.setter_entered.clear()
+        fenced = asyncio.create_task(runtime.async_set_mute(1))
+        await device.setter_entered.wait()
+        gatt.emit(event_frame(390, unknown_setting=1))
+        device.ack_hold.set()
+        with pytest.raises(HomeAssistantError, match="state_mismatch"):
+            await fenced
+        gatt.expected_setters.append(1)
+        assert not runtime.control_available
+        await wait_until(lambda: not gatt.client.is_connected)
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 

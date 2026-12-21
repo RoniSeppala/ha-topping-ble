@@ -342,7 +342,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 )
             if self._stopping:
                 raise HomeAssistantError("Device entry is stopping")
-            self.last_success = datetime.now(UTC)
+            if not (self._persistent_monitor is not None and request.command == 260):
+                self.last_success = datetime.now(UTC)
             self.confirm_power_recovery(status)
             if request.command == 258 and self._pending_volume is not None:
                 pending = self._pending_volume
