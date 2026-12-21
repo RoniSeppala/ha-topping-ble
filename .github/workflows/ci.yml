@@ -140,6 +140,8 @@ jobs:
         name: Dependency audit (advisory)
         runs-on: ubuntu-latest
         timeout-minutes: 10
+        # Advisory: findings show as a failed job without failing the run.
+        continue-on-error: true
         permissions:
             contents: read
         steps:
