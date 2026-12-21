@@ -638,6 +638,7 @@ class PersistentDecoder(StatusResponseAssembler):
                 )
                 or (field == "input_type" and value not in INPUT_NAMES)
                 or (field == "headphone_gain" and value not in (0, 1))
+                or (field == "volume" and value not in VOLUME_SETTER_VALUES)
             )
             results.append(StatusEvent(field, value, reconcile))
         return results

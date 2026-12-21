@@ -445,6 +445,40 @@ async def test_mute_after_submitted_volume_waits_for_it_to_settle(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_volume_event_outside_step_range_is_not_published(
+    hass: HomeAssistant, simulation: Simulation, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(persistent, "MIN_REQUEST_INTERVAL", 0)
+    device = ControlDevice()
+    device.settings.update(step=1, volume=82)
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass,
+        options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: "persistent"},
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    published: list[object] = []
+    remove = entry.runtime_data.async_add_listener(
+        lambda: published.append(entry.runtime_data.data.raw["volume"])
+    )
+    requests = len(simulation.clients[-1].client.write_gatt_char.call_args_list)
+    # Raw 150 is valid at the half-dB step but outside the 1 dB step's range.
+    # The device has actually moved to raw 81; only the full read may show it.
+    device.settings["volume"] = 81
+    simulation.clients[-1].emit(event_frame(258, volume=150))
+    await wait_until(
+        lambda: (
+            len(simulation.clients[-1].client.write_gatt_char.call_args_list) > requests
+        )
+    )
+    await wait_until(lambda: 81 in published)
+    assert 150 not in published
+    assert entry.runtime_data.data.raw["volume"] == 81
+    remove()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])
 async def test_unmute_and_wake_require_configured_limit(
     hass: HomeAssistant, simulation: Simulation, mode: str

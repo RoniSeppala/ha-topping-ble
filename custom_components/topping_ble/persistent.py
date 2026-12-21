@@ -230,7 +230,15 @@ class PersistentMonitor:
             self._routing_dirty = True
             if self._requesting:
                 self._routing_during_request = True
-        if event.reconcile or coupled_route:
+        # The decoder bounds volume to 0-198; at the 1 dB step the verified
+        # range is 0-99, so a larger value is never published.
+        invalid_volume = (
+            event.field == "volume"
+            and status is not None
+            and status.raw.get("step") == 1
+            and event.value > 99
+        )
+        if event.reconcile or coupled_route or invalid_volume:
             self._control_dirty = True
             self._pending_control_baseline = None
             if not self._controlling:

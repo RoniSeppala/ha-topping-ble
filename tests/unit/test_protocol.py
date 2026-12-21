@@ -769,6 +769,26 @@ def test_persistent_rejects_malformed_event(changes: dict[str, object]) -> None:
         )
 
 
+@pytest.mark.parametrize(
+    ("volume", "reconcile"),
+    [(-1, True), (0, False), (99, False), (198, False), (199, True), (500, True)],
+)
+def test_persistent_volume_event_outside_verified_range_reconciles(
+    volume: int, reconcile: bool
+) -> None:
+    message = {
+        "cmd": 258,
+        "type": 1,
+        "session_id": 0,
+        "errcode": 0,
+        "errmsg": "",
+        "data": {"volume": volume},
+    }
+    assert PersistentDecoder().feed_messages(encode(json.dumps(message).encode())) == [
+        StatusEvent("volume", volume, reconcile)
+    ]
+
+
 @pytest.mark.parametrize("power", [False, True])
 def test_persistent_power_event(power: bool) -> None:
     message = {
