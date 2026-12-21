@@ -183,7 +183,7 @@ The maintainer confirmed the following input and output labels during physical t
 
 `DeviceStatus.input_name` and `DeviceStatus.output_name` return these labels or `None` for unverified codes. The [control investigation](control-protocol.md#volume-conversion-and-limits) confirmed the two volume-step representations, measured endpoint and intermediate settings, and captured both route setter formats. Raw monitoring settings retain their original values. The control preview separately validates the safety-relevant settings before any setter.
 
-The follow-up status response contains 18 additional fields compared with the historical 31-field recording. Their names and raw integer values are preserved in the [49-field status fixture](../tests/unit/fixtures/dx5_ii_status_wire.json). Meanings and supported ranges for additional settings require independent verification.
+The follow-up status response contains 18 additional fields compared with the historical 31-field recording. Their names and raw integer values are preserved in the [49-field status fixture](../tests/unit/fixtures/dx5_ii_status_wire.json). Read semantics for `step`, `volume_memory_mode` and `mode` are recorded in [additional supervised status observations](control-protocol.md#additional-supervised-status-observations). Meanings and supported ranges for the other additional settings require independent verification.
 
 ## Additional protocol capabilities reported upstream
 

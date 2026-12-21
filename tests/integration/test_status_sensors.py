@@ -71,7 +71,7 @@ async def test_raw_sensors_disabled_diagnostic_and_recorded_values(
         assert entity.entity_category is EntityCategory.DIAGNOSTIC
         assert entity.disabled_by is entity_registry.RegistryEntryDisabler.INTEGRATION
         assert hass.states.get(entity.entity_id) is None
-    for key in ("volume_step", "volume_memory", "line_output_mode"):
+    for key in ("volume_step", "volume_memory", "output_mode"):
         assert entities[key].disabled_by is None
         assert entities[key].entity_category is None
 
@@ -80,7 +80,7 @@ async def test_raw_sensors_disabled_diagnostic_and_recorded_values(
         assert state(hass, entity) == str(RECORDED[field])
     assert state(hass, entities["volume_step"]) == "0.5 dB"
     assert state(hass, entities["volume_memory"]) == "Follow output"
-    assert state(hass, entities["line_output_mode"]) == "PRE"
+    assert state(hass, entities["output_mode"]) == "PRE"
     device_name = RECORDED["device_name"]
     assert all(device_name not in state(hass, entity) for entity in entities.values())
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -134,7 +134,7 @@ async def test_labelled_sensors(
     assert (
         state(hass, entities["volume_step"]),
         state(hass, entities["volume_memory"]),
-        state(hass, entities["line_output_mode"]),
+        state(hass, entities["output_mode"]),
     ) == expected
     assert await hass.config_entries.async_unload(entry.entry_id)
 
@@ -159,5 +159,5 @@ async def test_raw_sensors_missing_or_invalid_values_are_unknown(
     assert state(hass, entities["polarity_raw"]) == "-3"
     assert state(hass, entities["volume_step"]) == "unknown"
     assert state(hass, entities["volume_memory"]) == "Follow output"
-    assert state(hass, entities["line_output_mode"]) == "PRE"
+    assert state(hass, entities["output_mode"]) == "PRE"
     assert await hass.config_entries.async_unload(entry.entry_id)

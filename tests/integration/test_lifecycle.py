@@ -55,7 +55,7 @@ EXPECTED_STATES = {
     "headphone_gain_code_raw": "0",
     "volume_step": "unknown",
     "volume_memory": "Follow output",
-    "line_output_mode": "PRE",
+    "output_mode": "PRE",
 }
 
 
@@ -213,7 +213,7 @@ async def test_entity_states_availability_and_refresh(
             "headphone_gain_code_raw": "9",
             "volume_step": "unknown",
             "volume_memory": "Follow output",
-            "line_output_mode": "PRE",
+            "output_mode": "PRE",
         },
     )
     simulation.configure = lambda gatt: setattr(

@@ -16,7 +16,7 @@ LABELLED_FIELDS: dict[str, tuple[str, dict[int, str]]] = {
         "volume_memory_mode",
         {0: "Follow input", 1: "Follow output", 2: "Disabled"},
     ),
-    "line_output_mode": ("mode", {0: "PRE", 1: "DAC"}),
+    "output_mode": ("mode", {0: "PRE", 1: "DAC"}),
 }
 
 # Remaining integer fields of the recorded 49-field status, exposed without
