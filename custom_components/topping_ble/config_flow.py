@@ -31,7 +31,7 @@ from .const import (
     DOMAIN,
     POLLING_INTERVALS,
 )
-from .control import LIMIT_KEYS, volume_to_raw
+from .control import DEFAULT_VOLUME_LIMIT, LIMIT_KEYS, volume_to_raw
 from .protocol import DeviceStatus, ProtocolError
 from .transport import (
     CommunicationError,
@@ -140,8 +140,12 @@ class ToppingBleConfigFlow(ConfigFlow, domain=DOMAIN):
         return None
 
     def _create_entry(self, address: str) -> ConfigFlowResult:
+        # New entries start with a visible, editable quiet limit on every
+        # output so that enabling control never leaves volume uncapped.
         return self.async_create_entry(
-            title="TOPPING DX5 II", data={CONF_ADDRESS: address}
+            title="TOPPING DX5 II",
+            data={CONF_ADDRESS: address},
+            options={key: DEFAULT_VOLUME_LIMIT for key in LIMIT_KEYS},
         )
 
     async def async_step_bluetooth(
@@ -269,24 +273,24 @@ class ToppingOptionsFlow(OptionsFlowWithReload):
                         for mode, seconds in POLLING_INTERVALS.items()
                     }
                 ),
-                **{
-                    probatio.Optional(
-                        key,
-                        default=str(-options[key] / 2)
-                        if type(options.get(key)) is int and 0 <= options[key] <= 198
-                        else "",
-                    ): str
-                    for key in LIMIT_KEYS
-                },
+                # Suggested rather than default values: the frontend omits a
+                # cleared field, which must unset the limit, not restore it.
+                **{probatio.Optional(key): str for key in LIMIT_KEYS},
             }
+        )
+        schema = self.add_suggested_values_to_schema(
+            schema,
+            {
+                key: str(-options[key] / 2)
+                for key in LIMIT_KEYS
+                if type(options.get(key)) is int and 0 <= options[key] <= 198
+            },
         )
         if user_input is not None:
             updated = {**options, **user_input}
             errors: dict[str, str] = {}
             for key in LIMIT_KEYS:
-                if key not in user_input:
-                    continue
-                if user_input[key] == "":
+                if user_input.get(key, "").strip() == "":
                     updated.pop(key, None)
                 else:
                     try:

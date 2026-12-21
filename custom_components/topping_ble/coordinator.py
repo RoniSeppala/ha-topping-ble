@@ -30,7 +30,13 @@ from .const import (
     DEFAULT_POLLING_MODE,
     POLLING_INTERVALS,
 )
-from .control import effective_limit, validate_policy, validate_request, volume_to_raw
+from .control import (
+    effective_limit,
+    validate_policy,
+    validate_request,
+    volume_in_half_db,
+    volume_to_raw,
+)
 from .persistent import PersistentMonitor
 from .protocol import (
     CONTROL_ARGUMENTS,
@@ -72,6 +78,9 @@ class ControlIntent:
     deadline: float
     context: DeviceStatus
     cancelled: bool = False
+    # Cancelled only because a newer volume request replaced it before any
+    # setter was written: the newer request reports the outcome instead.
+    superseded: bool = False
     submitted: bool = False
     reuse_until: float = 0.0
 
@@ -172,6 +181,22 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         limit = effective_limit(self._options, self.data.output_name, gain)
         return None if limit is None else -limit / 2
 
+    @property
+    def volume_target(self) -> float | None:
+        """Newest live volume request in displayed decibels, if any."""
+        for request in (self._pending_volume, self._intent):
+            if request is not None and request.command == 258 and not request.cancelled:
+                try:
+                    return (
+                        -volume_in_half_db(
+                            request.value, request.context.raw.get("step")
+                        )
+                        / 2
+                    )
+                except ProtocolError:
+                    return None
+        return None
+
     def _control_authorised(self, *, require_loaded: bool = True) -> bool:
         entry = self.config_entry
         return (
@@ -210,6 +235,18 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         ):
             self._intent.cancelled = True
 
+    def _supersede_volume(self) -> None:
+        """Replace unsent volume requests with a newer volume request."""
+        for request in (self._pending_volume, self._intent):
+            if (
+                request is not None
+                and request.command == 258
+                and not request.submitted
+                and not request.cancelled
+            ):
+                request.superseded = True
+        self.invalidate_pending_volume()
+
     def reconcile_volume_context(self, status: DeviceStatus) -> None:
         """Revoke an unsent volume request when monitoring observes a change."""
         request = self._pending_volume or self._intent
@@ -218,7 +255,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             assert type(previous) is int
             try:
                 verify_control(request.context, status, 258, previous)
-            except ProtocolError:
+            except ProtocolError as error:
+                _LOGGER.debug("Unsent volume request revoked: %s", error)
                 self.invalidate_pending_volume()
 
     def _new_intent(self, command: int, value: int) -> ControlIntent:
@@ -260,7 +298,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     async def async_set_volume(self, value: float) -> None:
         """Keep only the latest unsubmitted absolute volume request."""
         had_pending = self._pending_volume is not None
-        self.invalidate_pending_volume()
+        self._supersede_volume()
         try:
             if type(value) not in (int, float):
                 raise ProtocolError("invalid_volume", "Volume must be numeric")
@@ -279,9 +317,19 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         if self._intent is not None and self._intent.command != 258:
             raise HomeAssistantError("Another device control request is in progress")
         self._pending_volume = request
-        loop = asyncio.get_running_loop()
         if not had_pending:
-            self._volume_due = loop.time() + VOLUME_COALESCE
+            self._volume_due = asyncio.get_running_loop().time() + VOLUME_COALESCE
+        # Show the requested target while it is pending; the final listener
+        # update reverts to the reported volume if the request fails.
+        self.async_update_listeners()
+        try:
+            await self._await_volume_turn(request)
+        finally:
+            if not self._stopping:
+                self.async_update_listeners()
+
+    async def _await_volume_turn(self, request: ControlIntent) -> None:
+        loop = asyncio.get_running_loop()
         try:
             async with asyncio.timeout_at(request.deadline):
                 await asyncio.sleep(max(0, self._volume_due - loop.time()))
@@ -293,7 +341,10 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if self._pending_volume is request:
                 self._pending_volume = None
         if request.cancelled:
-            raise HomeAssistantError("Volume request superseded or invalidated")
+            if request.superseded:
+                _LOGGER.debug("Volume request superseded by a newer request")
+                return
+            raise HomeAssistantError("Volume request invalidated")
         await self._execute(request)
 
     def confirm_power_recovery(self, status: DeviceStatus) -> bool:
@@ -310,7 +361,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if self.hass.loop.time() < expires:
                 try:
                     verify_control(before, status, 256, value)
-                except ProtocolError:
+                except ProtocolError as error:
+                    _LOGGER.debug("Power fence retained: %s", error)
                     return False
             pending.pop(self.address)
             return True
@@ -382,10 +434,17 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     ):
                         await self._operation.acquire()
                 except TimeoutError:
+                    if request.superseded:
+                        _LOGGER.debug("Volume request superseded while waiting")
+                        return
                     raise HomeAssistantError(
                         "Status retrieval is still active"
                     ) from None
                 acquired = True
+                if request.superseded:
+                    # Replaced while a poll held the connection; never written.
+                    _LOGGER.debug("Volume request superseded while waiting")
+                    return
                 if not self.available_for(request.command) or not authorised():
                     raise HomeAssistantError("Device control is unavailable")
                 status = await async_set_control(
@@ -409,7 +468,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 pending = self._pending_volume
                 try:
                     verify_control(pending.context, status, 258, request.value)
-                except ProtocolError:
+                except ProtocolError as error:
+                    _LOGGER.debug("Queued volume request revoked: %s", error)
                     self.invalidate_pending_volume()
                 else:
                     # A queued absolute target may follow our own verified write.
@@ -429,11 +489,17 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 self.reconcile_volume_context(error.status)
                 self.confirm_power_recovery(error.status)
                 self.async_set_updated_data(error.status)
+            if request.superseded and not error.cleanup_failed:
+                _LOGGER.debug("Volume request superseded before write: %s", error)
+                return
             raise HomeAssistantError(str(error)) from None
         except CommunicationError as error:
             if error.reason not in ("busy", "not_ready"):
                 self.invalidate_pending_volume()
                 self.async_set_update_error(UpdateFailed(str(error)))
+            elif request.superseded:
+                _LOGGER.debug("Volume request superseded before write: %s", error)
+                return
             raise HomeAssistantError(str(error)) from None
         except asyncio.CancelledError:
             self.invalidate_pending_volume()

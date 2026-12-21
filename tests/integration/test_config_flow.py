@@ -18,6 +18,7 @@ from pytest_homeassistant.common import MockConfigEntry  # type: ignore[import-u
 
 from custom_components.topping_ble import transport
 from custom_components.topping_ble.const import DOMAIN
+from custom_components.topping_ble.control import LIMIT_KEYS
 
 from .conftest import (
     ADDRESS,
@@ -172,6 +173,8 @@ async def test_selection(hass: HomeAssistant, simulation: Simulation) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["result"].unique_id == SECOND
     assert result["data"] == {CONF_ADDRESS: SECOND}
+    # Every output starts with a visible -50 dB (raw 100) maximum.
+    assert result["result"].options == dict.fromkeys(LIMIT_KEYS, 100)
     await hass.async_block_till_done()
     assert [address.upper() for address in simulation.addresses] == [SECOND, SECOND]
     for client in simulation.clients:

@@ -19,6 +19,9 @@ BENIGN_UNSOLICITED_COMMANDS = frozenset({344, 372})
 FIXED_DAC_INPUTS = frozenset({0, 1})
 FIXED_DAC_OUTPUTS = frozenset({2, 6})
 
+# Initial maximum for every output on new entries: -50 dB in half-dB units.
+DEFAULT_VOLUME_LIMIT = 100
+
 LIMIT_KEYS = (
     "max_volume_hpa_se",
     "max_volume_hpa_bal",

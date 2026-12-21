@@ -446,6 +446,11 @@ class PersistentMonitor:
                 try:
                     verify_mute(expected, result, expected_mute)
                 except ProtocolError as error:
+                    _LOGGER.debug(
+                        "Mute reconciliation verification failed (%s): %s",
+                        error.reason,
+                        error,
+                    )
                     session.invalidate(error.reason)
                     raise CommunicationError(
                         "Control verification failed", "control", error.reason

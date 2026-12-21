@@ -194,7 +194,9 @@ def verify_control(
         expected = value if field == changed else before.raw[field]
         if after.raw[field] != expected:
             raise ProtocolError(
-                "state_mismatch", f"Unexpected control setting: {field}"
+                "state_mismatch",
+                f"Unexpected control setting: {field} "
+                f"(expected {expected!r}, reported {after.raw[field]!r})",
             )
 
 
