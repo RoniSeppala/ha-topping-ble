@@ -463,3 +463,35 @@ async def test_diagnostics_does_not_wait_on_active_transaction_lock(
     release.set()
     await refresh_task
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_diagnostics_redacts_nested_untrusted_status_values(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    simulation: Simulation,
+) -> None:
+    """Nested device values cannot smuggle strings into the download."""
+    advertise(hass)
+    simulation.configure = lambda gatt: setattr(
+        gatt,
+        "response",
+        status_frame(
+            nested_object={"label": "nested-object-canary", "level": 3},
+            nested_list=["nested-list-canary", 4],
+            empty_text="",
+        ),
+    )
+    entry = _create_diagnostics_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    diagnostics, raw_http = await _fetch_diagnostics_and_raw_http(
+        hass, hass_client, entry
+    )
+    status = diagnostics["status"]
+    assert status["nested_object"] == REDACTED
+    assert status["nested_list"] == REDACTED
+    assert status["empty_text"] == REDACTED
+    assert status["volume"] == 100
+    for body in (json.dumps(diagnostics), raw_http):
+        assert "nested-object-canary" not in body
+        assert "nested-list-canary" not in body
+    assert await hass.config_entries.async_unload(entry.entry_id)

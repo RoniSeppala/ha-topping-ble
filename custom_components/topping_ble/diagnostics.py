@@ -62,14 +62,17 @@ def _scrub_strings(value: Any, tokens: tuple[str, ...]) -> Any:
 
 
 def _prepare_raw_status(raw: dict[str, object]) -> dict[str, object]:
-    """Preserve raw numeric status settings while redacting unmapped string fields."""
-    prepared: dict[str, object] = {}
-    for key, value in raw.items():
-        if isinstance(value, str) and value and key not in TO_REDACT:
-            prepared[key] = REDACTED
-        else:
-            prepared[key] = value
-    return prepared
+    """Preserve raw scalar status settings and redact everything else.
+
+    Device data is untrusted: strings, and nested objects or lists that could
+    carry strings, are redacted rather than inspected.
+    """
+    return {
+        key: value
+        if value is None or isinstance(value, (bool, int, float))
+        else REDACTED
+        for key, value in raw.items()
+    }
 
 
 async def async_get_config_entry_diagnostics(
