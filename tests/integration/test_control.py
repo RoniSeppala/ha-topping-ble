@@ -544,6 +544,51 @@ async def test_unconfirmed_wake_remains_fenced_across_reload_until_full_status(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_unconfirmed_wake_fence_clears_on_full_status_after_window(
+    hass: HomeAssistant, simulation: Simulation, mode: str
+) -> None:
+    device = ControlDevice()
+    device.settings["is_on"] = 0
+    device.stuck_wake = True
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass,
+        options={
+            CONF_CONTROL_ENABLED: True,
+            CONF_CONNECTION_MODE: mode,
+            "max_volume_hpa_bal": 151,
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    with patch.object(transport, "POWER_TRANSITION_TIMEOUT", 0.1):
+        with pytest.raises(HomeAssistantError, match="transition_timeout"):
+            await entry.runtime_data.async_set_power(1)
+    simulation.clients[-1].expected_new_setters.append((256, 1))
+    pending = hass.data[coordinator._POWER_PENDING]
+    assert entry.runtime_data.address in pending
+    # The wake never takes effect and the knob is turned while still fenced.
+    device.settings["volume"] = 160
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await wait_until(lambda: entry.runtime_data.data.raw["volume"] == 160)
+    assert entry.runtime_data.address in pending
+    assert not entry.runtime_data.available_for(256)
+    # A full status read after the window clears the fence despite the change.
+    before, value, _ = pending[entry.runtime_data.address]
+    pending[entry.runtime_data.address] = (before, value, hass.loop.time() - 1)
+    await entry.runtime_data.async_request_refresh()
+    await wait_until(lambda: entry.runtime_data.available_for(256))
+    assert entry.runtime_data.address not in pending
+    assert entry.runtime_data.data.raw["is_on"] == 0
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+def test_power_fence_window_exceeds_transition_wait() -> None:
+    assert coordinator.POWER_FENCE_WINDOW > transport.POWER_TRANSITION_TIMEOUT
+
+
 @pytest.mark.parametrize("latest_valid", [True, False])
 async def test_pending_volume_after_submitted_setter_uses_only_latest_request(
     hass: HomeAssistant, simulation: Simulation, latest_valid: bool

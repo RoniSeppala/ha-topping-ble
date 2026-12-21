@@ -42,6 +42,7 @@ from .protocol import (
 )
 from .transport import (
     CONTROL_WAIT_TIMEOUT,
+    POWER_TRANSITION_TIMEOUT,
     CommunicationError,
     ControlRejected,
     async_get_status,
@@ -54,7 +55,12 @@ _FAILURE_BACKOFF = (60, 120, 240, 300)
 CONTROL_DEADLINE = 10
 VOLUME_COALESCE = 0.15
 VOLUME_BASELINE_REUSE = 0.5
-_POWER_PENDING: HassKey[dict[str, tuple[DeviceStatus, int]]] = HassKey(
+# An unconfirmed power command fences control until a full status read either
+# confirms the target with unchanged settings or is taken after this window.
+# The window is a design bound (twice the transition wait), not a measured
+# device limit; a wake completing later than this remains unverified.
+POWER_FENCE_WINDOW = 2 * POWER_TRANSITION_TIMEOUT
+_POWER_PENDING: HassKey[dict[str, tuple[DeviceStatus, int, float]]] = HassKey(
     "topping_ble_power_pending"
 )
 
@@ -275,14 +281,21 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         await self._execute(request)
 
     def confirm_power_recovery(self, status: DeviceStatus) -> bool:
-        """Clear deferred-power uncertainty only on confirmed target status."""
+        """Clear deferred-power uncertainty from a full status read.
+
+        The fence clears on confirmed target status with unchanged settings, or
+        on any full status read taken after the fence window, so a changed
+        setting or a wake that never took effect cannot block control
+        indefinitely. Later commands always validate against fresh status.
+        """
         pending = self.hass.data.get(_POWER_PENDING, {})
         if self.address in pending:
-            before, value = pending[self.address]
-            try:
-                verify_control(before, status, 256, value)
-            except ProtocolError:
-                return False
+            before, value, expires = pending[self.address]
+            if self.hass.loop.time() < expires:
+                try:
+                    verify_control(before, status, 256, value)
+                except ProtocolError:
+                    return False
             pending.pop(self.address)
             return True
         return False
@@ -321,6 +334,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 self.hass.data.setdefault(_POWER_PENDING, {})[self.address] = (
                     before,
                     request.value,
+                    asyncio.get_running_loop().time() + POWER_FENCE_WINDOW,
                 )
 
         def acknowledged(projected: DeviceStatus) -> None:
