@@ -610,6 +610,44 @@ async def test_options_validate_and_clear_volume_limits_without_setters(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_options_show_stored_limits_and_omitted_field_clears_limit(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    """The frontend omits a cleared optional field; that must unset the limit."""
+    device = ControlDevice()
+    simulation.configure = device.configure
+    advertise(hass)
+    options = {
+        CONF_CONNECTION_MODE: "fresh",
+        CONF_CONTROL_ENABLED: True,
+        CONF_MONITORING_ENABLED: True,
+        CONF_POLLING_MODE: "60_seconds",
+    }
+    entry = create_entry(
+        hass, options={**options, "max_volume_hpa_bal": 151, "max_volume_lo_se": 100}
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    schema = flow["data_schema"]
+    assert schema is not None
+    suggested = {
+        str(key): (key.description or {}).get("suggested_value")
+        for key in schema.schema
+    }
+    assert suggested["max_volume_hpa_bal"] == "-75.5"
+    assert suggested["max_volume_lo_se"] == "-50.0"
+    assert suggested["max_volume_lo_bal"] is None
+    result = await hass.config_entries.options.async_configure(
+        flow["flow_id"], {**options, "max_volume_hpa_bal": "-75.5"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert entry.options["max_volume_hpa_bal"] == 151
+    assert "max_volume_lo_se" not in entry.options
+    assert device.settings["volume"] == 151
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_volume_request_waiting_for_poll_cannot_use_changed_volume(
     hass: HomeAssistant, simulation: Simulation
 ) -> None:
