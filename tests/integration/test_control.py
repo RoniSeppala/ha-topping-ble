@@ -1,6 +1,7 @@
 """Exercise opt-in mute through real Home Assistant switch services."""
 
 import asyncio
+import logging
 from typing import Any
 from unittest.mock import patch
 
@@ -674,9 +675,21 @@ async def test_volume_request_waiting_for_poll_cannot_use_changed_volume(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_peq_event_during_volume_preflight_fences_control(
-    hass: HomeAssistant, simulation: Simulation
+@pytest.mark.parametrize(
+    ("event", "detail"),
+    [
+        (event_frame(330, peq_index=1), "peq_index event 1"),
+        (event_frame(394, dc_detection_sensitivity=1), "command 394"),
+    ],
+)
+async def test_unreconcilable_event_during_volume_preflight_fences_control(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    caplog: pytest.LogCaptureFixture,
+    event: bytes,
+    detail: str,
 ) -> None:
+    caplog.set_level(logging.DEBUG, logger="custom_components.topping_ble")
     device = ControlDevice()
     simulation.configure = device.configure
     advertise(hass)
@@ -693,11 +706,13 @@ async def test_peq_event_during_volume_preflight_fences_control(
     with patch.object(coordinator, "VOLUME_COALESCE", 0):
         control = asyncio.create_task(entry.runtime_data.async_set_volume(-76))
         await device.entered.wait()
-        simulation.clients[-1].emit(event_frame(330, peq_index=1))
+        simulation.clients[-1].emit(event)
         device.hold.set()
         with pytest.raises(HomeAssistantError, match="state_mismatch"):
             await control
     assert device.settings["volume"] == 151
+    # Field-level diagnosis reaches the debug log without device identifiers.
+    assert detail in caplog.text
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -1144,7 +1159,10 @@ async def test_fresh_mute_updates_ui_at_ack_and_verifies_on_same_connection(
 
 @pytest.mark.parametrize("fault", ["silent_mute_mismatch", "volume_change"])
 async def test_fresh_post_ack_mismatch_fences_and_recovers_read_only(
-    hass: HomeAssistant, simulation: Simulation, fault: str
+    hass: HomeAssistant,
+    simulation: Simulation,
+    caplog: pytest.LogCaptureFixture,
+    fault: str,
 ) -> None:
     device = ControlDevice()
     device.emit_mute_event = False
@@ -1156,8 +1174,15 @@ async def test_fresh_post_ack_mismatch_fences_and_recovers_read_only(
     assert await hass.config_entries.async_setup(entry.entry_id)
     entity = switch_id(hass, entry.entry_id)
     device.fault = fault
+    caplog.set_level(logging.DEBUG, logger="custom_components.topping_ble")
     with pytest.raises(HomeAssistantError, match="state_mismatch"):
         await turn(hass, entity, 1)
+    assert "Control command 260 verification failed (state_mismatch)" in caplog.text
+    assert (
+        "is_mute (expected 1, reported 0)"
+        if fault == "silent_mute_mismatch"
+        else "Unexpected control setting: volume (expected"
+    ) in caplog.text
     gatt = simulation.clients[-1]
     gatt.expected_setters.append(1)
     assert [

@@ -218,7 +218,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             assert type(previous) is int
             try:
                 verify_control(request.context, status, 258, previous)
-            except ProtocolError:
+            except ProtocolError as error:
+                _LOGGER.debug("Unsent volume request revoked: %s", error)
                 self.invalidate_pending_volume()
 
     def _new_intent(self, command: int, value: int) -> ControlIntent:
@@ -310,7 +311,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if self.hass.loop.time() < expires:
                 try:
                     verify_control(before, status, 256, value)
-                except ProtocolError:
+                except ProtocolError as error:
+                    _LOGGER.debug("Power fence retained: %s", error)
                     return False
             pending.pop(self.address)
             return True
@@ -409,7 +411,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 pending = self._pending_volume
                 try:
                     verify_control(pending.context, status, 258, request.value)
-                except ProtocolError:
+                except ProtocolError as error:
+                    _LOGGER.debug("Queued volume request revoked: %s", error)
                     self.invalidate_pending_volume()
                 else:
                     # A queued absolute target may follow our own verified write.

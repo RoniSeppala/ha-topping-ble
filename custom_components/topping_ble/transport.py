@@ -949,6 +949,12 @@ class PersistentSession(_Transaction):
                 try:
                     self._check_control_events(before)
                 except ProtocolError as error:
+                    _LOGGER.debug(
+                        "Control command %d rejected before write (%s): %s",
+                        command,
+                        error.reason,
+                        error,
+                    )
                     self.invalidate(error.reason)
                     raise CommunicationError(
                         str(error), "control", error.reason
@@ -1006,6 +1012,13 @@ class PersistentSession(_Transaction):
             self._check_control_events(after, command=command)
             return after
         except ProtocolError as error:
+            # Field-level detail for diagnosis; settings only, no identifiers.
+            _LOGGER.debug(
+                "Control command %d verification failed (%s): %s",
+                command,
+                error.reason,
+                error,
+            )
             self.invalidate(error.reason)
             raise CommunicationError(
                 "Control verification failed", "control", error.reason
@@ -1024,7 +1037,9 @@ class PersistentSession(_Transaction):
             if isinstance(event, UnrecognisedEvent):
                 if event.command not in BENIGN_UNSOLICITED_COMMANDS:
                     raise ProtocolError(
-                        "state_mismatch", "Unrecognised state event during control"
+                        "state_mismatch",
+                        "Unrecognised state event during control: "
+                        f"command {event.command}",
                     )
                 continue
             if event.field == "peq_index" and command == 264:
@@ -1033,7 +1048,9 @@ class PersistentSession(_Transaction):
             if event.field == "output_type" and command == 264:
                 if status.raw[event.field] != event.value:
                     raise ProtocolError(
-                        "state_mismatch", "Unexpected output during routing"
+                        "state_mismatch",
+                        f"Unexpected output during routing: event {event.value!r}, "
+                        f"status {status.raw[event.field]!r}",
                     )
                 continue
             if (
@@ -1054,7 +1071,9 @@ class PersistentSession(_Transaction):
                 # Output events can restore an unseen volume; PEQ index is not
                 # present in full status. Neither can be reconciled in flight.
                 raise ProtocolError(
-                    "state_mismatch", "Routing or PEQ reconciliation required"
+                    "state_mismatch",
+                    "Routing or PEQ reconciliation required: "
+                    f"{event.field} event {event.value!r}",
                 )
             if event.field in (
                 "is_on",
@@ -1065,7 +1084,9 @@ class PersistentSession(_Transaction):
             ):
                 if status.raw[event.field] != event.value:
                     raise ProtocolError(
-                        "state_mismatch", "Conflicting state event during control"
+                        "state_mismatch",
+                        f"Conflicting state event during control: {event.field} "
+                        f"event {event.value!r}, status {status.raw[event.field]!r}",
                     )
 
     async def _exchange(
