@@ -16,6 +16,7 @@ from custom_components.topping_ble.protocol import (
     PersistentDecoder,
     ProtocolError,
     StatusEvent,
+    UnrecognisedEvent,
     build_request,
     build_status_request,
     validate_control_status,
@@ -469,7 +470,9 @@ def test_production_correlates_recorded_mute_notifications() -> None:
     # arrived. Its responses still arrived in request order. Replay those
     # boundaries with the oldest outstanding request as the expected response.
     pending: deque[dict[str, Any]] = deque()
-    received: list[DeviceStatus | StatusEvent | CommandAcknowledgement] = []
+    received: list[
+        DeviceStatus | StatusEvent | CommandAcknowledgement | UnrecognisedEvent
+    ] = []
     expected: list[DeviceStatus | CommandAcknowledgement] = []
     for event in SESSIONS["mute"]["events"]:
         if event["event"] == "write_intent":
@@ -487,7 +490,7 @@ def test_production_correlates_recorded_mute_notifications() -> None:
             )
             received.extend(messages)
             for message in messages:
-                if not isinstance(message, StatusEvent):
+                if not isinstance(message, (StatusEvent, UnrecognisedEvent)):
                     pending.popleft()
         elif event["event"] == "message":
             message = event["message"]
@@ -498,7 +501,9 @@ def test_production_correlates_recorded_mute_notifications() -> None:
             elif message["cmd"] == 260 and message["session_id"] != 0:
                 expected.append(CommandAcknowledgement(260, message["session_id"]))
     assert [
-        message for message in received if not isinstance(message, StatusEvent)
+        message
+        for message in received
+        if not isinstance(message, (StatusEvent, UnrecognisedEvent))
     ] == expected
     assert not decoder.has_partial and not pending
 

@@ -6,7 +6,9 @@ from pathlib import Path
 import pytest
 
 from custom_components.topping_ble.control import (
+    BENIGN_UNSOLICITED_COMMANDS,
     effective_limit,
+    is_baseline_fresh,
     validate_policy,
     volume_in_half_db,
     volume_to_raw,
@@ -97,3 +99,33 @@ def test_wake_checks_retained_status() -> None:
         validate_policy(status(is_on=0), 256, 1, {"max_volume_hpa_bal": 152})
     with pytest.raises(ProtocolError, match="mode"):
         validate_policy(status(mode=1), 256, 1, {"max_volume_hpa_bal": 0})
+
+
+@pytest.mark.parametrize(
+    "now,full_status_at,dirty,max_age,expected",
+    [
+        (25.0, 10.0, False, 27.0, True),
+        (37.0, 10.0, False, 27.0, True),
+        (37.001, 10.0, False, 27.0, False),
+        (25.0, 10.0, True, 27.0, False),
+        (25.0, None, False, 27.0, False),
+        (9.0, 10.0, False, 27.0, False),
+    ],
+)
+def test_baseline_freshness_bounds(
+    now: float,
+    full_status_at: float | None,
+    dirty: bool,
+    max_age: float,
+    expected: bool,
+) -> None:
+    assert (
+        is_baseline_fresh(
+            now=now, full_status_at=full_status_at, dirty=dirty, max_age=max_age
+        )
+        is expected
+    )
+
+
+def test_benign_unsolicited_commands_limited_to_display_and_meter() -> None:
+    assert BENIGN_UNSOLICITED_COMMANDS == frozenset({344, 372})

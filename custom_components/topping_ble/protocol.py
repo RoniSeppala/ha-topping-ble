@@ -490,6 +490,13 @@ class CommandAcknowledgement:
     session_id: int
 
 
+@dataclass(frozen=True)
+class UnrecognisedEvent:
+    """A well-framed unsolicited notification for an unmapped command."""
+
+    command: int
+
+
 class PersistentDecoder(StatusResponseAssembler):
     """Decode a continuous stream with per-message resource limits."""
 
@@ -504,9 +511,11 @@ class PersistentDecoder(StatusResponseAssembler):
         command: int = 278,
         arguments: Mapping[str, object] | None = None,
         strict: bool = False,
-    ) -> list[DeviceStatus | StatusEvent | CommandAcknowledgement]:
+    ) -> list[DeviceStatus | StatusEvent | CommandAcknowledgement | UnrecognisedEvent]:
         """Validate the entire notification before dispatching its messages."""
-        results: list[DeviceStatus | StatusEvent | CommandAcknowledgement] = []
+        results: list[
+            DeviceStatus | StatusEvent | CommandAcknowledgement | UnrecognisedEvent
+        ] = []
         for message in self._messages(notification):
             cmd = message["cmd"]
             assert isinstance(cmd, int)
@@ -543,6 +552,13 @@ class PersistentDecoder(StatusResponseAssembler):
                 results.append(CommandAcknowledgement(cmd, session_id))
                 continue
             if (field := _EVENT_FIELDS.get(cmd)) is None:
+                if message["session_id"] != 0:
+                    continue
+                if message["errcode"] != 0 or message.get("errmsg") != "":
+                    raise ProtocolError(
+                        "invalid_envelope", "Invalid state event envelope"
+                    )
+                results.append(UnrecognisedEvent(cmd))
                 continue
             data = message["data"]
             if (
