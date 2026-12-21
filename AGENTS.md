@@ -1,6 +1,6 @@
 # Agent instructions
 
-Applies to every coding agent and model. Read this whole file before acting. Plain rules: follow them exactly, and ask the maintainer when a rule is unclear.
+Applies to every coding agent and model. Read this whole file before acting. Follow these rules; escalate only when a rule or decision table says to.
 
 HA TOPPING BLE is a Home Assistant custom integration (`custom_components/topping_ble`) for local monitoring and control of TOPPING audio devices over Bluetooth Low Energy. Initial target: TOPPING DX5 II.
 
@@ -25,7 +25,7 @@ HA TOPPING BLE is a Home Assistant custom integration (`custom_components/toppin
 
 Implementation tasks require explicit maintainer assignment, either directly or by maintainer approval of a proposed plan. Keep reviews and planning read-only: do not edit tracked files, create worktrees or open issues or PRs until the maintainer approves the plan. Once a plan is approved (or a task is directly assigned), carry out the full workflow below through PR readiness and CI without re-asking at intermediate steps:
 
-1. Check open issues, PRs and remote branches for overlap. Resolve overlaps with the maintainer before starting new work. If no GitHub issue exists yet for the approved work, create one and use its `#N` (split distinct scopes into separate issues and PRs per [docs/agents/parallel-work.md](docs/agents/parallel-work.md)).
+1. Check open issues, PRs and remote branches for overlap, dependencies and hardware use, and apply the decision rule in [docs/agents/parallel-work.md](docs/agents/parallel-work.md). Create a focused issue `#N` if none exists (splitting distinct scopes into separate issues and PRs).
 2. Use your own isolated git worktree and branch from fresh `origin/main` and work only there. Preserve other contributors' work.
 3. Push the branch and open a draft PR (`Closes #N`) to make the assignment visible before doing the main work. Details, including issue creation, worktree lifecycle and cleanup: [docs/agents/parallel-work.md](docs/agents/parallel-work.md).
 4. Keep changes small and focused, on a branch named per [CONTRIBUTING.md](CONTRIBUTING.md). Discuss substantial changes with the maintainer first.
