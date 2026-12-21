@@ -1,6 +1,15 @@
+Closes #0
+Agent/tool: human
+Hardware: no
+Depends on: none
+Files: path/to/file
+Interfaces touched: none
+
+<!-- Keep the 6 metadata lines above intact from draft claim to merge; see docs/agents/parallel-work.md -->
+
 ## Changes
 
-Describe the purpose and scope. Link the issue (`Closes #N`). For agent implementation tasks, identify the assigned issue and expected files.
+Describe the purpose and scope. For minor human changes without an issue, set `Closes #none`.
 
 ## Release notes and compatibility
 
@@ -18,7 +27,7 @@ Describe the purpose and scope. Link the issue (`Closes #N`). For agent implemen
 - [ ] Relevant tests, metadata, documentation and dependency pins are consistent.
 - [ ] Changes to CI, test requirements and security controls are explained.
 - [ ] The diff contains no private information, credentials or temporary artefacts.
-- [ ] Rebased on current `main`, with no unauthorised edits to files reserved for another type of PR ([file ownership](../docs/agents/parallel-work.md#3-respect-file-ownership)).
+- [ ] Rebased on current `main`, overlap check re-run, `Files:` and `Interfaces touched:` match the actual diff, and file ownership rules are respected ([file ownership](../docs/agents/parallel-work.md#3-respect-file-ownership)).
 
 ## AI assistance
 
