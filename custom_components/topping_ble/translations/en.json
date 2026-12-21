@@ -36,19 +36,34 @@
         "step": {
             "init": {
                 "title": "Monitoring",
-                "description": "Choose fresh or persistent Bluetooth connections, the status reconciliation interval, or pause monitoring. Persistent mode holds an active Bluetooth connection slot for prompt push updates and mute control response, and may affect competing BLE applications; fresh mode connects and reads status for each operation.",
+                "description": "Choose the connection mode, monitoring interval and optional device control. Persistent mode holds an active Bluetooth connection slot and may affect competing applications. Unset output limits prevent volume increases, wake and unmute. Limits apply to integration requests.",
                 "data": {
                     "monitoring_enabled": "Monitoring enabled",
                     "connection_mode": "Connection mode",
                     "polling_mode": "Polling interval",
-                    "control_enabled": "Enable device control"
+                    "control_enabled": "Enable device control",
+                    "max_volume_hpa_se": "HPA SE maximum (dB, blank = unset)",
+                    "max_volume_hpa_bal": "HPA BAL maximum (dB, blank = unset)",
+                    "max_volume_lo_se": "LO SE maximum (dB, blank = unset)",
+                    "max_volume_lo_bal": "LO BAL maximum (dB, blank = unset)",
+                    "max_volume_hpa_se_high": "HPA SE high-gain maximum (dB, blank = unset)",
+                    "max_volume_hpa_bal_high": "HPA BAL high-gain maximum (dB, blank = unset)"
                 }
             }
-        }
+        },
+        "error": {"invalid_volume_limit": "Enter a half-decibel limit from -99 to 0 dB, or leave blank."}
     },
     "entity": {
         "switch": {
-            "mute_control": {"name": "Mute control"}
+            "mute_control": {"name": "Mute control"},
+            "power_control": {"name": "Power control"}
+        },
+        "number": {
+            "volume_control": {"name": "Volume control"}
+        },
+        "select": {
+            "input_control": {"name": "Input control"},
+            "output_control": {"name": "Output control"}
         },
         "button": {
             "retrieve_status": {"name": "Retrieve status"},

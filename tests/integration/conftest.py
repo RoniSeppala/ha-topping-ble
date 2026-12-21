@@ -114,6 +114,7 @@ class SimulatedGatt:
         self.disconnected: Callable[[Any], None] | None = None
         self.persistent = False
         self.expected_setters: list[int] = []
+        self.expected_new_setters: list[tuple[int, int]] = []
         self.control = False
         self.pre_request = FRAME
         self.response = FRAME
@@ -211,6 +212,7 @@ class SimulatedGatt:
         if not self.persistent and not self.control:
             assert len(writes) <= 1
         setters = []
+        new_setters = []
         sessions = []
         for write in writes:
             assert write.args[0] is self.write
@@ -221,6 +223,18 @@ class SimulatedGatt:
                 value = request["data"]["is_mute"]
                 assert type(value) is int and value in (0, 1)
                 setters.append(value)
+            elif request["cmd"] in (256, 258, 262, 264):
+                assert self.control
+                field, allowed = {
+                    256: ("is_on", range(2)),
+                    258: ("volume", range(199)),
+                    262: ("input_type", range(4)),
+                    264: ("output_type", range(7)),
+                }[request["cmd"]]
+                assert request["data"].keys() == {field}
+                value = request["data"][field]
+                assert type(value) is int and value in allowed
+                new_setters.append((request["cmd"], value))
             else:
                 assert request["cmd"] == 278 and request["data"] == {}
                 if request["session_id"] == 1:
@@ -233,6 +247,7 @@ class SimulatedGatt:
             )
         assert sessions == list(range(1, len(sessions) + 1))
         assert setters == self.expected_setters
+        assert new_setters == self.expected_new_setters
 
 
 class Simulation:

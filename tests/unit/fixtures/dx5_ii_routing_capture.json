@@ -1,0 +1,3479 @@
+{
+    "firmware": {
+        "xmos_version": 611,
+        "mcu_version": 611,
+        "bt_version": 260
+    },
+    "app_capture": {
+        "authentication_exchange_seen": true,
+        "messages": [
+            {
+                "offset_s": 0.0,
+                "direction": "request",
+                "cmd": 278,
+                "type": 0,
+                "session_id": 65538,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {},
+                "frames": [
+                    "5ec7fffe0047ab564ace4d51b23232b7d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a1a03e5528b8a92f35320d240766e71ba929592928e524a6249a29255756d2d0027de50cb"
+                ]
+            },
+            {
+                "offset_s": 1.76,
+                "direction": "response",
+                "cmd": 278,
+                "type": 1,
+                "session_id": 65538,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": 1,
+                    "device_name": "DX5 II",
+                    "volume": 160,
+                    "is_mute": 0,
+                    "input_type": 0,
+                    "output_type": 4,
+                    "headphone_gain": 0,
+                    "display_mode": 2,
+                    "theme": 6,
+                    "power_trigger": 0,
+                    "balance": 0,
+                    "filter": 0,
+                    "mode": 0,
+                    "audio_bt_enable": 1,
+                    "aptx_enable": 1,
+                    "remote_enable": 1,
+                    "multifunction_key": 1,
+                    "usb_mode": 1,
+                    "brightness_type": 1,
+                    "language": 0,
+                    "sampling": 2,
+                    "input_option": 1,
+                    "spdif_select": 0,
+                    "input_options": 11,
+                    "output_options": 84,
+                    "step": 0,
+                    "polarity": 0,
+                    "volume_memory_mode": 2,
+                    "peq_memory_mode": 1,
+                    "crossfeed_memory_mode": 1,
+                    "dc_detection_sensitivity": 1,
+                    "vu_meter_level": 0,
+                    "vu_display_mode": 0,
+                    "remote_a_key_function": 6,
+                    "remote_b_key_function": 4,
+                    "crossfeed_type": 2,
+                    "convolution": 0,
+                    "simple": 0,
+                    "xmos_version": 611,
+                    "mcu_version": 611,
+                    "bt_version": 260,
+                    "dim_screen_timeout": 0,
+                    "dim_screen_type": 0,
+                    "trigger_out": 0,
+                    "multifunction_double_key": 3,
+                    "remote_mute": 0,
+                    "peq_options": 2047,
+                    "pcm_options": 255,
+                    "crossfeed_options": 127
+                },
+                "frames": [
+                    "5ec70000007aab564ace4d51b23232b7d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a1a03e5528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b55266717c7e9e9295215024b52c3339353e2f3117a85ac925c254c1d3534947a92c3fa71424626866a003529d5b5a029407b1f30a4a4be2",
+                    "5ec70001007a4bc07603b9f9a52508be898e52466a624a41467e5e6a7c7a6226d006a09294cce2829cc4caf8dc7c90838c800ecf4805196da6a354905f9e5a145f5294999e9e5aa46465a0a39494989398970cb12a2d33a7042a9c9b0fd20b944f2c4dc9cc8f4f2a894fcd4b4cca01aa33d4514a2c28a940e617a5e6e697a422",
+                    "5ec70002007a8be496e69464a695e6259764e6e7c567a7562a5901f5951627411d05e424011d915192975a5c0cf59ca18e524e625e7a69623ad01603602827e616e464e60103d20818227905c050c82f0099a76405545a5c909299165f9c9a939a5ca2646580aaa258c9cad0504729bfb404a10b2866610234b524b500acbe20",
+                    "5ec70003007a3f27b128b304e8320358e8c7e7023d5254199f9b0ff23cd0d682d4425431a0a1c945f9c5c569a9a929183229c9f129a925a9c92599f979f1c5a979c59925996599201b80daca4ae373534b528be27352cb527394ac0c809696c6a7641617e424c26c048a15a5e6e6038332313e3bb5323ead342fb92413946ecc",
+                    "5ec70004007a74948a52c13249f1a832263a4a081795548252a81150283faf2c3fa7b404ac19686c71666e0128f280cc8adcfce2f8b2d4a262b09c99a1a18e526e72299a48520942c0c80ca82b253337be38b92835352fbe24333735bf1412e82948c260bb814a4b8a32d3d3538be2616a724b734a32d34af3924b32f3f3e253",
+                    "5ec7ffff0040f24b937252e3b35381016f0cf7556e690924d20b520be3f30b402a81f1656460620e4cb3c9b94842a6a640df15e51717a7a5a6a620c40d8dcc6b6b011ad8b7c6"
+                ]
+            },
+            {
+                "offset_s": 24.252,
+                "direction": "request",
+                "cmd": 258,
+                "type": 0,
+                "session_id": 65540,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 161
+                },
+                "frames": [
+                    "5ec7fffe0052ab564ace4d51b23232b5d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a0085528b8a92f35320d240766e71ba929592928e524a6249a29255b552597e4e692e50dad0ccb0b61600ea66f811"
+                ]
+            },
+            {
+                "offset_s": 24.439,
+                "direction": "response",
+                "cmd": 258,
+                "type": 1,
+                "session_id": 65540,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 161
+                },
+                "frames": [
+                    "5ec7fffe0053ab564ace4d51b23232b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a18e828a5161525e7a700a521ecdce274252b25251da594c4924425ab6aa5b2fc9cd25ca0b4a199616d2d00b2a2ae5c"
+                ]
+            },
+            {
+                "offset_s": 40.502,
+                "direction": "request",
+                "cmd": 260,
+                "type": 0,
+                "session_id": 65541,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_mute": 1
+                },
+                "frames": [
+                    "5ec7fffe005025c9310ac0200c05d0bbfcd9a196ea90cb88a8940cd662ec50c4bb37d0edc19b48358376bf198cf72e208514116e57601defdc610d4aefa9e5bfd5554e106090e388a00996509fa16fd7fa00ca21e4ae"
+                ]
+            },
+            {
+                "offset_s": 40.714,
+                "direction": "response",
+                "cmd": 260,
+                "type": 1,
+                "session_id": 65541,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_mute": 1
+                },
+                "frames": [
+                    "5ec7fffe0054ab564ace4d51b2323233d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a0085528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b55266717c6e690950deb0b61600d91b9563"
+                ]
+            },
+            {
+                "offset_s": 64.533,
+                "direction": "request",
+                "cmd": 258,
+                "type": 0,
+                "session_id": 65542,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 162
+                },
+                "frames": [
+                    "5ec7fffe005125c9410a80201005d0bbfcf52c4a52622e13a212426638168478f784760f5e834b1eacf44aa8ef15c013418248cce716c718ad174508a5b8ecff1e4eb2830182b7d5821b9e7cdc69f46c54ef1f2ec1fc84"
+                ]
+            },
+            {
+                "offset_s": 64.654,
+                "direction": "response",
+                "cmd": 258,
+                "type": 1,
+                "session_id": 65542,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 162
+                },
+                "frames": [
+                    "5ec7fffe0054ab564ace4d51b23232b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a18e928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b2fc9cd25ca0b4a199516d2d0022a04122"
+                ]
+            },
+            {
+                "offset_s": 64.76,
+                "direction": "response",
+                "cmd": 260,
+                "type": 1,
+                "session_id": 0,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_mute": false
+                },
+                "frames": [
+                    "5ec7fffe0052ab564ace4d51b2323233d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca18e828a5161525e7a700a520ecdce274252b25251da594c4924425ab6aa5cce2f8dcd212a07c5a624e716a6d2d0004a96aea"
+                ]
+            },
+            {
+                "offset_s": 102.091,
+                "direction": "request",
+                "cmd": 262,
+                "type": 0,
+                "session_id": 65543,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 1
+                },
+                "frames": [
+                    "5ec7fffe0052ab564ace4d51b2323233d2512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a18eb28a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5ccbc82d29278880986b5b500b7790f9c"
+                ]
+            },
+            {
+                "offset_s": 102.349,
+                "direction": "response",
+                "cmd": 262,
+                "type": 1,
+                "session_id": 65543,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 1,
+                    "volume": 162,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0065ab564ace4d51b2323233d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a18eb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5ccbc82d292f812980965f939a5b940d586664640e34a520b94ac0c6a6b01b32a0781"
+                ]
+            },
+            {
+                "offset_s": 116.986,
+                "direction": "request",
+                "cmd": 262,
+                "type": 0,
+                "session_id": 65544,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 0
+                },
+                "frames": [
+                    "5ec7fffe0051ab564ace4d51b2323233d2512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a98e828a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5ccbc82d29278a809b5b50007789e1d"
+                ]
+            },
+            {
+                "offset_s": 117.258,
+                "direction": "response",
+                "cmd": 262,
+                "type": 1,
+                "session_id": 65544,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 0,
+                    "volume": 162,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0067ab564ace4d51b2323233d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a98e828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5ccbc82d292f812b009402565f939a5b940d586664640e34a520b94ac0c6a6b01477d6ad0"
+                ]
+            },
+            {
+                "offset_s": 133.283,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65545,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 6
+                },
+                "frames": [
+                    "5ec7fffe005225cc310ac0201005d1bbfcda2204b5d8cb88a8040ba3b86b11c4bb47b01b783013a144d06db5827c2d812e054eccb9be2e6fb1c668a3907a0f351ede5df801010ad18b074dd4216d883b0bbbd60f63056aff"
+                ]
+            },
+            {
+                "offset_s": 133.428,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65545,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 6,
+                    "volume": 162,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0069ab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a98ea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5fcd29282d292f812b011663a4a65f939a5b940e586664640f34a520b94ac0c6a6b017d67a44a"
+                ]
+            },
+            {
+                "offset_s": 146.563,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65546,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 4
+                },
+                "frames": [
+                    "5ec7fffe005225cc310ac0201005d1bbfcda2204b5d8cb88a8040ba3b86b11c4bb47b01b783013a144d06db5827c2d812e054eccb9be2e6fb1c668ab907a0f351ede5df801010ad18b074dd4216d883b0bbdd60f4b8385fa"
+                ]
+            },
+            {
+                "offset_s": 146.87,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65546,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 4,
+                    "volume": 162,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe006aab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a98e928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5fcd29282d292f8924a901140b3caf2734a7381ca0dcd8c80e695a416285919d4d60200f98984bc"
+                ]
+            },
+            {
+                "offset_s": 161.611,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65547,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 6
+                },
+                "frames": [
+                    "5ec7fffe0053ab564ace4d51b2323233d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a98eb28a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5fcd29282d29278881166b5b500bd736965"
+                ]
+            },
+            {
+                "offset_s": 161.886,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65547,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 6,
+                    "volume": 162,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0069ab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a98eb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5fcd29282d292f812b011663a4a65f939a5b940e586664640f34a520b94ac0c6a6b01f25289df"
+                ]
+            },
+            {
+                "offset_s": 166.417,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65548,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 4
+                },
+                "frames": [
+                    "5ec7fffe0053ab564ace4d51b2323233d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a58e828a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5fcd29282d29278881126b5b5008b369a47"
+                ]
+            },
+            {
+                "offset_s": 166.609,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65548,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 4,
+                    "volume": 162,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0069ab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a58e828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5fcd29282d292f812b01140b3caf2734a7381ca0dcd8c80e695a416285919d4d60200792a8715"
+                ]
+            },
+            {
+                "offset_s": 198.863,
+                "direction": "request",
+                "cmd": 278,
+                "type": 0,
+                "session_id": 65550,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {},
+                "frames": [
+                    "5ec7fffe0047ab564ace4d51b23232b7d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a0285528b8a92f35320d240766e71ba929592928e524a6249a29255756d2d003aeb411f"
+                ]
+            },
+            {
+                "offset_s": 200.127,
+                "direction": "response",
+                "cmd": 278,
+                "type": 1,
+                "session_id": 0,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": 1,
+                    "device_name": "DX5 II",
+                    "volume": 81,
+                    "is_mute": 0,
+                    "input_type": 0,
+                    "output_type": 4,
+                    "headphone_gain": 0,
+                    "display_mode": 2,
+                    "theme": 6,
+                    "power_trigger": 0,
+                    "balance": 0,
+                    "filter": 0,
+                    "mode": 0,
+                    "audio_bt_enable": 1,
+                    "aptx_enable": 1,
+                    "remote_enable": 1,
+                    "multifunction_key": 1,
+                    "usb_mode": 1,
+                    "brightness_type": 1,
+                    "language": 0,
+                    "sampling": 2,
+                    "input_option": 1,
+                    "spdif_select": 0,
+                    "input_options": 11,
+                    "output_options": 84,
+                    "step": 1,
+                    "polarity": 0,
+                    "volume_memory_mode": 2,
+                    "peq_memory_mode": 1,
+                    "crossfeed_memory_mode": 1,
+                    "dc_detection_sensitivity": 1,
+                    "vu_meter_level": 0,
+                    "vu_display_mode": 0,
+                    "remote_a_key_function": 6,
+                    "remote_b_key_function": 4,
+                    "crossfeed_type": 2,
+                    "convolution": 0,
+                    "simple": 0,
+                    "xmos_version": 611,
+                    "mcu_version": 611,
+                    "bt_version": 260,
+                    "dim_screen_timeout": 0,
+                    "dim_screen_type": 0,
+                    "trigger_out": 0,
+                    "multifunction_double_key": 3,
+                    "remote_mute": 0,
+                    "peq_options": 2047,
+                    "pcm_options": 255,
+                    "crossfeed_options": 127
+                },
+                "frames": [
+                    "5ec70000007aab564ace4d51b23232b7d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca18e828a5161525e7a700a520ecdce274252b25251da594c4924425ab6aa5cce2f8fc3c252b43a0486a5966726a7c5e622e50b5924b84a982a7a7928e52597e4e2948c4c25007a438b7b404286d0064e7159496c49780ad0572f3",
+                    "5ec70001007a4b4b107c131da58cd4c494828cfcbcd4f8f4c44ca00540252999c505398995f1b9f920f71801dd9c910a32d94c47a920bf3cb528bea428333d3db548c9ca404729293127312f1962555a664e095438371fa417289f589a92991f9f54129f9a979894035467a8a39458505281cc2f4acdcd2f494516c92dcd29c9",
+                    "5ec70002007a4c2bcd4b2ec9cccf8bcf4ead54b202ea2b2d4e823a0ac849023a22a3242fb5b818ea39431da59cc4bcf4d2c474a02d06c0004ecc2dc8c9cc0386a3112c14f20b40e6295901951617a464a6c517a7e6a42697285919a0aa2856b23234d451ca2f2d2900865d7e4149667e1e50ccc204686a496a01501614143989",
+                    "5ec70003007a4599254097013597e5e794e6a6c6e7023d5254199f9b0ff2bc11504d6a21aa18d0d0e4a2fce2e2b4d4d4140c9994e4f894d492d4e412a06df1c5a979c59925996599201b80daca4ae373534b528be27352cb527394ac0c80315e1a9f92595c909308b3112856949a9b0f0ccac4f8ecd4caf8b4d2bce412a0614a",
+                    "5ec70004007a56663a4a45a96099a4785419131d25848b4a2a418913e8f0e4fcbcb2fc9cd212b06603a0af33730b4091076456e4e617c797a5161583e5cc0c0d759472934bd144924a10024666405d2999b9f1c5c945a9a979f12599b9a9f9a590404f411206db0d545a5294999e9e5a140f53935b9a539299569a975c92999f",
+                    "5ec7ffff003b179f925f9a94931a9f9d0a0c7863b8af724b4b20915e905a189f5f0052098c2f23031373602424e72209999a227b18aed4d0c8bcb6160014f5c231"
+                ]
+            },
+            {
+                "offset_s": 201.384,
+                "direction": "response",
+                "cmd": 278,
+                "type": 1,
+                "session_id": 65550,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": 1,
+                    "device_name": "DX5 II",
+                    "volume": 81,
+                    "is_mute": 0,
+                    "input_type": 0,
+                    "output_type": 4,
+                    "headphone_gain": 0,
+                    "display_mode": 2,
+                    "theme": 6,
+                    "power_trigger": 0,
+                    "balance": 0,
+                    "filter": 0,
+                    "mode": 0,
+                    "audio_bt_enable": 1,
+                    "aptx_enable": 1,
+                    "remote_enable": 1,
+                    "multifunction_key": 1,
+                    "usb_mode": 1,
+                    "brightness_type": 1,
+                    "language": 0,
+                    "sampling": 2,
+                    "input_option": 1,
+                    "spdif_select": 0,
+                    "input_options": 11,
+                    "output_options": 84,
+                    "step": 1,
+                    "polarity": 0,
+                    "volume_memory_mode": 2,
+                    "peq_memory_mode": 1,
+                    "crossfeed_memory_mode": 1,
+                    "dc_detection_sensitivity": 1,
+                    "vu_meter_level": 0,
+                    "vu_display_mode": 0,
+                    "remote_a_key_function": 6,
+                    "remote_b_key_function": 4,
+                    "crossfeed_type": 2,
+                    "convolution": 0,
+                    "simple": 0,
+                    "xmos_version": 611,
+                    "mcu_version": 611,
+                    "bt_version": 260,
+                    "dim_screen_timeout": 0,
+                    "dim_screen_type": 0,
+                    "trigger_out": 0,
+                    "multifunction_double_key": 3,
+                    "remote_mute": 0,
+                    "peq_options": 2047,
+                    "pcm_options": 255,
+                    "crossfeed_options": 127
+                },
+                "frames": [
+                    "5ec70000007aab564ace4d51b23232b7d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a1ae828a5161525e7a700a521ecdce274252b25251da594c4924425ab6aa5cce2f8fc3c252b43a0486a5966726a7c5e622e50b5924b84a982a7a7928e52597e4e2948c4c25007a438b7b404286d0064e7159496c49780",
+                    "5ec70001007aad0672f34b4b107c131da58cd4c494828cfcbcd4f8f4c44ca00540252999c505398995f1b9f920f71801dd9d910a32d94c47a920bf3cb528bea428333d3db548c9ca404729293127312f1962555a664e095438371fa417289f589a92991f9f54129f9a979894035467a8a39458505281cc2f4acdcd2f494516c9",
+                    "5ec70002007a2dcd29c94c2bcd4b2ec9cccf8bcf4ead54b202ea2b2d4e823a0ac849023a22a3242fb5b818ea39431da59cc4bcf4d2c474a02d06c0404ecc2dc8c9cc0386a3112c14f20b40e6295901951617a464a6c517a7e6a42697285919a0aa2856b23234d451ca2f2d2900865d7e4149667e1e50ccc204686a496a015016",
+                    "5ec70003007a141439894599254097013597e5e794e6a6c6e7023d5254199f9b0ff2bc11504d6a21aa18d0d0e4a2fce2e2b4d4d4140c9994e4f894d492d4e412a06df1c5a979c59925996599201b80daca4ae373534b528be27352cb527394ac0c80315e1a9f92595c909308b3112856949a9b0f0ccac4f8ecd4caf8b4d2bce4",
+                    "5ec70004007a12a0614a56663a4a45a96099a4785419131d25848b4a2a410914e8f0e4fcbcb2fc9cd212b06603a0af33730b4091076456e4e617c797a5161583e5cc0c0d759472934bd144924a10024666405d2999b9f1c5c945a9a979f12599b9a9f9a590404f411206db0d545a5294999e9e5a140f53935b9a539299569a97",
+                    "5ec7ffff003f5c92999f179f925f9a94931a9f9d0a0c7863b8af724b4b20915e905a189f5f0052098c2f23031373602424e72209999a227b18aed4d0c8bcb6160066a6081f"
+                ]
+            },
+            {
+                "offset_s": 275.735,
+                "direction": "request",
+                "cmd": 258,
+                "type": 0,
+                "session_id": 65551,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 82
+                },
+                "frames": [
+                    "5ec7fffe005025c9410a80201005d0bbfcf52c4a9890b94c884a0499e15810e2dd13da3d780d3e0588614ba8ef15211341a3ea9ecf751fb330f34c88a5f81cfe1e4eba41004270d5411a9e7cdc69b435bd7f9007c499"
+                ]
+            },
+            {
+                "offset_s": 275.917,
+                "direction": "response",
+                "cmd": 258,
+                "type": 1,
+                "session_id": 65551,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 82
+                },
+                "frames": [
+                    "5ec7fffe0054ab564ace4d51b23232b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a0285528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b552597e4e692e50dac2a8b616001ae681a3"
+                ]
+            },
+            {
+                "offset_s": 316.452,
+                "direction": "request",
+                "cmd": 278,
+                "type": 0,
+                "session_id": 65553,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {},
+                "frames": [
+                    "5ec7fffe0048ab564ace4d51b23232b7d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a1aeb28a5161525e7a740a481ecdce274252b25251da594c4924425abeada5a00f1f0e52c"
+                ]
+            },
+            {
+                "offset_s": 317.722,
+                "direction": "response",
+                "cmd": 278,
+                "type": 1,
+                "session_id": 0,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": 1,
+                    "device_name": "DX5 II",
+                    "volume": 164,
+                    "is_mute": 0,
+                    "input_type": 0,
+                    "output_type": 4,
+                    "headphone_gain": 0,
+                    "display_mode": 2,
+                    "theme": 6,
+                    "power_trigger": 0,
+                    "balance": 0,
+                    "filter": 0,
+                    "mode": 0,
+                    "audio_bt_enable": 1,
+                    "aptx_enable": 1,
+                    "remote_enable": 1,
+                    "multifunction_key": 1,
+                    "usb_mode": 1,
+                    "brightness_type": 1,
+                    "language": 0,
+                    "sampling": 2,
+                    "input_option": 1,
+                    "spdif_select": 0,
+                    "input_options": 11,
+                    "output_options": 84,
+                    "step": 0,
+                    "polarity": 0,
+                    "volume_memory_mode": 2,
+                    "peq_memory_mode": 1,
+                    "crossfeed_memory_mode": 1,
+                    "dc_detection_sensitivity": 1,
+                    "vu_meter_level": 0,
+                    "vu_display_mode": 0,
+                    "remote_a_key_function": 6,
+                    "remote_b_key_function": 4,
+                    "crossfeed_type": 2,
+                    "convolution": 0,
+                    "simple": 0,
+                    "xmos_version": 611,
+                    "mcu_version": 611,
+                    "bt_version": 260,
+                    "dim_screen_timeout": 0,
+                    "dim_screen_type": 0,
+                    "trigger_out": 0,
+                    "multifunction_double_key": 3,
+                    "remote_mute": 0,
+                    "peq_options": 2047,
+                    "pcm_options": 255,
+                    "crossfeed_options": 127
+                },
+                "frames": [
+                    "5ec70000007aab564ace4d51b23232b7d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca18e828a5161525e7a700a520ecdce274252b25251da594c4924425ab6aa5cce2f8fc3c252b43a0486a5966726a7c5e622e50b5924b84a982a7a7928e52597e4e2948c4d0cc4407a43ab7b404286f0064e7159496c49780ed0572",
+                    "5ec70001007af34b4b107ca0d28cd4c494828cfcbcd4f8f4c44ca00d40252999c505398995f1b9f9200719011d9d910a32da4c47a920bf3cb528bea428333d3db548c9ca404729293127312f1962555a664e095438371fa417289f589a92991f9f54129f9a979894035467a8a39458505281cc2f4acdcd2f494516c92dcd29c9",
+                    "5ec70002007a4c2bcd4b2ec9cccf8bcf4ead54b202ea2b2d4e823a0ac849023a22a3242fb5b818ea39431da59cc4bcf4d2c474a02d06c0104ecc2dc8c9cc0306a4112c14f20b40e6295901951617a464a6c517a7e6a42697285919a0aa2856b23234d451ca2f2d2900865d7e4149667e1e50ccc204686a496a01587d417e4e62",
+                    "5ec70003007a516609d06506b0d08fcf057aa4a8323e371fe479a0ad05a985a8624043938bf28b8bd352535330645292e353524b52934b80b6c517a7e6156796649665826c006a2b2b8dcf4d2d492d8acf492d4bcd51b232005a5a1a9f92595c909308b3112856949a9b0f0ccac4f8ecd4caf8b4d2bce412a0614a56663a4a45",
+                    "5ec70004007aa96099a4785419131d25848b4a2a41a913e8f0e4fcbcb2fc9cd212b06603a0af33730b4091076456e4e617c797a5161583e5cc0c0d759472934bd144924a10024666405d2999b9f1c5c945a9a979f12599b9a9f9a590404f411206db0d545a5294999e9e5a140f53935b9a539299569a975c92999f179f925f9a",
+                    "5ec7ffff003694931a9f9d0a0c7863b8af724b4b20915e905a189f5f0052098c2f23031373609a4dce4512323545f6305ca9a191796d2d009811b603"
+                ]
+            },
+            {
+                "offset_s": 318.963,
+                "direction": "response",
+                "cmd": 278,
+                "type": 1,
+                "session_id": 65553,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": 1,
+                    "device_name": "DX5 II",
+                    "volume": 164,
+                    "is_mute": 0,
+                    "input_type": 0,
+                    "output_type": 4,
+                    "headphone_gain": 0,
+                    "display_mode": 2,
+                    "theme": 6,
+                    "power_trigger": 0,
+                    "balance": 0,
+                    "filter": 0,
+                    "mode": 0,
+                    "audio_bt_enable": 1,
+                    "aptx_enable": 1,
+                    "remote_enable": 1,
+                    "multifunction_key": 1,
+                    "usb_mode": 1,
+                    "brightness_type": 1,
+                    "language": 0,
+                    "sampling": 2,
+                    "input_option": 1,
+                    "spdif_select": 0,
+                    "input_options": 11,
+                    "output_options": 84,
+                    "step": 0,
+                    "polarity": 0,
+                    "volume_memory_mode": 2,
+                    "peq_memory_mode": 1,
+                    "crossfeed_memory_mode": 1,
+                    "dc_detection_sensitivity": 1,
+                    "vu_meter_level": 0,
+                    "vu_display_mode": 0,
+                    "remote_a_key_function": 6,
+                    "remote_b_key_function": 4,
+                    "crossfeed_type": 2,
+                    "convolution": 0,
+                    "simple": 0,
+                    "xmos_version": 611,
+                    "mcu_version": 611,
+                    "bt_version": 260,
+                    "dim_screen_timeout": 0,
+                    "dim_screen_type": 0,
+                    "trigger_out": 0,
+                    "multifunction_double_key": 3,
+                    "remote_mute": 0,
+                    "peq_options": 2047,
+                    "pcm_options": 255,
+                    "crossfeed_options": 127
+                },
+                "frames": [
+                    "5ec70000007aab564ace4d51b23232b7d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a1aeb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5cce2f8fc3c252b43a0486a5966726a7c5e622e50b5924b84a982a7a7928e52597e4e2948c4d0cc4407a43ab7b404286f0064e7159496c4",
+                    "5ec70001007a9780ed0672f34b4b107ca0d28cd4c494828cfcbcd4f8f4c44ca00d40252999c505398995f1b9f9200719011d9e910a32da4c47a920bf3cb528bea428333d3db548c9ca404729293127312f1962555a664e095438371fa417289f589a92991f9f54129f9a979894035467a8a39458505281cc2f4acdcd2f494516",
+                    "5ec70002007ac92dcd29c94c2bcd4b2ec9cccf8bcf4ead54b202ea2b2d4e823a0ac849023a22a3242fb5b818ea39431da59cc4bcf4d2c474a02d06c0504ecc2dc8c9cc0306a4112c14f20b40e6295901951617a464a6c517a7e6a42697285919a0aa2856b23234d451ca2f2d2900865d7e4149667e1e50ccc204686a496a0158",
+                    "5ec70003007a7d417e4e62516609d06506b0d08fcf057aa4a8323e371fe479a0ad05a985a8624043938bf28b8bd352535330645292e353524b52934b80b6c517a7e6156796649665826c006a2b2b8dcf4d2d492d8acf492d4bcd51b232005a5a1a9f92595c909308b3112856949a9b0f0ccac4f8ecd4caf8b4d2bce412a0614a",
+                    "5ec70004007a56663a4a45a96099a4785419131d25848b4a2a412914e8f0e4fcbcb2fc9cd212b06603a0af33730b4091076456e4e617c797a5161583e5cc0c0d759472934bd144924a10024666405d2999b9f1c5c945a9a979f12599b9a9f9a590404f411206db0d545a5294999e9e5a140f53935b9a539299569a975c92999f",
+                    "5ec7ffff003b179f925f9a94931a9f9d0a0c7863b8af724b4b20915e905a189f5f0052098c2f23031373609a4dce4512323545f6305ca9a191796d2d00c2cf8fd5"
+                ]
+            }
+        ]
+    },
+    "direct_routing": {
+        "lo-bal": {
+            "before": {
+                "is_on": 1,
+                "device_name": "DX5 II",
+                "volume": 164,
+                "is_mute": 0,
+                "input_type": 0,
+                "output_type": 4,
+                "headphone_gain": 0,
+                "display_mode": 2,
+                "theme": 6,
+                "power_trigger": 0,
+                "balance": 0,
+                "filter": 0,
+                "mode": 0,
+                "audio_bt_enable": 1,
+                "aptx_enable": 1,
+                "remote_enable": 1,
+                "multifunction_key": 1,
+                "usb_mode": 1,
+                "brightness_type": 1,
+                "language": 0,
+                "sampling": 2,
+                "input_option": 1,
+                "spdif_select": 0,
+                "input_options": 11,
+                "output_options": 84,
+                "step": 0,
+                "polarity": 0,
+                "volume_memory_mode": 2,
+                "peq_memory_mode": 1,
+                "crossfeed_memory_mode": 1,
+                "dc_detection_sensitivity": 1,
+                "vu_meter_level": 0,
+                "vu_display_mode": 0,
+                "remote_a_key_function": 6,
+                "remote_b_key_function": 4,
+                "crossfeed_type": 2,
+                "convolution": 0,
+                "simple": 0,
+                "xmos_version": 611,
+                "mcu_version": 611,
+                "bt_version": 260,
+                "dim_screen_timeout": 0,
+                "dim_screen_type": 0,
+                "trigger_out": 0,
+                "multifunction_double_key": 3,
+                "remote_mute": 0,
+                "peq_options": 2047,
+                "pcm_options": 255,
+                "crossfeed_options": 127
+            },
+            "request_hex": "5ec7fffe004eab564ace4d51b2323233d1512aa92c4855b232d0512a4e2d2ececccf8bcf04c9e828a5161525e7a740a480ecdce274252b25251da594c4924425ab6aa5fcd29282d292788876b3da5a00a8640285",
+            "ack_error": 0,
+            "ack_empty_errmsg": true,
+            "ack_data": {
+                "output_type": 6,
+                "volume": 164,
+                "step": 0
+            },
+            "after": {
+                "is_on": 1,
+                "device_name": "DX5 II",
+                "volume": 164,
+                "is_mute": 0,
+                "input_type": 0,
+                "output_type": 6,
+                "headphone_gain": 0,
+                "display_mode": 2,
+                "theme": 6,
+                "power_trigger": 0,
+                "balance": 0,
+                "filter": 0,
+                "mode": 0,
+                "audio_bt_enable": 1,
+                "aptx_enable": 1,
+                "remote_enable": 1,
+                "multifunction_key": 1,
+                "usb_mode": 1,
+                "brightness_type": 1,
+                "language": 0,
+                "sampling": 2,
+                "input_option": 1,
+                "spdif_select": 0,
+                "input_options": 11,
+                "output_options": 84,
+                "step": 0,
+                "polarity": 0,
+                "volume_memory_mode": 2,
+                "peq_memory_mode": 1,
+                "crossfeed_memory_mode": 1,
+                "dc_detection_sensitivity": 1,
+                "vu_meter_level": 0,
+                "vu_display_mode": 0,
+                "remote_a_key_function": 6,
+                "remote_b_key_function": 4,
+                "crossfeed_type": 2,
+                "convolution": 0,
+                "simple": 0,
+                "xmos_version": 611,
+                "mcu_version": 611,
+                "bt_version": 260,
+                "dim_screen_timeout": 0,
+                "dim_screen_type": 0,
+                "trigger_out": 0,
+                "multifunction_double_key": 3,
+                "remote_mute": 0,
+                "peq_options": 2047,
+                "pcm_options": 255,
+                "crossfeed_options": 127
+            },
+            "events": [
+                330
+            ]
+        },
+        "hpa-bal": {
+            "before": {
+                "is_on": 1,
+                "device_name": "DX5 II",
+                "volume": 164,
+                "is_mute": 0,
+                "input_type": 0,
+                "output_type": 6,
+                "headphone_gain": 0,
+                "display_mode": 2,
+                "theme": 6,
+                "power_trigger": 0,
+                "balance": 0,
+                "filter": 0,
+                "mode": 0,
+                "audio_bt_enable": 1,
+                "aptx_enable": 1,
+                "remote_enable": 1,
+                "multifunction_key": 1,
+                "usb_mode": 1,
+                "brightness_type": 1,
+                "language": 0,
+                "sampling": 2,
+                "input_option": 1,
+                "spdif_select": 0,
+                "input_options": 11,
+                "output_options": 84,
+                "step": 0,
+                "polarity": 0,
+                "volume_memory_mode": 2,
+                "peq_memory_mode": 1,
+                "crossfeed_memory_mode": 1,
+                "dc_detection_sensitivity": 1,
+                "vu_meter_level": 0,
+                "vu_display_mode": 0,
+                "remote_a_key_function": 6,
+                "remote_b_key_function": 4,
+                "crossfeed_type": 2,
+                "convolution": 0,
+                "simple": 0,
+                "xmos_version": 611,
+                "mcu_version": 611,
+                "bt_version": 260,
+                "dim_screen_timeout": 0,
+                "dim_screen_type": 0,
+                "trigger_out": 0,
+                "multifunction_double_key": 3,
+                "remote_mute": 0,
+                "peq_options": 2047,
+                "pcm_options": 255,
+                "crossfeed_options": 127
+            },
+            "request_hex": "5ec7fffe004eab564ace4d51b2323233d1512aa92c4855b232d0512a4e2d2ececccf8bcf04c9e828a5161525e7a740a480ecdce274252b25251da594c4924425ab6aa5fcd29282d29278887693da5a000856adbb",
+            "ack_error": 0,
+            "ack_empty_errmsg": true,
+            "ack_data": {
+                "output_type": 4,
+                "volume": 164,
+                "step": 0
+            },
+            "after": {
+                "is_on": 1,
+                "device_name": "DX5 II",
+                "volume": 164,
+                "is_mute": 0,
+                "input_type": 0,
+                "output_type": 4,
+                "headphone_gain": 0,
+                "display_mode": 2,
+                "theme": 6,
+                "power_trigger": 0,
+                "balance": 0,
+                "filter": 0,
+                "mode": 0,
+                "audio_bt_enable": 1,
+                "aptx_enable": 1,
+                "remote_enable": 1,
+                "multifunction_key": 1,
+                "usb_mode": 1,
+                "brightness_type": 1,
+                "language": 0,
+                "sampling": 2,
+                "input_option": 1,
+                "spdif_select": 0,
+                "input_options": 11,
+                "output_options": 84,
+                "step": 0,
+                "polarity": 0,
+                "volume_memory_mode": 2,
+                "peq_memory_mode": 1,
+                "crossfeed_memory_mode": 1,
+                "dc_detection_sensitivity": 1,
+                "vu_meter_level": 0,
+                "vu_display_mode": 0,
+                "remote_a_key_function": 6,
+                "remote_b_key_function": 4,
+                "crossfeed_type": 2,
+                "convolution": 0,
+                "simple": 0,
+                "xmos_version": 611,
+                "mcu_version": 611,
+                "bt_version": 260,
+                "dim_screen_timeout": 0,
+                "dim_screen_type": 0,
+                "trigger_out": 0,
+                "multifunction_double_key": 3,
+                "remote_mute": 0,
+                "peq_options": 2047,
+                "pcm_options": 255,
+                "crossfeed_options": 127
+            },
+            "events": [
+                330
+            ]
+        },
+        "opt": {
+            "before": {
+                "is_on": 1,
+                "device_name": "DX5 II",
+                "volume": 164,
+                "is_mute": 0,
+                "input_type": 0,
+                "output_type": 4,
+                "headphone_gain": 0,
+                "display_mode": 2,
+                "theme": 6,
+                "power_trigger": 0,
+                "balance": 0,
+                "filter": 0,
+                "mode": 0,
+                "audio_bt_enable": 1,
+                "aptx_enable": 1,
+                "remote_enable": 1,
+                "multifunction_key": 1,
+                "usb_mode": 1,
+                "brightness_type": 1,
+                "language": 0,
+                "sampling": 2,
+                "input_option": 1,
+                "spdif_select": 0,
+                "input_options": 11,
+                "output_options": 84,
+                "step": 0,
+                "polarity": 0,
+                "volume_memory_mode": 2,
+                "peq_memory_mode": 1,
+                "crossfeed_memory_mode": 1,
+                "dc_detection_sensitivity": 1,
+                "vu_meter_level": 0,
+                "vu_display_mode": 0,
+                "remote_a_key_function": 6,
+                "remote_b_key_function": 4,
+                "crossfeed_type": 2,
+                "convolution": 0,
+                "simple": 0,
+                "xmos_version": 611,
+                "mcu_version": 611,
+                "bt_version": 260,
+                "dim_screen_timeout": 0,
+                "dim_screen_type": 0,
+                "trigger_out": 0,
+                "multifunction_double_key": 3,
+                "remote_mute": 0,
+                "peq_options": 2047,
+                "pcm_options": 255,
+                "crossfeed_options": 127
+            },
+            "request_hex": "5ec7fffe004dab564ace4d51b2323233d2512aa92c4855b232d0512a4e2d2ececccf8bcf04c9e828a5161525e7a740a480ecdce274252b25251da594c4924425ab6aa5ccbc82d29278886ec3da5a005fc92a3f",
+            "ack_error": 0,
+            "ack_empty_errmsg": true,
+            "ack_data": {
+                "input_type": 1,
+                "volume": 164,
+                "step": 0
+            },
+            "after": {
+                "is_on": 1,
+                "device_name": "DX5 II",
+                "volume": 164,
+                "is_mute": 0,
+                "input_type": 1,
+                "output_type": 4,
+                "headphone_gain": 0,
+                "display_mode": 2,
+                "theme": 6,
+                "power_trigger": 0,
+                "balance": 0,
+                "filter": 0,
+                "mode": 0,
+                "audio_bt_enable": 1,
+                "aptx_enable": 1,
+                "remote_enable": 1,
+                "multifunction_key": 1,
+                "usb_mode": 1,
+                "brightness_type": 1,
+                "language": 0,
+                "sampling": 0,
+                "input_option": 1,
+                "spdif_select": 0,
+                "input_options": 11,
+                "output_options": 84,
+                "step": 0,
+                "polarity": 0,
+                "volume_memory_mode": 2,
+                "peq_memory_mode": 1,
+                "crossfeed_memory_mode": 1,
+                "dc_detection_sensitivity": 1,
+                "vu_meter_level": 0,
+                "vu_display_mode": 0,
+                "remote_a_key_function": 6,
+                "remote_b_key_function": 4,
+                "crossfeed_type": 2,
+                "convolution": 0,
+                "simple": 0,
+                "xmos_version": 611,
+                "mcu_version": 611,
+                "bt_version": 260,
+                "dim_screen_timeout": 0,
+                "dim_screen_type": 0,
+                "trigger_out": 0,
+                "multifunction_double_key": 3,
+                "remote_mute": 0,
+                "peq_options": 2047,
+                "pcm_options": 255,
+                "crossfeed_options": 127
+            },
+            "events": [
+                298
+            ]
+        },
+        "usb": {
+            "before": {
+                "is_on": 1,
+                "device_name": "DX5 II",
+                "volume": 164,
+                "is_mute": 0,
+                "input_type": 1,
+                "output_type": 4,
+                "headphone_gain": 0,
+                "display_mode": 2,
+                "theme": 6,
+                "power_trigger": 0,
+                "balance": 0,
+                "filter": 0,
+                "mode": 0,
+                "audio_bt_enable": 1,
+                "aptx_enable": 1,
+                "remote_enable": 1,
+                "multifunction_key": 1,
+                "usb_mode": 1,
+                "brightness_type": 1,
+                "language": 0,
+                "sampling": 0,
+                "input_option": 1,
+                "spdif_select": 0,
+                "input_options": 11,
+                "output_options": 84,
+                "step": 0,
+                "polarity": 0,
+                "volume_memory_mode": 2,
+                "peq_memory_mode": 1,
+                "crossfeed_memory_mode": 1,
+                "dc_detection_sensitivity": 1,
+                "vu_meter_level": 0,
+                "vu_display_mode": 0,
+                "remote_a_key_function": 6,
+                "remote_b_key_function": 4,
+                "crossfeed_type": 2,
+                "convolution": 0,
+                "simple": 0,
+                "xmos_version": 611,
+                "mcu_version": 611,
+                "bt_version": 260,
+                "dim_screen_timeout": 0,
+                "dim_screen_type": 0,
+                "trigger_out": 0,
+                "multifunction_double_key": 3,
+                "remote_mute": 0,
+                "peq_options": 2047,
+                "pcm_options": 255,
+                "crossfeed_options": 127
+            },
+            "request_hex": "5ec7fffe004cab564ace4d51b2323233d2512aa92c4855b232d0512a4e2d2ececccf8bcf04c9e828a5161525e7a740a480ecdce274252b25251da594c4924425ab6aa5ccbc82d29278a8eeda5a004c9a667e",
+            "ack_error": 0,
+            "ack_empty_errmsg": true,
+            "ack_data": {
+                "input_type": 0,
+                "volume": 164,
+                "step": 0
+            },
+            "after": {
+                "is_on": 1,
+                "device_name": "DX5 II",
+                "volume": 164,
+                "is_mute": 0,
+                "input_type": 0,
+                "output_type": 4,
+                "headphone_gain": 0,
+                "display_mode": 2,
+                "theme": 6,
+                "power_trigger": 0,
+                "balance": 0,
+                "filter": 0,
+                "mode": 0,
+                "audio_bt_enable": 1,
+                "aptx_enable": 1,
+                "remote_enable": 1,
+                "multifunction_key": 1,
+                "usb_mode": 1,
+                "brightness_type": 1,
+                "language": 0,
+                "sampling": 2,
+                "input_option": 1,
+                "spdif_select": 0,
+                "input_options": 11,
+                "output_options": 84,
+                "step": 0,
+                "polarity": 0,
+                "volume_memory_mode": 2,
+                "peq_memory_mode": 1,
+                "crossfeed_memory_mode": 1,
+                "dc_detection_sensitivity": 1,
+                "vu_meter_level": 0,
+                "vu_display_mode": 0,
+                "remote_a_key_function": 6,
+                "remote_b_key_function": 4,
+                "crossfeed_type": 2,
+                "convolution": 0,
+                "simple": 0,
+                "xmos_version": 611,
+                "mcu_version": 611,
+                "bt_version": 260,
+                "dim_screen_timeout": 0,
+                "dim_screen_type": 0,
+                "trigger_out": 0,
+                "multifunction_double_key": 3,
+                "remote_mute": 0,
+                "peq_options": 2047,
+                "pcm_options": 255,
+                "crossfeed_options": 127
+            },
+            "events": [
+                298,
+                298
+            ]
+        }
+    },
+    "physical_observations": [
+        {
+            "action": "0.5 dB volume down",
+            "volume_db": -80.5,
+            "muted": false
+        },
+        {
+            "action": "mute",
+            "muted": true
+        },
+        {
+            "action": "volume down while muted",
+            "volume_db": -81.0,
+            "muted": false
+        },
+        {
+            "action": "1 dB volume down",
+            "volume_db": -82.0,
+            "muted": false
+        },
+        {
+            "action": "disabled memory input/output round trips",
+            "volume_db": -81.0,
+            "gain": 0,
+            "muted": false
+        },
+        {
+            "action": "direct Windows BLE route round trips",
+            "volume_db": -82.0,
+            "gain": 0,
+            "muted": false
+        },
+        {
+            "action": "enabled all routes",
+            "input_options": 15,
+            "output_options": 127
+        },
+        {
+            "action": "disabled memory COAX/USB/BT/USB",
+            "volume_db": -82,
+            "gain": 0,
+            "muted": false,
+            "labels": [
+                "COAX",
+                "USB",
+                "BT",
+                "USB"
+            ]
+        },
+        {
+            "action": "disabled memory all PRE outputs",
+            "volume_db": -82,
+            "gain": 0,
+            "muted": false,
+            "labels": [
+                "ALL",
+                "HPA ALL",
+                "HPA SE",
+                "LO SE",
+                "LO ALL",
+                "LO BAL",
+                "HPA BAL"
+            ]
+        },
+        {
+            "action": "follow output USB/OPT/USB",
+            "volume_db": -82,
+            "gain": 0,
+            "muted": false
+        },
+        {
+            "action": "follow input HPA BAL/LO BAL/HPA BAL",
+            "volume_db": -82,
+            "gain": 0,
+            "muted": false
+        },
+        {
+            "action": "disabled memory high gain route sequence",
+            "volume_db": -82,
+            "gain": 1,
+            "muted": false
+        },
+        {
+            "action": "fixed DAC line routes and input round trip",
+            "volume_db": 0,
+            "gain": 0,
+            "muted": false
+        },
+        {
+            "action": "fixed DAC standby and wake",
+            "volume_db": 0,
+            "gain": 0,
+            "muted": false
+        },
+        {
+            "action": "PRE half dB setter endpoints",
+            "volume_db": [
+                -99,
+                0
+            ]
+        },
+        {
+            "action": "PRE one dB minimum",
+            "volume_db": -99
+        },
+        {
+            "action": "direct muted LO BAL to HPA BAL and USB to OPT",
+            "muted": true,
+            "volume_db": -82,
+            "gain": 0
+        }
+    ],
+    "expanded_app_capture": {
+        "messages": [
+            {
+                "offset_s": 0.0,
+                "direction": "request",
+                "cmd": 278,
+                "type": 0,
+                "session_id": 65538,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {},
+                "frames": [
+                    "5ec7fffe0047ab564ace4d51b23232b7d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a1a03e5528b8a92f35320d240766e71ba929592928e524a6249a29255756d2d0027de50cb"
+                ]
+            },
+            {
+                "offset_s": 1.765,
+                "direction": "response",
+                "cmd": 278,
+                "type": 1,
+                "session_id": 65538,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": 1,
+                    "device_name": "DX5 II",
+                    "volume": 164,
+                    "is_mute": 0,
+                    "input_type": 0,
+                    "output_type": 4,
+                    "headphone_gain": 0,
+                    "display_mode": 2,
+                    "theme": 6,
+                    "power_trigger": 0,
+                    "balance": 0,
+                    "filter": 0,
+                    "mode": 0,
+                    "audio_bt_enable": 1,
+                    "aptx_enable": 1,
+                    "remote_enable": 1,
+                    "multifunction_key": 1,
+                    "usb_mode": 1,
+                    "brightness_type": 1,
+                    "language": 0,
+                    "sampling": 2,
+                    "input_option": 1,
+                    "spdif_select": 0,
+                    "input_options": 11,
+                    "output_options": 84,
+                    "step": 0,
+                    "polarity": 0,
+                    "volume_memory_mode": 2,
+                    "peq_memory_mode": 1,
+                    "crossfeed_memory_mode": 1,
+                    "dc_detection_sensitivity": 1,
+                    "vu_meter_level": 0,
+                    "vu_display_mode": 0,
+                    "remote_a_key_function": 6,
+                    "remote_b_key_function": 4,
+                    "crossfeed_type": 2,
+                    "convolution": 0,
+                    "simple": 0,
+                    "xmos_version": 611,
+                    "mcu_version": 611,
+                    "bt_version": 260,
+                    "dim_screen_timeout": 0,
+                    "dim_screen_type": 0,
+                    "trigger_out": 0,
+                    "multifunction_double_key": 3,
+                    "remote_mute": 0,
+                    "peq_options": 2047,
+                    "pcm_options": 255,
+                    "crossfeed_options": 127
+                },
+                "frames": [
+                    "5ec70000007aab564ace4d51b23232b7d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a1a03e5528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b55266717c7e9e9295215024b52c3339353e2f3117a85ac925c254c1d3534947a92c3fa71424626866a203529d5b5a02943700b2f30a4a4b",
+                    "5ec70001007ae24bc07603b9f9a525083e5069466a624a41467e5e6a7c7a6226d006a09294cce2829cc4caf8dc7c90838c800ecf4805196da6a354905f9e5a145f5294999e9e5aa46465a0a39494989398970cb12a2d33a7042a9c9b0fd20b944f2c4dc9cc8f4f2a894fcd4b4cca01aa33d4514a2c28a940e617a5e6e697a422",
+                    "5ec70002007a8be496e69464a695e6259764e6e7c567a7562a5901f5951627411d05e424011d915192975a5c0cf59ca18e524e625e7a69623ad01603602827e616e464e60103d208160af90520f394ac804a8b0b5232d3e28b537352934b94ac0c5055142b59191aea28e597961400c32ebfa024333f0f2866610234b524b500",
+                    "5ec70003007aacbe203f27b128b304e8320358e8c7e7023d5254199f9b0ff23cd0d682d4425431a0a1c945f9c5c569a9a929183229c9f129a925a9c92540dbe28b53f38a334b32cb32413600b59595c6e7a696a416c5e7a496a5e6285919002d2d8d4fc92c2ec84984d908142b4acdcd070665627c766a657c5a695e7209d030",
+                    "5ec70004007a252b331da5a254b04c523caa8c898e12c2452595a0140a7478727e5e597e4e690958b301d0d799b905a0c803322b72f38be3cb528b8ac1726686863a4ab9c9a56822492508012333a0ae94ccdcf8e2e4a2d4d4bcf892ccdcd4fc5248a0a7200983ed062a2d29ca4c4f4f2d8a87a9c92dcd29c94c2bcd4b2ec9cc",
+                    "5ec7ffff003ccf8b4fc92f4dca498dcf4e0506bc31dc57b9a52590482f482d8ccf2f00a904c6979181893930cd26e72209999a227b18aed4d0c8bcb61600c7eba3a1"
+                ]
+            },
+            {
+                "offset_s": 17.874,
+                "direction": "request",
+                "cmd": 262,
+                "type": 0,
+                "session_id": 65541,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 2
+                },
+                "frames": [
+                    "5ec7fffe0052ab564ace4d51b2323233d2512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a18ea28a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5ccbc82d29278880946b5b5002923713b"
+                ]
+            },
+            {
+                "offset_s": 18.139,
+                "direction": "response",
+                "cmd": 262,
+                "type": 1,
+                "session_id": 65541,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 2,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0069ab564ace4d51b2323233d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a0085528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b552665e4169497c09d804231da5b2fc9cd25ca06a433313a07125a9054a5606b5b50001ca97f5"
+                ]
+            },
+            {
+                "offset_s": 24.678,
+                "direction": "request",
+                "cmd": 262,
+                "type": 0,
+                "session_id": 65542,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 0
+                },
+                "frames": [
+                    "5ec7fffe0050ab564ace4d51b2323233d2512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a00e5528b8a92f35320d240766e71ba929592928e524a6249a29255b552665e4169493cd484da5a00a9c94a2e"
+                ]
+            },
+            {
+                "offset_s": 24.963,
+                "direction": "response",
+                "cmd": 262,
+                "type": 1,
+                "session_id": 65542,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 0,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0067ab564ace4d51b2323233d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a18e928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5ccbc82d292f812b009402565f939a5b940d586662640e34a520b94ac0c6a6b0182391690"
+                ]
+            },
+            {
+                "offset_s": 33.657,
+                "direction": "request",
+                "cmd": 262,
+                "type": 0,
+                "session_id": 65543,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 3
+                },
+                "frames": [
+                    "5ec7fffe0052ab564ace4d51b2323233d2512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a18eb28a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5ccbc82d292788809c6b5b5002c6d57a1"
+                ]
+            },
+            {
+                "offset_s": 33.889,
+                "direction": "response",
+                "cmd": 262,
+                "type": 1,
+                "session_id": 65543,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 3,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0067ab564ace4d51b2323233d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a18eb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5ccbc82d292f812b00940e565f939a5b940d586662640e34a520b94ac0c6a6b01b0dcb239"
+                ]
+            },
+            {
+                "offset_s": 40.414,
+                "direction": "request",
+                "cmd": 262,
+                "type": 0,
+                "session_id": 65544,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 0
+                },
+                "frames": [
+                    "5ec7fffe0051ab564ace4d51b2323233d2512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a98e828a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5ccbc82d29278a809b5b50007789e1d"
+                ]
+            },
+            {
+                "offset_s": 40.715,
+                "direction": "response",
+                "cmd": 262,
+                "type": 1,
+                "session_id": 65544,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 0,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0067ab564ace4d51b2323233d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a98e828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5ccbc82d292f812b009402565f939a5b940d586662640e34a520b94ac0c6a6b016f2f06d8"
+                ]
+            },
+            {
+                "offset_s": 85.615,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65550,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 0
+                },
+                "frames": [
+                    "5ec7fffe0051ab564ace4d51b2323233d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a0285528b8a92f35320d240766e71ba929592928e524a6249a29255b5527e69494169493cd488da5a007aad233e"
+                ]
+            },
+            {
+                "offset_s": 85.758,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65550,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 0,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0067ab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a1ae828a5161525e7a700a521ecdce274252b25251da594c4924425ab6aa5fcd29282d292f812b011403565f939a5b940e5866640838b4b520b94ac0c6a6b01b1cb5051"
+                ]
+            },
+            {
+                "offset_s": 90.394,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65551,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 1
+                },
+                "frames": [
+                    "5ec7fffe0053ab564ace4d51b2323233d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a1aea28a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5fcd29282d29278881186b5b500148e8332"
+                ]
+            },
+            {
+                "offset_s": 90.592,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65551,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 1,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0067ab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a0285528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b5527e69494169497c09cc88b2fc9cd25ca0724333a0c1c525a9054a5606b5b5005c3c4716"
+                ]
+            },
+            {
+                "offset_s": 95.166,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65552,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 3
+                },
+                "frames": [
+                    "5ec7fffe0053ab564ace4d51b2323233d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a1ae928a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5fcd29282d292788811c6b5b500b7a1507c"
+                ]
+            },
+            {
+                "offset_s": 95.418,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65552,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 3,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0069ab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a1ae928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5fcd29282d292f812b011c63a4a65f939a5b940e5866640838b4b520b94ac0c6a6b01d132577d"
+                ]
+            },
+            {
+                "offset_s": 100.078,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65553,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 5
+                },
+                "frames": [
+                    "5ec7fffe005225cc310ac0201005d1bbfc7a8b90642dbc8c884ab0308aab4510ef1ec16ee0c10cb8e4a14f7513da5702f441902012f36be212c5cc1721d4eab2dfbc3ac9030d10bc6d167a20f7567a337bc173fef6300be4"
+                ]
+            },
+            {
+                "offset_s": 100.353,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65553,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 5,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0069ab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a1aeb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5fcd29282d292f812b011a63a4a65f939a5b940e5866640838b4b520b94ac0c6a6b01cc230ed9"
+                ]
+            },
+            {
+                "offset_s": 106.042,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65554,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 2
+                },
+                "frames": [
+                    "5ec7fffe005125cc310ac0201005d1bbfcda2248b4d8cb88a8040ba3b86b11c4bb47b01b783013a14490b6b7827c2d812e054eccb9be2e6fb1c6986da9f750e3e1dd851f10a010bd78d0441dd286b8b3d06bfdd736f972"
+                ]
+            },
+            {
+                "offset_s": 106.338,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65554,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 2,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe006aab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a02e5528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b5527e69494169497c09d808231da5b2fc9cd25ca0724333a0e6e292d402252b83da5a00cbe76029"
+                ]
+            },
+            {
+                "offset_s": 111.766,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65555,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 6
+                },
+                "frames": [
+                    "5ec7fffe0051258c310ac0201004ffb2f515212416f7191195606114ef2c82f8f7084e353030033e07f0692e827e35820f824491545e9b5631f782105bf325ecbc3ccb030608c1a9030f94aeb5abdd0b33e70f71e6fe34"
+                ]
+            },
+            {
+                "offset_s": 112.011,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65555,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 6,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0068ab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca989902818e526a5151727e0a50da00ccce2d4e57b25252d2514a492c4954b2aa56ca2f2d29282d892f011b61a6a354969f539a0b546e680634b8b824b540c9caa0b616003b4044e9"
+                ]
+            },
+            {
+                "offset_s": 117.028,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65556,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 4
+                },
+                "frames": [
+                    "5ec7fffe005225cc310ac0201005d1bbfcda2204b5d8cb88a8040ba3b86b11c4bb47b01b783013a144d06db5827c2d812e054eccb9be2e6fb1c618ab907a0f351ede5df801010ad18b074dd4216d883b0bbdd60faade0910"
+                ]
+            },
+            {
+                "offset_s": 117.153,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65556,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 4,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0069ab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a9ae928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5fcd29282d292f8924a901140b3caf2734a7381ca0dcd809ce292d402252b83da5a0088eec594"
+                ]
+            },
+            {
+                "offset_s": 269.239,
+                "direction": "request",
+                "cmd": 262,
+                "type": 0,
+                "session_id": 65565,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 1
+                },
+                "frames": [
+                    "5ec7fffe0052ab564ace4d51b2323233d2512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a99ea28a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5ccbc82d29278880986b5b50067e450a3"
+                ]
+            },
+            {
+                "offset_s": 269.611,
+                "direction": "response",
+                "cmd": 262,
+                "type": 1,
+                "session_id": 65565,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 1,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0065ab564ace4d51b2323233d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a99ea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5ccbc82d292f812980965f939a5b940d586662640e34a520b94ac0c6a6b01a4b7ec5e"
+                ]
+            },
+            {
+                "offset_s": 274.245,
+                "direction": "request",
+                "cmd": 262,
+                "type": 0,
+                "session_id": 65566,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 0
+                },
+                "frames": [
+                    "5ec7fffe0051ab564ace4d51b2323233d2512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a99e928a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5ccbc82d29278a809b5b500402b9cfb"
+                ]
+            },
+            {
+                "offset_s": 274.545,
+                "direction": "response",
+                "cmd": 262,
+                "type": 1,
+                "session_id": 65566,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 0,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0068ab564ace4d51b2323233d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a99e928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5ccbc82d292f8924a9009402565f939a5b940d586662640e34a520b94ac0c6a6b017fae7179"
+                ]
+            },
+            {
+                "offset_s": 311.523,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65568,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 6
+                },
+                "frames": [
+                    "5ec7fffe005225cc310ac0201005d1bbfc7a8b10a284bd8c884ab0308aab4510ef1ec16ee0c10cb8e4c1a7be08ed2b017c102488c4fc9ab8442ba56f42a8d565bf797592070c10bc6d163c907b2bbd99bdd073fe22037902"
+                ]
+            },
+            {
+                "offset_s": 311.716,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65568,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 6,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0069ab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a59e828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5fcd29282d292f812b011663a4a65f939a5b940e5866640838b4b520b94ac0c6a6b01e2368a66"
+                ]
+            },
+            {
+                "offset_s": 316.386,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65569,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 4
+                },
+                "frames": [
+                    "5ec7fffe0053ab564ace4d51b2323233d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a59ea28a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5fcd29282d29278881126b5b50055276321"
+                ]
+            },
+            {
+                "offset_s": 316.651,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65569,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 4,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0068ab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a59ea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5fcd29282d292f812b01140b3caf2734a7381ca0dcd809ce292d402252b83da5a00ba7cfca1"
+                ]
+            },
+            {
+                "offset_s": 397.03,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65572,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 3
+                },
+                "frames": [
+                    "5ec7fffe0053ab564ace4d51b2323233d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a1be928a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5fcd29282d292788811c6b5b500f0b2a687"
+                ]
+            },
+            {
+                "offset_s": 397.291,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65572,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 3,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0069ab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a1be928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5fcd29282d292f812b011c63a4a65f939a5b940e5866640838b4b520b94ac0c6a6b0151d8059b"
+                ]
+            },
+            {
+                "offset_s": 406.906,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65573,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 4
+                },
+                "frames": [
+                    "5ec7fffe0053ab564ace4d51b2323233d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a1beb28a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5fcd29282d29278881126b5b500bfcfe822"
+                ]
+            },
+            {
+                "offset_s": 407.055,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65573,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 4,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0068ab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a1beb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5fcd29282d292f812b01140b3caf2734a7381ca0dcd809ce292d402252b83da5a003bf811a1"
+                ]
+            },
+            {
+                "offset_s": 417.767,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65574,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 6
+                },
+                "frames": [
+                    "5ec7fffe0052ab564ace4d51b2323233d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a03e5528b8a92f35320d240766e71ba929592928e524a6249a29255b5527e69494169493cc408b3da5a00e208e924"
+                ]
+            },
+            {
+                "offset_s": 418.083,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65574,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 6,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe006aab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a03e5528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b5527e69494169497c09d808331da5b2fc9cd25ca0724333a0e6e292d402252b83da5a00fd65b20b"
+                ]
+            },
+            {
+                "offset_s": 426.326,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65575,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 4
+                },
+                "frames": [
+                    "5ec7fffe0053ab564ace4d51b2323233d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a9bea28a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5fcd29282d29278881126b5b5004e6aaebb"
+                ]
+            },
+            {
+                "offset_s": 426.585,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65575,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 4,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0068ab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a9bea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5fcd29282d292f812b01140b3caf2734a7381ca0dcd809ce292d402252b83da5a004312ce13"
+                ]
+            },
+            {
+                "offset_s": 486.985,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65577,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 6
+                },
+                "frames": [
+                    "5ec7fffe0053ab564ace4d51b2323233d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a9beb28a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5fcd29282d29278881166b5b50074477268"
+                ]
+            },
+            {
+                "offset_s": 487.277,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65577,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 6,
+                    "volume": 164,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0069ab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a9beb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5fcd29282d292f812b011663a4a65f939a5b940e5866640838b4b520b94ac0c6a6b018d8e460a"
+                ]
+            },
+            {
+                "offset_s": 492.099,
+                "direction": "request",
+                "cmd": 278,
+                "type": 0,
+                "session_id": 65579,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {},
+                "frames": [
+                    "5ec7fffe0048ab564ace4d51b23232b7d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a5bea28a5161525e7a740a481ecdce274252b25251da594c4924425abeada5a007ba8b3f3"
+                ]
+            },
+            {
+                "offset_s": 493.364,
+                "direction": "response",
+                "cmd": 278,
+                "type": 1,
+                "session_id": 65579,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": 1,
+                    "device_name": "DX5 II",
+                    "volume": 0,
+                    "is_mute": 0,
+                    "input_type": 0,
+                    "output_type": 6,
+                    "headphone_gain": 0,
+                    "display_mode": 2,
+                    "theme": 6,
+                    "power_trigger": 0,
+                    "balance": 0,
+                    "filter": 0,
+                    "mode": 1,
+                    "audio_bt_enable": 1,
+                    "aptx_enable": 1,
+                    "remote_enable": 1,
+                    "multifunction_key": 1,
+                    "usb_mode": 1,
+                    "brightness_type": 1,
+                    "language": 0,
+                    "sampling": 2,
+                    "input_option": 1,
+                    "spdif_select": 0,
+                    "input_options": 15,
+                    "output_options": 127,
+                    "step": 0,
+                    "polarity": 0,
+                    "volume_memory_mode": 2,
+                    "peq_memory_mode": 1,
+                    "crossfeed_memory_mode": 1,
+                    "dc_detection_sensitivity": 1,
+                    "vu_meter_level": 0,
+                    "vu_display_mode": 0,
+                    "remote_a_key_function": 6,
+                    "remote_b_key_function": 4,
+                    "crossfeed_type": 2,
+                    "convolution": 0,
+                    "simple": 0,
+                    "xmos_version": 611,
+                    "mcu_version": 611,
+                    "bt_version": 260,
+                    "dim_screen_timeout": 0,
+                    "dim_screen_type": 0,
+                    "trigger_out": 0,
+                    "multifunction_double_key": 3,
+                    "remote_mute": 0,
+                    "peq_options": 2047,
+                    "pcm_options": 255,
+                    "crossfeed_options": 127
+                },
+                "frames": [
+                    "5ec70000007aab564ace4d51b23232b7d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a5bea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5cce2f8fc3c252b43a0486a5966726a7c5e622e50b5924b84a982a7a7928e52597e4e2948c44007a436b7b404280b62e7159496c497806d",
+                    "5ec70001007a0672f34b4b107c331da58cd4c494828cfcbcd4f8f4c44ca0f940252999c505398995f1b9f920e718019d9d910a3218a8ba20bf3cb528bea428333d3db548c9ca404729293127312f1962555a664e095438371fa4d7504729b13425333f3ea9243e352f312907a8ce102856505281cc2f4acdcd2f494516c92dcd",
+                    "5ec70002007a29c94c2bcd4b2ec9cccf8bcf4ead54b202ea2b2d4e823a0ac849023a22a3242fb5b818ea39431da59cc4bcf4d2c474a02d06c0304ecc2dc8c9cc0306a3113044f20a80a1905f00324fc90aa8b4b82025332dbe38352735b944c9ca005545b19295a1a98e527e6909421748ccc81c686c496a015843417e4e6251",
+                    "5ec70003007a6609d06906b0c08fcf05faa4a8323e371fe47ba0b505a985a862863a4ac945f9c5c569a9a929183229c9f129a925a9c92599f979f1c5a979c59925996599201b80daca4ae373534b528be27352cb527394ac0c809696c6a7641617e424c26c048a15a5e6e697a4c627c667a756c6a7414350c9ca4c47092a9384",
+                    "5ec70004007a266382eca2924a500235020ae5e795e5e794966482d29c01d0d799b905a0d803322b72f38be3cb528b8ac1726686863a4ab9c9a56822492508012333a0ae94ccdcf8e2e4a2d4d4bcf892ccdcd4fc5248a8a7200983ed062a2d29ca4c4f4f2d8a87a9c92dcd29c94c2bcd4b2ec9cccf8b4fc92f4dca498dcf4e05",
+                    "5ec7ffff003806bc31dc57b9a52590582f482d8ccf2f00a9044698918189b98e5241722e9290a929d07745f9c5c569a9a92908714323f3da5a004bf6eab5"
+                ]
+            },
+            {
+                "offset_s": 518.352,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65580,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 2
+                },
+                "frames": [
+                    "5ec7fffe0052ab564ace4d51b2323233d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a5a0085528b8a92f35320d240766e71ba929592928e524a6249a29255b5527e69494169493cc408a3da5a001a1783b5"
+                ]
+            },
+            {
+                "offset_s": 518.668,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65580,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 2,
+                    "volume": 0,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0064ab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a18e828a5161525e7a700a521ecdce274252b25251da594c4924425ab6aa5fcd29282d292f812b011463a4a65f939a5b910e5c525a9054a5606b5b500b27f2677"
+                ]
+            },
+            {
+                "offset_s": 527.239,
+                "direction": "request",
+                "cmd": 264,
+                "type": 0,
+                "session_id": 65581,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 6
+                },
+                "frames": [
+                    "5ec7fffe0053ab564ace4d51b2323233d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a5a18ea28a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5fcd29282d29278881166b5b500084768af"
+                ]
+            },
+            {
+                "offset_s": 527.488,
+                "direction": "response",
+                "cmd": 264,
+                "type": 1,
+                "session_id": 65581,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "output_type": 6,
+                    "volume": 0,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0066ab564ace4d51b2323233d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a0085528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b5527e69494169497c09d808331da5b2fc9cd25c88f2e292d402252b83da5a00fce56831"
+                ]
+            },
+            {
+                "offset_s": 533.822,
+                "direction": "request",
+                "cmd": 262,
+                "type": 0,
+                "session_id": 65582,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 1
+                },
+                "frames": [
+                    "5ec7fffe0051ab564ace4d51b2323233d2512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a5a00e5528b8a92f35320d240766e71ba929592928e524a6249a29255b552665e4169493cc404c3da5a00e557c182"
+                ]
+            },
+            {
+                "offset_s": 534.209,
+                "direction": "response",
+                "cmd": 262,
+                "type": 1,
+                "session_id": 65582,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 1,
+                    "volume": 0,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0061ab564ace4d51b2323233d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a18e928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5ccbc82d292f812980965f939a5b910d5c525a9054a5606b5b5000de0a9f2"
+                ]
+            },
+            {
+                "offset_s": 540.736,
+                "direction": "request",
+                "cmd": 262,
+                "type": 0,
+                "session_id": 65583,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 0
+                },
+                "frames": [
+                    "5ec7fffe0051ab564ace4d51b2323233d2512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a5a18eb28a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5ccbc82d29278a809b5b50042b40a5e"
+                ]
+            },
+            {
+                "offset_s": 541.033,
+                "direction": "response",
+                "cmd": 262,
+                "type": 1,
+                "session_id": 65583,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "input_type": 0,
+                    "volume": 0,
+                    "step": 0
+                },
+                "frames": [
+                    "5ec7fffe0063ab564ace4d51b2323233d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a18eb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5ccbc82d292f812b009402565f939a5b910d5c525a9054a5606b5b5004e7947e7"
+                ]
+            },
+            {
+                "offset_s": 597.923,
+                "direction": "request",
+                "cmd": 256,
+                "type": 0,
+                "session_id": 65584,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": 0
+                },
+                "frames": [
+                    "5ec7fffe004e25c9310ac0200c05d0bbfc39432955249711512919d4625c8a78f70add1ebc895812f8349630de27830f82665569d5cb1e6b8cbb08b9f7d8d2dfdb456f3040486104f084a86f75ef5a1f8dd98469"
+                ]
+            },
+            {
+                "offset_s": 598.049,
+                "direction": "response",
+                "cmd": 256,
+                "type": 1,
+                "session_id": 65584,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": 0
+                },
+                "frames": [
+                    "5ec7fffe0052ab564ace4d51b2323235d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a98e828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5cce2f8fc3c252b83da5a006ad2b884"
+                ]
+            },
+            {
+                "offset_s": 598.153,
+                "direction": "response",
+                "cmd": 256,
+                "type": 1,
+                "session_id": 0,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": false
+                },
+                "frames": [
+                    "5ec7fffe0051ab564ace4d51b2323235d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca18e828a5161525e7a700a520ecdce274252b25251da594c4924425ab6aa5cce2f8fc3c25abb4c49ce2d4da5a0037a9173a"
+                ]
+            },
+            {
+                "offset_s": 607.126,
+                "direction": "request",
+                "cmd": 256,
+                "type": 0,
+                "session_id": 65585,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": 1
+                },
+                "frames": [
+                    "5ec7fffe004e25c9310ac0200c05d0bbfc39435b88482e23a2521cd4625c8a78f70add1ebc895022e4624318ef93200741936a6ed5e53d86d93221f51e5afc7bbbe80d0108d10f0f99c8ea5a859c6b7d55033ca8"
+                ]
+            },
+            {
+                "offset_s": 609.725,
+                "direction": "response",
+                "cmd": 256,
+                "type": 1,
+                "session_id": 65585,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": 1
+                },
+                "frames": [
+                    "5ec7fffe0052ab564ace4d51b2323235d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a98ea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5cce2f8fc3c252bc3da5a00fa98c7ba"
+                ]
+            },
+            {
+                "offset_s": 609.808,
+                "direction": "response",
+                "cmd": 256,
+                "type": 1,
+                "session_id": 0,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": true
+                },
+                "frames": [
+                    "5ec7fffe0050ab564ace4d51b2323235d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca18e828a5161525e7a700a520ecdce274252b25251da594c4924425ab6aa5cce2f8fc3c25ab92a2d2d4da5a0084a616d2"
+                ]
+            },
+            {
+                "offset_s": 640.031,
+                "direction": "request",
+                "cmd": 278,
+                "type": 0,
+                "session_id": 65587,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {},
+                "frames": [
+                    "5ec7fffe0048ab564ace4d51b23232b7d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a5a98eb28a5161525e7a740a481ecdce274252b25251da594c4924425abeada5a008add9fee"
+                ]
+            },
+            {
+                "offset_s": 641.308,
+                "direction": "response",
+                "cmd": 278,
+                "type": 1,
+                "session_id": 65587,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": 1,
+                    "device_name": "DX5 II",
+                    "volume": 160,
+                    "is_mute": 0,
+                    "input_type": 0,
+                    "output_type": 6,
+                    "headphone_gain": 0,
+                    "display_mode": 2,
+                    "theme": 6,
+                    "power_trigger": 0,
+                    "balance": 0,
+                    "filter": 0,
+                    "mode": 0,
+                    "audio_bt_enable": 1,
+                    "aptx_enable": 1,
+                    "remote_enable": 1,
+                    "multifunction_key": 1,
+                    "usb_mode": 1,
+                    "brightness_type": 1,
+                    "language": 0,
+                    "sampling": 2,
+                    "input_option": 1,
+                    "spdif_select": 0,
+                    "input_options": 15,
+                    "output_options": 127,
+                    "step": 0,
+                    "polarity": 0,
+                    "volume_memory_mode": 2,
+                    "peq_memory_mode": 1,
+                    "crossfeed_memory_mode": 1,
+                    "dc_detection_sensitivity": 1,
+                    "vu_meter_level": 0,
+                    "vu_display_mode": 0,
+                    "remote_a_key_function": 6,
+                    "remote_b_key_function": 4,
+                    "crossfeed_type": 2,
+                    "convolution": 0,
+                    "simple": 0,
+                    "xmos_version": 611,
+                    "mcu_version": 611,
+                    "bt_version": 260,
+                    "dim_screen_timeout": 0,
+                    "dim_screen_type": 0,
+                    "trigger_out": 0,
+                    "multifunction_double_key": 3,
+                    "remote_mute": 0,
+                    "peq_options": 2047,
+                    "pcm_options": 255,
+                    "crossfeed_options": 127
+                },
+                "frames": [
+                    "5ec70000007aab564ace4d51b23232b7d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a98eb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5cce2f8fc3c252b43a0486a5966726a7c5e622e50b5924b84a982a7a7928e52597e4e2948c4d0cc4007a43ab7b404280f62e7159496c497",
+                    "5ec70001007a80ed0672f34b4b107c331da58cd4c494828cfcbcd4f8f4c44ca00d40252999c505398995f1b9f9200719011d9e910a321aa8ba20bf3cb528bea428333d3db548c9ca404729293127312f1962555a664e095438371fa417289f589a92991f9f54129f9a979894035467a8a39458505281cc2f4acdcd2f494516c9",
+                    "5ec70002007a2dcd29c94c2bcd4b2ec9cccf8bcf4ead54b202ea2b2d4e823a0ac849023a22a3242fb5b818ea39431da59cc4bcf4d2c474a02d06c0504ecc2dc8c9cc0306a4113044f20a80a1905f00324fc90aa8b4b82025332dbe38352735b944c9ca005545b19295a1a98e527e6909421748ccc81c686c496a015843417e4e",
+                    "5ec70003007a62516609d06906b0e08fcf05faa4a8323e371fe47ba0b505a985a862863a4ac945f9c5c569a9a929183229c9f129a925a9c92599f979f1c5a979c59925996599201b80daca4ae373534b528be27352cb527394ac0c809696c6a7641617e424c26c048a15a5e6e697a4c627c667a756c6a7414350c9ca4c47092a",
+                    "5ec70004007a9384266382eca2924a501235020ae5e795e5e794966482529d01d0d799b905a0d803322b72f38be3cb528b8ac1726686863a4ab9c9a56822492508012333a0ae94ccdcf8e2e4a2d4d4bcf892ccdcd4fc5248a8a7200983ed062a2d29ca4c4f4f2d8a87a9c92dcd29c94c2bcd4b2ec9cccf8b4fc92f4dca498dcf",
+                    "5ec7ffff003a4e0506bc31dc57b9a52590582f482d8ccf2f00a9044698918189b98e5241722e9290a929d07745f9c5c569a9a92908714323f3da5a00241e0cb1"
+                ]
+            },
+            {
+                "offset_s": 665.497,
+                "direction": "request",
+                "cmd": 258,
+                "type": 0,
+                "session_id": 65588,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 198
+                },
+                "frames": [
+                    "5ec7fffe005125c9410a80201005d0bbfcb58b0a0c9bcb84a88490198e0521debd01770f5e834b1eb468a350bf3b8026050ecc315f7b9459b53672a11497fd6871e2030428785b2da8e1cde793a4e7cdf4fe032f06aedf"
+                ]
+            },
+            {
+                "offset_s": 665.877,
+                "direction": "response",
+                "cmd": 258,
+                "type": 1,
+                "session_id": 65588,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 198
+                },
+                "frames": [
+                    "5ec7fffe0055ab564ace4d51b23232b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a00e5528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b552597e4e692e50dad0d2a2b6160050a360ba"
+                ]
+            },
+            {
+                "offset_s": 767.994,
+                "direction": "request",
+                "cmd": 258,
+                "type": 0,
+                "session_id": 65589,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 0
+                },
+                "frames": [
+                    "5ec7fffe004f25c9410a80201005d0bbfcf52c22306c2e13a212426638168478f70c770f5e858d0e3c2b4d28efe5c11341bc4848e716fa2c4ae995e073b6c98dee8eb283018233c5802b9e74dcf1efd63e9f21084e"
+                ]
+            },
+            {
+                "offset_s": 768.146,
+                "direction": "response",
+                "cmd": 258,
+                "type": 1,
+                "session_id": 65589,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 0
+                },
+                "frames": [
+                    "5ec7fffe0052ab564ace4d51b23232b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a58ea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b2fc9cd25ca0b4416d2d00bbc8253c"
+                ]
+            },
+            {
+                "offset_s": 773.23,
+                "direction": "request",
+                "cmd": 258,
+                "type": 0,
+                "session_id": 65590,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 5
+                },
+                "frames": [
+                    "5ec7fffe0050ab564ace4d51b23232b5d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a5a0285528b8a92f35320d240766e71ba929592928e524a6249a29255b552597e4e692e50dab4b61600049b4668"
+                ]
+            },
+            {
+                "offset_s": 773.338,
+                "direction": "request",
+                "cmd": 258,
+                "type": 0,
+                "session_id": 65591,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 30
+                },
+                "frames": [
+                    "5ec7fffe005125c9410a80201005d0bbfcf52cac306a2e13a212426638168478f784760f5e858d0e3cea8550decb831541bc4848e716facc5aaf03c1e76c93fbbb3bca0e0608ce1403ae78d271c7de936aed0327797113"
+                ]
+            },
+            {
+                "offset_s": 773.397,
+                "direction": "response",
+                "cmd": 258,
+                "type": 1,
+                "session_id": 65590,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 5
+                },
+                "frames": [
+                    "5ec7fffe0051ab564ace4d51b23232b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a1ae828a5161525e7a700a521ecdce274252b25251da594c4924425ab6aa5b2fc9cd25ca0b4696d2d00aadb7c53"
+                ]
+            },
+            {
+                "offset_s": 773.446,
+                "direction": "request",
+                "cmd": 258,
+                "type": 0,
+                "session_id": 65592,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 70
+                },
+                "frames": [
+                    "5ec7fffe005125c94d0a80201006d0bb7ceb5988603f739910951032c3b120c4bb27b47bf01a5cf2606d16427daf0056040922319f5b1c3319b36a4228c565fff770921d0c10bcad16dcf0e4e34ea367d5fb073a5394f6"
+                ]
+            },
+            {
+                "offset_s": 773.554,
+                "direction": "request",
+                "cmd": 258,
+                "type": 0,
+                "session_id": 65593,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 102
+                },
+                "frames": [
+                    "5ec7fffe005225c9410a80201005d0bbfcf52ccc306a2e13a212426638168474f784760f5e834b1eaccd4ca8cf19c08a204124e6638d7d26639691104a71d9ffdd9d640303046fab0537dc79bf52ef41e9f7fd00eabe7510"
+                ]
+            },
+            {
+                "offset_s": 773.608,
+                "direction": "response",
+                "cmd": 258,
+                "type": 1,
+                "session_id": 65591,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 30
+                },
+                "frames": [
+                    "5ec7fffe0054ab564ace4d51b23232b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a0285528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b552597e4e692e50dad8a0b616000724b766"
+                ]
+            },
+            {
+                "offset_s": 773.61,
+                "direction": "response",
+                "cmd": 258,
+                "type": 1,
+                "session_id": 65592,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 70
+                },
+                "frames": [
+                    "5ec7fffe0053ab564ace4d51b23232b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a1ae928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b2fc9cd25ca0b4b9416d2d004c2c0384"
+                ]
+            },
+            {
+                "offset_s": 773.661,
+                "direction": "request",
+                "cmd": 258,
+                "type": 0,
+                "session_id": 65594,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 128
+                },
+                "frames": [
+                    "5ec7fffe005225c9410a80201005d0bbfcf52c4a326c2e13a212426638168474f784760f5e834b1eacb421d4e70ce081204124e6638d7d66ad9789104a71d9ffdd9d640303046fab0537dc79bf52ef5199f7fd00050f11dc"
+                ]
+            },
+            {
+                "offset_s": 773.77,
+                "direction": "request",
+                "cmd": 258,
+                "type": 0,
+                "session_id": 65595,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 152
+                },
+                "frames": [
+                    "5ec7fffe005125c9410a80201005d0bbfcf52c4a98a8b94c884a0899e15810d2dd13da3d780d2e7988e199509f3340068206d5988f35f69998172684525cf67f7727dd2000c1db6a210d77deafd47b64f3be1fa5dbea3c"
+                ]
+            },
+            {
+                "offset_s": 773.817,
+                "direction": "response",
+                "cmd": 258,
+                "type": 1,
+                "session_id": 65593,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 102
+                },
+                "frames": [
+                    "5ec7fffe0054ab564ace4d51b23232b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a1aeb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b2fc9cd25ca0b4a181516d2d005a61915a"
+                ]
+            },
+            {
+                "offset_s": 773.879,
+                "direction": "request",
+                "cmd": 258,
+                "type": 0,
+                "session_id": 65596,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 156
+                },
+                "frames": [
+                    "5ec7fffe005125c9410a80201005d0bbfcf52c2a18a9b94c884a0899e15810d2dd13da3d780d2e79c8c433a13e67800c040daa311f6bec6398174308a5b8ecffee4eba410082b7d5421aeebc5fa9f7c8e67d3f3341f445"
+                ]
+            },
+            {
+                "offset_s": 773.924,
+                "direction": "response",
+                "cmd": 258,
+                "type": 1,
+                "session_id": 65594,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 128
+                },
+                "frames": [
+                    "5ec7fffe0054ab564ace4d51b23232b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a9ae828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b2fc9cd25ca0b4a191456d2d00e2ffa540"
+                ]
+            },
+            {
+                "offset_s": 773.987,
+                "direction": "request",
+                "cmd": 258,
+                "type": 0,
+                "session_id": 65597,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 157
+                },
+                "frames": [
+                    "5ec7fffe005125c9410a80201005d0bbfcb58b0a266b2e13a212426638168478f784760f5e858d0e3cd1a250decb830705f122219d5be83313ad5ac1e76c93fbbb3bca0e06149c29065cf1a4e38ebd47d2ad7d6da7846c"
+                ]
+            },
+            {
+                "offset_s": 774.026,
+                "direction": "response",
+                "cmd": 258,
+                "type": 1,
+                "session_id": 65595,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 152
+                },
+                "frames": [
+                    "5ec7fffe0054ab564ace4d51b23232b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a9aea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b2fc9cd25ca0b4a1a9516d2d0022f27b39"
+                ]
+            },
+            {
+                "offset_s": 774.027,
+                "direction": "response",
+                "cmd": 258,
+                "type": 1,
+                "session_id": 65596,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 156
+                },
+                "frames": [
+                    "5ec7fffe0054ab564ace4d51b23232b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a9ae928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b2fc9cd25ca0b4a1a9596d2d002e7248db"
+                ]
+            },
+            {
+                "offset_s": 774.095,
+                "direction": "request",
+                "cmd": 258,
+                "type": 0,
+                "session_id": 65598,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 156
+                },
+                "frames": [
+                    "5ec7fffe005125c9410a80201005d0bbfcb58b0a266a2e13a212426638168478f706da3d780d2e79f0448b417daf001e0c2488c47c6e5167265af542292efbbfd549763060e06db5e086271f77d21e69eefd0361100203"
+                ]
+            },
+            {
+                "offset_s": 774.238,
+                "direction": "response",
+                "cmd": 258,
+                "type": 1,
+                "session_id": 65597,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 157
+                },
+                "frames": [
+                    "5ec7fffe0054ab564ace4d51b23232b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a9aeb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b2fc9cd25ca0b4a1a9796d2d0000670a13"
+                ]
+            },
+            {
+                "offset_s": 774.341,
+                "direction": "response",
+                "cmd": 258,
+                "type": 1,
+                "session_id": 65598,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 156
+                },
+                "frames": [
+                    "5ec7fffe0055ab564ace4d51b23232b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a02e5528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b552597e4e692e50dad0d4acb61600a361b4f0"
+                ]
+            },
+            {
+                "offset_s": 800.079,
+                "direction": "request",
+                "cmd": 278,
+                "type": 0,
+                "session_id": 65600,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {},
+                "frames": [
+                    "5ec7fffe0047ab564ace4d51b23232b7d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a190085528b8a92f35320d240766e71ba929592928e524a6249a29255756d2d0004f0ef4a"
+                ]
+            },
+            {
+                "offset_s": 801.221,
+                "direction": "response",
+                "cmd": 278,
+                "type": 1,
+                "session_id": 0,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": 1,
+                    "device_name": "DX5 II",
+                    "volume": 82,
+                    "is_mute": 0,
+                    "input_type": 0,
+                    "output_type": 6,
+                    "headphone_gain": 0,
+                    "display_mode": 2,
+                    "theme": 6,
+                    "power_trigger": 0,
+                    "balance": 0,
+                    "filter": 0,
+                    "mode": 0,
+                    "audio_bt_enable": 1,
+                    "aptx_enable": 1,
+                    "remote_enable": 1,
+                    "multifunction_key": 1,
+                    "usb_mode": 1,
+                    "brightness_type": 1,
+                    "language": 0,
+                    "sampling": 2,
+                    "input_option": 1,
+                    "spdif_select": 0,
+                    "input_options": 15,
+                    "output_options": 127,
+                    "step": 1,
+                    "polarity": 0,
+                    "volume_memory_mode": 2,
+                    "peq_memory_mode": 1,
+                    "crossfeed_memory_mode": 1,
+                    "dc_detection_sensitivity": 1,
+                    "vu_meter_level": 0,
+                    "vu_display_mode": 0,
+                    "remote_a_key_function": 6,
+                    "remote_b_key_function": 4,
+                    "crossfeed_type": 2,
+                    "convolution": 0,
+                    "simple": 0,
+                    "xmos_version": 611,
+                    "mcu_version": 611,
+                    "bt_version": 260,
+                    "dim_screen_timeout": 0,
+                    "dim_screen_type": 0,
+                    "trigger_out": 0,
+                    "multifunction_double_key": 3,
+                    "remote_mute": 0,
+                    "peq_options": 2047,
+                    "pcm_options": 255,
+                    "crossfeed_options": 127
+                },
+                "frames": [
+                    "5ec70000007aab564ace4d51b23232b7d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca18e828a5161525e7a700a520ecdce274252b25251da594c4924425ab6aa5cce2f8fc3c252b43a0486a5966726a7c5e622e50b5924b84a982a7a7928e52597e4e2948c4c24807a438b7b404286d0064e7159496c49780ad0572f3",
+                    "5ec70001007a4b4b107c331da58cd4c494828cfcbcd4f8f4c44ca00540252999c505398995f1b9f920f71801dd9c910a3219a8ba20bf3cb528bea428333d3db548c9ca404729293127312f1962555a664e095438371fa417289f589a92991f9f54129f9a979894035467a8a39458505281cc2f4acdcd2f494516c92dcd29c94c",
+                    "5ec70002007a2bcd4b2ec9cccf8bcf4ead54b202ea2b2d4e823a0ac849023a22a3242fb5b818ea39431da59cc4bcf4d2c474a02d06c0004ecc2dc8c9cc0386a3112c14f20b40e6295901951617a464a6c517a7e6a42697285919a0aa2856b23234d551ca2f2d2900865d7e4149667e1e48ccc81c686c496a01505a47a9203f27",
+                    "5ec70003007ab128b304e8340358e8c7e7027d5254199f9b0ff23dd0da82d4425431431da5e4a2fce2e2b4d4d4140c9994e4f894d492d4e412a075f1c5a979c59925996599201b80daca4ae373534b528be27352cb527394ac0c809696c6a7641617e424c26c048a15a5e6e697a4c627c667a756c6a7414350c9ca4c47092a93",
+                    "5ec70004007a84266382eca2924a50ea043a3c393faf2c3fa7b404e812252b03a0af33730b40b1076456e4e617c797a5161583e5cc0c0d759472934bd144924a10024666405d2999b9f1c5c945a9a979f12599b9a9f9a590504f411206db0d545a5294999e9e5a140f53935b9a539299569a975c92999f179f925f9a94931a9f",
+                    "5ec7ffff00329d0a0c7863b8af724b4b20b15e905a189f5f0052098c3023031373604425e72209999a227b18aed4d0c8bcb616006115cf9e"
+                ]
+            },
+            {
+                "offset_s": 802.591,
+                "direction": "response",
+                "cmd": 278,
+                "type": 1,
+                "session_id": 65600,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": 1,
+                    "device_name": "DX5 II",
+                    "volume": 82,
+                    "is_mute": 0,
+                    "input_type": 0,
+                    "output_type": 6,
+                    "headphone_gain": 0,
+                    "display_mode": 2,
+                    "theme": 6,
+                    "power_trigger": 0,
+                    "balance": 0,
+                    "filter": 0,
+                    "mode": 0,
+                    "audio_bt_enable": 1,
+                    "aptx_enable": 1,
+                    "remote_enable": 1,
+                    "multifunction_key": 1,
+                    "usb_mode": 1,
+                    "brightness_type": 1,
+                    "language": 0,
+                    "sampling": 2,
+                    "input_option": 1,
+                    "spdif_select": 0,
+                    "input_options": 15,
+                    "output_options": 127,
+                    "step": 1,
+                    "polarity": 0,
+                    "volume_memory_mode": 2,
+                    "peq_memory_mode": 1,
+                    "crossfeed_memory_mode": 1,
+                    "dc_detection_sensitivity": 1,
+                    "vu_meter_level": 0,
+                    "vu_display_mode": 0,
+                    "remote_a_key_function": 6,
+                    "remote_b_key_function": 4,
+                    "crossfeed_type": 2,
+                    "convolution": 0,
+                    "simple": 0,
+                    "xmos_version": 611,
+                    "mcu_version": 611,
+                    "bt_version": 260,
+                    "dim_screen_timeout": 0,
+                    "dim_screen_type": 0,
+                    "trigger_out": 0,
+                    "multifunction_double_key": 3,
+                    "remote_mute": 0,
+                    "peq_options": 2047,
+                    "pcm_options": 255,
+                    "crossfeed_options": 127
+                },
+                "frames": [
+                    "5ec70000007aab564ace4d51b23232b7d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a1918e828a5161525e7a700a521ecdce274252b25251da594c4924425ab6aa5cce2f8fc3c252b43a0486a5966726a7c5e622e50b5924b84a982a7a7928e52597e4e2948c4c24807a438b7b404286d0064e7159496c49780",
+                    "5ec70001007aad0672f34b4b107c331da58cd4c494828cfcbcd4f8f4c44ca00540252999c505398995f1b9f920f71801dd9d910a3219a8ba20bf3cb528bea428333d3db548c9ca404729293127312f1962555a664e095438371fa417289f589a92991f9f54129f9a979894035467a8a39458505281cc2f4acdcd2f494516c92d",
+                    "5ec70002007acd29c94c2bcd4b2ec9cccf8bcf4ead54b202ea2b2d4e823a0ac849023a22a3242fb5b818ea39431da59cc4bcf4d2c474a02d06c0404ecc2dc8c9cc0386a3112c14f20b40e6295901951617a464a6c517a7e6a42697285919a0aa2856b23234d551ca2f2d2900865d7e4149667e1e48ccc81c686c496a01505a47",
+                    "5ec70003007aa9203f27b128b304e8340358e8c7e7027d5254199f9b0ff23dd0da82d4425431431da5e4a2fce2e2b4d4d4140c9994e4f894d492d4e412a075f1c5a979c59925996599201b80daca4ae373534b528be27352cb527394ac0c809696c6a7641617e424c26c048a15a5e6e697a4c627c667a756c6a7414350c9ca4c",
+                    "5ec70004007a47092a9384266382eca2924a500a053a3c393faf2c3fa7b404e812252b03a0af33730b40b1076456e4e617c797a5161583e5cc0c0d759472934bd144924a10024666405d2999b9f1c5c945a9a979f12599b9a9f9a590504f411206db0d545a5294999e9e5a140f53935b9a539299569a975c92999f179f925f9a",
+                    "5ec7ffff003694931a9f9d0a0c7863b8af724b4b20b15e905a189f5f0052098c3023031373604425e72209999a227b18aed4d0c8bcb61600b1d8ab9f"
+                ]
+            },
+            {
+                "offset_s": 811.099,
+                "direction": "request",
+                "cmd": 258,
+                "type": 0,
+                "session_id": 65601,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 99
+                },
+                "frames": [
+                    "5ec7fffe005125c9410a80201005d0bbfcf52c2c30722e13a212426638168478f784760f5e834b1e3ceb9550df2b8015418248cce716c72c7a51132194e2b2ff7b38c90e0608de560b6e78f271a7d1c6f4fe0166264d17"
+                ]
+            },
+            {
+                "offset_s": 811.302,
+                "direction": "response",
+                "cmd": 258,
+                "type": 1,
+                "session_id": 65601,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "volume": 99
+                },
+                "frames": [
+                    "5ec7fffe0054ab564ace4d51b23232b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a190085528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b552597e4e692e50dad2b2b616003b2db3ba"
+                ]
+            },
+            {
+                "offset_s": 829.694,
+                "direction": "request",
+                "cmd": 278,
+                "type": 0,
+                "session_id": 65603,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {},
+                "frames": [
+                    "5ec7fffe0048ab564ace4d51b23232b7d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a1918eb28a5161525e7a740a481ecdce274252b25251da594c4924425abeada5a00eacf5bf9"
+                ]
+            },
+            {
+                "offset_s": 830.834,
+                "direction": "response",
+                "cmd": 278,
+                "type": 1,
+                "session_id": 0,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": 1,
+                    "device_name": "DX5 II",
+                    "volume": 164,
+                    "is_mute": 0,
+                    "input_type": 0,
+                    "output_type": 6,
+                    "headphone_gain": 0,
+                    "display_mode": 2,
+                    "theme": 6,
+                    "power_trigger": 0,
+                    "balance": 0,
+                    "filter": 0,
+                    "mode": 0,
+                    "audio_bt_enable": 1,
+                    "aptx_enable": 1,
+                    "remote_enable": 1,
+                    "multifunction_key": 1,
+                    "usb_mode": 1,
+                    "brightness_type": 1,
+                    "language": 0,
+                    "sampling": 2,
+                    "input_option": 1,
+                    "spdif_select": 0,
+                    "input_options": 15,
+                    "output_options": 127,
+                    "step": 0,
+                    "polarity": 0,
+                    "volume_memory_mode": 2,
+                    "peq_memory_mode": 1,
+                    "crossfeed_memory_mode": 1,
+                    "dc_detection_sensitivity": 1,
+                    "vu_meter_level": 0,
+                    "vu_display_mode": 0,
+                    "remote_a_key_function": 6,
+                    "remote_b_key_function": 4,
+                    "crossfeed_type": 2,
+                    "convolution": 0,
+                    "simple": 0,
+                    "xmos_version": 611,
+                    "mcu_version": 611,
+                    "bt_version": 260,
+                    "dim_screen_timeout": 0,
+                    "dim_screen_type": 0,
+                    "trigger_out": 0,
+                    "multifunction_double_key": 3,
+                    "remote_mute": 0,
+                    "peq_options": 2047,
+                    "pcm_options": 255,
+                    "crossfeed_options": 127
+                },
+                "frames": [
+                    "5ec70000007aab564ace4d51b23232b7d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca18e828a5161525e7a700a520ecdce274252b25251da594c4924425ab6aa5cce2f8fc3c252b43a0486a5966726a7c5e622e50b5924b84a982a7a7928e52597e4e2948c4d0cc4407a43ab7b404286f0064e7159496c49780ed0572",
+                    "5ec70001007af34b4b107c331da58cd4c494828cfcbcd4f8f4c44ca00d40252999c505398995f1b9f9200719011d9d910a321aa8ba20bf3cb528bea428333d3db548c9ca404729293127312f1962555a664e095438371fa417289f589a92991f9f54129f9a979894035467a8a39458505281cc2f4acdcd2f494516c92dcd29c9",
+                    "5ec70002007a4c2bcd4b2ec9cccf8bcf4ead54b202ea2b2d4e823a0ac849023a22a3242fb5b818ea39431da59cc4bcf4d2c474a02d06c0104ecc2dc8c9cc0306a4112c14f20b40e6295901951617a464a6c517a7e6a42697285919a0aa2856b23234d551ca2f2d2900865d7e4149667e1e48ccc81c686c496a015843417e4e62",
+                    "5ec70003007a516609d06906b0e08fcf05faa4a8323e371fe47ba0b505a985a862863a4ac945f9c5c569a9a929183229c9f129a925a9c92540ebe28b53f38a334b32cb32413600b59595c6e7a696a416c5e7a496a5e6285919002d2d8d4fc92c2ec84984d908142b4acdcd2f498d4f8ccf4ead8c4f8386a09295998e12542609",
+                    "5ec70004007a4dc604d9452595a0e4097478727e5e597e4e6909d0254a5606405f67e61680620fc8acc8cd2f8e2f4b2d2a06cb99191aea28e52697a289249520048ccc80ba523273e38b938b5253f3e24b327353f34b21a19e82240cb61ba8b4a428333d3db5281ea626b734a72433ad342fb924333f2f3e25bf342927353e3b",
+                    "5ec7ffff00321518f0c6705fe596964062bd20b5303ebf00a4121861460626e63a4a05c9b94842a6a6c81e862b353432afad0500bbd7ab7c"
+                ]
+            },
+            {
+                "offset_s": 832.323,
+                "direction": "response",
+                "cmd": 278,
+                "type": 1,
+                "session_id": 65603,
+                "errcode": 0,
+                "empty_errmsg": true,
+                "data": {
+                    "is_on": 1,
+                    "device_name": "DX5 II",
+                    "volume": 164,
+                    "is_mute": 0,
+                    "input_type": 0,
+                    "output_type": 6,
+                    "headphone_gain": 0,
+                    "display_mode": 2,
+                    "theme": 6,
+                    "power_trigger": 0,
+                    "balance": 0,
+                    "filter": 0,
+                    "mode": 0,
+                    "audio_bt_enable": 1,
+                    "aptx_enable": 1,
+                    "remote_enable": 1,
+                    "multifunction_key": 1,
+                    "usb_mode": 1,
+                    "brightness_type": 1,
+                    "language": 0,
+                    "sampling": 2,
+                    "input_option": 1,
+                    "spdif_select": 0,
+                    "input_options": 15,
+                    "output_options": 127,
+                    "step": 0,
+                    "polarity": 0,
+                    "volume_memory_mode": 2,
+                    "peq_memory_mode": 1,
+                    "crossfeed_memory_mode": 1,
+                    "dc_detection_sensitivity": 1,
+                    "vu_meter_level": 0,
+                    "vu_display_mode": 0,
+                    "remote_a_key_function": 6,
+                    "remote_b_key_function": 4,
+                    "crossfeed_type": 2,
+                    "convolution": 0,
+                    "simple": 0,
+                    "xmos_version": 611,
+                    "mcu_version": 611,
+                    "bt_version": 260,
+                    "dim_screen_timeout": 0,
+                    "dim_screen_type": 0,
+                    "trigger_out": 0,
+                    "multifunction_double_key": 3,
+                    "remote_mute": 0,
+                    "peq_options": 2047,
+                    "pcm_options": 255,
+                    "crossfeed_options": 127
+                },
+                "frames": [
+                    "5ec70000007aab564ace4d51b23232b7d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a1918eb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5cce2f8fc3c252b43a0486a5966726a7c5e622e50b5924b84a982a7a7928e52597e4e2948c4d0cc4407a43ab7b404286f0064e7159496c4",
+                    "5ec70001007a9780ed0672f34b4b107c331da58cd4c494828cfcbcd4f8f4c44ca00d40252999c505398995f1b9f9200719011d9e910a321aa8ba20bf3cb528bea428333d3db548c9ca404729293127312f1962555a664e095438371fa417289f589a92991f9f54129f9a979894035467a8a39458505281cc2f4acdcd2f494516",
+                    "5ec70002007ac92dcd29c94c2bcd4b2ec9cccf8bcf4ead54b202ea2b2d4e823a0ac849023a22a3242fb5b818ea39431da59cc4bcf4d2c474a02d06c0504ecc2dc8c9cc0306a4112c14f20b40e6295901951617a464a6c517a7e6a42697285919a0aa2856b23234d551ca2f2d2900865d7e4149667e1e48ccc81c686c496a0158",
+                    "5ec70003007a43417e4e62516609d06906b0e08fcf05faa4a8323e371fe47ba0b505a985a862863a4ac945f9c5c569a9a929183229c9f129a925a9c92540ebe28b53f38a334b32cb32413600b59595c6e7a696a416c5e7a496a5e6285919002d2d8d4fc92c2ec84984d908142b4acdcd2f498d4f8ccf4ead8c4f8386a0929599",
+                    "5ec70004007a8e125426094dc604d9452595a0240a7478727e5e597e4e6909d0254a5606405f67e61680620fc8acc8cd2f8e2f4b2d2a06cb99191aea28e52697a289249520048ccc80ba523273e38b938b5253f3e24b327353f34b21a19e82240cb61ba8b4a428333d3db5281ea626b734a72433ad342fb924333f2f3e25bf34",
+                    "5ec7ffff00372927353e3b1518f0c6705fe596964062bd20b5303ebf00a4121861460626e63a4a05c9b94842a6a6c81e862b353432afad0500ce896744"
+                ]
+            }
+        ]
+    },
+    "front_panel_observations": {
+        "before": {
+            "is_on": 1,
+            "device_name": "DX5 II",
+            "volume": 164,
+            "is_mute": 0,
+            "input_type": 0,
+            "output_type": 6,
+            "headphone_gain": 0,
+            "display_mode": 2,
+            "theme": 6,
+            "power_trigger": 0,
+            "balance": 0,
+            "filter": 0,
+            "mode": 0,
+            "audio_bt_enable": 1,
+            "aptx_enable": 1,
+            "remote_enable": 1,
+            "multifunction_key": 1,
+            "usb_mode": 1,
+            "brightness_type": 1,
+            "language": 0,
+            "sampling": 2,
+            "input_option": 1,
+            "spdif_select": 0,
+            "input_options": 15,
+            "output_options": 127,
+            "step": 0,
+            "polarity": 0,
+            "volume_memory_mode": 2,
+            "peq_memory_mode": 1,
+            "crossfeed_memory_mode": 1,
+            "dc_detection_sensitivity": 1,
+            "vu_meter_level": 0,
+            "vu_display_mode": 0,
+            "remote_a_key_function": 6,
+            "remote_b_key_function": 4,
+            "crossfeed_type": 2,
+            "convolution": 0,
+            "simple": 0,
+            "xmos_version": 611,
+            "mcu_version": 611,
+            "bt_version": 260,
+            "dim_screen_timeout": 0,
+            "dim_screen_type": 0,
+            "trigger_out": 0,
+            "multifunction_double_key": 3,
+            "remote_mute": 0,
+            "peq_options": 2047,
+            "pcm_options": 255,
+            "crossfeed_options": 127
+        },
+        "after": {
+            "is_on": 1,
+            "device_name": "DX5 II",
+            "volume": 164,
+            "is_mute": 0,
+            "input_type": 0,
+            "output_type": 6,
+            "headphone_gain": 0,
+            "display_mode": 2,
+            "theme": 6,
+            "power_trigger": 0,
+            "balance": 0,
+            "filter": 0,
+            "mode": 0,
+            "audio_bt_enable": 1,
+            "aptx_enable": 1,
+            "remote_enable": 1,
+            "multifunction_key": 1,
+            "usb_mode": 1,
+            "brightness_type": 1,
+            "language": 0,
+            "sampling": 2,
+            "input_option": 1,
+            "spdif_select": 0,
+            "input_options": 15,
+            "output_options": 127,
+            "step": 0,
+            "polarity": 0,
+            "volume_memory_mode": 2,
+            "peq_memory_mode": 1,
+            "crossfeed_memory_mode": 1,
+            "dc_detection_sensitivity": 1,
+            "vu_meter_level": 0,
+            "vu_display_mode": 0,
+            "remote_a_key_function": 6,
+            "remote_b_key_function": 4,
+            "crossfeed_type": 2,
+            "convolution": 0,
+            "simple": 0,
+            "xmos_version": 611,
+            "mcu_version": 611,
+            "bt_version": 260,
+            "dim_screen_timeout": 0,
+            "dim_screen_type": 0,
+            "trigger_out": 0,
+            "multifunction_double_key": 3,
+            "remote_mute": 0,
+            "peq_options": 2047,
+            "pcm_options": 255,
+            "crossfeed_options": 127
+        },
+        "events": [
+            {
+                "offset_s": 33.703,
+                "command": 370,
+                "data": {
+                    "step": 1
+                }
+            },
+            {
+                "offset_s": 39.312,
+                "command": 370,
+                "data": {
+                    "step": 0
+                }
+            },
+            {
+                "offset_s": 56.921,
+                "command": 376,
+                "data": {
+                    "volume_memory_mode": 0
+                }
+            },
+            {
+                "offset_s": 57.218,
+                "command": 258,
+                "data": {
+                    "volume": 164
+                }
+            },
+            {
+                "offset_s": 57.671,
+                "command": 376,
+                "data": {
+                    "volume_memory_mode": 1
+                }
+            },
+            {
+                "offset_s": 58.031,
+                "command": 258,
+                "data": {
+                    "volume": 164
+                }
+            },
+            {
+                "offset_s": 66.828,
+                "command": 376,
+                "data": {
+                    "volume_memory_mode": 2
+                }
+            },
+            {
+                "offset_s": 67.031,
+                "command": 258,
+                "data": {
+                    "volume": 164
+                }
+            },
+            {
+                "offset_s": 88.984,
+                "command": 288,
+                "data": {
+                    "mode": 1
+                }
+            },
+            {
+                "offset_s": 89.343,
+                "command": 258,
+                "data": {
+                    "volume": 0
+                }
+            },
+            {
+                "offset_s": 94.906,
+                "command": 288,
+                "data": {
+                    "mode": 0
+                }
+            },
+            {
+                "offset_s": 95.203,
+                "command": 258,
+                "data": {
+                    "volume": 164
+                }
+            }
+        ],
+        "window_confirmed": true
+    },
+    "muted_direct_routing": {
+        "hpa-bal": {
+            "before": {
+                "is_on": 1,
+                "device_name": "DX5 II",
+                "volume": 164,
+                "is_mute": 1,
+                "input_type": 0,
+                "output_type": 6,
+                "headphone_gain": 0,
+                "display_mode": 2,
+                "theme": 6,
+                "power_trigger": 0,
+                "balance": 0,
+                "filter": 0,
+                "mode": 0,
+                "audio_bt_enable": 1,
+                "aptx_enable": 1,
+                "remote_enable": 1,
+                "multifunction_key": 1,
+                "usb_mode": 1,
+                "brightness_type": 1,
+                "language": 0,
+                "sampling": 2,
+                "input_option": 1,
+                "spdif_select": 0,
+                "input_options": 15,
+                "output_options": 127,
+                "step": 0,
+                "polarity": 0,
+                "volume_memory_mode": 2,
+                "peq_memory_mode": 1,
+                "crossfeed_memory_mode": 1,
+                "dc_detection_sensitivity": 1,
+                "vu_meter_level": 0,
+                "vu_display_mode": 0,
+                "remote_a_key_function": 6,
+                "remote_b_key_function": 4,
+                "crossfeed_type": 2,
+                "convolution": 0,
+                "simple": 0,
+                "xmos_version": 611,
+                "mcu_version": 611,
+                "bt_version": 260,
+                "dim_screen_timeout": 0,
+                "dim_screen_type": 0,
+                "trigger_out": 0,
+                "multifunction_double_key": 3,
+                "remote_mute": 0,
+                "peq_options": 2047,
+                "pcm_options": 255,
+                "crossfeed_options": 127
+            },
+            "request_hex": "5ec7fffe004eab564ace4d51b2323233d1512aa92c4855b232d0512a4e2d2ececccf8bcf04c9e828a5161525e7a740a480ecdce274252b25251da594c4924425ab6aa5fcd29282d29278887693da5a000856adbb",
+            "ack_error": 0,
+            "ack_empty_errmsg": true,
+            "ack_data": {
+                "output_type": 4,
+                "volume": 164,
+                "step": 0
+            },
+            "after": {
+                "is_on": 1,
+                "device_name": "DX5 II",
+                "volume": 164,
+                "is_mute": 1,
+                "input_type": 0,
+                "output_type": 4,
+                "headphone_gain": 0,
+                "display_mode": 2,
+                "theme": 6,
+                "power_trigger": 0,
+                "balance": 0,
+                "filter": 0,
+                "mode": 0,
+                "audio_bt_enable": 1,
+                "aptx_enable": 1,
+                "remote_enable": 1,
+                "multifunction_key": 1,
+                "usb_mode": 1,
+                "brightness_type": 1,
+                "language": 0,
+                "sampling": 2,
+                "input_option": 1,
+                "spdif_select": 0,
+                "input_options": 15,
+                "output_options": 127,
+                "step": 0,
+                "polarity": 0,
+                "volume_memory_mode": 2,
+                "peq_memory_mode": 1,
+                "crossfeed_memory_mode": 1,
+                "dc_detection_sensitivity": 1,
+                "vu_meter_level": 0,
+                "vu_display_mode": 0,
+                "remote_a_key_function": 6,
+                "remote_b_key_function": 4,
+                "crossfeed_type": 2,
+                "convolution": 0,
+                "simple": 0,
+                "xmos_version": 611,
+                "mcu_version": 611,
+                "bt_version": 260,
+                "dim_screen_timeout": 0,
+                "dim_screen_type": 0,
+                "trigger_out": 0,
+                "multifunction_double_key": 3,
+                "remote_mute": 0,
+                "peq_options": 2047,
+                "pcm_options": 255,
+                "crossfeed_options": 127
+            },
+            "events": [
+                330
+            ]
+        },
+        "opt": {
+            "before": {
+                "is_on": 1,
+                "device_name": "DX5 II",
+                "volume": 164,
+                "is_mute": 1,
+                "input_type": 0,
+                "output_type": 4,
+                "headphone_gain": 0,
+                "display_mode": 2,
+                "theme": 6,
+                "power_trigger": 0,
+                "balance": 0,
+                "filter": 0,
+                "mode": 0,
+                "audio_bt_enable": 1,
+                "aptx_enable": 1,
+                "remote_enable": 1,
+                "multifunction_key": 1,
+                "usb_mode": 1,
+                "brightness_type": 1,
+                "language": 0,
+                "sampling": 2,
+                "input_option": 1,
+                "spdif_select": 0,
+                "input_options": 15,
+                "output_options": 127,
+                "step": 0,
+                "polarity": 0,
+                "volume_memory_mode": 2,
+                "peq_memory_mode": 1,
+                "crossfeed_memory_mode": 1,
+                "dc_detection_sensitivity": 1,
+                "vu_meter_level": 0,
+                "vu_display_mode": 0,
+                "remote_a_key_function": 6,
+                "remote_b_key_function": 4,
+                "crossfeed_type": 2,
+                "convolution": 0,
+                "simple": 0,
+                "xmos_version": 611,
+                "mcu_version": 611,
+                "bt_version": 260,
+                "dim_screen_timeout": 0,
+                "dim_screen_type": 0,
+                "trigger_out": 0,
+                "multifunction_double_key": 3,
+                "remote_mute": 0,
+                "peq_options": 2047,
+                "pcm_options": 255,
+                "crossfeed_options": 127
+            },
+            "request_hex": "5ec7fffe004dab564ace4d51b2323233d2512aa92c4855b232d0512a4e2d2ececccf8bcf04c9e828a5161525e7a740a480ecdce274252b25251da594c4924425ab6aa5ccbc82d29278886ec3da5a005fc92a3f",
+            "ack_error": 0,
+            "ack_empty_errmsg": true,
+            "ack_data": {
+                "input_type": 1,
+                "volume": 164,
+                "step": 0
+            },
+            "after": {
+                "is_on": 1,
+                "device_name": "DX5 II",
+                "volume": 164,
+                "is_mute": 1,
+                "input_type": 1,
+                "output_type": 4,
+                "headphone_gain": 0,
+                "display_mode": 2,
+                "theme": 6,
+                "power_trigger": 0,
+                "balance": 0,
+                "filter": 0,
+                "mode": 0,
+                "audio_bt_enable": 1,
+                "aptx_enable": 1,
+                "remote_enable": 1,
+                "multifunction_key": 1,
+                "usb_mode": 1,
+                "brightness_type": 1,
+                "language": 0,
+                "sampling": 0,
+                "input_option": 1,
+                "spdif_select": 0,
+                "input_options": 15,
+                "output_options": 127,
+                "step": 0,
+                "polarity": 0,
+                "volume_memory_mode": 2,
+                "peq_memory_mode": 1,
+                "crossfeed_memory_mode": 1,
+                "dc_detection_sensitivity": 1,
+                "vu_meter_level": 0,
+                "vu_display_mode": 0,
+                "remote_a_key_function": 6,
+                "remote_b_key_function": 4,
+                "crossfeed_type": 2,
+                "convolution": 0,
+                "simple": 0,
+                "xmos_version": 611,
+                "mcu_version": 611,
+                "bt_version": 260,
+                "dim_screen_timeout": 0,
+                "dim_screen_type": 0,
+                "trigger_out": 0,
+                "multifunction_double_key": 3,
+                "remote_mute": 0,
+                "peq_options": 2047,
+                "pcm_options": 255,
+                "crossfeed_options": 127
+            },
+            "events": [
+                298
+            ]
+        }
+    }
+}

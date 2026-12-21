@@ -18,17 +18,20 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.util.hass_dict import HassKey
 
+from .control import BENIGN_UNSOLICITED_COMMANDS
 from .protocol import (
+    CONTROL_ARGUMENTS,
+    ROUTING_COMMANDS,
     CommandAcknowledgement,
     DeviceStatus,
     PersistentDecoder,
     ProtocolError,
     StatusEvent,
     StatusResponseAssembler,
+    UnrecognisedEvent,
     build_request,
     build_status_request,
-    validate_control_status,
-    verify_mute,
+    verify_control,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -45,6 +48,8 @@ CAPACITY_TIMEOUT = 2
 SUBSCRIBE_TIMEOUT = 5
 WRITE_TIMEOUT = 5
 CONTROL_WAIT_TIMEOUT = 15
+CONTROL_STATUS_MAX_AGE = 2
+POWER_TRANSITION_TIMEOUT = 15
 RESPONSE_TIMEOUT = 10
 UNSUBSCRIBE_TIMEOUT = 5
 DISCONNECT_TIMEOUT = 10
@@ -69,6 +74,21 @@ class CommunicationError(Exception):
 
 class DeviceUnavailable(CommunicationError):
     """The selected device has no connectable advertisement."""
+
+
+class ControlRejected(CommunicationError):
+    """A pre-transmission decision which does not imply a failed connection."""
+
+    def __init__(
+        self,
+        message: str,
+        stage: str,
+        reason: str,
+        *,
+        status: DeviceStatus | None = None,
+    ) -> None:
+        super().__init__(message, stage, reason)
+        self.status = status
 
 
 class IncompatibleDevice(CommunicationError):
@@ -728,6 +748,8 @@ class PersistentSession(_Transaction):
         self,
         on_event: Callable[[StatusEvent], None],
         on_lost: Callable[[], None],
+        *,
+        on_unrecognised: Callable[[UnrecognisedEvent], None] | None = None,
     ) -> None:
         super().__init__("persistent")
         self._loop = asyncio.get_running_loop()
@@ -735,17 +757,18 @@ class PersistentSession(_Transaction):
         self.failure: CommunicationError | None = None
         self._on_event = on_event
         self._on_lost = on_lost
+        self._on_unrecognised = on_unrecognised
         self._decoder = PersistentDecoder()
         self._partial_timer: asyncio.TimerHandle | None = None
         self._partial_done: asyncio.Future[None] | None = None
         self._response: asyncio.Future[DeviceStatus | CommandAcknowledgement] | None = (
             None
         )
-        self._session_ids = count(1)
+        self._next_session_id = 1
         self._session_id = 1
         self._command = 278
         self._arguments: Mapping[str, object] | None = None
-        self._control_events: list[StatusEvent] | None = None
+        self._control_events: list[StatusEvent | UnrecognisedEvent] | None = None
         self._request_active = False
         self._write: BleakGATTCharacteristic | None = None
         self._accepting = True
@@ -791,7 +814,11 @@ class PersistentSession(_Transaction):
                 arguments=self._arguments,
                 strict=self._control_events is not None,
             )
-            statuses = [msg for msg in messages if not isinstance(msg, StatusEvent)]
+            statuses = [
+                msg
+                for msg in messages
+                if not isinstance(msg, (StatusEvent, UnrecognisedEvent))
+            ]
             response = self._response
             if statuses and (len(statuses) != 1 or response is None or response.done()):
                 raise ProtocolError("unexpected_status", "Uncorrelated status response")
@@ -817,21 +844,42 @@ class PersistentSession(_Transaction):
                 )
             if self._control_events is not None:
                 self._control_events.extend(
-                    message for message in messages if isinstance(message, StatusEvent)
+                    message
+                    for message in messages
+                    if isinstance(message, StatusEvent)
+                    or (
+                        isinstance(message, UnrecognisedEvent)
+                        and message.command not in BENIGN_UNSOLICITED_COMMANDS
+                    )
                 )
                 if len(self._control_events) > 128:
                     raise ProtocolError(
                         "event_limit", "Excessive state events during control"
                     )
-            # An output switch anywhere in this batch fences volume updates
+            # A routing switch anywhere in this batch fences coupled volume updates
             # before dispatching independent events in their received order.
             for message in messages:
-                if isinstance(message, StatusEvent) and message.field == "output_type":
+                if isinstance(message, StatusEvent) and message.field in (
+                    "input_type",
+                    "output_type",
+                    "step",
+                    "mode",
+                    "volume_memory_mode",
+                ):
                     self._on_event(message)
             for message in messages:
                 if isinstance(message, StatusEvent):
-                    if message.field != "output_type":
+                    if message.field not in (
+                        "input_type",
+                        "output_type",
+                        "step",
+                        "mode",
+                        "volume_memory_mode",
+                    ):
                         self._on_event(message)
+                elif isinstance(message, UnrecognisedEvent):
+                    if self._on_unrecognised is not None:
+                        self._on_unrecognised(message)
                 else:
                     assert response is not None
                     response.set_result(message)
@@ -851,48 +899,111 @@ class PersistentSession(_Transaction):
         assert isinstance(status, DeviceStatus)
         return status
 
-    async def set_mute(
+    async def set_control(
         self,
+        command: int,
         value: int,
         authorised: Callable[[], bool],
+        policy: Callable[[DeviceStatus], None],
+        submitted: Callable[[DeviceStatus], None],
         *,
         baseline: DeviceStatus | None = None,
+        baseline_verified: bool = True,
+        verify_on_session: bool = False,
+        on_acknowledged: Callable[[DeviceStatus], None] | None = None,
     ) -> DeviceStatus:
-        """Perform one absolute mute command with pre-state and ack verification."""
+        """Perform one absolute command on a validated connection."""
         # Validate before reading or writing anything on behalf of this request.
-        build_request(260, 1, {"is_mute": value})
+        field = CONTROL_ARGUMENTS[command][0]
+        arguments = {field: value}
+        build_request(command, 1, arguments)
         if self._control_events is not None:
             raise CommunicationError("Another control is active", "control", "busy")
         self._control_events = []
         try:
-            if baseline is None:
-                before = await self.read_status()
-                validate_control_status(before)
-                self._check_control_events(before)
-            else:
-                before = baseline
-                validate_control_status(before)
-            if not authorised():
-                raise CommunicationError(
-                    "Control authorisation ended", "control", "not_ready"
-                )
-            if before.raw["is_mute"] == value:
-                return before
+            before = await self.read_status() if baseline is None else baseline
+            fresh_status = before if baseline is None else None
+            prepared_at = self._loop.time()
+            self._check_control_events(before)
 
             def check_before_write() -> None:
                 if not authorised():
-                    raise CommunicationError(
-                        "Control authorisation ended", "control", "not_ready"
+                    raise ControlRejected(
+                        "Control authorisation ended",
+                        "control",
+                        "not_ready",
+                        status=fresh_status,
                     )
-                self._check_control_events(before)
+                if (
+                    command != 260 or value == 0
+                ) and self._loop.time() - prepared_at > CONTROL_STATUS_MAX_AGE:
+                    raise ControlRejected(
+                        "Control safety status expired", "control", "not_ready"
+                    )
+                try:
+                    policy(before)
+                except ProtocolError as error:
+                    raise ControlRejected(
+                        str(error), "control", error.reason, status=fresh_status
+                    ) from None
+                try:
+                    self._check_control_events(before)
+                except ProtocolError as error:
+                    self.invalidate(error.reason)
+                    raise CommunicationError(
+                        str(error), "control", error.reason
+                    ) from None
+
+            check_before_write()
+            if (baseline is None or baseline_verified) and before.raw[field] == value:
+                return before
+
+            def mark_submitted() -> None:
                 assert self._control_events is not None
                 self._control_events.clear()
+                submitted(before)
 
-            result = await self._exchange(260, {"is_mute": value}, check_before_write)
+            result = await self._exchange(
+                command, arguments, check_before_write, mark_submitted
+            )
             assert isinstance(result, CommandAcknowledgement)
-            after = DeviceStatus(MappingProxyType({**before.raw, "is_mute": value}))
-            verify_mute(before, after, value)
-            self._check_control_events(after)
+            expected = DeviceStatus(MappingProxyType({**before.raw, field: value}))
+            if command in ROUTING_COMMANDS and (
+                result.volume != before.raw["volume"]
+                or result.step != before.raw["step"]
+            ):
+                raise ProtocolError(
+                    "state_mismatch", "Routing acknowledgement changed volume or step"
+                )
+            self._check_control_events(expected, command=command)
+            if command == 260 and not verify_on_session:
+                # Persistent mode reconciles full status in the background after ack.
+                return expected
+            if on_acknowledged is not None:
+                on_acknowledged(expected)
+            if command == 256:
+                try:
+                    async with asyncio.timeout(POWER_TRANSITION_TIMEOUT):
+                        while True:
+                            after = await self.read_status()
+                            if after.raw["is_on"] == value:
+                                break
+                            old_power = before.raw["is_on"]
+                            assert type(old_power) is int
+                            verify_control(before, after, command, old_power)
+                            self._check_control_events(expected)
+                            await asyncio.sleep(0.25)
+                except TimeoutError:
+                    self.invalidate("transition_timeout")
+                    raise CommunicationError(
+                        "Power transition not confirmed",
+                        "control",
+                        "transition_timeout",
+                    ) from None
+            else:
+                after = await self.read_status()
+            verify_control(before, after, command, value)
+            self._check_control_events(after, command=command)
             return after
         except ProtocolError as error:
             self.invalidate(error.reason)
@@ -905,13 +1016,46 @@ class PersistentSession(_Transaction):
         finally:
             self._control_events = None
 
-    def _check_control_events(self, status: DeviceStatus) -> None:
+    def _check_control_events(
+        self, status: DeviceStatus, *, command: int | None = None
+    ) -> None:
         assert self._control_events is not None
         for event in self._control_events:
-            if event.field == "output_type":
-                # Even an unchanged output code may carry a different remembered
-                # volume. A fresh read alone cannot establish event ordering.
-                raise ProtocolError("state_mismatch", "Output reconciliation required")
+            if isinstance(event, UnrecognisedEvent):
+                if event.command not in BENIGN_UNSOLICITED_COMMANDS:
+                    raise ProtocolError(
+                        "state_mismatch", "Unrecognised state event during control"
+                    )
+                continue
+            if event.field == "peq_index" and command == 264:
+                # The verified routing transition may select the corresponding PEQ memory.
+                continue
+            if event.field == "output_type" and command == 264:
+                if status.raw[event.field] != event.value:
+                    raise ProtocolError(
+                        "state_mismatch", "Unexpected output during routing"
+                    )
+                continue
+            if (
+                event.field == "input_type"
+                and command != 262
+                and status.raw.get("volume_memory_mode") == 0
+            ):
+                raise ProtocolError(
+                    "state_mismatch", "Input volume memory reconciliation required"
+                )
+            if event.field in (
+                "output_type",
+                "peq_index",
+                "step",
+                "mode",
+                "volume_memory_mode",
+            ):
+                # Output events can restore an unseen volume; PEQ index is not
+                # present in full status. Neither can be reconciled in flight.
+                raise ProtocolError(
+                    "state_mismatch", "Routing or PEQ reconciliation required"
+                )
             if event.field in (
                 "is_on",
                 "is_mute",
@@ -929,6 +1073,7 @@ class PersistentSession(_Transaction):
         command: int,
         arguments: Mapping[str, object],
         before_write: Callable[[], None] | None = None,
+        on_submit: Callable[[], None] | None = None,
     ) -> DeviceStatus | CommandAcknowledgement:
         """Send a single correlated request using the bounded transport steps."""
         self.check_live()
@@ -950,19 +1095,23 @@ class PersistentSession(_Transaction):
                 )
                 self.check_live()
             self.check_live()
-            if before_write is not None:
-                before_write()
-            self._session_id = next(self._session_ids)
-            if self._session_id > 65535:
+            session_id = self._next_session_id
+            if session_id > 65535:
                 self.invalidate("session_ids_exhausted")
                 self.check_live()
-            self._command = command
-            self._arguments = arguments
-            request = build_request(command, self._session_id, arguments)
+            request = build_request(command, session_id, arguments)
             if write.max_write_without_response_size < len(request):
                 self.invalidate("insufficient_capacity")
                 self.check_live()
+            if before_write is not None:
+                before_write()
+            self._session_id = session_id
+            self._next_session_id += 1
+            self._command = command
+            self._arguments = arguments
             self._response = response
+            if on_submit is not None:
+                on_submit()
             await client.write_gatt_char(write, request, response=False)
 
         try:
@@ -976,6 +1125,8 @@ class PersistentSession(_Transaction):
             self.check_live()
             _LOGGER.debug("Transaction %d: correlated response validated", self.number)
             return status
+        except ControlRejected:
+            raise
         except CommunicationError as error:
             self.invalidate(error.reason)
             assert self.failure is not None
@@ -1031,11 +1182,27 @@ async def async_persistent_session(
                 _forget(hass.data[_TRANSACTIONS], address)
 
 
-async def async_set_mute(
-    hass: HomeAssistant, address: str, value: int, authorised: Callable[[], bool]
+async def async_set_control(
+    hass: HomeAssistant,
+    address: str,
+    command: int,
+    value: int,
+    authorised: Callable[[], bool],
+    policy: Callable[[DeviceStatus], None],
+    submitted: Callable[[DeviceStatus], None],
+    *,
+    on_acknowledged: Callable[[DeviceStatus], None] | None = None,
 ) -> DeviceStatus:
     """Complete an entire control operation on a single temporary connection."""
     session = PersistentSession(lambda _: None, lambda: None)
     session.purpose = "control"
     async with async_persistent_session(hass, address, session, strict_cleanup=True):
-        return await session.set_mute(value, authorised)
+        return await session.set_control(
+            command,
+            value,
+            authorised,
+            policy,
+            submitted,
+            verify_on_session=True,
+            on_acknowledged=on_acknowledged,
+        )

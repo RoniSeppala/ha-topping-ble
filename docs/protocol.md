@@ -15,11 +15,11 @@ Use this when: parsing, framing or assembling DX5 II messages, or changing statu
 | Non-zero high length octet | Not observed | Unknown |
 | Raw version fields `611`, `611`, `260` | Meaning (6.11, 6.11, 2.60) | Unknown (inferred) |
 | Command `413` | Unsolicited `seq` message about every 10 s, no reply needed over a 25-minute idle window | Verified (hardware) for no reply on Windows; purpose inferred |
-| Unsolicited state events | Commands 256, 258, 260, 262, 264, 298, 330, 354 (table in "Continuous notification decoding") | Recorded |
-| Input labels | 0 USB, 1 OPT, 3 BT | Verified (hardware) V2.63 |
-| Output labels | 2 LO ALL, 4 HPA BAL, 6 LO BAL | Verified (hardware) V2.63 |
-| Other input and output codes, additional status fields | Meaning | Unknown |
-| Volume | `dB = -raw / 2` at tested points; see [control-protocol.md](control-protocol.md#volume-conversion-and-limits) | Verified (hardware) at test points only |
+| Unsolicited state events | Commands 256, 258, 260, 262, 264, 288, 298, 330, 354, 370, 376 (table in "Continuous notification decoding") | Recorded |
+| Input labels | 0 USB, 1 OPT, 2 COAX, 3 BT | Verified (hardware) V2.63 |
+| Output labels | 0 ALL, 1 HPA ALL, 2 LO ALL, 3 HPA SE, 4 HPA BAL, 5 LO SE, 6 LO BAL | Verified (hardware) V2.63 |
+| Other settings | See the verified control settings and observations | Additional codes unknown |
+| Volume | `dB = -raw / 2` for `step = 0`, `dB = -raw` for `step = 1`; see [control-protocol.md](control-protocol.md#volume-conversion-and-limits) | Verified (hardware) at representative values |
 | Device authentication | The protocol does not authenticate the device | Documented limitation |
 
 Rules for code changes: validate length, magic, sequence, CRC32 and decompressed size before parsing, and enforce the stated limits (128 frames, 128 KiB, 262,144 bytes decompressed, 10 s deadline). Reject malformed input without changing state. Do not infer new commands or values from this table.
@@ -134,15 +134,18 @@ The [PR 13 captures](persistent-ble.md#physical-state-change-notifications) and 
 | Command | Field | Validated value | Monitoring behaviour |
 | --- | --- | --- | --- |
 | 256 | `is_on` | Boolean | Normalise to integer 0 or 1, publish changed power and reconcile full status |
-| 258 | `volume` | Integer | Publish raw value; defer if output reconciliation is pending |
+| 258 | `volume` | Integer | Publish raw value; defer if coupled volume context reconciliation is pending |
 | 260 | `is_mute` | Boolean | Normalise to integer 0 or 1 and publish |
-| 262 | `input_type` | Integer | Publish verified codes 0, 1, 3; reconcile other codes |
+| 262 | `input_type` | Integer | Publish verified codes or reconcile if input-based volume memory is active or unknown |
 | 264 | `output_type` | Integer | Reconcile full status including associated volume |
+| 288 | `mode` | Integer | Reconcile full status and associated volume |
 | 354 | `headphone_gain` | Integer | Publish observed codes 0, 1; reconcile other codes |
 | 298 | `sampling` | Integer | Trigger reconciliation |
 | 330 | `peq_index` | Integer | Trigger reconciliation |
+| 370 | `step` | Integer | Reconcile volume units and invalidate pending volume requests |
+| 376 | `volume_memory_mode` | Integer | Reconcile full status and associated volume/gain |
 
-Command `413` continues to be validated and consumed without an application reply. Unknown well-framed messages of the supported response envelope type are ignored. Invalid framing, malformed recognised events, uncorrelated status responses and duplicate status responses invalidate the connection before further requests. Every complete message in a notification is decoded before dispatch, including messages following a valid status. Malformed input does not provide a partial status update.
+Command `413` continues to be validated and consumed without an application reply. Other unsolicited `type = 1, session_id = 0` commands with zero error code and an empty error message are decoded as unrecognised events: recorded display-mode (`344`) and VU-meter (`372`) notifications are ignored for control freshness, while any other unrecognised command marks the persistent control baseline dirty and schedules full status reconciliation. Uncorrelated responses with a non-zero session ID remain ignored outside strict control windows. Invalid framing, malformed event envelopes, uncorrelated status responses and duplicate status responses invalidate the connection before further requests. Every complete message in a notification is decoded before dispatch, including messages following a valid status. Malformed input does not provide a partial status update.
 
 The request remains fixed at session ID 1. A delayed duplicate status that arrives during a subsequent request may be indistinguishable from that request's actual response. Serialised requests, request spacing and generation fencing mitigate observable ambiguity. Distinguishing such a duplicate conclusively would require separately verified protocol correlation beyond the current request evidence.
 
@@ -162,18 +165,23 @@ The request remains fixed at session ID 1. A delayed duplicate status that arriv
 | `headphone_gain` | 0 | Raw gain code |
 | `is_mute` | 0 | Raw mute value |
 
-The maintainer confirmed the following input and output labels during physical testing of PR 11 on DX5 II firmware V2.63 and Bluetooth firmware 1.04.
+The maintainer confirmed the following input and output labels during physical testing of PR 11 and the subsequent supervised control investigation on DX5 II firmware V2.63 and Bluetooth firmware 1.04.
 
 | Field | Raw code | Display value |
 | --- | ---: | --- |
 | Input | 0 | USB |
 | Input | 1 | OPT |
+| Input | 2 | COAX |
 | Input | 3 | BT |
+| Output | 0 | ALL |
+| Output | 1 | HPA ALL |
 | Output | 2 | LO ALL |
+| Output | 3 | HPA SE |
 | Output | 4 | HPA BAL |
+| Output | 5 | LO SE |
 | Output | 6 | LO BAL |
 
-`DeviceStatus.input_name` and `DeviceStatus.output_name` return these labels or `None` for unverified codes. The upstream reports a volume encoding of twice the negative dB value. During the follow-up experiment, the maintainer independently confirmed that raw volume 147 corresponded to approximately −73.5 dB on the device display. The subsequent [control investigation](control-protocol.md#volume-conversion-and-limits) confirmed additional points and the physical quiet endpoint of raw 198 (−99.0 dB). The full setter range remains unverified. Raw monitoring settings retain their original values. The control preview separately validates safety-relevant settings before any setter.
+`DeviceStatus.input_name` and `DeviceStatus.output_name` return these labels or `None` for unverified codes. The [control investigation](control-protocol.md#volume-conversion-and-limits) confirmed the two volume-step representations, measured endpoint and intermediate settings, and captured both route setter formats. Raw monitoring settings retain their original values. The control preview separately validates the safety-relevant settings before any setter.
 
 The follow-up status response contains 18 additional fields compared with the historical 31-field recording. Their names and raw integer values are preserved in the [49-field status fixture](../tests/unit/fixtures/dx5_ii_status_wire.json). Meanings and supported ranges for additional settings require independent verification.
 
@@ -183,7 +191,7 @@ The upstream BLE project reports command IDs 256 (power), 258 (volume), 260 (mut
 
 ## Fixtures and verification
 
-The [outgoing control investigation](control-protocol.md) subsequently verified the setter schemas for power, mute and volume through supervised direct Windows BLE communication. Its bidirectional fixture records correlated acknowledgements and delayed wake-state reconciliation. Production supports opt-in absolute mute and unmute. The other setters remain experimental.
+The [outgoing control investigation](control-protocol.md) verified the setter schemas for power, mute, volume, input and output through supervised direct Windows BLE and official-app captures. The bidirectional fixtures preserve correlated acknowledgements, delayed wake-state reconciliation, step-dependent volume and routing changes. The implementation exposes these five preview controls under the verified safety configurations.
 
 Keep original experimental material in the ignored `.captures/` or `.diagnostics/` directories. Inspect the complete response for credentials, device addresses, serial numbers, personal identifiers and other sensitive information. Preserve protocol-relevant values, document necessary redactions and retain sanitised decoded JSON and wire-format fixtures where appropriate. Generate synthetic frames independently for unobserved scenarios.
 

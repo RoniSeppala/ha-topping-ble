@@ -21,7 +21,7 @@ What the integration provides:
 - Recurring status retrieval at a selectable 15, 30 or 60 second interval, with automatic retry and recovery. Fresh connections are the default.
 - Opt-in persistent monitoring that holds a BLE connection, publishes validated state-change notifications immediately and reconnects with bounded backoff.
 - Eight read-only monitoring entities, plus **Retrieve status** and **Reconnect** buttons. Monitoring can be paused to release the connection.
-- An opt-in **Mute control** switch. Device control is disabled by default.
+- Opt-in **Mute control** and **Power control** switches, **Volume control** in decibels, and **Input control** and **Output control** selectors. Device control is disabled by default.
 
 Verification status of each feature (the safety-relevant column is the last one):
 
@@ -31,9 +31,12 @@ Verification status of each feature (the safety-relevant column is the last one)
 | Configurable polling and pause | Not applicable | Done | Pending | [Bluetooth](docs/bluetooth.md#connection-lifecycle-and-polling) |
 | Persistent monitoring | Done (including a 25-minute idle period) | Done | Pending | [Persistent BLE](docs/persistent-ble.md) |
 | Standby and wake notifications | Done | Done | Pending | [Standby investigation](docs/persistent-ble.md#standby-and-wake-investigation-pr-15) |
-| Mute control (preview) | Done (mute, volume, standby and wake commands) | Done | Pending | [Control protocol](docs/control-protocol.md) |
+| Mute control (preview) | Done | Done | Pending | [Control protocol](docs/control-protocol.md) |
+| Power control (preview) | Done | Done | Pending | [Control protocol](docs/control-protocol.md) |
+| Volume control (preview) | Direct BLE and official-app endpoint and step tests | Done | Pending | [Control protocol](docs/control-protocol.md#volume-conversion-and-limits) |
+| Input and output control (preview) | Direct USB/OPT and HPA BAL/LO BAL round trips; all choices captured using the official app | Done | Pending | [Control protocol](docs/control-protocol.md#official-app-and-direct-routing-verification) |
 
-Only mute control is implemented for outgoing commands. Volume, standby and wake commands were verified in the direct BLE experiments but are not exposed by the integration. Mute control is restricted to the verified DX5 II firmware and safety settings. See [docs/protocol.md](docs/protocol.md) for the status protocol evidence and limitations.
+Control is restricted to the verified DX5 II firmware and safety settings. Volume accepts −99 to 0 dB at the active device step. Explicit output volume limits are required for volume increases, wake, unmute and routing. Routing that may restore unknown volume or gain is rejected. Fixed DAC mode supports the measured LO BAL/LO ALL and USB/OPT configuration with explicit 0 dB limits. See [Bluetooth control](docs/bluetooth.md#mute-control) for safeguards and limitations.
 
 ## Installation and testing
 

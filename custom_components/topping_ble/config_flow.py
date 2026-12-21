@@ -31,7 +31,8 @@ from .const import (
     DOMAIN,
     POLLING_INTERVALS,
 )
-from .protocol import DeviceStatus
+from .control import LIMIT_KEYS, volume_to_raw
+from .protocol import DeviceStatus, ProtocolError
 from .transport import (
     CommunicationError,
     DeviceUnavailable,
@@ -268,11 +269,37 @@ class ToppingOptionsFlow(OptionsFlowWithReload):
                         for mode, seconds in POLLING_INTERVALS.items()
                     }
                 ),
+                **{
+                    probatio.Optional(
+                        key,
+                        default=str(-options[key] / 2)
+                        if type(options.get(key)) is int and 0 <= options[key] <= 198
+                        else "",
+                    ): str
+                    for key in LIMIT_KEYS
+                },
             }
         )
         if user_input is not None:
-            if user_input == current:
-                # Legacy entries already have these effective defaults.
+            updated = {**options, **user_input}
+            errors: dict[str, str] = {}
+            for key in LIMIT_KEYS:
+                if key not in user_input:
+                    continue
+                if user_input[key] == "":
+                    updated.pop(key, None)
+                else:
+                    try:
+                        updated[key] = volume_to_raw(user_input[key])
+                    except ProtocolError:
+                        errors[key] = "invalid_volume_limit"
+            if errors:
+                return self.async_show_form(
+                    step_id="init", data_schema=schema, errors=errors
+                )
+            if all(updated.get(key) == value for key, value in current.items()) and all(
+                updated.get(key) == options.get(key) for key in LIMIT_KEYS
+            ):
                 return self.async_create_entry(data=dict(options))
-            return self.async_create_entry(data={**options, **user_input})
+            return self.async_create_entry(data=updated)
         return self.async_show_form(step_id="init", data_schema=schema)

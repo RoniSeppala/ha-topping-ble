@@ -13,6 +13,7 @@ from custom_components.topping_ble.protocol import (
     ProtocolError,
     StatusEvent,
     StatusResponseAssembler,
+    UnrecognisedEvent,
     build_status_request,
     parse_status_payload,
     parse_status_response,
@@ -155,7 +156,10 @@ def test_unknown_input_and_settings() -> None:
         (0, "USB", 2, "LO ALL"),
         (1, "OPT", 4, "HPA BAL"),
         (3, "BT", 6, "LO BAL"),
-        (2, None, 0, None),
+        (2, "COAX", 0, "ALL"),
+        (0, "USB", 1, "HPA ALL"),
+        (0, "USB", 3, "HPA SE"),
+        (0, "USB", 5, "LO SE"),
         (-1, None, 999, None),
     ],
 )
@@ -765,6 +769,26 @@ def test_persistent_rejects_malformed_event(changes: dict[str, object]) -> None:
         )
 
 
+@pytest.mark.parametrize(
+    ("volume", "reconcile"),
+    [(-1, True), (0, False), (99, False), (198, False), (199, True), (500, True)],
+)
+def test_persistent_volume_event_outside_verified_range_reconciles(
+    volume: int, reconcile: bool
+) -> None:
+    message = {
+        "cmd": 258,
+        "type": 1,
+        "session_id": 0,
+        "errcode": 0,
+        "errmsg": "",
+        "data": {"volume": volume},
+    }
+    assert PersistentDecoder().feed_messages(encode(json.dumps(message).encode())) == [
+        StatusEvent("volume", volume, reconcile)
+    ]
+
+
 @pytest.mark.parametrize("power", [False, True])
 def test_persistent_power_event(power: bool) -> None:
     message = {
@@ -823,3 +847,30 @@ def test_continuous_decoder_budget_is_per_message() -> None:
     with pytest.raises(ProtocolError, match="frame count"):
         for sequence in range(129):
             decoder.feed_messages(struct.pack(">2sHH", b"\x5e\xc7", sequence, 1) + b"x")
+
+
+def test_persistent_unrecognised_event_decoding_and_validation() -> None:
+    decoder = PersistentDecoder()
+    benign = encode(
+        b'{"cmd":372,"type":1,"session_id":0,"errcode":0,"errmsg":"","data":{"vu_meter_level":0}}'
+    )
+    unknown = encode(
+        b'{"cmd":390,"type":1,"session_id":0,"errcode":0,"errmsg":"","data":{"unknown_setting":1}}'
+    )
+    uncorrelated = encode(
+        b'{"cmd":390,"type":1,"session_id":2,"errcode":0,"errmsg":"","data":{"unknown_setting":1}}'
+    )
+    assert decoder.feed_messages(benign + unknown + uncorrelated) == [
+        UnrecognisedEvent(372),
+        UnrecognisedEvent(390),
+    ]
+    with pytest.raises(ProtocolError) as ack_error:
+        decoder.feed_messages(uncorrelated, strict=True)
+    assert ack_error.value.reason == "invalid_ack"
+    for invalid in (
+        b'{"cmd":390,"type":1,"session_id":0,"errcode":1,"errmsg":"","data":{}}',
+        b'{"cmd":390,"type":1,"session_id":0,"errcode":0,"errmsg":"fail","data":{}}',
+    ):
+        with pytest.raises(ProtocolError) as env_error:
+            decoder.feed_messages(encode(invalid))
+        assert env_error.value.reason == "invalid_envelope"

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -15,6 +16,7 @@ from homeassistant.helpers.update_coordinator import (
     UpdateFailed,
     UpdateFailedUnreachable,
 )
+from homeassistant.util.hass_dict import HassKey
 
 from .const import (
     CONF_CONNECTION_MODE,
@@ -28,18 +30,50 @@ from .const import (
     DEFAULT_POLLING_MODE,
     POLLING_INTERVALS,
 )
+from .control import effective_limit, validate_policy, validate_request, volume_to_raw
 from .persistent import PersistentMonitor
-from .protocol import DeviceStatus, ProtocolError, validate_control_status
+from .protocol import (
+    CONTROL_ARGUMENTS,
+    ROUTING_COMMANDS,
+    DeviceStatus,
+    ProtocolError,
+    validate_control_status,
+    verify_control,
+)
 from .transport import (
     CONTROL_WAIT_TIMEOUT,
+    POWER_TRANSITION_TIMEOUT,
     CommunicationError,
+    ControlRejected,
     async_get_status,
     async_retry_cleanup,
-    async_set_mute,
+    async_set_control,
 )
 
 _LOGGER = logging.getLogger(__name__)
 _FAILURE_BACKOFF = (60, 120, 240, 300)
+CONTROL_DEADLINE = 10
+VOLUME_COALESCE = 0.15
+VOLUME_BASELINE_REUSE = 0.5
+# An unconfirmed power command fences control until a full status read either
+# confirms the target with unchanged settings or is taken after this window.
+# The window is a design bound (twice the transition wait), not a measured
+# device limit; a wake completing later than this remains unverified.
+POWER_FENCE_WINDOW = 2 * POWER_TRANSITION_TIMEOUT
+_POWER_PENDING: HassKey[dict[str, tuple[DeviceStatus, int, float]]] = HassKey(
+    "topping_ble_power_pending"
+)
+
+
+@dataclass
+class ControlIntent:
+    command: int
+    value: int
+    deadline: float
+    context: DeviceStatus
+    cancelled: bool = False
+    submitted: bool = False
+    reuse_until: float = 0.0
 
 
 class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
@@ -80,6 +114,10 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         self._operation = asyncio.Lock()
         self._control_task: asyncio.Task[Any] | None = None
         self._control_finished = asyncio.Event()
+        self._control_finished.set()
+        self._intent: ControlIntent | None = None
+        self._pending_volume: ControlIntent | None = None
+        self._volume_due = 0.0
         self._shutdown_lock = asyncio.Lock()
         self._shutdown_complete = False
         self._stopping = False
@@ -102,19 +140,37 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     @property
     def control_available(self) -> bool:
         """Only validated, awake devices in the supported configuration permit control."""
+        return self.available_for(260)
+
+    def available_for(self, command: int) -> bool:
+        """Availability depends on the command and validated device context."""
         if not (
             self._control_authorised(require_loaded=False)
             and self.manual_available
             and self.last_update_success
             and self.last_success is not None
             and self.data is not None
+            and self.address not in self.hass.data.get(_POWER_PENDING, {})
         ):
             return False
         try:
-            validate_control_status(self.data)
+            validate_control_status(self.data, power=command == 256)
         except ProtocolError:
             return False
-        return True
+        return command != 258 or (
+            self.data.raw["is_mute"] == 0 and self.data.raw["mode"] == 0
+        )
+
+    @property
+    def effective_volume_limit(self) -> float | None:
+        """Current output's configured maximum in displayed decibels."""
+        if self.data is None:
+            return None
+        gain = self.data.raw["headphone_gain"]
+        if type(gain) is not int:
+            return None
+        limit = effective_limit(self._options, self.data.output_name, gain)
+        return None if limit is None else -limit / 2
 
     def _control_authorised(self, *, require_loaded: bool = True) -> bool:
         entry = self.config_entry
@@ -129,44 +185,258 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         )
 
     async def async_set_mute(self, value: int) -> None:
-        """Serialise explicit control with entry-owned monitoring."""
-        if type(value) is not int or value not in (0, 1):
-            raise HomeAssistantError("Invalid mute value")
+        """Issue an explicit mute request."""
+        await self._set_non_volume(260, value)
+
+    async def async_set_power(self, value: int) -> None:
+        """Issue an explicit awake or standby request."""
+        await self._set_non_volume(256, value)
+
+    async def async_set_route(self, command: int, value: int) -> None:
+        """Issue an explicit input or output selection."""
+        if command not in ROUTING_COMMANDS:
+            raise HomeAssistantError("Unsupported routing command")
+        await self._set_non_volume(command, value)
+
+    def invalidate_pending_volume(self) -> None:
+        """Revoke volume requests which have not reached Bluetooth."""
+        if self._pending_volume is not None:
+            self._pending_volume.cancelled = True
+            self._pending_volume = None
+        if (
+            self._intent is not None
+            and self._intent.command == 258
+            and not self._intent.submitted
+        ):
+            self._intent.cancelled = True
+
+    def reconcile_volume_context(self, status: DeviceStatus) -> None:
+        """Revoke an unsent volume request when monitoring observes a change."""
+        request = self._pending_volume or self._intent
+        if request is not None and request.command == 258:
+            previous = request.context.raw["volume"]
+            assert type(previous) is int
+            try:
+                verify_control(request.context, status, 258, previous)
+            except ProtocolError:
+                self.invalidate_pending_volume()
+
+    def _new_intent(self, command: int, value: int) -> ControlIntent:
+        try:
+            validate_request(command, value)
+        except ProtocolError as error:
+            raise HomeAssistantError(str(error)) from None
+        if not self.available_for(command) or not self._control_authorised():
+            raise HomeAssistantError("Device control is unavailable")
+        return ControlIntent(
+            command,
+            value,
+            asyncio.get_running_loop().time() + CONTROL_DEADLINE,
+            self.data,
+        )
+
+    async def _set_non_volume(self, command: int, value: int) -> None:
+        self.invalidate_pending_volume()
+        if command == 260 and value == 1:
+            # Mute reduces output, so let an in-flight volume request settle
+            # instead of rejecting the mute. Unsent volume requests are revoked.
+            try:
+                async with asyncio.timeout(CONTROL_DEADLINE):
+                    while (
+                        self._control_task is not None
+                        and self._intent is not None
+                        and self._intent.command == 258
+                    ):
+                        await self._control_finished.wait()
+                        self.invalidate_pending_volume()
+            except TimeoutError:
+                raise HomeAssistantError(
+                    "Another device control request is in progress"
+                ) from None
         if self._control_task is not None:
             raise HomeAssistantError("Another device control request is in progress")
-        if not self.control_available or not self._control_authorised():
-            raise HomeAssistantError("Device control is unavailable")
+        await self._execute(self._new_intent(command, value))
+
+    async def async_set_volume(self, value: float) -> None:
+        """Keep only the latest unsubmitted absolute volume request."""
+        had_pending = self._pending_volume is not None
+        self.invalidate_pending_volume()
+        try:
+            if type(value) not in (int, float):
+                raise ProtocolError("invalid_volume", "Volume must be numeric")
+            attenuation = volume_to_raw(value)
+            step = self.data.raw.get("step") if self.data is not None else None
+            if type(step) is not int or step not in (0, 1):
+                raise ProtocolError("invalid_volume", "Unknown volume step")
+            if attenuation % (step + 1):
+                raise ProtocolError(
+                    "invalid_volume", "Target does not match the device volume step"
+                )
+            raw = attenuation // (step + 1)
+        except ProtocolError as error:
+            raise HomeAssistantError(str(error)) from None
+        request = self._new_intent(258, raw)
+        if self._intent is not None and self._intent.command != 258:
+            raise HomeAssistantError("Another device control request is in progress")
+        self._pending_volume = request
+        loop = asyncio.get_running_loop()
+        if not had_pending:
+            self._volume_due = loop.time() + VOLUME_COALESCE
+        try:
+            async with asyncio.timeout_at(request.deadline):
+                await asyncio.sleep(max(0, self._volume_due - loop.time()))
+                while self._control_task is not None and not request.cancelled:
+                    await self._control_finished.wait()
+        except TimeoutError:
+            raise HomeAssistantError("Volume request expired") from None
+        finally:
+            if self._pending_volume is request:
+                self._pending_volume = None
+        if request.cancelled:
+            raise HomeAssistantError("Volume request superseded or invalidated")
+        await self._execute(request)
+
+    def confirm_power_recovery(self, status: DeviceStatus) -> bool:
+        """Clear deferred-power uncertainty from a full status read.
+
+        The fence clears on confirmed target status with unchanged settings, or
+        on any full status read taken after the fence window, so a changed
+        setting or a wake that never took effect cannot block control
+        indefinitely. Later commands always validate against fresh status.
+        """
+        pending = self.hass.data.get(_POWER_PENDING, {})
+        if self.address in pending:
+            before, value, expires = pending[self.address]
+            if self.hass.loop.time() < expires:
+                try:
+                    verify_control(before, status, 256, value)
+                except ProtocolError:
+                    return False
+            pending.pop(self.address)
+            return True
+        return False
+
+    async def _execute(self, request: ControlIntent) -> None:
+        """Serialise explicit control with entry-owned monitoring."""
+        if self._control_task is not None or not self.available_for(request.command):
+            raise HomeAssistantError("Device control is unavailable or busy")
+        self._intent = request
         self._control_task = asyncio.current_task()
         self._control_finished.clear()
         acquired = False
+
+        def authorised() -> bool:
+            return (
+                self._control_authorised()
+                and not request.cancelled
+                and asyncio.get_running_loop().time() < request.deadline
+            )
+
+        def policy(status: DeviceStatus) -> None:
+            validate_policy(status, request.command, request.value, self._options)
+            if request.command in (258, *ROUTING_COMMANDS) or (
+                (request.command == 256 and request.value == 1)
+                or (request.command == 260 and request.value == 0)
+            ):
+                # Never apply an intent capable of raising output to a changed context.
+                field = CONTROL_ARGUMENTS[request.command][0]
+                previous = request.context.raw[field]
+                assert type(previous) is int
+                verify_control(request.context, status, request.command, previous)
+
+        def submitted(before: DeviceStatus) -> None:
+            request.submitted = True
+            if request.command == 256:
+                self.hass.data.setdefault(_POWER_PENDING, {})[self.address] = (
+                    before,
+                    request.value,
+                    asyncio.get_running_loop().time() + POWER_FENCE_WINDOW,
+                )
+
+        def acknowledged(projected: DeviceStatus) -> None:
+            if not self._stopping and request.command == 260:
+                self.data = projected
+                self.async_update_listeners()
+
         try:
             if self._persistent_monitor is not None:
-                status = await self._persistent_monitor.set_mute(
-                    value, self._control_authorised
+                status = await self._persistent_monitor.set_control(
+                    request.command,
+                    request.value,
+                    authorised,
+                    policy,
+                    submitted,
+                    request.deadline,
+                    request.context,
+                    request.reuse_until,
                 )
             else:
                 try:
-                    async with asyncio.timeout(CONTROL_WAIT_TIMEOUT):
+                    async with asyncio.timeout(
+                        min(
+                            CONTROL_WAIT_TIMEOUT,
+                            max(
+                                0, request.deadline - asyncio.get_running_loop().time()
+                            ),
+                        )
+                    ):
                         await self._operation.acquire()
                 except TimeoutError:
                     raise HomeAssistantError(
                         "Status retrieval is still active"
                     ) from None
                 acquired = True
-                if not self.control_available or not self._control_authorised():
+                if not self.available_for(request.command) or not authorised():
                     raise HomeAssistantError("Device control is unavailable")
-                status = await async_set_mute(
-                    self.hass, self.address, value, self._control_authorised
+                status = await async_set_control(
+                    self.hass,
+                    self.address,
+                    request.command,
+                    request.value,
+                    authorised,
+                    policy,
+                    submitted,
+                    on_acknowledged=acknowledged,
                 )
             if self._stopping:
                 raise HomeAssistantError("Device entry is stopping")
-            self.last_success = datetime.now(UTC)
+            if not (self._persistent_monitor is not None and request.command == 260):
+                # Only a full status read may advance success or clear the
+                # power fence; a persistent mute result is projected state.
+                self.last_success = datetime.now(UTC)
+                self.confirm_power_recovery(status)
+            if request.command == 258 and self._pending_volume is not None:
+                pending = self._pending_volume
+                try:
+                    verify_control(pending.context, status, 258, request.value)
+                except ProtocolError:
+                    self.invalidate_pending_volume()
+                else:
+                    # A queued absolute target may follow our own verified write.
+                    # Read-only monitoring never advances an intent's baseline.
+                    pending.context = status
+                    pending.reuse_until = (
+                        asyncio.get_running_loop().time() + VOLUME_BASELINE_REUSE
+                    )
             self.async_set_updated_data(status)
+        except ControlRejected as error:
+            if error.cleanup_failed:
+                self.invalidate_pending_volume()
+                self.async_set_update_error(UpdateFailed(str(error)))
+            elif not self._stopping and error.status is not None:
+                self._failures = 0
+                self.last_success = datetime.now(UTC)
+                self.reconcile_volume_context(error.status)
+                self.confirm_power_recovery(error.status)
+                self.async_set_updated_data(error.status)
+            raise HomeAssistantError(str(error)) from None
         except CommunicationError as error:
             if error.reason not in ("busy", "not_ready"):
+                self.invalidate_pending_volume()
                 self.async_set_update_error(UpdateFailed(str(error)))
             raise HomeAssistantError(str(error)) from None
         except asyncio.CancelledError:
+            self.invalidate_pending_volume()
             if not self._stopping:
                 self.async_set_update_error(UpdateFailed("Control request cancelled"))
             raise
@@ -174,11 +444,13 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if acquired:
                 self._operation.release()
             self._control_task = None
+            self._intent = None
             self._control_finished.set()
 
     def reconnect(self) -> None:
         """Request a safely replaced persistent connection."""
         if self.manual_available and self._persistent_monitor is not None:
+            self.invalidate_pending_volume()
             self._persistent_monitor.reconnect()
 
     async def async_request_refresh(self) -> None:
@@ -213,6 +485,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                         else "poll",
                     )
         except CommunicationError as error:
+            self.invalidate_pending_volume()
             delay = _FAILURE_BACKOFF[self._failures]
             self._failures = min(self._failures + 1, len(_FAILURE_BACKOFF) - 1)
             error_type = UpdateFailed
@@ -228,6 +501,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             self._active_finished.set()
         self._failures = 0
         self.last_success = datetime.now(UTC)
+        self.reconcile_volume_context(status)
+        self.confirm_power_recovery(status)
         return status
 
     async def async_shutdown(self) -> None:
@@ -236,6 +511,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if self._shutdown_complete:
                 return
             self._stopping = True
+            self.invalidate_pending_volume()
             # The native refresh finally block can run while cancellation settles.
             self.update_interval = None
             if (

@@ -16,6 +16,7 @@ from custom_components.topping_ble.protocol import (
     PersistentDecoder,
     ProtocolError,
     StatusEvent,
+    UnrecognisedEvent,
     build_request,
     build_status_request,
     validate_control_status,
@@ -446,16 +447,15 @@ def test_synthetic_missing_or_delayed_ack_can_be_reconciled(delayed: bool) -> No
     audit_session(session, require_all_acknowledgements=delayed)
 
 
-def test_production_encodes_recorded_mute_and_status_requests() -> None:
+def test_production_encodes_all_recorded_control_and_status_requests() -> None:
     for session in SESSIONS.values():
         for event in session["events"]:
             if event["event"] != "write_intent":
                 continue
             request = event["message"]
-            if request["cmd"] in (260, 278):
-                assert build_request(
-                    request["cmd"], request["session_id"], request["data"]
-                ) == bytes.fromhex(event["hex"])
+            assert build_request(
+                request["cmd"], request["session_id"], request["data"]
+            ) == bytes.fromhex(event["hex"])
 
 
 @pytest.mark.parametrize("value", [True, False, -1, 2, 1.0, "1", None])
@@ -470,7 +470,9 @@ def test_production_correlates_recorded_mute_notifications() -> None:
     # arrived. Its responses still arrived in request order. Replay those
     # boundaries with the oldest outstanding request as the expected response.
     pending: deque[dict[str, Any]] = deque()
-    received: list[DeviceStatus | StatusEvent | CommandAcknowledgement] = []
+    received: list[
+        DeviceStatus | StatusEvent | CommandAcknowledgement | UnrecognisedEvent
+    ] = []
     expected: list[DeviceStatus | CommandAcknowledgement] = []
     for event in SESSIONS["mute"]["events"]:
         if event["event"] == "write_intent":
@@ -488,7 +490,7 @@ def test_production_correlates_recorded_mute_notifications() -> None:
             )
             received.extend(messages)
             for message in messages:
-                if not isinstance(message, StatusEvent):
+                if not isinstance(message, (StatusEvent, UnrecognisedEvent)):
                     pending.popleft()
         elif event["event"] == "message":
             message = event["message"]
@@ -499,7 +501,9 @@ def test_production_correlates_recorded_mute_notifications() -> None:
             elif message["cmd"] == 260 and message["session_id"] != 0:
                 expected.append(CommandAcknowledgement(260, message["session_id"]))
     assert [
-        message for message in received if not isinstance(message, StatusEvent)
+        message
+        for message in received
+        if not isinstance(message, (StatusEvent, UnrecognisedEvent))
     ] == expected
     assert not decoder.has_partial and not pending
 
@@ -513,7 +517,14 @@ def test_production_rejects_invalid_session_id(sid: Any) -> None:
 @pytest.mark.parametrize(
     "command,arguments",
     [
-        (258, {"volume": 151}),
+        (258, {"volume": -1}),
+        (258, {"volume": 199}),
+        (258, {"volume": 1.0}),
+        (258, {"volume": True}),
+        (256, {"is_on": 2}),
+        (256, {"is_on": True}),
+        (262, {"input_type": 4}),
+        (264, {"output_type": 7}),
         (260, {}),
         (260, {"is_mute": 1, "volume": 151}),
         (278, []),

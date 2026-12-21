@@ -7,18 +7,19 @@ Use this when: sending or changing any command that alters the DX5 II, or testin
 | Command | Data | Verified values | Evidence |
 | --- | --- | --- | --- |
 | 260 mute | `{"is_mute": 0 or 1}` | 0 unmuted, 1 muted, repeats keep state | Verified (hardware), direct Windows BLE, V2.63. Implemented in production as the opt-in Mute switch. Home Assistant control not yet verified on hardware |
-| 258 volume | `{"volume": raw}` | 151, 152, 153 written. 142 and 198 read only | Verified (hardware). Not implemented in production |
-| 256 power | `{"is_on": 0 or 1}` | 0 standby, 1 awake. Wake acknowledgement arrives before the device reports awake | Verified (hardware). Not implemented in production |
-| Input, output, gain, balance, filter and all other setters | | | Unknown: never written |
-| Volume values 199 and 0, other steps (1 dB), other firmware, outputs and gain modes | | | Unknown: untested as writes |
-| Authentication (commands 1 and 2) | Not needed for the tested commands | Reason unknown (pairing may contribute) | Verified (hardware) for the tested commands only |
+| 258 volume | `{"volume": raw}` | 0–198 for 0.5 dB steps; 0–99 for 1 dB steps | Verified schema and measured endpoints/representative values using direct BLE and the official app; volume adjustment under mute cancels mute |
+| 256 power | `{"is_on": 0 or 1}` | 0 standby, 1 awake. Wake acknowledgement arrives before the device reports awake | Verified (hardware). Preview setter requires full-status completion |
+| 262 input | `{"input_type": code}` | 0 USB, 1 OPT, 2 COAX, 3 BT | Verified official-app setters and direct USB/OPT round trip |
+| 264 output | `{"output_type": code}` | 0 ALL, 1 HPA ALL, 2 LO ALL, 3 HPA SE, 4 HPA BAL, 5 LO SE, 6 LO BAL | Verified official-app setters and direct HPA BAL/LO BAL round trip |
+| Gain, balance, filter and other setters | | | Outside control scope |
+| Authentication (commands 1 and 2) | Official app initiated an exchange; direct tests succeeded without initiating one | Reason unknown (existing pairing or device state may contribute) | No authentication material retained |
 
 Hard constraints for any control code:
 
 - Write only the independently established schemas and values above. Validate type and range. Reject everything else.
 - Obtain validated full status before commanding (by reading live status in fresh mode, or by reusing the current session's reconciled status in persistent mode and reading fresh status first whenever reconciliation is pending). Set absolute values, serialise writes and correlate each acknowledgement with its command and session ID.
-- Treat acknowledgement and state completion according to the verified command evidence: for mute (`cmd = 260`), correlated acknowledgement and conflict-free notifications establish the immediate transition, with asynchronous full-status reconciliation in persistent mode; for deferred transitions such as wake (`cmd = 256`), acknowledgement arrives before the transition finishes and requires fresh status confirmation before further writes. After any uncertain result or reconciliation mismatch, invalidate the session and allow only bounded read-only recovery.
-- Never retransmit automatically. Never send stale or queued commands after reconnection.
+- Treat acknowledgement and state completion according to the verified command evidence: for mute (`cmd = 260`), correlated acknowledgement and conflict-free notifications establish the immediate transition, with full-status reconciliation in the background in persistent mode or on the same connection in fresh mode. Routing acknowledges the target plus resulting raw volume and step; validate them and confirm full status, including gain. Deferred wake (`cmd = 256`) requires fresh status confirmation before further writes. After any uncertain result or reconciliation mismatch, invalidate the session and allow only bounded read-only recovery.
+- Never retransmit automatically. Never submit stale or superseded commands after reconnection. A backend can complete a previously submitted write after cancellation, so unresolved cleanup prevents replacement connections and an unconfirmed power transition remains fenced until verified target status or a full status read taken after a 30-second design window (twice the transition wait; a later delayed wake is unverified).
 - Never raise volume, unmute or change gain, input or output without an explicit request. Waking or switching output can reveal a different remembered volume.
 
 ## Evidence record
@@ -60,15 +61,48 @@ The upstream BLE investigation on firmware V2.58 provided the initial schemas. I
 | 153 | −76.5 dB | Setter |
 | 198 | −99.0 dB | Physical minimum, status-only read |
 
-The observed relation is `dB = -raw / 2`. The physical knob stopped at −99.0 dB (raw 198) with mute off. This supports the upstream documented quiet endpoint of 198 under the tested half-dB step, HPA BAL and low-gain settings. Raw 199, raw 0 (the inferred 0 dB endpoint), every intermediate value outside the explicit test points, and the 1 dB step setting have not been tested as BLE writes. The experiment excluded maximum-output writes and intentionally invalid values. The [official manual](https://dl.topping.audio/um/dx5_ii.pdf) documents selectable 0.5 and 1 dB steps and maximum fixed line-level output in DAC mode, which requires separate safeguards.
+The original half-dB experiment established `dB = -raw / 2`, with a quiet endpoint of raw 198. The later supervised testing below established both step encodings and captured endpoint and intermediate setters. The [official manual](https://dl.topping.audio/um/dx5_ii.pdf) documents selectable 0.5 and 1 dB steps and maximum fixed line-level output in DAC mode.
+
+### Additional supervised status observations
+
+On 21 December 2026, a further isolated Windows BLE session (DX5 II firmware fields 611/611/260) retrieved complete status after individually confirmed front-panel actions. Each transaction used the same recorded 74-byte status query, validated the GATT characteristics and reported a 260-byte write capacity, then released its subscription and connection. The following observations establish read-side semantics, while setter support remains subject to outgoing evidence.
+
+| Setting or transition | Observed status and physical result |
+| --- | --- |
+| 0.5 dB step | `step = 0`, −52 dB raw 104, −80 dB raw 160 |
+| 1 dB step | `step = 1`, −81 dB raw 81, −99 dB raw 99; mute off |
+| Follow input | `volume_memory_mode = 0`; switching USB to OPT restored −30 dB (raw 60) from −80 dB (raw 160), low gain unchanged |
+| Follow output | `volume_memory_mode = 1` as in the earlier capture |
+| Disabled | `volume_memory_mode = 2`; changing memory mode while selected on OPT restored −99 dB. OPT subsequently entered standby because the input was disconnected, as confirmed by the maintainer. |
+| Disabled, PRE mode | With USB, HPA BAL and −80 dB, changing to LO BAL retained −80 dB. Reducing LO BAL to −80 dB before returning to HPA BAL also retained −80 dB. |
+| Fixed-level DAC mode | LO BAL, `mode = 1`, raw volume 0. The display showed no adjustable volume and the local volume controls had no effect. |
+| Return to PRE mode | LO BAL, `mode = 0`; restored −40 dB (raw 80), despite −80 dB before entering DAC mode and disabled volume memory. |
+
+The raw volume unit depends on the current `step` setting. Both observed step codes have the same physical quiet endpoint of −99 dB. Volume ceilings must be compared in a common decibel representation and a change of step invalidates pending volume requests. A fixed DAC line output requires a 0 dB limit independently of the stored adjustable volume. The measured transitions establish risks from memory and mode changes even when no volume setter is issued. Do not infer the destination's volume or gain from a previous observation or assume that a disabled memory setting guarantees every transition preserves volume.
+
+### Official app and direct routing verification
+
+On 21 December 2026 the maintainer performed isolated, supervised control actions with TOPPING Home on Android 15. The phone's Bluetooth HCI logging captured the established framing without extracting or retaining authentication payloads. The [sanitised routing capture](../tests/unit/fixtures/dx5_ii_routing_capture.json) preserves selected application request/response frames, full status and confirmed physical observations. The app used session identifiers greater than 65535; the direct integration continues to use the independently verified connection-local range 1–65535.
+
+- Volume raw 161 and 162 selected −80.5 and −81 dB at step 0. App volume down while muted sent the volume setter and the device emitted an unsolicited unmute. Step 1 raw 82 selected −82 dB; step 0 raw 198 and 0 selected −99 and 0 dB on isolated LO BAL in PRE mode. Intermediate half-dB values and step 1 raw 99 were also acknowledged. The implementation uses the measured physical range and conversion, with exact step alignment and volume caps. Individual intermediate values have not all been physically tested.
+- With the complete selection ranges enabled, input mask 15 and output mask 127 were reported. The app selected USB/OPT/COAX/BT and ALL/HPA ALL/LO ALL/HPA SE/HPA BAL/LO SE/LO BAL, with the codes listed above. The original options 11/84 represented the subset selected by the maintainer. Route choices must respect the current enabled mask.
+- At −82 dB, low gain and PRE with volume memory disabled, all tested app routing changes retained the volume and gain. Follow Output retained settings during the USB/OPT round trip; Follow Input retained settings during the HPA BAL/LO BAL round trip. A high-gain PRE output sequence with disabled memory retained high gain. The converse memory-following dimension can restore a different volume or gain (as observed in earlier tests) and is rejected for automation.
+- Fixed DAC mode retained raw 0 during LO BAL/LO ALL and USB/OPT routing, and the maintainer confirmed standby/wake restored the fixed setting. The supported fixed-level routing and wake/unmute configuration is restricted to these measured line outputs and inputs. Other mixed or headphone DAC configurations require further evidence. Volume control is unavailable for fixed DAC output.
+- Routing responses used `type = 1`, the matching command and session identifier, zero error code, empty error message, and exactly the target field, `volume` and `step`. Four separately authorised direct Windows BLE setters (HPA BAL→LO BAL→HPA BAL, USB→OPT→USB) at −82 dB received successful correlated acknowledgements in 0.297–0.625 s and matching full status. No direct authentication initiation was necessary in the existing pairing arrangement. All connections released.
+- Two additional separately authorised direct routing writes while already muted (LO BAL→HPA BAL and USB→OPT) preserved mute, raw volume 164, low gain and PRE with disabled volume memory, at 0.5 dB step. The resulting states were confirmed by full status and physical observation. The preview permits muted routing in both directions of these route pairs in the same configuration; other muted transitions remain gated. Only the directions above were recorded while muted. That the reverse directions (HPA BAL→LO BAL and OPT→USB) also preserve mute is **inferred** from these results and the unmuted round trips, and still needs supervised physical verification.
+- A separate direct read-only persistent observation captured front-panel `370 {"step": 0 or 1}`, `376 {"volume_memory_mode": 0, 1 or 2}` and `288 {"mode": 0 or 1}` events, followed by coupled volume updates. PRE→DAC reported raw 0; returning to PRE reported raw 164. The initial and final complete status matched. These events trigger reconciliation and invalidate stale volume context before control, preserving the bounded clean-session mute path.
+
+The guard checks current volume, gain, operating mode, input/output selection, enabled options and memory configuration. It rejects a route that may restore unknown settings, or that cannot meet the applicable source and destination volume ceilings. It never changes mute, gain, memory mode or volume as a compensating routing action. No Home Assistant physical control result is claimed from the app or direct Windows tests.
 
 ### Authentication and response correlation
 
 Every control group opened a fresh GATT connection without initiating application authentication. The diagnostic used `pair=False`, preserving the existing operating-system pairing arrangements. Mute, volume, standby and wake all received successful acknowledgements without commands 1 or 2. Whether an existing pairing or previously established device authentication contributes to this result remains unverified. The upstream report describes a signed challenge-response on commands 1 and 2 and possible authentication for input selection. No local authentication exchange or input setter was attempted. Authentication traffic was unavailable for corroboration.
 
+The upstream [BLE command inventory](https://github.com/facemanfacey/dx5ii-ble-control/blob/main/docs/protocol.md) reports input control on firmware V2.58. The later target-firmware Android capture and direct routing tests above independently established both setters. The [official web controller](https://home.toppingaudio.com/) uses WebHID, which is a separate transport. No credentials or authentication material are used by the integration.
+
 All 46 status replies echoed the corresponding command and session identifier, even when successive queries used distinct IDs. All 12 setter acknowledgements used response `type = 1`, `errcode = 0`, an empty `errmsg`, the matching command and session identifier, and the integer value requested. No status or setter acknowledgement was missing or duplicated in this investigation. Acknowledgement delays ranged from 0.078 to 2.297 seconds after the outgoing write intent. Standby and wake used the same command with different values. The first standby also emitted an unsolicited Boolean power event using session ID 0, distinct from its correlated integer acknowledgement. The 94 sequence-only command-413 envelopes continued without application replies.
 
-Transport write completion, application acknowledgement and state reconciliation are distinct observations. In the mute capture, all four mute and unmute commands (`cmd = 260`) completed their correlated `type = 1` acknowledgements in 0.141–0.172 seconds (`verified (hardware)`), while each 6-fragment full status query (`cmd = 278`) required 1.23–1.61 seconds (`recorded`). All four mute operations applied immediately and matched physical observation. By contrast, wake (`cmd = 256`) returned a successful acknowledgement while the immediately following correlated full status still reported standby, with a later fresh status and physical display confirming wake. The integration therefore accepts the correlated `cmd = 260` acknowledgement (plus absence of conflicting notifications during the exchange) to avoid ~1.4-second pre- and post-write status stalls in persistent mode and ~1.4-second post-write stalls in fresh mode, while scheduling debounced background `cmd = 278` reconciliation in persistent mode (`verified (simulated)`). Commands with deferred state transitions such as wake cannot rely on acknowledgement alone.
+Transport write completion, application acknowledgement and state reconciliation are distinct observations. In the mute capture, all four mute and unmute commands (`cmd = 260`) completed their correlated `type = 1` acknowledgements in 0.141–0.172 seconds (`verified (hardware)`), while each 6-fragment full status query (`cmd = 278`) required 1.23–1.61 seconds (`recorded`). All four mute operations applied immediately and matched physical observation. By contrast, wake (`cmd = 256`) returned a successful acknowledgement while the immediately following correlated full status still reported standby, with a later fresh status and physical display confirming wake. The integration accepts a correlated mute acknowledgement with conflict-free notifications and schedules debounced background reconciliation in persistent mode; fresh mode confirms on the same connection. A clean, bounded persistent baseline enables prompt mute and unmute, with limits enforced on unmute. Volume, routing and power setters require full-status confirmation. Wake may require successive read-only status queries within the transition deadline (`verified (simulated)`).
 
 ## Supervised investigation
 
@@ -102,8 +136,8 @@ Compare the phone app and Web controller against the following candidates. Recor
 | Candidate | Existing BLE evidence |
 | --- | --- |
 | Standby/wake, mute, volume | 256, 260, 258 notifications and status |
-| Input selection (USB, OPT, COAX, BT) | 262; partial mapping |
-| Output selection (all, HPA ALL, HPA SE, HPA BAL, LO ALL, LO SE, LO BAL) | 264; partial mapping |
+| Input selection (USB, OPT, COAX, BT) | 262; all four codes and setters captured |
+| Output selection (all, HPA ALL, HPA SE, HPA BAL, LO ALL, LO SE, LO BAL) | 264; all seven codes and setters captured |
 | Headphone gain | 354; low/high |
 | Balance, PCM filter, polarity, volume step, line output mode | `balance`, `filter`, `polarity`, `step`, `mode` |
 | PEQ enable, preset, available presets, individual band configuration, memory | 334 query hypothesis, 330, `peq_options`, `peq_memory_mode`; band commands unknown |

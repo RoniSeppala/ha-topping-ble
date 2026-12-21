@@ -66,9 +66,17 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
     assert device.manufacturer == "TOPPING"
     assert device.model == "DX5 II"
     entities = entity_registry.async_entries_for_config_entry(registry, entry.entry_id)
-    assert len(entities) == 11
+    assert len(entities) == 15
     assert {entity.unique_id for entity in entities if entity.domain == "switch"} == {
-        f"{entry.unique_id}_mute_control"
+        f"{entry.unique_id}_mute_control",
+        f"{entry.unique_id}_power_control",
+    }
+    assert {entity.unique_id for entity in entities if entity.domain == "number"} == {
+        f"{entry.unique_id}_volume_control"
+    }
+    assert {entity.unique_id for entity in entities if entity.domain == "select"} == {
+        f"{entry.unique_id}_input_control",
+        f"{entry.unique_id}_output_control",
     }
     assert {
         entity.unique_id.removeprefix(f"{entry.unique_id}_")
@@ -79,7 +87,7 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
     return {
         entity.unique_id.removeprefix(f"{entry.unique_id}_"): entity.entity_id
         for entity in entities
-        if entity.domain not in ("button", "switch")
+        if entity.domain not in ("button", "switch", "number", "select")
     }
 
 
@@ -165,7 +173,12 @@ async def test_entity_states_availability_and_refresh(
         gatt,
         "response",
         status_frame(
-            is_on=0, is_mute=1, volume=0, input_type=17, output_type=0, headphone_gain=9
+            is_on=0,
+            is_mute=1,
+            volume=0,
+            input_type=17,
+            output_type=17,
+            headphone_gain=9,
         ),
     )
     await hass.services.async_call(
@@ -186,7 +199,7 @@ async def test_entity_states_availability_and_refresh(
             "input": "unknown",
             "input_code_raw": "17",
             "output": "unknown",
-            "output_code_raw": "0",
+            "output_code_raw": "17",
             "headphone_gain_code_raw": "9",
         },
     )

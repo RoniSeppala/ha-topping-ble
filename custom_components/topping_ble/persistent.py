@@ -9,16 +9,20 @@ from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
+from .control import BENIGN_UNSOLICITED_COMMANDS, is_baseline_fresh
 from .protocol import (
     DeviceStatus,
     ProtocolError,
     StatusEvent,
+    UnrecognisedEvent,
     validate_control_status,
     verify_mute,
 )
 from .transport import (
     CONTROL_WAIT_TIMEOUT,
+    RESPONSE_TIMEOUT,
     CommunicationError,
+    ControlRejected,
     PersistentSession,
     async_persistent_session,
 )
@@ -62,10 +66,16 @@ class PersistentMonitor:
         self._operation = asyncio.Lock()
         self._controlling = False
         self._request_events: dict[str, int] = {}
-        self._output_dirty = False
-        self._output_during_request = False
+        self._routing_dirty = False
+        self._routing_during_request = False
         self._control_dirty = False
         self._pending_control_baseline: DeviceStatus | None = None
+        self._full_status_at: float | None = None
+        self._last_retrieve_at = 0.0
+
+    @property
+    def _baseline_max_age(self) -> float:
+        return self.interval + RESPONSE_TIMEOUT + MIN_REQUEST_INTERVAL
 
     async def start(self) -> DeviceStatus:
         """Require initial validation before entry setup can succeed."""
@@ -112,6 +122,13 @@ class PersistentMonitor:
             await asyncio.gather(self._task, return_exceptions=True)
 
     def _on_lost(self) -> None:
+        self.coordinator.invalidate_pending_volume()
+        if self._pending_control_baseline is not None:
+            _LOGGER.debug(
+                "Session lost before post-control status verification completed"
+            )
+            self._pending_control_baseline = None
+        self._full_status_at = None
         if (
             self._ready
             and self._healthy_since is not None
@@ -161,14 +178,67 @@ class PersistentMonitor:
         else:
             self._pending_control_baseline = updated
 
+    def _on_unrecognised(self, event: UnrecognisedEvent) -> None:
+        if self._stopping or event.command in BENIGN_UNSOLICITED_COMMANDS:
+            return
+        if not self._controlling:
+            self.coordinator.invalidate_pending_volume()
+        self._control_dirty = True
+        self._routing_dirty = True
+        if self._requesting:
+            self._routing_during_request = True
+        self._pending_control_baseline = None
+        if not self._controlling or self._requesting:
+            self._schedule_event_refresh()
+
     def _on_event(self, event: StatusEvent) -> None:
         if self._stopping:
             return
-        if event.field == "output_type":
-            self._output_dirty = True
+        status = self.coordinator.data
+        input_options = status.raw.get("input_options") if status is not None else None
+        coupled_route = event.field in (
+            "output_type",
+            "step",
+            "mode",
+            "volume_memory_mode",
+        ) or (
+            event.field == "input_type"
+            and (
+                status is None
+                or status.raw.get("volume_memory_mode") not in (1, 2)
+                or type(input_options) is not int
+                or event.value not in range(4)
+                or not input_options & (1 << event.value)
+            )
+        )
+        if not self._controlling and (
+            coupled_route
+            or event.field
+            in (
+                "is_on",
+                "is_mute",
+                "volume",
+                "input_type",
+                "headphone_gain",
+                "peq_index",
+            )
+            and self.coordinator.data is not None
+            and self.coordinator.data.raw.get(event.field) != event.value
+        ):
+            self.coordinator.invalidate_pending_volume()
+        if coupled_route:
+            self._routing_dirty = True
             if self._requesting:
-                self._output_during_request = True
-        if event.reconcile:
+                self._routing_during_request = True
+        # The decoder bounds volume to 0-198; at the 1 dB step the verified
+        # range is 0-99, so a larger value is never published.
+        invalid_volume = (
+            event.field == "volume"
+            and status is not None
+            and status.raw.get("step") == 1
+            and event.value > 99
+        )
+        if event.reconcile or coupled_route or invalid_volume:
             self._control_dirty = True
             self._pending_control_baseline = None
             if not self._controlling:
@@ -179,7 +249,9 @@ class PersistentMonitor:
             return
         if self._requesting:
             self._request_events[event.field] = event.value
-        if not self._ready or (event.field == "volume" and self._output_dirty):
+        if not self._ready or (
+            event.field in ("volume", "headphone_gain") and self._routing_dirty
+        ):
             return
         status = self.coordinator.data
         if status.raw[event.field] != event.value:
@@ -194,15 +266,25 @@ class PersistentMonitor:
             if event.field == "is_on":
                 self._schedule_event_refresh()
 
-    async def set_mute(
-        self, value: int, authorised: Callable[[], bool]
+    async def set_control(
+        self,
+        command: int,
+        value: int,
+        authorised: Callable[[], bool],
+        policy: Callable[[DeviceStatus], None],
+        submitted: Callable[[DeviceStatus], None],
+        deadline: float,
+        context: DeviceStatus,
+        reuse_until: float,
     ) -> DeviceStatus:
         """Operate immediately on a clean session or reconcile pending events first."""
         session = self._session
         if session is None or not self._ready:
             raise CommunicationError("No ready session", "control", "not_ready")
         try:
-            async with asyncio.timeout(CONTROL_WAIT_TIMEOUT):
+            async with asyncio.timeout_at(
+                min(deadline, self._loop.time() + CONTROL_WAIT_TIMEOUT)
+            ):
                 await self._operation.acquire()
         except TimeoutError:
             raise CommunicationError(
@@ -212,8 +294,30 @@ class PersistentMonitor:
             if self._stopping or self._session is not session or not self._ready:
                 raise CommunicationError("Session changed", "control", "not_ready")
             session.check_live()
-            if self._control_dirty:
+            if not authorised():
+                raise ControlRejected(
+                    "Control authorisation ended", "control", "not_ready"
+                )
+            max_age = self._baseline_max_age
+            reconciled = False
+            if (
+                self._control_dirty
+                or (
+                    (command != 260 or value == 0)
+                    and self._pending_control_baseline is not None
+                )
+                or (
+                    command == 260
+                    and not is_baseline_fresh(
+                        now=self._loop.time(),
+                        full_status_at=self._full_status_at,
+                        dirty=self._control_dirty,
+                        max_age=max_age,
+                    )
+                )
+            ):
                 await self._retrieve_locked(session)
+                reconciled = True
                 if self._stopping or self._session is not session or not self._ready:
                     raise CommunicationError("Session changed", "control", "not_ready")
                 session.check_live()
@@ -222,12 +326,67 @@ class PersistentMonitor:
                     raise CommunicationError(
                         "State reconciliation pending", "control", "state_mismatch"
                     )
-            baseline = self.coordinator.data
+            # Mute and unmute share the fast cached path while the full-status
+            # baseline remains clean and within its monotonic freshness bound.
+            reuse_mute = command == 260 and is_baseline_fresh(
+                now=self._loop.time(),
+                full_status_at=self._full_status_at,
+                dirty=self._control_dirty,
+                max_age=max_age,
+            )
+            reuse_volume = (
+                command == 258
+                and self._loop.time() < reuse_until
+                and self.coordinator.data == context
+            )
+            baseline = (
+                self.coordinator.data
+                if reconciled or reuse_mute or reuse_volume
+                else None
+            )
+            baseline_verified = reconciled or self._pending_control_baseline is None
+
+            def authorised_at_submission() -> bool:
+                now = self._loop.time()
+                return (
+                    authorised()
+                    and (not reuse_volume or reconciled or now < reuse_until)
+                    and (
+                        command != 260
+                        or reconciled
+                        or is_baseline_fresh(
+                            now=now,
+                            full_status_at=self._full_status_at,
+                            dirty=self._control_dirty,
+                            max_age=max_age,
+                        )
+                    )
+                )
+
             self._controlling = True
-            after = await session.set_mute(value, authorised, baseline=baseline)
-            if after is not baseline:
+            was_submitted = False
+
+            def mark_submitted(before: DeviceStatus) -> None:
+                nonlocal was_submitted
+                was_submitted = True
+                submitted(before)
+
+            after = await session.set_control(
+                command,
+                value,
+                authorised_at_submission,
+                policy,
+                mark_submitted,
+                baseline=baseline,
+                baseline_verified=baseline_verified,
+            )
+            if command == 260 and was_submitted:
                 self._pending_control_baseline = after
                 self._schedule_post_control_refresh()
+            elif command != 260:
+                self._pending_control_baseline = None
+                self._control_dirty = False
+                self._routing_dirty = False
             return after
         finally:
             self._controlling = False
@@ -238,36 +397,47 @@ class PersistentMonitor:
             await self._retrieve_locked(session)
 
     async def _retrieve_locked(self, session: PersistentSession) -> None:
-        """Preserve newer event values and reconcile the coupled output/volume."""
+        """Preserve newer event values and reconcile the coupled routing and volume."""
         self._requesting = True
         self._request_events.clear()
-        self._output_during_request = False
+        self._routing_during_request = False
         self._manual_refresh = False
         self._event_first = self._event_due = None
         try:
             status = await session.read_status()
             raw = dict(status.raw)
-            if self._output_during_request:
+            if self._routing_during_request:
                 # A request already in flight cannot reconcile the latest switch.
                 self._schedule_event_refresh()
                 if not self._ready:
                     return
-                for field in ("output_type", "volume"):
-                    raw[field] = self.coordinator.data.raw[field]
+                for field in (
+                    "input_type",
+                    "output_type",
+                    "volume",
+                    "headphone_gain",
+                    "step",
+                    "mode",
+                    "volume_memory_mode",
+                ):
+                    if field in self.coordinator.data.raw:
+                        raw[field] = self.coordinator.data.raw[field]
+                    else:
+                        raw.pop(field, None)
             for field, value in self._request_events.items():
                 if raw[field] != value:
                     self._schedule_event_refresh()
-                if field != "volume" or not self._output_dirty:
+                if field not in ("volume", "headphone_gain") or not self._routing_dirty:
                     raw[field] = value
-            if not self._output_during_request:
-                self._output_dirty = False
-            if not self._output_dirty and self._event_due is None:
+            if not self._routing_during_request:
+                self._routing_dirty = False
+            if not self._routing_dirty and self._event_due is None:
                 self._control_dirty = False
             session.check_live()
             result = DeviceStatus(MappingProxyType(raw))
             if (
                 self._pending_control_baseline is not None
-                and not self._output_during_request
+                and not self._routing_during_request
             ):
                 expected = self._pending_control_baseline
                 self._pending_control_baseline = None
@@ -281,12 +451,24 @@ class PersistentMonitor:
                         "Control verification failed", "control", error.reason
                     ) from None
             now = self._loop.time()
+            self._last_retrieve_at = now
+            if not self._control_dirty:
+                self._full_status_at = now
             if not self._ready:
                 self._ready = True
                 self._healthy_since = now
                 _LOGGER.debug("Persistent monitoring validated and available")
             self.coordinator.last_success = datetime.now(UTC)
-            self._publish(result)
+            self.coordinator.reconcile_volume_context(result)
+            recovered = (
+                not self._control_dirty
+                and self._event_due is None
+                and self.coordinator.confirm_power_recovery(result)
+            )
+            if recovered:
+                self.coordinator.async_set_updated_data(result)
+            else:
+                self._publish(result)
             if not self._first.done():
                 self._first.set_result(result)
         finally:
@@ -302,7 +484,6 @@ class PersistentMonitor:
 
     async def _monitor(self, session: PersistentSession) -> None:
         await self._retrieve(session)
-        completed = self._loop.time()
         while True:
             session.check_live()
             now = self._loop.time()
@@ -316,7 +497,7 @@ class PersistentMonitor:
             entry = self.coordinator.config_entry
             assert entry is not None
             if not entry.pref_disable_polling:
-                deadlines.append(completed + self.interval)
+                deadlines.append(self._last_retrieve_at + self.interval)
             if self._manual_refresh:
                 deadlines.append(now)
             if self._event_due is not None:
@@ -325,21 +506,25 @@ class PersistentMonitor:
                 # Recheck the system preference without sending a BLE request.
                 await self._wait(self.interval)
                 continue
-            due = max(min(deadlines), completed + MIN_REQUEST_INTERVAL)
+            due = max(min(deadlines), self._last_retrieve_at + MIN_REQUEST_INTERVAL)
             if due > now:
                 await self._wait(due - now)
                 continue
             await self._retrieve(session)
-            completed = self._loop.time()
 
     async def _run(self) -> None:
         """Own connection generations and bounded automatic recovery."""
         while not self._stopping:
             self._event_first = self._event_due = None
-            self._manual_refresh = self._output_dirty = self._control_dirty = False
+            self._manual_refresh = self._routing_dirty = self._control_dirty = False
             self._pending_control_baseline = None
+            self._full_status_at = None
             self._healthy_since = None
-            self._session = session = PersistentSession(self._on_event, self._on_lost)
+            self._session = session = PersistentSession(
+                self._on_event,
+                self._on_lost,
+                on_unrecognised=self._on_unrecognised,
+            )
             try:
                 async with async_persistent_session(
                     self.coordinator.hass, self.coordinator.address, session
