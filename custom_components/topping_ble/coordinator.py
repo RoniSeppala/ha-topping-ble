@@ -30,7 +30,13 @@ from .const import (
     DEFAULT_POLLING_MODE,
     POLLING_INTERVALS,
 )
-from .control import effective_limit, validate_policy, validate_request, volume_to_raw
+from .control import (
+    effective_limit,
+    validate_policy,
+    validate_request,
+    volume_in_half_db,
+    volume_to_raw,
+)
 from .persistent import PersistentMonitor
 from .protocol import (
     CONTROL_ARGUMENTS,
@@ -175,6 +181,22 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         limit = effective_limit(self._options, self.data.output_name, gain)
         return None if limit is None else -limit / 2
 
+    @property
+    def volume_target(self) -> float | None:
+        """Newest live volume request in displayed decibels, if any."""
+        for request in (self._pending_volume, self._intent):
+            if request is not None and request.command == 258 and not request.cancelled:
+                try:
+                    return (
+                        -volume_in_half_db(
+                            request.value, request.context.raw.get("step")
+                        )
+                        / 2
+                    )
+                except ProtocolError:
+                    return None
+        return None
+
     def _control_authorised(self, *, require_loaded: bool = True) -> bool:
         entry = self.config_entry
         return (
@@ -295,9 +317,19 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         if self._intent is not None and self._intent.command != 258:
             raise HomeAssistantError("Another device control request is in progress")
         self._pending_volume = request
-        loop = asyncio.get_running_loop()
         if not had_pending:
-            self._volume_due = loop.time() + VOLUME_COALESCE
+            self._volume_due = asyncio.get_running_loop().time() + VOLUME_COALESCE
+        # Show the requested target while it is pending; the final listener
+        # update reverts to the reported volume if the request fails.
+        self.async_update_listeners()
+        try:
+            await self._await_volume_turn(request)
+        finally:
+            if not self._stopping:
+                self.async_update_listeners()
+
+    async def _await_volume_turn(self, request: ControlIntent) -> None:
+        loop = asyncio.get_running_loop()
         try:
             async with asyncio.timeout_at(request.deadline):
                 await asyncio.sleep(max(0, self._volume_due - loop.time()))

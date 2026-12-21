@@ -8,7 +8,7 @@ from unittest.mock import patch
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry
 
 from custom_components.topping_ble import coordinator, persistent, transport
@@ -413,6 +413,83 @@ async def test_coalescing_and_expired_volume_never_write_late(
         with pytest.raises(HomeAssistantError, match="authorisation ended"):
             await expired
     assert device.settings["volume"] == 153
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_volume_slider_shows_pending_target_and_limit_bounds(
+    hass: HomeAssistant, simulation: Simulation, mode: str
+) -> None:
+    device = ControlDevice()
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass,
+        options={
+            CONF_CONTROL_ENABLED: True,
+            CONF_CONNECTION_MODE: mode,
+            "max_volume_hpa_bal": 151,
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    volume = next(
+        entity.entity_id
+        for entity in entity_registry.async_entries_for_config_entry(
+            entity_registry.async_get(hass), entry.entry_id
+        )
+        if entity.unique_id.endswith("_volume_control")
+    )
+    state = hass.states.get(volume)
+    assert state is not None
+    assert state.state == "-75.5"
+    assert state.attributes["max"] == -75.5
+    assert state.attributes["min"] == -99
+    # Home Assistant rejects a value above the offered maximum before control.
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            "number", "set_value", {"entity_id": volume, "value": -75}, blocking=True
+        )
+    device.hold = asyncio.Event()
+    with patch.object(coordinator, "VOLUME_COALESCE", 0):
+        request = asyncio.create_task(
+            hass.services.async_call(
+                "number",
+                "set_value",
+                {"entity_id": volume, "value": -77},
+                blocking=True,
+            )
+        )
+        await device.entered.wait()
+        assert hass.states.is_state(volume, "-77.0")
+        # An external change during preflight rejects the request.
+        device.settings["volume"] = 152
+        device.hold.set()
+        with pytest.raises(HomeAssistantError):
+            await request
+    assert device.settings["volume"] == 152
+    # The display reverts to the reported volume, not the failed target.
+    assert hass.states.is_state(volume, "-76.0")
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_volume_slider_without_limit_offers_no_increase(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    device = ControlDevice()
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(hass, options={CONF_CONTROL_ENABLED: True})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    volume = next(
+        entity.entity_id
+        for entity in entity_registry.async_entries_for_config_entry(
+            entity_registry.async_get(hass), entry.entry_id
+        )
+        if entity.unique_id.endswith("_volume_control")
+    )
+    state = hass.states.get(volume)
+    assert state is not None
+    assert state.attributes["max"] == float(state.state) == -75.5
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 

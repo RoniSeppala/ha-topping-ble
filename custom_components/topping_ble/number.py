@@ -23,7 +23,6 @@ class VolumeControl(ToppingEntity, NumberEntity):
     """Express measured absolute volume settings in decibels."""
 
     _attr_native_min_value = -99
-    _attr_native_max_value = 0
     _attr_native_unit_of_measurement = "dB"
     _attr_mode = NumberMode.SLIDER
 
@@ -41,7 +40,25 @@ class VolumeControl(ToppingEntity, NumberEntity):
         return 0.5
 
     @property
+    def native_max_value(self) -> float:
+        """Offer only levels the configured maximum permits.
+
+        An unset limit permits no increase. A reported level louder than the
+        limit stays displayable, although requests above the limit fail.
+        """
+        reported = self._reported_value()
+        limit = self.coordinator.effective_volume_limit
+        if limit is None:
+            return -99.0 if reported is None else reported
+        return limit if reported is None else max(limit, reported)
+
+    @property
     def native_value(self) -> float | None:
+        # A pending request shows its target; a failed one reverts.
+        target = self.coordinator.volume_target
+        return self._reported_value() if target is None else target
+
+    def _reported_value(self) -> float | None:
         if self.coordinator.data is None:
             return None
         status = self.coordinator.data.raw
