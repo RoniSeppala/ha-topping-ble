@@ -1,6 +1,6 @@
-# Read-only Bluetooth operation
+# Bluetooth operation and control
 
-Use this when: working on discovery, config flow, entities, polling, the connection lifecycle, mute control behaviour or user troubleshooting. Technical protocol details are in [protocol.md](protocol.md). Home Assistant 2026.12.2 is the targeted version.
+Use this when: working on discovery, config flow, entities, polling, the connection lifecycle, device control behaviour or user troubleshooting. Technical protocol details are in [protocol.md](protocol.md). Home Assistant 2026.12.2 is the targeted version.
 
 ## Requirements and device selection
 
@@ -22,7 +22,7 @@ Establishing the concurrent BLE connection limit would require a separately auth
 
 ## Entities
 
-The integration creates one device for each configured Bluetooth address. Eight monitoring entities share status retrieval and have stable identifiers across restarts and reloads.
+The integration creates one device for each configured Bluetooth address. Its entities share status retrieval and have stable identifiers across restarts and reloads. Eight read-only monitoring entities report status:
 
 | Entity | Recorded example | Interpretation |
 | --- | --- | --- |
@@ -35,7 +35,17 @@ The integration creates one device for each configured Bluetooth address. Eight 
 | Output code (raw) | 4 | Integer output code |
 | Headphone gain code (raw) | 0 | Integer gain code |
 
-Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. Input and output labels use the [verified code mappings](protocol.md#status-interpretation). Unknown codes remain visible in the corresponding raw sensor. Raw values have no assigned unit or conversion. All monitoring entities are read-only. Two additional buttons manage communication with the device.
+Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. Input and output labels use the [verified code mappings](protocol.md#status-interpretation). Unknown codes remain visible in the corresponding raw sensor. Raw values have no assigned unit or conversion. Two buttons manage communication with the device: **Retrieve status** in fresh mode and **Reconnect** in persistent mode (see [connection lifecycle](#connection-lifecycle-and-polling)).
+
+Five preview control entities change the device. They are unavailable until **Enable device control** is turned on in the integration options, and remain unavailable whenever the current status does not meet the safety requirements in [device control](#mute-control).
+
+| Entity | Platform | Action |
+| --- | --- | --- |
+| Mute control | Switch | On mutes, off unmutes |
+| Power control | Switch | On wakes, off enters standby |
+| Volume control | Number (dB) | Sets an absolute level from −99 to 0 dB at the active 0.5 or 1 dB step, capped by the configured maximum |
+| Input control | Select | Selects a device-enabled input with a verified code |
+| Output control | Select | Selects a device-enabled output with a verified code |
 
 ## Connection lifecycle and polling
 

@@ -24,7 +24,7 @@ Agents and people both maintain this file. It is exempt from the overlap checks 
 - Keep per-PR progress, commands run and blockers in the PR description, not here.
 - On a rebase conflict in this file, keep both sides and re-check that statuses are still correct.
 
-Status values: `planned`, `in progress (#PR)`, `blocked (reason)`, `done (#PR)`. Hardware: `yes` means a supervised DX5 II session ([hardware testing](agents/parallel-work.md#5-hardware-testing)).
+Task numbers are stable identifiers: do not renumber when tasks move or finish. Status values: `planned`, `in progress (#PR)`, `blocked (reason)`, `done (#PR)`. Hardware: `yes` means a supervised DX5 II session ([hardware testing](agents/parallel-work.md#5-hardware-testing)).
 
 ## Phase 1: near term
 
@@ -33,10 +33,10 @@ Status values: `planned`, `in progress (#PR)`, `blocked (reason)`, `done (#PR)`.
 | 1.1 | Deferred v0.3.x control findings | planned ([#56](https://github.com/RoniSeppala/ha-topping-ble/issues/56)) | yes | none |
 | 1.2 | orjson dependency advisories | planned ([#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22)) | no | none |
 | 1.3 | Outstanding physical Home Assistant verification | planned | yes | 1.1 or after it (one hardware slot) |
-| 1.4 | Documentation drift sweep | planned | no | none |
 | 1.5 | Capability inventory confirmation | planned | no BLE writes | none |
 | 1.6 | Read-only exposure of remaining status fields | planned | no | none |
 | 1.7 | Custom card architecture decision | planned | no | none |
+| 1.8 | Rename the device control section in bluetooth.md | planned | no | none |
 
 ### 1.1 Deferred v0.3.x control findings
 
@@ -49,10 +49,6 @@ Goal: resolve [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22) as 
 ### 1.3 Outstanding physical Home Assistant verification
 
 Goal: close the "Pending" cells in the [README](../README.md) verification table: configurable polling and pause, persistent monitoring, standby and wake notifications. Record the connection route (local adapter or ESPHome proxy) and firmware. Acceptance: results recorded in [Bluetooth verification](bluetooth.md#verification-status) and the README table, following [installation](installation.md#supervised-acceptance-test). Can share a supervised session with 1.1 only if a single PR holds the hardware slot.
-
-### 1.4 Documentation drift sweep
-
-Goal: make the documents agree with the shipped v0.3.1 behaviour. Known candidates: the mute row in the [control quick reference](control-protocol.md#quick-reference) still says Home Assistant control is not yet verified, while the README records v0.3.0 physical verification; [bluetooth.md](bluetooth.md) is titled "Read-only Bluetooth operation" and its entity table lists only the monitoring entities, not the control entities. Acceptance: no conflicting claims across README and `docs/`; no new claims without evidence.
 
 ### 1.5 Capability inventory confirmation
 
@@ -72,6 +68,10 @@ Goal: agree with the maintainer how the custom Lovelace card is built, shipped a
 - Ownership-map rows in [parallel work](agents/parallel-work.md#ownership-map) for the new paths.
 
 Acceptance: a written decision (issue or PR) covering the points above; the card MVP in Phase 2 is then planned in detail.
+
+### 1.8 Rename the device control section in bluetooth.md
+
+Goal: the [`Mute control`](bluetooth.md#mute-control) section of bluetooth.md describes all five control entities. Rename it (for example to "Device control") and update every link to its anchor, including the README and [installation](installation.md). Acceptance: no broken anchors (the repository link test passes); no change to claims.
 
 ## Phase 2: medium term
 
@@ -96,4 +96,5 @@ Coarse and expected to change.
 - Discovery and read-only status, physically verified in Home Assistant ([Bluetooth verification](bluetooth.md#physical-home-assistant-verification)).
 - Configurable polling and pause; persistent monitoring; standby and wake notifications (simulated; physical verification is 1.3).
 - Power, mute, volume, input and output control previews ([PR 31](https://github.com/RoniSeppala/ha-topping-ble/pull/31), physical acceptance [PR 53](https://github.com/RoniSeppala/ha-topping-ble/pull/53), fixes [PR 55](https://github.com/RoniSeppala/ha-topping-ble/pull/55)).
+- Documentation drift sweep (former 1.4): the control quick reference records v0.3.0 Home Assistant mute verification, and bluetooth.md describes the control entities (done, [PR 60](https://github.com/RoniSeppala/ha-topping-ble/pull/60)).
 - Preview releases up to v0.3.1 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).

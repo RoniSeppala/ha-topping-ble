@@ -6,7 +6,7 @@ Use this when: sending or changing any command that alters the DX5 II, or testin
 
 | Command | Data | Verified values | Evidence |
 | --- | --- | --- | --- |
-| 260 mute | `{"is_mute": 0 or 1}` | 0 unmuted, 1 muted, repeats keep state | Verified (hardware), direct Windows BLE, V2.63. Implemented in production as the opt-in Mute switch. Home Assistant control not yet verified on hardware |
+| 260 mute | `{"is_mute": 0 or 1}` | 0 unmuted, 1 muted, repeats keep state | Verified (hardware), direct Windows BLE, V2.63. Implemented in production as the opt-in Mute control switch. Home Assistant control verified (hardware) in both connection modes in v0.3.0 ([PR 53](bluetooth.md#v030-control-acceptance-pr-53)) |
 | 258 volume | `{"volume": raw}` | 0–198 for 0.5 dB steps; 0–99 for 1 dB steps | Verified schema and measured endpoints/representative values using direct BLE and the official app; volume adjustment under mute cancels mute |
 | 256 power | `{"is_on": 0 or 1}` | 0 standby, 1 awake. Wake acknowledgement arrives before the device reports awake | Verified (hardware). Preview setter requires full-status completion |
 | 262 input | `{"input_type": code}` | 0 USB, 1 OPT, 2 COAX, 3 BT | Verified official-app setters and direct USB/OPT round trip |
