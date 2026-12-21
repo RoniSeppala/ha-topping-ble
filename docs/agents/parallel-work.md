@@ -120,6 +120,7 @@ Edit only paths within your issue's scope. Classify every planned or modified re
 | `custom_components/topping_ble/binary_sensor.py`, `custom_components/topping_ble/button.py`, `custom_components/topping_ble/sensor.py`, `custom_components/topping_ble/switch.py` | `entity-platforms` | `internal` | `conditional` | Leaf Home Assistant platform modules |
 | `custom_components/topping_ble/*.py` | `component-fallback` | `interface` | `conditional` | Fallback for newly added integration modules without editing this map |
 | `docs/bluetooth.md`, `docs/installation.md`, `docs/releases.md`, `CONTRIBUTING.md`, `.gitignore`, `.gitattributes`, `.editorconfig` | `ops-and-policy-docs` | `internal` | `conditional` | `Hardware: yes` only when recording new physical verification results |
+| `docs/roadmap.md` | `roadmap` | `append-only` | `no` | Any PR may update the items it starts, completes or discovers; exempt from the overlap checks below; on a rebase conflict keep both sides |
 | `README.md`, `docs/README.md`, `docs/development.md` | `indexed-tables` | `append-only` | `no` | Additive only for designated table rows (`deletions == 0`); non-table edits are `internal` |
 | `tests/unit/test_*.py`, `tests/integration/test_*.py`, `tests/distribution/test_*.py` | `test-suites` | `append-only` | `no` | Additive only when `deletions == 0` and existing helpers are untouched; `test_repository.py` governance rules require maintainer approval |
 
@@ -151,7 +152,7 @@ If `deletions > 0` on either side, or prose/shared helpers change, treat `<path>
 
 ### Decision rule
 
-Evaluate rows **1 to 10 from top to bottom** and take the **first matching row**. Only Row 6 escalates an overlap question to the maintainer.
+Evaluate rows **1 to 10 from top to bottom** and take the **first matching row**. Only Row 6 escalates an overlap question to the maintainer. Ignore overlaps on `docs/roadmap.md`; they never affect the decision.
 
 | Priority | Condition observed | Required action | Contact maintainer? |
 | --- | --- | --- | --- |
@@ -189,7 +190,7 @@ Rebase and push hygiene:
 
 ### Dependencies and contracts
 
-Never ask the maintainer what another agent's unmerged code will look like, and never commit progress notes, task trackers, status files or temporary contract files to the repository. When your task needs types, constants or methods from unmerged work `#M`, use one of two modes:
+Never ask the maintainer what another agent's unmerged code will look like, and never commit progress notes, task trackers, status files or temporary contract files to the repository. The only exception is the shared task-level plan in [docs/roadmap.md](../roadmap.md). When your task needs types, constants or methods from unmerged work `#M`, use one of two modes:
 
 1. **Wait (`Depends on: #M (wait)`) — mandatory default when no written contract exists**:
    - Wait for `#M` to merge to `main` before claiming, or hold a non-overlapping **Draft** PR and rebase onto `origin/main` after `#M` merges.
@@ -209,4 +210,6 @@ Never ask the maintainer what another agent's unmerged code will look like, and 
 
 ## 6. Handoff
 
-Put unfinished work in the PR description below the preserved 6-line metadata header: current state, next step, blockers and commands run. Do not add progress notes, task lists or journals to repository files.
+Put unfinished work in the PR description below the preserved 6-line metadata header: current state, next step, blockers and commands run. Do not add progress notes, task lists or journals to other repository files.
+
+In the same PR, update [docs/roadmap.md](../roadmap.md) at task level: set the status of the task you started or completed, and add any new tasks you discovered. Follow its update rules and keep per-PR detail in the PR description.

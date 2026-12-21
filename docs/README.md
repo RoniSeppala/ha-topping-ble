@@ -11,6 +11,7 @@ Read only what your task needs. Always start with [AGENTS.md](../AGENTS.md), the
 | Entities, config flow, user troubleshooting | [bluetooth.md](bluetooth.md) |
 | Installing or testing on hardware | [installation.md](installation.md) |
 | Releases | [releases.md](releases.md) |
+| Choosing or planning the next task | [roadmap.md](roadmap.md) |
 
 ## Files
 
@@ -24,6 +25,7 @@ Read only what your task needs. Always start with [AGENTS.md](../AGENTS.md), the
 | [bluetooth.md](bluetooth.md) | Operation, entities, troubleshooting, verification status |
 | [installation.md](installation.md) | Installation, updates and supervised acceptance tests |
 | [releases.md](releases.md) | Release preparation, drafts, publication checks |
+| [roadmap.md](roadmap.md) | Shared plan to the end goal: phases, task status, discovered tasks |
 
 ## Conventions
 
