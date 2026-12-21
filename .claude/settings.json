@@ -1,0 +1,39 @@
+{
+    "autoMemoryEnabled": false,
+    "effortLevel": "medium",
+    "disableClaudeAiConnectors": true,
+    "permissions": {
+        "allow": [
+            "Bash(uv sync --locked)",
+            "Bash(uv run --locked ruff check *)",
+            "Bash(uv run --locked ruff format *)",
+            "Bash(uv run --locked mypy *)",
+            "Bash(uv run --locked pytest *)",
+            "Bash(uv audit --locked)",
+            "PowerShell(uv sync --locked)",
+            "PowerShell(uv run --locked ruff check *)",
+            "PowerShell(uv run --locked ruff format *)",
+            "PowerShell(uv run --locked mypy *)",
+            "PowerShell(uv run --locked pytest *)",
+            "PowerShell(uv audit --locked)"
+        ],
+        "deny": [
+            "Read(./.captures/**)",
+            "Read(./config/**)",
+            "Read(./**/secrets.yaml)"
+        ]
+    },
+    "hooks": {
+        "PostToolUse": [
+            {
+                "matcher": "Edit|Write",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/ruff-edited-file.sh\""
+                    }
+                ]
+            }
+        ]
+    }
+}
