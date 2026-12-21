@@ -76,8 +76,13 @@ class ControlDevice:
                 if self.fault == "output_reconciliation":
                     gatt.emit(event_frame(264, output_type=4))
                 return
-            if request["cmd"] in (256, 258):
-                field = "is_on" if request["cmd"] == 256 else "volume"
+            if request["cmd"] in (256, 258, 262, 264):
+                field = {
+                    256: "is_on",
+                    258: "volume",
+                    262: "input_type",
+                    264: "output_type",
+                }[request["cmd"]]
                 value = request["data"][field]
                 if request["cmd"] == 256 and value == 1 and self.stuck_wake:
                     pass
@@ -88,7 +93,25 @@ class ControlDevice:
                 if self.ack_hold is not None:
                     self.setter_entered.set()
                     await self.ack_hold.wait()
-                gatt.emit(response_frame({**request, "type": 1}))
+                data = request["data"]
+                if request["cmd"] in (262, 264):
+                    data = {
+                        **data,
+                        "volume": self.settings["volume"],
+                        "step": self.settings["step"],
+                    }
+                    if self.fault == "routing_volume_change":
+                        self.settings["volume"] = 150
+                        data["volume"] = 150
+                    if self.fault == "routing_step_change":
+                        data["step"] = 1
+                        data["volume"] = 76
+                    if self.fault == "routing_gain_change":
+                        self.settings["headphone_gain"] = 1
+                    gatt.emit(event_frame(request["cmd"], **{field: value}))
+                    if request["cmd"] == 264 or self.fault == "input_peq_event":
+                        gatt.emit(event_frame(330, peq_index=1))
+                gatt.emit(response_frame({**request, "type": 1, "data": data}))
                 return
             assert request["cmd"] == 260
             value = request["data"]["is_mute"]
@@ -108,6 +131,8 @@ class ControlDevice:
                 gatt.emit(response_frame({**acknowledgement, "cmd": 999}))
             if self.fault == "volume_change":
                 self.settings["volume"] = 152
+            if self.fault == "silent_louder_volume":
+                self.settings["volume"] = 60
             if self.fault == "conflicting_volume_event":
                 self.settings["volume"] = 152
                 gatt.emit(event_frame(258, volume=152))
@@ -190,6 +215,105 @@ async def test_power_transition_and_volume_controls(
 
 
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_route_entities_and_one_db_volume(
+    hass: HomeAssistant, simulation: Simulation, mode: str
+) -> None:
+    device = ControlDevice()
+    device.settings.update(
+        step=1, volume=82, volume_memory_mode=2, input_options=15, output_options=127
+    )
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass,
+        options={
+            CONF_CONTROL_ENABLED: True,
+            CONF_CONNECTION_MODE: mode,
+            "max_volume_hpa_bal": 163,
+            "max_volume_lo_bal": 164,
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entities = {
+        entity.unique_id.removeprefix(f"{entry.unique_id}_"): entity.entity_id
+        for entity in entity_registry.async_entries_for_config_entry(
+            entity_registry.async_get(hass), entry.entry_id
+        )
+    }
+    volume = entities["volume_control"]
+    input_control = entities["input_control"]
+    output_control = entities["output_control"]
+    state = hass.states.get(volume)
+    assert state is not None and float(state.state) == -82
+    assert state.attributes["step"] == 1
+    assert hass.states.is_state(input_control, "USB")
+    assert hass.states.is_state(output_control, "HPA BAL")
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": volume, "value": -83}, blocking=True
+    )
+    simulation.clients[-1].expected_new_setters.append((258, 83))
+    with pytest.raises(HomeAssistantError, match="step"):
+        await entry.runtime_data.async_set_volume(-82.5)
+    for entity, option, command, value in (
+        (input_control, "COAX", 262, 2),
+        (output_control, "LO BAL", 264, 6),
+    ):
+        await hass.services.async_call(
+            "select",
+            "select_option",
+            {"entity_id": entity, "option": option},
+            blocking=True,
+        )
+        simulation.clients[-1].expected_new_setters.append((command, value))
+        assert hass.states.is_state(entity, option)
+        assert device.settings["volume"] == 83
+    with pytest.raises(HomeAssistantError, match="both output"):
+        await entry.runtime_data.async_set_route(264, 3)
+    assert device.settings["output_type"] == 6
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+@pytest.mark.parametrize(
+    "fault,command,value",
+    [
+        ("routing_volume_change", 264, 6),
+        ("routing_step_change", 264, 6),
+        ("routing_gain_change", 264, 6),
+        ("input_peq_event", 262, 1),
+    ],
+)
+async def test_routing_unexpected_result_stops_control(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    fault: str,
+    command: int,
+    value: int,
+) -> None:
+    device = ControlDevice()
+    device.settings["volume_memory_mode"] = 2
+    device.fault = fault
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass,
+        options={
+            CONF_CONTROL_ENABLED: True,
+            CONF_CONNECTION_MODE: mode,
+            "max_volume_hpa_bal": 151,
+            "max_volume_lo_bal": 151,
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    with pytest.raises(HomeAssistantError):
+        await entry.runtime_data.async_set_route(command, value)
+    simulation.clients[-1].expected_new_setters.append((command, value))
+    assert not entry.runtime_data.control_available
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
 async def test_coalescing_and_expired_volume_never_write_late(
     hass: HomeAssistant, simulation: Simulation, mode: str
 ) -> None:
@@ -223,6 +347,36 @@ async def test_coalescing_and_expired_volume_never_write_late(
         with pytest.raises(HomeAssistantError, match="authorisation ended"):
             await expired
     assert device.settings["volume"] == 153
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_route_waiting_for_preflight_rejects_changed_volume_context(
+    hass: HomeAssistant, simulation: Simulation, mode: str
+) -> None:
+    device = ControlDevice()
+    device.settings["volume_memory_mode"] = 2
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass,
+        options={
+            CONF_CONTROL_ENABLED: True,
+            CONF_CONNECTION_MODE: mode,
+            "max_volume_hpa_bal": 151,
+            "max_volume_lo_bal": 151,
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    device.hold = asyncio.Event()
+    operation = asyncio.create_task(entry.runtime_data.async_set_route(264, 6))
+    await device.entered.wait()
+    device.settings["volume"] = 153
+    device.hold.set()
+    with pytest.raises(HomeAssistantError, match="volume"):
+        await operation
+    assert entry.runtime_data.data.raw["volume"] == 153
+    assert entry.runtime_data.data.raw["output_type"] == 4
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -424,7 +578,7 @@ async def test_pending_volume_after_submitted_setter_uses_only_latest_request(
         if latest_valid:
             await latest
         else:
-            with pytest.raises(HomeAssistantError, match="Unsupported"):
+            with pytest.raises(HomeAssistantError, match="maximum"):
                 await latest
     simulation.clients[-1].expected_new_setters.append((258, 152))
     if latest_valid:
@@ -603,7 +757,7 @@ async def test_uncertain_control_recovers_read_only(
         ({CONF_CONTROL_ENABLED: True}, {"bt_version": 261}),
         ({CONF_CONTROL_ENABLED: True}, {"step": None}),
         ({CONF_CONTROL_ENABLED: True}, {"volume": 199}),
-        ({CONF_CONTROL_ENABLED: True}, {"headphone_gain": 1}),
+        ({CONF_CONTROL_ENABLED: True}, {"headphone_gain": 2}),
     ],
 )
 async def test_unsafe_control_unavailable(
@@ -847,7 +1001,7 @@ async def test_persistent_background_reconciliation_fences_silent_state_mismatch
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_persistent_rapid_mute_toggles_do_not_block_on_status_read(
+async def test_persistent_rapid_mute_toggles_reconcile_before_unmute(
     hass: HomeAssistant, simulation: Simulation
 ) -> None:
     device = ControlDevice()
@@ -874,12 +1028,12 @@ async def test_persistent_rapid_mute_toggles_do_not_block_on_status_read(
         assert [
             decode_request(call.args[1])["cmd"]
             for call in gatt.client.write_gatt_char.call_args_list
-        ] == [278, 260, 260]
-        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 4)
+        ] == [278, 260, 278, 260]
+        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 5)
         assert [
             decode_request(call.args[1])["cmd"]
             for call in gatt.client.write_gatt_char.call_args_list
-        ] == [278, 260, 260, 278]
+        ] == [278, 260, 278, 260, 278]
         # Dirty session with safe reconciled state reads 278 first, then writes 260.
         with patch.object(persistent, "EVENT_DEBOUNCE", 5):
             gatt.emit(event_frame(330, peq_index=1))
@@ -888,20 +1042,102 @@ async def test_persistent_rapid_mute_toggles_do_not_block_on_status_read(
         assert [
             decode_request(call.args[1])["cmd"]
             for call in gatt.client.write_gatt_char.call_args_list
-        ] == [278, 260, 260, 278, 278, 260]
+        ] == [278, 260, 278, 260, 278, 278, 260]
         # Post-control physical events during debounce update or clear the baseline cleanly.
         device.settings["volume"] = 152
         gatt.emit(event_frame(258, volume=152))
-        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 7)
+        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 8)
         assert gatt.client.is_connected
         assert entry.runtime_data.data.raw["volume"] == 152
         await turn(hass, entity, 0)
         gatt.expected_setters.append(0)
         device.settings["input_type"] = 1
         gatt.emit(event_frame(262, input_type=1))
-        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 9)
+        await wait_until(lambda: len(gatt.client.write_gatt_char.call_args_list) == 10)
         assert gatt.client.is_connected
-        assert hass.states.is_state(entity, "unavailable")
+        assert hass.states.is_state(entity, "off")
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_pending_mute_cannot_unmute_after_silent_louder_volume(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    device = ControlDevice()
+    device.settings["volume"] = 164
+    device.fault = "silent_louder_volume"
+    simulation.configure = device.configure
+    advertise(hass)
+    with patch.object(persistent, "EVENT_DEBOUNCE", 5):
+        entry = create_entry(
+            hass,
+            options={
+                CONF_CONTROL_ENABLED: True,
+                CONF_CONNECTION_MODE: "persistent",
+                "max_volume_hpa_bal": 164,
+            },
+        )
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        runtime = entry.runtime_data
+        gatt = simulation.clients[-1]
+        await runtime.async_set_mute(1)
+        gatt.expected_setters.append(1)
+        assert device.settings["volume"] == 60 and device.mute == 1
+        with pytest.raises(HomeAssistantError):
+            await runtime.async_set_mute(0)
+        assert device.mute == 1
+        assert [
+            decode_request(call.args[1])["cmd"]
+            for call in gatt.client.write_gatt_char.call_args_list
+        ] == [278, 260, 278]
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    "command,field,value,new_volume",
+    [
+        (370, "step", 1, 60),
+        (288, "mode", 1, 0),
+        (376, "volume_memory_mode", 1, 60),
+    ],
+)
+async def test_setting_notification_reconciles_before_unmute(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    command: int,
+    field: str,
+    value: int,
+    new_volume: int,
+) -> None:
+    device = ControlDevice()
+    device.settings.update(volume=164, volume_memory_mode=2, output_type=6)
+    device.mute = 1
+    simulation.configure = device.configure
+    advertise(hass)
+    with patch.object(persistent, "EVENT_DEBOUNCE", 5):
+        entry = create_entry(
+            hass,
+            options={
+                CONF_CONTROL_ENABLED: True,
+                CONF_CONNECTION_MODE: "persistent",
+                "max_volume_lo_bal": 164,
+            },
+        )
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        runtime = entry.runtime_data
+        gatt = simulation.clients[-1]
+        device.settings[field] = value
+        device.settings["volume"] = new_volume
+        gatt.emit(
+            event_frame(command, **{field: value}) + event_frame(258, volume=new_volume)
+        )
+        assert runtime.data.raw["volume"] == 164
+        with pytest.raises(HomeAssistantError):
+            await runtime.async_set_mute(0)
+        assert device.mute == 1
+        assert [
+            decode_request(call.args[1])["cmd"]
+            for call in gatt.client.write_gatt_char.call_args_list
+        ] == [278, 278]
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 

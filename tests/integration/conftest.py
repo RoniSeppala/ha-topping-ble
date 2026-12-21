@@ -223,13 +223,14 @@ class SimulatedGatt:
                 value = request["data"]["is_mute"]
                 assert type(value) is int and value in (0, 1)
                 setters.append(value)
-            elif request["cmd"] in (256, 258):
+            elif request["cmd"] in (256, 258, 262, 264):
                 assert self.control
-                field, allowed = (
-                    ("is_on", (0, 1))
-                    if request["cmd"] == 256
-                    else ("volume", (151, 152, 153))
-                )
+                field, allowed = {
+                    256: ("is_on", range(2)),
+                    258: ("volume", range(199)),
+                    262: ("input_type", range(4)),
+                    264: ("output_type", range(7)),
+                }[request["cmd"]]
                 assert request["data"].keys() == {field}
                 value = request["data"][field]
                 assert type(value) is int and value in allowed

@@ -5,6 +5,8 @@ from decimal import Decimal, InvalidOperation
 
 from .protocol import (
     CONTROL_ARGUMENTS,
+    OUTPUT_NAMES,
+    ROUTING_COMMANDS,
     DeviceStatus,
     ProtocolError,
     validate_control_status,
@@ -64,21 +66,31 @@ def effective_limit(
     options: Mapping[str, object], output: str | None, gain: int
 ) -> int | None:
     """Return the quietest configured cap across all active physical outputs."""
+    limit, complete = _output_limit(options, output, gain)
+    return limit if complete else None
+
+
+def _output_limit(
+    options: Mapping[str, object], output: str | None, gain: int
+) -> tuple[int | None, bool]:
+    """Find the strictest configured cap, including partially configured outputs."""
     if (
         output is None
         or output not in _OUTPUT_PORTS
         or type(gain) is not int
         or gain not in (0, 1)
     ):
-        return None
+        return None, False
     limits: list[int] = []
+    complete = True
     for port in _OUTPUT_PORTS[output]:
         suffix = "_high" if port.startswith("hpa_") and gain == 1 else ""
         limit = options.get(f"max_volume_{port}{suffix}")
         if type(limit) is not int or not 0 <= limit <= 198:
-            return None
+            complete = False
+            continue
         limits.append(limit)
-    return max(limits)
+    return max(limits, default=None), complete
 
 
 def validate_request(command: int, value: int) -> None:
@@ -102,16 +114,88 @@ def validate_policy(
     current = volume_in_half_db(status.raw["volume"], step)
     gain = status.raw["headphone_gain"]
     assert type(gain) is int
+    fixed_dac = status.raw["mode"] == 1
+    if command == 258 and fixed_dac:
+        raise ProtocolError("policy_rejected", "Fixed DAC output has no volume control")
     if command == 258 and status.raw["is_mute"] != 0:
         raise ProtocolError(
-            "policy_rejected", "Volume adjustment under mute is unverified"
+            "policy_rejected", "Volume adjustment under mute can unmute the device"
         )
     if (command == 256 and value == 0) or (command == 260 and value == 1):
         return
-    limit = effective_limit(options, status.output_name, gain)
+    if fixed_dac and (
+        status.output_name not in ("LO ALL", "LO BAL")
+        or status.input_name not in ("USB", "OPT")
+        or status.raw["volume_memory_mode"] != 2
+        or gain != 0
+        or step != 0
+    ):
+        raise ProtocolError(
+            "policy_rejected", "Unsupported fixed DAC control configuration"
+        )
+    known_limit, complete = _output_limit(options, status.output_name, gain)
+    limit = known_limit if complete else None
+    if command in ROUTING_COMMANDS:
+        field = CONTROL_ARGUMENTS[command][0]
+        mask_field = "input_options" if command == 262 else "output_options"
+        mask = status.raw.get(mask_field)
+        if type(mask) is not int or not 0 <= mask <= (15 if command == 262 else 127):
+            raise ProtocolError("policy_rejected", "Unknown enabled routing options")
+        if not mask & (1 << value):
+            raise ProtocolError("policy_rejected", "Requested route is disabled")
+        if status.raw[field] != value:
+            memory = status.raw["volume_memory_mode"]
+            if (command == 262 and memory == 0) or (command == 264 and memory == 1):
+                raise ProtocolError(
+                    "policy_rejected",
+                    "Destination volume or gain may be restored from memory",
+                )
+            if gain == 1 and memory != 2:
+                raise ProtocolError(
+                    "policy_rejected",
+                    "High-gain routing with volume memory is unverified",
+                )
+            if status.raw["is_mute"] == 1 and (
+                fixed_dac
+                or memory != 2
+                or gain != 0
+                or step != 0
+                or status.input_name not in ("USB", "OPT")
+                or status.output_name not in ("HPA BAL", "LO BAL")
+                or (
+                    command == 262
+                    and (value not in (0, 1) or status.output_name != "HPA BAL")
+                )
+                or (
+                    command == 264
+                    and (value not in (4, 6) or status.input_name != "USB")
+                )
+            ):
+                raise ProtocolError(
+                    "policy_rejected",
+                    "Muted routing is unverified for this configuration",
+                )
+        if fixed_dac and command == 262 and value not in (0, 1):
+            raise ProtocolError("policy_rejected", "Unverified DAC input transition")
+        if command == 264:
+            destination = OUTPUT_NAMES[value]
+            if fixed_dac and destination not in ("LO BAL", "LO ALL"):
+                raise ProtocolError(
+                    "policy_rejected", "Unverified DAC output transition"
+                )
+            destination_limit = effective_limit(options, destination, gain)
+            if destination_limit is None or limit is None:
+                raise ProtocolError(
+                    "policy_rejected", "Configure both output volume limits"
+                )
+            limit = max(limit, destination_limit)
     if command == 258:
         target = volume_in_half_db(value, step)
         if limit is None and target > current:
+            if known_limit is not None and target < known_limit:
+                raise ProtocolError(
+                    "policy_rejected", "Requested volume exceeds the configured maximum"
+                )
             return
     else:
         target = current
@@ -123,6 +207,8 @@ def validate_policy(
         raise ProtocolError(
             "policy_rejected", "Requested volume exceeds the configured maximum"
         )
+    if command == 256 and value == 1 and status.raw["is_mute"] == 1:
+        raise ProtocolError("policy_rejected", "Wake while muted is unverified")
 
 
 def is_baseline_fresh(

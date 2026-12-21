@@ -21,6 +21,7 @@ from homeassistant.util.hass_dict import HassKey
 from .control import BENIGN_UNSOLICITED_COMMANDS
 from .protocol import (
     CONTROL_ARGUMENTS,
+    ROUTING_COMMANDS,
     CommandAcknowledgement,
     DeviceStatus,
     PersistentDecoder,
@@ -855,14 +856,26 @@ class PersistentSession(_Transaction):
                     raise ProtocolError(
                         "event_limit", "Excessive state events during control"
                     )
-            # An output switch anywhere in this batch fences volume updates
+            # A routing switch anywhere in this batch fences coupled volume updates
             # before dispatching independent events in their received order.
             for message in messages:
-                if isinstance(message, StatusEvent) and message.field == "output_type":
+                if isinstance(message, StatusEvent) and message.field in (
+                    "input_type",
+                    "output_type",
+                    "step",
+                    "mode",
+                    "volume_memory_mode",
+                ):
                     self._on_event(message)
             for message in messages:
                 if isinstance(message, StatusEvent):
-                    if message.field != "output_type":
+                    if message.field not in (
+                        "input_type",
+                        "output_type",
+                        "step",
+                        "mode",
+                        "volume_memory_mode",
+                    ):
                         self._on_event(message)
                 elif isinstance(message, UnrecognisedEvent):
                     if self._on_unrecognised is not None:
@@ -955,7 +968,14 @@ class PersistentSession(_Transaction):
             )
             assert isinstance(result, CommandAcknowledgement)
             expected = DeviceStatus(MappingProxyType({**before.raw, field: value}))
-            self._check_control_events(expected)
+            if command in ROUTING_COMMANDS and (
+                result.volume != before.raw["volume"]
+                or result.step != before.raw["step"]
+            ):
+                raise ProtocolError(
+                    "state_mismatch", "Routing acknowledgement changed volume or step"
+                )
+            self._check_control_events(expected, command=command)
             if command == 260 and not verify_on_session:
                 # Persistent mode reconciles full status in the background after ack.
                 return expected
@@ -983,7 +1003,7 @@ class PersistentSession(_Transaction):
             else:
                 after = await self.read_status()
             verify_control(before, after, command, value)
-            self._check_control_events(after)
+            self._check_control_events(after, command=command)
             return after
         except ProtocolError as error:
             self.invalidate(error.reason)
@@ -996,7 +1016,9 @@ class PersistentSession(_Transaction):
         finally:
             self._control_events = None
 
-    def _check_control_events(self, status: DeviceStatus) -> None:
+    def _check_control_events(
+        self, status: DeviceStatus, *, command: int | None = None
+    ) -> None:
         assert self._control_events is not None
         for event in self._control_events:
             if isinstance(event, UnrecognisedEvent):
@@ -1005,7 +1027,30 @@ class PersistentSession(_Transaction):
                         "state_mismatch", "Unrecognised state event during control"
                     )
                 continue
-            if event.field in ("output_type", "peq_index"):
+            if event.field == "peq_index" and command == 264:
+                # The verified routing transition may select the corresponding PEQ memory.
+                continue
+            if event.field == "output_type" and command == 264:
+                if status.raw[event.field] != event.value:
+                    raise ProtocolError(
+                        "state_mismatch", "Unexpected output during routing"
+                    )
+                continue
+            if (
+                event.field == "input_type"
+                and command != 262
+                and status.raw.get("volume_memory_mode") == 0
+            ):
+                raise ProtocolError(
+                    "state_mismatch", "Input volume memory reconciliation required"
+                )
+            if event.field in (
+                "output_type",
+                "peq_index",
+                "step",
+                "mode",
+                "volume_memory_mode",
+            ):
                 # Output events can restore an unseen volume; PEQ index is not
                 # present in full status. Neither can be reconciled in flight.
                 raise ProtocolError(

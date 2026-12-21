@@ -1,0 +1,75 @@
+"""Opt-in input and output selection."""
+
+from homeassistant.components.select import SelectEntity
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+from .coordinator import ToppingConfigEntry, ToppingCoordinator
+from .entity import ToppingEntity
+from .protocol import INPUT_NAMES, OUTPUT_NAMES
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ToppingConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Register stable input and output control entities."""
+    async_add_entities(
+        [
+            RouteControl(entry.runtime_data, "input_control", 262),
+            RouteControl(entry.runtime_data, "output_control", 264),
+        ]
+    )
+
+
+class RouteControl(ToppingEntity, SelectEntity):
+    """Present verified, device-enabled routes and submit explicit selections."""
+
+    def __init__(self, coordinator: ToppingCoordinator, key: str, command: int) -> None:
+        super().__init__(coordinator, key)
+        self._command = command
+        self._names = INPUT_NAMES if command == 262 else OUTPUT_NAMES
+        self._field = "input_type" if command == 262 else "output_type"
+        self._mask_field = "input_options" if command == 262 else "output_options"
+
+    @property
+    def options(self) -> list[str]:
+        if self.coordinator.data is None:
+            return []
+        mask = self.coordinator.data.raw.get(self._mask_field)
+        if type(mask) is not int or not 0 <= mask <= (
+            15 if self._command == 262 else 127
+        ):
+            return []
+        fixed_dac = self.coordinator.data.raw.get("mode") == 1
+        return [
+            name
+            for code, name in self._names.items()
+            if mask & (1 << code)
+            and (not fixed_dac or code in ((0, 1) if self._command == 262 else (2, 6)))
+        ]
+
+    @property
+    def current_option(self) -> str | None:
+        if self.coordinator.data is None:
+            return None
+        code = self.coordinator.data.raw.get(self._field)
+        name = self._names.get(code) if type(code) is int else None
+        return name if name in self.options else None
+
+    @property
+    def available(self) -> bool:
+        return (
+            super().available
+            and self.coordinator.available_for(self._command)
+            and bool(self.options)
+        )
+
+    async def async_select_option(self, option: str) -> None:
+        for code, name in self._names.items():
+            if name == option:
+                await self.coordinator.async_set_route(self._command, code)
+                return
+        raise HomeAssistantError("Unknown input or output selection")

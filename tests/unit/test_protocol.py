@@ -156,7 +156,10 @@ def test_unknown_input_and_settings() -> None:
         (0, "USB", 2, "LO ALL"),
         (1, "OPT", 4, "HPA BAL"),
         (3, "BT", 6, "LO BAL"),
-        (2, None, 0, None),
+        (2, "COAX", 0, "ALL"),
+        (0, "USB", 1, "HPA ALL"),
+        (0, "USB", 3, "HPA SE"),
+        (0, "USB", 5, "LO SE"),
         (-1, None, 999, None),
     ],
 )

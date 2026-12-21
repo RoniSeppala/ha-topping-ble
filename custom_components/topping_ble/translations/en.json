@@ -61,6 +61,10 @@
         "number": {
             "volume_control": {"name": "Volume control"}
         },
+        "select": {
+            "input_control": {"name": "Input control"},
+            "output_control": {"name": "Output control"}
+        },
         "button": {
             "retrieve_status": {"name": "Retrieve status"},
             "reconnect": {"name": "Reconnect"}

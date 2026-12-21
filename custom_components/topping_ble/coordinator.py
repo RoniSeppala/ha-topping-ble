@@ -33,6 +33,8 @@ from .const import (
 from .control import effective_limit, validate_policy, validate_request, volume_to_raw
 from .persistent import PersistentMonitor
 from .protocol import (
+    CONTROL_ARGUMENTS,
+    ROUTING_COMMANDS,
     DeviceStatus,
     ProtocolError,
     validate_control_status,
@@ -149,7 +151,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             validate_control_status(self.data, power=command == 256)
         except ProtocolError:
             return False
-        return command != 258 or self.data.raw["is_mute"] == 0
+        return command != 258 or (
+            self.data.raw["is_mute"] == 0 and self.data.raw["mode"] == 0
+        )
 
     @property
     def effective_volume_limit(self) -> float | None:
@@ -181,6 +185,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     async def async_set_power(self, value: int) -> None:
         """Issue an explicit awake or standby request."""
         await self._set_non_volume(256, value)
+
+    async def async_set_route(self, command: int, value: int) -> None:
+        """Issue an explicit input or output selection."""
+        if command not in ROUTING_COMMANDS:
+            raise HomeAssistantError("Unsupported routing command")
+        await self._set_non_volume(command, value)
 
     def invalidate_pending_volume(self) -> None:
         """Revoke volume requests which have not reached Bluetooth."""
@@ -232,7 +242,15 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         try:
             if type(value) not in (int, float):
                 raise ProtocolError("invalid_volume", "Volume must be numeric")
-            raw = volume_to_raw(value)
+            attenuation = volume_to_raw(value)
+            step = self.data.raw.get("step") if self.data is not None else None
+            if type(step) is not int or step not in (0, 1):
+                raise ProtocolError("invalid_volume", "Unknown volume step")
+            if attenuation % (step + 1):
+                raise ProtocolError(
+                    "invalid_volume", "Target does not match the device volume step"
+                )
+            raw = attenuation // (step + 1)
         except ProtocolError as error:
             raise HomeAssistantError(str(error)) from None
         request = self._new_intent(258, raw)
@@ -287,11 +305,15 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
         def policy(status: DeviceStatus) -> None:
             validate_policy(status, request.command, request.value, self._options)
-            if request.command == 258:
-                # Never apply volume to a changed route or changed safety context.
-                previous = request.context.raw["volume"]
+            if request.command in (258, *ROUTING_COMMANDS) or (
+                (request.command == 256 and request.value == 1)
+                or (request.command == 260 and request.value == 0)
+            ):
+                # Never apply an intent capable of raising output to a changed context.
+                field = CONTROL_ARGUMENTS[request.command][0]
+                previous = request.context.raw[field]
                 assert type(previous) is int
-                verify_control(request.context, status, 258, previous)
+                verify_control(request.context, status, request.command, previous)
 
         def submitted(before: DeviceStatus) -> None:
             request.submitted = True

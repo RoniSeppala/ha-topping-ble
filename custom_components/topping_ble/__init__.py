@@ -44,6 +44,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> b
                 Platform.BUTTON,
                 Platform.SWITCH,
                 Platform.NUMBER,
+                Platform.SELECT,
             ],
         )
     except BaseException:
@@ -68,6 +69,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> 
             Platform.BUTTON,
             Platform.SWITCH,
             Platform.NUMBER,
+            Platform.SELECT,
         ],
     ):
         return False

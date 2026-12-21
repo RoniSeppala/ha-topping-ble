@@ -21,7 +21,7 @@ What the integration provides:
 - Recurring status retrieval at a selectable 15, 30 or 60 second interval, with automatic retry and recovery. Fresh connections are the default.
 - Opt-in persistent monitoring that holds a BLE connection, publishes validated state-change notifications immediately and reconnects with bounded backoff.
 - Eight read-only monitoring entities, plus **Retrieve status** and **Reconnect** buttons. Monitoring can be paused to release the connection.
-- Opt-in **Mute control** and **Power control** switches and an evidence-limited **Volume control** number. Device control is disabled by default.
+- Opt-in **Mute control** and **Power control** switches, **Volume control** in decibels, and **Input control** and **Output control** selectors. Device control is disabled by default.
 
 Verification status of each feature (the safety-relevant column is the last one):
 
@@ -33,9 +33,10 @@ Verification status of each feature (the safety-relevant column is the last one)
 | Standby and wake notifications | Done | Done | Pending | [Standby investigation](docs/persistent-ble.md#standby-and-wake-investigation-pr-15) |
 | Mute control (preview) | Done | Done | Pending | [Control protocol](docs/control-protocol.md) |
 | Power control (preview) | Done | Done | Pending | [Control protocol](docs/control-protocol.md) |
-| Volume control (preview) | Done at three quiet setter values | Done | Pending | [Control protocol](docs/control-protocol.md#volume-conversion-and-limits) |
+| Volume control (preview) | Direct BLE and official-app endpoint and step tests | Done | Pending | [Control protocol](docs/control-protocol.md#volume-conversion-and-limits) |
+| Input and output control (preview) | Direct USB/OPT and HPA BAL/LO BAL round trips; all choices captured using the official app | Done | Pending | [Control protocol](docs/control-protocol.md#official-app-and-direct-routing-verification) |
 
-Control is restricted to the verified DX5 II firmware and safety settings. The volume setter accepts −76.5, −76.0 and −75.5 dB until a wider range is verified. Explicit output volume limits are required for volume increases, wake and unmute. Input and output setter semantics, additional output and gain combinations and fixed-level DAC control remain unverified. See [Bluetooth control](docs/bluetooth.md#mute-control) for safeguards and limitations.
+Control is restricted to the verified DX5 II firmware and safety settings. Volume accepts −99 to 0 dB at the active device step. Explicit output volume limits are required for volume increases, wake, unmute and routing. Routing that may restore unknown volume or gain is rejected. Fixed DAC mode supports the measured LO BAL/LO ALL and USB/OPT configuration with explicit 0 dB limits. See [Bluetooth control](docs/bluetooth.md#mute-control) for safeguards and limitations.
 
 ## Installation and testing
 

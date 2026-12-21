@@ -66,8 +66,8 @@ class PersistentMonitor:
         self._operation = asyncio.Lock()
         self._controlling = False
         self._request_events: dict[str, int] = {}
-        self._output_dirty = False
-        self._output_during_request = False
+        self._routing_dirty = False
+        self._routing_during_request = False
         self._control_dirty = False
         self._pending_control_baseline: DeviceStatus | None = None
         self._full_status_at: float | None = None
@@ -184,6 +184,9 @@ class PersistentMonitor:
         if not self._controlling:
             self.coordinator.invalidate_pending_volume()
         self._control_dirty = True
+        self._routing_dirty = True
+        if self._requesting:
+            self._routing_during_request = True
         self._pending_control_baseline = None
         if not self._controlling or self._requesting:
             self._schedule_event_refresh()
@@ -191,8 +194,25 @@ class PersistentMonitor:
     def _on_event(self, event: StatusEvent) -> None:
         if self._stopping:
             return
+        status = self.coordinator.data
+        input_options = status.raw.get("input_options") if status is not None else None
+        coupled_route = event.field in (
+            "output_type",
+            "step",
+            "mode",
+            "volume_memory_mode",
+        ) or (
+            event.field == "input_type"
+            and (
+                status is None
+                or status.raw.get("volume_memory_mode") not in (1, 2)
+                or type(input_options) is not int
+                or event.value not in range(4)
+                or not input_options & (1 << event.value)
+            )
+        )
         if not self._controlling and (
-            event.field == "output_type"
+            coupled_route
             or event.field
             in (
                 "is_on",
@@ -206,11 +226,11 @@ class PersistentMonitor:
             and self.coordinator.data.raw.get(event.field) != event.value
         ):
             self.coordinator.invalidate_pending_volume()
-        if event.field == "output_type":
-            self._output_dirty = True
+        if coupled_route:
+            self._routing_dirty = True
             if self._requesting:
-                self._output_during_request = True
-        if event.reconcile:
+                self._routing_during_request = True
+        if event.reconcile or coupled_route:
             self._control_dirty = True
             self._pending_control_baseline = None
             if not self._controlling:
@@ -221,7 +241,9 @@ class PersistentMonitor:
             return
         if self._requesting:
             self._request_events[event.field] = event.value
-        if not self._ready or (event.field == "volume" and self._output_dirty):
+        if not self._ready or (
+            event.field in ("volume", "headphone_gain") and self._routing_dirty
+        ):
             return
         status = self.coordinator.data
         if status.raw[event.field] != event.value:
@@ -272,7 +294,10 @@ class PersistentMonitor:
             reconciled = False
             if (
                 self._control_dirty
-                or (command != 260 and self._pending_control_baseline is not None)
+                or (
+                    (command != 260 or value == 0)
+                    and self._pending_control_baseline is not None
+                )
                 or (
                     command == 260
                     and not is_baseline_fresh(
@@ -353,6 +378,7 @@ class PersistentMonitor:
             elif command != 260:
                 self._pending_control_baseline = None
                 self._control_dirty = False
+                self._routing_dirty = False
             return after
         finally:
             self._controlling = False
@@ -363,36 +389,47 @@ class PersistentMonitor:
             await self._retrieve_locked(session)
 
     async def _retrieve_locked(self, session: PersistentSession) -> None:
-        """Preserve newer event values and reconcile the coupled output/volume."""
+        """Preserve newer event values and reconcile the coupled routing and volume."""
         self._requesting = True
         self._request_events.clear()
-        self._output_during_request = False
+        self._routing_during_request = False
         self._manual_refresh = False
         self._event_first = self._event_due = None
         try:
             status = await session.read_status()
             raw = dict(status.raw)
-            if self._output_during_request:
+            if self._routing_during_request:
                 # A request already in flight cannot reconcile the latest switch.
                 self._schedule_event_refresh()
                 if not self._ready:
                     return
-                for field in ("output_type", "volume"):
-                    raw[field] = self.coordinator.data.raw[field]
+                for field in (
+                    "input_type",
+                    "output_type",
+                    "volume",
+                    "headphone_gain",
+                    "step",
+                    "mode",
+                    "volume_memory_mode",
+                ):
+                    if field in self.coordinator.data.raw:
+                        raw[field] = self.coordinator.data.raw[field]
+                    else:
+                        raw.pop(field, None)
             for field, value in self._request_events.items():
                 if raw[field] != value:
                     self._schedule_event_refresh()
-                if field != "volume" or not self._output_dirty:
+                if field not in ("volume", "headphone_gain") or not self._routing_dirty:
                     raw[field] = value
-            if not self._output_during_request:
-                self._output_dirty = False
-            if not self._output_dirty and self._event_due is None:
+            if not self._routing_during_request:
+                self._routing_dirty = False
+            if not self._routing_dirty and self._event_due is None:
                 self._control_dirty = False
             session.check_live()
             result = DeviceStatus(MappingProxyType(raw))
             if (
                 self._pending_control_baseline is not None
-                and not self._output_during_request
+                and not self._routing_during_request
             ):
                 expected = self._pending_control_baseline
                 self._pending_control_baseline = None
@@ -471,7 +508,7 @@ class PersistentMonitor:
         """Own connection generations and bounded automatic recovery."""
         while not self._stopping:
             self._event_first = self._event_due = None
-            self._manual_refresh = self._output_dirty = self._control_dirty = False
+            self._manual_refresh = self._routing_dirty = self._control_dirty = False
             self._pending_control_baseline = None
             self._full_status_at = None
             self._healthy_since = None

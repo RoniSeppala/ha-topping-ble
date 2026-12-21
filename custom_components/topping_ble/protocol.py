@@ -29,12 +29,27 @@ _CORE_FIELDS = {
     "headphone_gain": int,
 }
 
-# Only values actually written during the supervised control experiment.
-VOLUME_SETTER_VALUES = (151, 152, 153)
+INPUT_NAMES = {0: "USB", 1: "OPT", 2: "COAX", 3: "BT"}
+OUTPUT_NAMES = {
+    0: "ALL",
+    1: "HPA ALL",
+    2: "LO ALL",
+    3: "HPA SE",
+    4: "HPA BAL",
+    5: "LO SE",
+    6: "LO BAL",
+}
+ROUTING_COMMANDS = (262, 264)
+
+# The physical endpoints and step-dependent wire interpretation are verified.
+# The stricter step-specific range is checked against the live status.
+VOLUME_SETTER_VALUES = range(199)
 CONTROL_ARGUMENTS = {
     256: ("is_on", (0, 1)),
     258: ("volume", VOLUME_SETTER_VALUES),
     260: ("is_mute", (0, 1)),
+    262: ("input_type", INPUT_NAMES.keys()),
+    264: ("output_type", OUTPUT_NAMES.keys()),
 }
 
 
@@ -57,14 +72,14 @@ class DeviceStatus:
         """Return the independently confirmed input name, if known."""
         code = self.raw["input_type"]
         assert isinstance(code, int)
-        return {0: "USB", 1: "OPT", 3: "BT"}.get(code)
+        return INPUT_NAMES.get(code)
 
     @property
     def output_name(self) -> str | None:
         """Return the independently confirmed output name, if known."""
         code = self.raw["output_type"]
         assert isinstance(code, int)
-        return {2: "LO ALL", 4: "HPA BAL", 6: "LO BAL"}.get(code)
+        return OUTPUT_NAMES.get(code)
 
 
 def build_request(cmd: int, session_id: int, data: Mapping[str, object]) -> bytes:
@@ -109,8 +124,8 @@ def build_status_request(session_id: int = 1) -> bytes:
     return build_request(278, session_id, {})
 
 
-# Control is limited to the firmware and configuration used during the
-# supervised setter experiment. Raw volume 198 is the observed quiet endpoint.
+# Control is restricted to the firmware and setting codes established during
+# the supervised experiments. Individual operations impose further restrictions.
 _CONTROL_SETTINGS = {
     "device_name": ("DX5 II",),
     "xmos_version": (611,),
@@ -118,19 +133,21 @@ _CONTROL_SETTINGS = {
     "bt_version": (260,),
     "is_on": (1,),
     "is_mute": (0, 1),
-    "volume": range(1, 199),
-    "input_type": (0,),
-    "output_type": (4,),
-    "headphone_gain": (0,),
-    "step": (0,),
-    "mode": (0,),
+    "volume": range(199),
+    "input_type": INPUT_NAMES.keys(),
+    "output_type": OUTPUT_NAMES.keys(),
+    "headphone_gain": (0, 1),
+    "step": (0, 1),
+    "mode": (0, 1),
     "balance": (0,),
     "power_trigger": (0,),
     "trigger_out": (0,),
     "remote_mute": (0,),
-    "volume_memory_mode": (1,),
+    "volume_memory_mode": (0, 1, 2),
     "peq_memory_mode": (1,),
     "crossfeed_memory_mode": (1,),
+    "input_options": range(16),
+    "output_options": range(128),
 }
 
 
@@ -145,6 +162,21 @@ def validate_control_status(status: DeviceStatus, *, power: bool = False) -> Non
             raise ProtocolError(
                 "unsafe_status", f"Unsupported control setting: {field}"
             )
+    if status.raw["step"] == 1 and status.raw["volume"] not in range(100):
+        raise ProtocolError("unsafe_status", "Volume outside the 1 dB range")
+    for field, mask_field in (
+        ("input_type", "input_options"),
+        ("output_type", "output_options"),
+    ):
+        code, mask = status.raw[field], status.raw[mask_field]
+        assert type(code) is int and type(mask) is int
+        if not mask & (1 << code):
+            raise ProtocolError("unsafe_status", f"Active route is disabled: {field}")
+    if status.raw["mode"] == 1 and (
+        status.output_name not in ("LO SE", "LO BAL", "LO ALL")
+        or status.raw["volume"] != 0
+    ):
+        raise ProtocolError("unsafe_status", "Unsupported fixed DAC mode output")
 
 
 def verify_mute(before: DeviceStatus, after: DeviceStatus, value: int) -> None:
@@ -476,9 +508,12 @@ _EVENT_FIELDS = {
     260: "is_mute",
     262: "input_type",
     264: "output_type",
+    288: "mode",
     354: "headphone_gain",
     298: "sampling",
     330: "peq_index",
+    370: "step",
+    376: "volume_memory_mode",
 }
 
 
@@ -488,6 +523,8 @@ class CommandAcknowledgement:
 
     command: int
     session_id: int
+    volume: int | None = None
+    step: int | None = None
 
 
 @dataclass(frozen=True)
@@ -532,6 +569,9 @@ class PersistentDecoder(StatusResponseAssembler):
                 continue
             if message["session_id"] != 0 and (strict or command != 278):
                 data = message["data"]
+                expected_keys = set(arguments or {})
+                if command in ROUTING_COMMANDS:
+                    expected_keys.update(("volume", "step"))
                 if (
                     cmd != command
                     or command == 278
@@ -540,7 +580,7 @@ class PersistentDecoder(StatusResponseAssembler):
                     or message.get("errmsg") != ""
                     or arguments is None
                     or not isinstance(data, dict)
-                    or data.keys() != arguments.keys()
+                    or data.keys() != expected_keys
                     or any(
                         type(data[key]) is not type(value) or data[key] != value
                         for key, value in arguments.items()
@@ -549,7 +589,20 @@ class PersistentDecoder(StatusResponseAssembler):
                     raise ProtocolError(
                         "invalid_ack", "Unexpected command acknowledgement"
                     )
-                results.append(CommandAcknowledgement(cmd, session_id))
+                if command in ROUTING_COMMANDS:
+                    volume, step = data["volume"], data["step"]
+                    if (
+                        type(step) is not int
+                        or step not in (0, 1)
+                        or type(volume) is not int
+                        or not 0 <= volume <= (198 if step == 0 else 99)
+                    ):
+                        raise ProtocolError("invalid_ack", "Invalid routing volume")
+                    results.append(
+                        CommandAcknowledgement(cmd, session_id, volume, step)
+                    )
+                else:
+                    results.append(CommandAcknowledgement(cmd, session_id))
                 continue
             if (field := _EVENT_FIELDS.get(cmd)) is None:
                 if message["session_id"] != 0:
@@ -574,8 +627,16 @@ class PersistentDecoder(StatusResponseAssembler):
                 raise ProtocolError("invalid_fields", "Invalid state event value")
             value = int(value)
             reconcile = (
-                field in ("output_type", "sampling", "peq_index")
-                or (field == "input_type" and value not in (0, 1, 3))
+                field
+                in (
+                    "output_type",
+                    "sampling",
+                    "peq_index",
+                    "mode",
+                    "step",
+                    "volume_memory_mode",
+                )
+                or (field == "input_type" and value not in INPUT_NAMES)
                 or (field == "headphone_gain" and value not in (0, 1))
             )
             results.append(StatusEvent(field, value, reconcile))
