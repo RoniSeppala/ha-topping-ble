@@ -77,7 +77,7 @@ Coarse and expected to change.
 - Remaining settings: remote control, trigger, auto standby, knob and remote key assignments, Bluetooth audio and aptX, USB mode, language, screen dimming, DC protection.
 - PEQ band editing and crossfeed presets (commands unknown).
 - Card v2: PEQ and crossfeed panels; VU or FFT display if a BLE source exists (unknown).
-- Home Assistant diagnostics download with redaction, repair issues, reconfigure flow, integration quality-scale review.
+- Repair issues, reconfigure flow, integration quality-scale review.
 - Firmware compatibility beyond V2.63; characterisation of the ESPHome proxy route.
 - 1.0 readiness: all features physically verified, card stable, decision on HACS default-repository submission (maintainer).
 
@@ -89,4 +89,5 @@ Coarse and expected to change.
 - Documentation drift sweep (former 1.4): the control quick reference records v0.3.0 Home Assistant mute verification, and bluetooth.md describes the control entities (done, [PR 60](https://github.com/RoniSeppala/ha-topping-ble/pull/60)).
 - Read-only exposure of remaining status fields (former 1.6): labelled volume step, volume memory and output mode sensors, and disabled-by-default diagnostic raw sensors (done, [PR 64](https://github.com/RoniSeppala/ha-topping-ble/pull/64)).
 - Device control section renamed in bluetooth.md (former 1.8, done, [PR 63](https://github.com/RoniSeppala/ha-topping-ble/pull/63)).
+- Home Assistant diagnostics download with identifier redaction (former 1.9, done, [PR 66](https://github.com/RoniSeppala/ha-topping-ble/pull/66)).
 - Preview releases up to v0.3.1 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).

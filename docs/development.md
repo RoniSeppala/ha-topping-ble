@@ -111,6 +111,7 @@ Tests use the official plugin's temporary Home Assistant configuration directory
 | `tests/integration/test_persistent.py` | Persistent subscriptions, events, reconciliation, standby and wake, recovery |
 | `tests/integration/test_status_sensors.py` | Labelled and raw read-only status sensors, unknown and invalid values, disabled-by-default diagnostics |
 | `tests/integration/test_control.py` | Opt-in power, volume, mute, input and output controls, coalescing, write audit, expiry, read-only recovery after uncertain control |
+| `tests/integration/test_diagnostics.py` | Configuration-entry diagnostics download, identifier redaction, unavailable states, zero-I/O and lock-free guarantees |
 
 Add a row when you add a test file. Recorded responses are replayed from the fixtures described in [protocol.md](protocol.md#fixtures-and-verification).
 
