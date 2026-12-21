@@ -18,6 +18,7 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.util.hass_dict import HassKey
 
+from .control import BENIGN_UNSOLICITED_COMMANDS
 from .protocol import (
     CONTROL_ARGUMENTS,
     CommandAcknowledgement,
@@ -26,6 +27,7 @@ from .protocol import (
     ProtocolError,
     StatusEvent,
     StatusResponseAssembler,
+    UnrecognisedEvent,
     build_request,
     build_status_request,
     verify_control,
@@ -734,6 +736,8 @@ class PersistentSession(_Transaction):
         self,
         on_event: Callable[[StatusEvent], None],
         on_lost: Callable[[], None],
+        *,
+        on_unrecognised: Callable[[UnrecognisedEvent], None] | None = None,
     ) -> None:
         super().__init__("persistent")
         self._loop = asyncio.get_running_loop()
@@ -741,6 +745,7 @@ class PersistentSession(_Transaction):
         self.failure: CommunicationError | None = None
         self._on_event = on_event
         self._on_lost = on_lost
+        self._on_unrecognised = on_unrecognised
         self._decoder = PersistentDecoder()
         self._partial_timer: asyncio.TimerHandle | None = None
         self._partial_done: asyncio.Future[None] | None = None
@@ -751,7 +756,7 @@ class PersistentSession(_Transaction):
         self._session_id = 1
         self._command = 278
         self._arguments: Mapping[str, object] | None = None
-        self._control_events: list[StatusEvent] | None = None
+        self._control_events: list[StatusEvent | UnrecognisedEvent] | None = None
         self._request_active = False
         self._write: BleakGATTCharacteristic | None = None
         self._accepting = True
@@ -797,7 +802,11 @@ class PersistentSession(_Transaction):
                 arguments=self._arguments,
                 strict=self._control_events is not None,
             )
-            statuses = [msg for msg in messages if not isinstance(msg, StatusEvent)]
+            statuses = [
+                msg
+                for msg in messages
+                if not isinstance(msg, (StatusEvent, UnrecognisedEvent))
+            ]
             response = self._response
             if statuses and (len(statuses) != 1 or response is None or response.done()):
                 raise ProtocolError("unexpected_status", "Uncorrelated status response")
@@ -823,7 +832,13 @@ class PersistentSession(_Transaction):
                 )
             if self._control_events is not None:
                 self._control_events.extend(
-                    message for message in messages if isinstance(message, StatusEvent)
+                    message
+                    for message in messages
+                    if isinstance(message, StatusEvent)
+                    or (
+                        isinstance(message, UnrecognisedEvent)
+                        and message.command not in BENIGN_UNSOLICITED_COMMANDS
+                    )
                 )
                 if len(self._control_events) > 128:
                     raise ProtocolError(
@@ -838,6 +853,9 @@ class PersistentSession(_Transaction):
                 if isinstance(message, StatusEvent):
                     if message.field != "output_type":
                         self._on_event(message)
+                elif isinstance(message, UnrecognisedEvent):
+                    if self._on_unrecognised is not None:
+                        self._on_unrecognised(message)
                 else:
                     assert response is not None
                     response.set_result(message)
@@ -866,6 +884,7 @@ class PersistentSession(_Transaction):
         submitted: Callable[[DeviceStatus], None],
         *,
         baseline: DeviceStatus | None = None,
+        baseline_verified: bool = True,
     ) -> DeviceStatus:
         """Perform one absolute command on a validated connection."""
         # Validate before reading or writing anything on behalf of this request.
@@ -904,7 +923,7 @@ class PersistentSession(_Transaction):
                     ) from None
 
             check_before_write()
-            if before.raw[field] == value:
+            if (baseline is None or baseline_verified) and before.raw[field] == value:
                 return before
 
             def mark_submitted() -> None:
@@ -959,6 +978,12 @@ class PersistentSession(_Transaction):
     def _check_control_events(self, status: DeviceStatus) -> None:
         assert self._control_events is not None
         for event in self._control_events:
+            if isinstance(event, UnrecognisedEvent):
+                if event.command not in BENIGN_UNSOLICITED_COMMANDS:
+                    raise ProtocolError(
+                        "state_mismatch", "Unrecognised state event during control"
+                    )
+                continue
             if event.field in ("output_type", "peq_index"):
                 # Output events can restore an unseen volume; PEQ index is not
                 # present in full status. Neither can be reconciled in flight.
