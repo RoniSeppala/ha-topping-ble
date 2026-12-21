@@ -160,6 +160,12 @@ The configuration flow reports cleanup failure when retrieval and cleanup both f
 
 Integration messages exclude device addresses, names, private backend exception text and raw payloads. Keep logging scoped to the integration. Broader Home Assistant, Bluetooth and dependency logs may contain private identifiers or payloads. Review and sanitise all excerpts before sharing, and keep original material in ignored local directories. See [the contribution and hardware safety guidance](../CONTRIBUTING.md) before physical verification.
 
+### Diagnostics download
+
+To collect a configuration-entry snapshot without enabling debug logging, open **Settings > Devices & services > TOPPING BLE**, open the entry menu and select **Download diagnostics**. Downloading diagnostics reads only in-memory entry, coordinator and last validated status state; it opens no Bluetooth connection, sends no status request or control command, and does not wait on in-flight transactions.
+
+The integration data section redacts the Bluetooth address, `device_name`, configuration entry title and unique ID, and excludes raw BLE payloads, backend exception text and adapter or proxy identifiers. Firmware version fields and status setting codes are included as raw protocol values without additional interpretation, or `status` is `null` when no validated status has been received yet. Home Assistant wraps this section with general system, custom-component and integration-manifest metadata; review the downloaded JSON file before sharing it.
+
 ## Verification status
 
 The direct Windows Bleak experiments retrieved three identical complete status responses with numbered application-level fragments and observed command `413` messages. All four established connections released successfully. Discovery through an ESPHome proxy has also been demonstrated. The Home Assistant integration is tested with synthetic advertisements and simulated GATT connections, including successful repeated transactions, failures, recovery and release of simulated connection resources. The production assembler successfully replays the recorded numbered fragments. Simulated Home Assistant transactions exercise the recorded response through local and proxy discovery paths.
