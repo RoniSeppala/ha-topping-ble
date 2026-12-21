@@ -78,6 +78,17 @@ class DeviceUnavailable(CommunicationError):
 class ControlRejected(CommunicationError):
     """A pre-transmission decision which does not imply a failed connection."""
 
+    def __init__(
+        self,
+        message: str,
+        stage: str,
+        reason: str,
+        *,
+        status: DeviceStatus | None = None,
+    ) -> None:
+        super().__init__(message, stage, reason)
+        self.status = status
+
 
 class IncompatibleDevice(CommunicationError):
     """The selected device lacks the verified GATT layout or model."""
@@ -885,6 +896,8 @@ class PersistentSession(_Transaction):
         *,
         baseline: DeviceStatus | None = None,
         baseline_verified: bool = True,
+        verify_on_session: bool = False,
+        on_acknowledged: Callable[[DeviceStatus], None] | None = None,
     ) -> DeviceStatus:
         """Perform one absolute command on a validated connection."""
         # Validate before reading or writing anything on behalf of this request.
@@ -896,13 +909,17 @@ class PersistentSession(_Transaction):
         self._control_events = []
         try:
             before = await self.read_status() if baseline is None else baseline
+            fresh_status = before if baseline is None else None
             prepared_at = self._loop.time()
             self._check_control_events(before)
 
             def check_before_write() -> None:
                 if not authorised():
                     raise ControlRejected(
-                        "Control authorisation ended", "control", "not_ready"
+                        "Control authorisation ended",
+                        "control",
+                        "not_ready",
+                        status=fresh_status,
                     )
                 if (
                     command != 260 or value == 0
@@ -913,7 +930,9 @@ class PersistentSession(_Transaction):
                 try:
                     policy(before)
                 except ProtocolError as error:
-                    raise ControlRejected(str(error), "control", error.reason) from None
+                    raise ControlRejected(
+                        str(error), "control", error.reason, status=fresh_status
+                    ) from None
                 try:
                     self._check_control_events(before)
                 except ProtocolError as error:
@@ -937,9 +956,11 @@ class PersistentSession(_Transaction):
             assert isinstance(result, CommandAcknowledgement)
             expected = DeviceStatus(MappingProxyType({**before.raw, field: value}))
             self._check_control_events(expected)
-            if command == 260:
-                # Preserve the independently verified immediate mute acknowledgement.
+            if command == 260 and not verify_on_session:
+                # Persistent mode reconciles full status in the background after ack.
                 return expected
+            if on_acknowledged is not None:
+                on_acknowledged(expected)
             if command == 256:
                 try:
                     async with asyncio.timeout(POWER_TRANSITION_TIMEOUT):
@@ -1124,9 +1145,19 @@ async def async_set_control(
     authorised: Callable[[], bool],
     policy: Callable[[DeviceStatus], None],
     submitted: Callable[[DeviceStatus], None],
+    *,
+    on_acknowledged: Callable[[DeviceStatus], None] | None = None,
 ) -> DeviceStatus:
     """Complete an entire control operation on a single temporary connection."""
     session = PersistentSession(lambda _: None, lambda: None)
     session.purpose = "control"
     async with async_persistent_session(hass, address, session, strict_cleanup=True):
-        return await session.set_control(command, value, authorised, policy, submitted)
+        return await session.set_control(
+            command,
+            value,
+            authorised,
+            policy,
+            submitted,
+            verify_on_session=True,
+            on_acknowledged=on_acknowledged,
+        )

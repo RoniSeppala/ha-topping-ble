@@ -517,7 +517,7 @@ async def test_mute_and_unmute(
                 assert [
                     decode_request(call.args[1])["cmd"]
                     for call in gatt.client.write_gatt_char.call_args_list
-                ] == [278, 260]
+                ] == [278, 260, 278]
             else:
                 assert [
                     decode_request(call.args[1])["cmd"]
@@ -661,10 +661,115 @@ async def test_fresh_safety_check_rejects_stale_cached_state(
         hass, options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: "fresh"}
     )
     assert await hass.config_entries.async_setup(entry.entry_id)
+    entity = switch_id(hass, entry.entry_id)
+    assert hass.states.is_state(entity, "off")
     device.settings["is_on"] = 0
     with pytest.raises(HomeAssistantError, match="unsafe_status"):
         await entry.runtime_data.async_set_mute(1)
     assert device.mute == 0
+    assert entry.runtime_data.last_update_success
+    assert entry.runtime_data.data.raw["is_on"] == 0
+    assert hass.states.is_state(entity, "unavailable")
+    assert [
+        decode_request(call.args[1])["cmd"]
+        for call in simulation.clients[-1].client.write_gatt_char.call_args_list
+    ] == [278]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_fresh_mute_updates_ui_at_ack_and_verifies_on_same_connection(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    device = ControlDevice()
+    post_entered = asyncio.Event()
+    post_release = asyncio.Event()
+
+    def configure(gatt: SimulatedGatt) -> None:
+        device.configure(gatt)
+        original = gatt.client.write_gatt_char.side_effect
+        reads = 0
+
+        async def gated(characteristic: Any, payload: bytes, *, response: bool) -> None:
+            nonlocal reads
+            if decode_request(payload)["cmd"] == 278:
+                reads += 1
+                if reads == 2:
+                    post_entered.set()
+                    await post_release.wait()
+            await original(characteristic, payload, response=response)
+
+        gatt.client.write_gatt_char.side_effect = gated
+
+    simulation.configure = configure
+    advertise(hass)
+    entry = create_entry(
+        hass,
+        options={
+            CONF_CONTROL_ENABLED: True,
+            CONF_CONNECTION_MODE: "fresh",
+            "max_volume_hpa_bal": 150,
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    runtime = entry.runtime_data
+    entity = switch_id(hass, entry.entry_id)
+    # Already-unmuted fresh request performs only the single pre-write status read.
+    await runtime.async_set_mute(0)
+    assert [
+        decode_request(call.args[1])["cmd"]
+        for call in simulation.clients[-1].client.write_gatt_char.call_args_list
+    ] == [278]
+    before_success = runtime.last_success
+    assert before_success is not None
+    task = asyncio.create_task(turn(hass, entity, 1))
+    await post_entered.wait()
+    gatt = simulation.clients[-1]
+    gatt.expected_setters.append(1)
+    # Entity reflects the correlated acknowledgement before post-ack status finishes,
+    # while last_success waits for the confirming cmd=278 on the same connection.
+    assert gatt.client.is_connected
+    assert hass.states.is_state(entity, "on")
+    assert runtime.last_success == before_success
+    post_release.set()
+    await task
+    assert not gatt.client.is_connected
+    assert runtime.last_success >= before_success
+    assert [
+        decode_request(call.args[1])["cmd"]
+        for call in gatt.client.write_gatt_char.call_args_list
+    ] == [278, 260, 278]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("fault", ["silent_mute_mismatch", "volume_change"])
+async def test_fresh_post_ack_mismatch_fences_and_recovers_read_only(
+    hass: HomeAssistant, simulation: Simulation, fault: str
+) -> None:
+    device = ControlDevice()
+    device.emit_mute_event = False
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass, options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: "fresh"}
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entity = switch_id(hass, entry.entry_id)
+    device.fault = fault
+    with pytest.raises(HomeAssistantError, match="state_mismatch"):
+        await turn(hass, entity, 1)
+    gatt = simulation.clients[-1]
+    gatt.expected_setters.append(1)
+    assert [
+        decode_request(call.args[1])["cmd"]
+        for call in gatt.client.write_gatt_char.call_args_list
+    ] == [278, 260, 278]
+    assert hass.states.is_state(entity, "unavailable")
+    assert not entry.runtime_data.control_available
+    device.fault = ""
+    device.settings["volume"] = 151
+    await entry.runtime_data.async_request_refresh()
+    assert entry.runtime_data.control_available
+    assert hass.states.is_state(entity, "on" if device.mute else "off")
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
