@@ -401,8 +401,10 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if self._stopping:
                 raise HomeAssistantError("Device entry is stopping")
             if not (self._persistent_monitor is not None and request.command == 260):
+                # Only a full status read may advance success or clear the
+                # power fence; a persistent mute result is projected state.
                 self.last_success = datetime.now(UTC)
-            self.confirm_power_recovery(status)
+                self.confirm_power_recovery(status)
             if request.command == 258 and self._pending_volume is not None:
                 pending = self._pending_volume
                 try:
