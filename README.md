@@ -20,7 +20,7 @@ What the integration provides:
 - Bluetooth discovery, or manual selection, of a connectable DX5 II, with validation of the expected GATT layout and device model.
 - Recurring status retrieval at a selectable 15, 30 or 60 second interval, with automatic retry and recovery. Fresh connections are the default.
 - Opt-in persistent monitoring that holds a BLE connection, publishes validated state-change notifications immediately and reconnects with bounded backoff.
-- Eight read-only monitoring entities, plus **Retrieve status** and **Reconnect** buttons. Monitoring can be paused to release the connection.
+- Eleven read-only monitoring entities and 42 disabled-by-default diagnostic raw sensors for the remaining status fields, plus **Retrieve status** and **Reconnect** buttons. Monitoring can be paused to release the connection.
 - Opt-in **Mute control** and **Power control** switches, **Volume control** in decibels, and **Input control** and **Output control** selectors. Device control is disabled by default.
 
 Verification status of each feature (the safety-relevant column is the last one):
@@ -31,6 +31,7 @@ Verification status of each feature (the safety-relevant column is the last one)
 | Configurable polling and pause | Not applicable | Done | Pending | [Bluetooth](docs/bluetooth.md#connection-lifecycle-and-polling) |
 | Persistent monitoring | Done (including a 25-minute idle period) | Done | Pending | [Persistent BLE](docs/persistent-ble.md) |
 | Standby and wake notifications | Done | Done | Pending | [Standby investigation](docs/persistent-ble.md#standby-and-wake-investigation-pr-15) |
+| Remaining status fields (read-only) | Recorded full status and supervised front-panel observations | Done | Pending | [Bluetooth](docs/bluetooth.md#entities) |
 | Mute control (preview) | Done | Done | Done (v0.3.0, both modes) | [Control protocol](docs/control-protocol.md) |
 | Power control (preview) | Done | Done | Partial (v0.3.0; wake within about 25 s of standby fails safely in persistent mode, [#56](https://github.com/RoniSeppala/ha-topping-ble/issues/56)) | [Bluetooth](docs/bluetooth.md#v030-control-acceptance-pr-53) |
 | Volume control (preview) | Direct BLE and official-app endpoint and step tests | Done | Done (v0.3.0; rapid-change error popups fixed in v0.3.1, physical retest pending) | [Bluetooth](docs/bluetooth.md#v030-control-acceptance-pr-53) |

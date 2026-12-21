@@ -22,7 +22,7 @@ Establishing the concurrent BLE connection limit would require a separately auth
 
 ## Entities
 
-The integration creates one device for each configured Bluetooth address. Its entities share status retrieval and have stable identifiers across restarts and reloads. Eight read-only monitoring entities report status:
+The integration creates one device for each configured Bluetooth address. Its entities share status retrieval and have stable identifiers across restarts and reloads. Eleven read-only monitoring entities report status:
 
 | Entity | Recorded example | Interpretation |
 | --- | --- | --- |
@@ -34,8 +34,13 @@ The integration creates one device for each configured Bluetooth address. Its en
 | Output | HPA BAL | Known output label |
 | Output code (raw) | 4 | Integer output code |
 | Headphone gain code (raw) | 0 | Integer gain code |
+| Volume step | 0.5 dB | `step`: 0.5 dB or 1 dB |
+| Volume memory | Follow output | `volume_memory_mode`: Follow input, Follow output or Disabled |
+| Line output mode | PRE | `mode`: PRE (adjustable) or DAC (fixed level) |
 
-Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. Input and output labels use the [verified code mappings](protocol.md#status-interpretation). Unknown codes remain visible in the corresponding raw sensor. Raw values have no assigned unit or conversion. Two buttons manage communication with the device: **Retrieve status** in fresh mode and **Reconnect** in persistent mode (see [connection lifecycle](#connection-lifecycle-and-polling)).
+Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. Input and output labels use the [verified code mappings](protocol.md#status-interpretation). Unknown codes remain visible in the corresponding raw sensor. Raw values have no assigned unit or conversion. Volume step, volume memory and line output mode use the read semantics recorded in [additional supervised status observations](control-protocol.md#additional-supervised-status-observations) on firmware V2.63; other codes, missing fields and invalid values are shown as unknown. Two buttons manage communication with the device: **Retrieve status** in fresh mode and **Reconnect** in persistent mode (see [connection lifecycle](#connection-lifecycle-and-polling)).
+
+Every other integer field of the recorded 49-field status has a diagnostic raw sensor named after the protocol field, for example **Filter (raw)** or **XMOS version (raw)**. These 42 sensors are disabled by default; enable them individually in the entity settings. Their values are reported without interpretation: their meanings, units and valid ranges are not established, and the firmware fields are not converted to version strings. A field missing from the device status, or carrying a non-integer value, is shown as unknown. The device name field is not exposed. These sensors are read-only and send no setters.
 
 Five preview control entities change the device. They are unavailable until **Enable device control** is turned on in the integration options, and remain unavailable whenever the current status does not meet the safety requirements in [device control](#device-control).
 

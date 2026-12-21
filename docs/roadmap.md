@@ -34,7 +34,7 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 | 1.2 | orjson dependency advisories | planned ([#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22)) | no | none |
 | 1.3 | Outstanding physical Home Assistant verification | planned | yes | 1.1 or after it (one hardware slot) |
 | 1.5 | Capability inventory confirmation | planned | no BLE writes | none |
-| 1.6 | Read-only exposure of remaining status fields | planned | no | none |
+| 1.6 | Read-only exposure of remaining status fields | in progress ([#64](https://github.com/RoniSeppala/ha-topping-ble/pull/64)) | no | none |
 | 1.7 | Custom card architecture decision | planned | no | none |
 
 ### 1.1 Deferred v0.3.x control findings

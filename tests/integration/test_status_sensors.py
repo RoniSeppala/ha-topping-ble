@@ -1,0 +1,163 @@
+"""Read-only labelled and raw status sensors in Home Assistant."""
+
+import json
+from pathlib import Path
+
+import pytest
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import EntityCategory
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry
+
+from custom_components.topping_ble.sensor import RAW_FIELDS
+
+from .conftest import WIRE, Simulation, advertise
+from .test_lifecycle import create_entry
+from .test_transport import status_frame
+
+RECORDED = json.loads(
+    (Path(__file__).parents[1] / "unit/fixtures/dx5_ii_status_wire.json").read_text()
+)["data"]
+EXISTING = {"is_on", "is_mute", "volume", "input_type", "output_type", "headphone_gain"}
+
+
+def sensor_entities(
+    hass: HomeAssistant, entry: ConfigEntry
+) -> dict[str, entity_registry.RegistryEntry]:
+    return {
+        entity.unique_id.removeprefix(f"{entry.unique_id}_"): entity
+        for entity in entity_registry.async_entries_for_config_entry(
+            entity_registry.async_get(hass), entry.entry_id
+        )
+        if entity.domain == "sensor"
+    }
+
+
+def state(hass: HomeAssistant, entity: entity_registry.RegistryEntry) -> str:
+    current = hass.states.get(entity.entity_id)
+    assert current is not None
+    return current.state
+
+
+async def enable_raw_sensors(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    registry = entity_registry.async_get(hass)
+    for key, entity in sensor_entities(hass, entry).items():
+        if key.removesuffix("_raw") in RAW_FIELDS:
+            registry.async_update_entity(entity.entity_id, disabled_by=None)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+def test_raw_fields_cover_recorded_status_without_identifiers() -> None:
+    # Independent of the implementation: every recorded field except the
+    # identifier and the fields that already have entities is exposed once.
+    assert len(RECORDED) == 49
+    assert len(RAW_FIELDS) == len(set(RAW_FIELDS))
+    assert set(RAW_FIELDS) == set(RECORDED) - EXISTING - {"device_name"}
+    assert all(type(RECORDED[field]) is int for field in RAW_FIELDS)
+
+
+async def test_raw_sensors_disabled_diagnostic_and_recorded_values(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+    simulation.configure = lambda gatt: setattr(gatt, "response", WIRE)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entities = sensor_entities(hass, entry)
+    assert "device_name_raw" not in entities
+    raw = {key: entities[f"{key}_raw"] for key in RAW_FIELDS}
+    for entity in raw.values():
+        assert entity.entity_category is EntityCategory.DIAGNOSTIC
+        assert entity.disabled_by is entity_registry.RegistryEntryDisabler.INTEGRATION
+        assert hass.states.get(entity.entity_id) is None
+    for key in ("volume_step", "volume_memory", "line_output_mode"):
+        assert entities[key].disabled_by is None
+        assert entities[key].entity_category is None
+
+    await enable_raw_sensors(hass, entry)
+    for field, entity in raw.items():
+        assert state(hass, entity) == str(RECORDED[field])
+    assert state(hass, entities["volume_step"]) == "0.5 dB"
+    assert state(hass, entities["volume_memory"]) == "Follow output"
+    assert state(hass, entities["line_output_mode"]) == "PRE"
+    device_name = RECORDED["device_name"]
+    assert all(device_name not in state(hass, entity) for entity in entities.values())
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    for entity in raw.values():
+        assert state(hass, entity) == "unavailable"
+
+
+@pytest.mark.parametrize(
+    ("settings", "expected"),
+    [
+        (
+            {"step": 0, "volume_memory_mode": 0, "mode": 0},
+            ("0.5 dB", "Follow input", "PRE"),
+        ),
+        (
+            {"step": 1, "volume": 81, "volume_memory_mode": 1, "mode": 0},
+            ("1 dB", "Follow output", "PRE"),
+        ),
+        (
+            {"step": 0, "volume_memory_mode": 2, "mode": 1, "volume": 0},
+            ("0.5 dB", "Disabled", "DAC"),
+        ),
+        # Unrecorded codes and invalid types are shown as unknown, not guessed.
+        (
+            {"step": 2, "volume_memory_mode": 3, "mode": 2},
+            ("unknown", "unknown", "unknown"),
+        ),
+        (
+            {"step": -1, "volume_memory_mode": True, "mode": "1"},
+            ("unknown", "unknown", "unknown"),
+        ),
+        (
+            {"step": None, "volume_memory_mode": 1.0, "mode": [0]},
+            ("unknown", "unknown", "unknown"),
+        ),
+    ],
+)
+async def test_labelled_sensors(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    settings: dict[str, object],
+    expected: tuple[str, str, str],
+) -> None:
+    advertise(hass)
+    simulation.configure = lambda gatt: setattr(
+        gatt, "response", status_frame(**settings)
+    )
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entities = sensor_entities(hass, entry)
+    assert (
+        state(hass, entities["volume_step"]),
+        state(hass, entities["volume_memory"]),
+        state(hass, entities["line_output_mode"]),
+    ) == expected
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_raw_sensors_missing_or_invalid_values_are_unknown(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+    # The older 31-field recorded status lacks `step`; other values are
+    # replaced with types that must not be presented as integers.
+    simulation.configure = lambda gatt: setattr(
+        gatt,
+        "response",
+        status_frame(balance=True, theme="6", filter=1.5, sampling=None, polarity=-3),
+    )
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await enable_raw_sensors(hass, entry)
+    entities = sensor_entities(hass, entry)
+    for key in ("step", "balance", "theme", "filter", "sampling", "language"):
+        assert state(hass, entities[f"{key}_raw"]) == "unknown"
+    assert state(hass, entities["polarity_raw"]) == "-3"
+    assert state(hass, entities["volume_step"]) == "unknown"
+    assert state(hass, entities["volume_memory"]) == "Follow output"
+    assert state(hass, entities["line_output_mode"]) == "PRE"
+    assert await hass.config_entries.async_unload(entry.entry_id)
