@@ -109,6 +109,7 @@ Tests use the official plugin's temporary Home Assistant configuration directory
 | `tests/integration/test_transport.py` | GATT transactions, fragments, failures, 100 transactions with recovery |
 | `tests/integration/test_lifecycle.py` | Entities, registries, polling intervals, pause, reload, backoff, cleanup |
 | `tests/integration/test_persistent.py` | Persistent subscriptions, events, reconciliation, standby and wake, recovery |
+| `tests/integration/test_status_sensors.py` | Labelled and raw read-only status sensors, unknown and invalid values, disabled-by-default diagnostics |
 | `tests/integration/test_control.py` | Opt-in power, volume, mute, input and output controls, coalescing, write audit, expiry, read-only recovery after uncertain control |
 
 Add a row when you add a test file. Recorded responses are replayed from the fixtures described in [protocol.md](protocol.md#fixtures-and-verification).

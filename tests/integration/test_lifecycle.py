@@ -31,6 +31,7 @@ from custom_components.topping_ble.const import (
     DOMAIN,
 )
 from custom_components.topping_ble.coordinator import ToppingCoordinator
+from custom_components.topping_ble.sensor import RAW_FIELDS
 
 from .conftest import (
     ADDRESS,
@@ -52,6 +53,9 @@ EXPECTED_STATES = {
     "output": "HPA BAL",
     "output_code_raw": "4",
     "headphone_gain_code_raw": "0",
+    "volume_step": "unknown",
+    "volume_memory": "Follow output",
+    "output_mode": "PRE",
 }
 
 
@@ -66,7 +70,12 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
     assert device.manufacturer == "TOPPING"
     assert device.model == "DX5 II"
     entities = entity_registry.async_entries_for_config_entry(registry, entry.entry_id)
-    assert len(entities) == 15
+    assert len(entities) == 15 + 3 + len(RAW_FIELDS)
+    assert {
+        entity.unique_id.removeprefix(f"{entry.unique_id}_")
+        for entity in entities
+        if entity.disabled_by is not None
+    } == {f"{field}_raw" for field in RAW_FIELDS}
     assert {entity.unique_id for entity in entities if entity.domain == "switch"} == {
         f"{entry.unique_id}_mute_control",
         f"{entry.unique_id}_power_control",
@@ -88,6 +97,7 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
         entity.unique_id.removeprefix(f"{entry.unique_id}_"): entity.entity_id
         for entity in entities
         if entity.domain not in ("button", "switch", "number", "select")
+        and entity.disabled_by is None
     }
 
 
@@ -201,6 +211,9 @@ async def test_entity_states_availability_and_refresh(
             "output": "unknown",
             "output_code_raw": "17",
             "headphone_gain_code_raw": "9",
+            "volume_step": "unknown",
+            "volume_memory": "Follow output",
+            "output_mode": "PRE",
         },
     )
     simulation.configure = lambda gatt: setattr(
@@ -512,7 +525,7 @@ async def test_recorded_status_polling(
     snapshot = coordinator.data
     assert len(snapshot.raw) == 49
     entities = registered_entities(hass, entry)
-    expected = {**EXPECTED_STATES, "volume_raw": "147"}
+    expected = {**EXPECTED_STATES, "volume_raw": "147", "volume_step": "0.5 dB"}
     assert_states(hass, entities, expected)
 
     def configure(gatt: SimulatedGatt) -> None:
