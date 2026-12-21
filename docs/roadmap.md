@@ -36,7 +36,6 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 | 1.5 | Capability inventory confirmation | planned | no BLE writes | none |
 | 1.6 | Read-only exposure of remaining status fields | planned | no | none |
 | 1.7 | Custom card architecture decision | planned | no | none |
-| 1.8 | Rename the device control section in bluetooth.md | planned | no | none |
 
 ### 1.1 Deferred v0.3.x control findings
 
@@ -69,10 +68,6 @@ Goal: agree with the maintainer how the custom Lovelace card is built, shipped a
 
 Acceptance: a written decision (issue or PR) covering the points above; the card MVP in Phase 2 is then planned in detail.
 
-### 1.8 Rename the device control section in bluetooth.md
-
-Goal: the [`Mute control`](bluetooth.md#mute-control) section of bluetooth.md describes all five control entities. Rename it (for example to "Device control") and update every link to its anchor, including the README and [installation](installation.md). Acceptance: no broken anchors (the repository link test passes); no change to claims.
-
 ## Phase 2: medium term
 
 - **Evidence-gated setters**, one issue each. Pipeline: supervised capture with the official app, then document schema and values in [control-protocol.md](control-protocol.md), then protocol encoding and validation with tests, then the entity, then simulated Home Assistant tests, then supervised Home Assistant acceptance, then the README row. Suggested order, by safety and value, to be revised after 1.5: headphone gain (treat a gain increase like a volume increase, with limits), volume step, balance, PCM filter, polarity, PEQ enable and preset, crossfeed enable and type, display mode, brightness and theme.
@@ -97,4 +92,5 @@ Coarse and expected to change.
 - Configurable polling and pause; persistent monitoring; standby and wake notifications (simulated; physical verification is 1.3).
 - Power, mute, volume, input and output control previews ([PR 31](https://github.com/RoniSeppala/ha-topping-ble/pull/31), physical acceptance [PR 53](https://github.com/RoniSeppala/ha-topping-ble/pull/53), fixes [PR 55](https://github.com/RoniSeppala/ha-topping-ble/pull/55)).
 - Documentation drift sweep (former 1.4): the control quick reference records v0.3.0 Home Assistant mute verification, and bluetooth.md describes the control entities (done, [PR 60](https://github.com/RoniSeppala/ha-topping-ble/pull/60)).
+- Device control section renamed in bluetooth.md (former 1.8, done, [PR 63](https://github.com/RoniSeppala/ha-topping-ble/pull/63)).
 - Preview releases up to v0.3.1 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).

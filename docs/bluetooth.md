@@ -37,7 +37,7 @@ The integration creates one device for each configured Bluetooth address. Its en
 
 Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. Input and output labels use the [verified code mappings](protocol.md#status-interpretation). Unknown codes remain visible in the corresponding raw sensor. Raw values have no assigned unit or conversion. Two buttons manage communication with the device: **Retrieve status** in fresh mode and **Reconnect** in persistent mode (see [connection lifecycle](#connection-lifecycle-and-polling)).
 
-Five preview control entities change the device. They are unavailable until **Enable device control** is turned on in the integration options, and remain unavailable whenever the current status does not meet the safety requirements in [device control](#mute-control).
+Five preview control entities change the device. They are unavailable until **Enable device control** is turned on in the integration options, and remain unavailable whenever the current status does not meet the safety requirements in [device control](#device-control).
 
 | Entity | Platform | Action |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ Enabled entry setup requires a successful status retrieval and uses Home Assista
 
 The integration communicates only with the selected address. It uses a status query with an empty data object and a distinct positive session identifier for each request on a retained connection. There is no automatic pairing, request splitting or fallback to a different write method. Neither button changes device settings.
 
-## Mute control
+## Device control
 
 Enable **Enable device control** in the integration options to activate the preview control entities. Control is disabled by default on new and existing entries. **Mute control** explicitly mutes when turned on and unmutes when turned off. **Power control** represents awake and standby, **Volume control** uses decibels, shows a pending request's target until it completes or fails, and offers no level louder than the effective configured maximum (or the reported level, when it is louder or the limit is unset), and **Input control** and **Output control** expose the confirmed device-enabled choices. Existing read-only sensors retain their identifiers. Setup, reload, restart, pause, recovery and entity restoration send no setters.
 
