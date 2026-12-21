@@ -1,0 +1,5 @@
+# Store text with LF and check it out with LF on every platform, so hooks,
+# fixtures and size checks behave the same on Windows, Linux and macOS.
+* text=auto eol=lf
+
+*.png binary
