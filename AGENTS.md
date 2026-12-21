@@ -83,6 +83,7 @@ Follow [docs/releases.md](docs/releases.md). Prepare the release PR and draft on
 - [ ] Protocol claims and hardware safety checked against evidence.
 - [ ] Any live-hardware use was supervised and authorised.
 - [ ] Docs and fixtures match the implementation.
+- [ ] [docs/roadmap.md](docs/roadmap.md) updated for this task and new tasks.
 - [ ] Full diff reviewed for unintended changes, sensitive data and policy compliance.
 - [ ] Verification results, unverified behaviour, blocked checks and limitations disclosed accurately.
 
