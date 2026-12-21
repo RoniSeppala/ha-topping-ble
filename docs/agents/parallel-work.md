@@ -119,7 +119,7 @@ Edit only paths within your issue's scope. Classify every planned or modified re
 | `custom_components/topping_ble/config_flow.py` | `config-flow` | `internal` | `conditional` | Leaf config and options flow importing `const`, `protocol`, `transport` |
 | `custom_components/topping_ble/binary_sensor.py`, `custom_components/topping_ble/button.py`, `custom_components/topping_ble/sensor.py`, `custom_components/topping_ble/switch.py` | `entity-platforms` | `internal` | `conditional` | Leaf Home Assistant platform modules |
 | `custom_components/topping_ble/*.py` | `component-fallback` | `interface` | `conditional` | Fallback for newly added integration modules without editing this map |
-| `docs/bluetooth.md`, `docs/installation.md`, `docs/releases.md`, `CONTRIBUTING.md`, `.gitignore` | `ops-and-policy-docs` | `internal` | `conditional` | `Hardware: yes` only when recording new physical verification results |
+| `docs/bluetooth.md`, `docs/installation.md`, `docs/releases.md`, `CONTRIBUTING.md`, `.gitignore`, `.gitattributes`, `.editorconfig` | `ops-and-policy-docs` | `internal` | `conditional` | `Hardware: yes` only when recording new physical verification results |
 | `README.md`, `docs/README.md`, `docs/development.md` | `indexed-tables` | `append-only` | `no` | Additive only for designated table rows (`deletions == 0`); non-table edits are `internal` |
 | `tests/unit/test_*.py`, `tests/integration/test_*.py`, `tests/distribution/test_*.py` | `test-suites` | `append-only` | `no` | Additive only when `deletions == 0` and existing helpers are untouched; `test_repository.py` governance rules require maintainer approval |
 
