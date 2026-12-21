@@ -36,7 +36,7 @@ Verification status of each feature (the safety-relevant column is the last one)
 | Volume control (preview) | Direct BLE and official-app endpoint and step tests | Done | Done (v0.3.0; rapid-change error popups fixed in v0.3.1, physical retest pending) | [Bluetooth](docs/bluetooth.md#v030-control-acceptance-pr-53) |
 | Input and output control (preview) | Direct USB/OPT and HPA BAL/LO BAL round trips; all choices captured using the official app | Done | Done (v0.3.0, including muted routing, memory rules and fixed DAC) | [Bluetooth](docs/bluetooth.md#v030-control-acceptance-pr-53) |
 
-Control is restricted to the verified DX5 II firmware and safety settings. Volume accepts −99 to 0 dB at the active device step. Explicit output volume limits are required for volume increases, wake, unmute and routing. Routing that may restore unknown volume or gain is rejected. Fixed DAC mode supports the measured LO BAL/LO ALL and USB/OPT configuration with explicit 0 dB limits. See [Bluetooth control](docs/bluetooth.md#mute-control) for safeguards and limitations.
+Control is restricted to the verified DX5 II firmware and safety settings. Volume accepts −99 to 0 dB at the active device step. Explicit output volume limits are required for volume increases, wake, unmute and routing. Routing that may restore unknown volume or gain is rejected. Fixed DAC mode supports the measured LO BAL/LO ALL and USB/OPT configuration with explicit 0 dB limits. See [Bluetooth control](docs/bluetooth.md#device-control) for safeguards and limitations.
 
 ## Installation and testing
 
