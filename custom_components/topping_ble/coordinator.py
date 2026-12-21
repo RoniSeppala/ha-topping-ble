@@ -434,10 +434,17 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     ):
                         await self._operation.acquire()
                 except TimeoutError:
+                    if request.superseded:
+                        _LOGGER.debug("Volume request superseded while waiting")
+                        return
                     raise HomeAssistantError(
                         "Status retrieval is still active"
                     ) from None
                 acquired = True
+                if request.superseded:
+                    # Replaced while a poll held the connection; never written.
+                    _LOGGER.debug("Volume request superseded while waiting")
+                    return
                 if not self.available_for(request.command) or not authorised():
                     raise HomeAssistantError("Device control is unavailable")
                 status = await async_set_control(

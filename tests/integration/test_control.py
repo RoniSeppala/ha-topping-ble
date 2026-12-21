@@ -785,6 +785,36 @@ async def test_volume_request_waiting_for_poll_cannot_use_changed_volume(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_volume_superseded_while_waiting_for_poll_finishes_silently(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    """A request replaced while a fresh poll holds the connection stays silent."""
+    device = ControlDevice()
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass, options={CONF_CONTROL_ENABLED: True, "max_volume_hpa_bal": 151}
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    runtime = entry.runtime_data
+    device.hold = asyncio.Event()
+    refresh = asyncio.create_task(runtime.async_request_refresh())
+    await device.entered.wait()
+    with patch.object(coordinator, "VOLUME_COALESCE", 0):
+        first = asyncio.create_task(runtime.async_set_volume(-76))
+        await wait_until(lambda: runtime.volume_target == -76)
+        await asyncio.sleep(0)
+        latest = asyncio.create_task(runtime.async_set_volume(-77))
+        await asyncio.sleep(0)
+        device.hold.set()
+        await refresh
+        await first
+        await latest
+    simulation.clients[-1].expected_new_setters.append((258, 154))
+    assert device.settings["volume"] == 154
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 @pytest.mark.parametrize(
     ("event", "detail"),
     [
