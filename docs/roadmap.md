@@ -34,7 +34,6 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 | 1.2 | orjson dependency advisories | planned ([#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22)) | no | none |
 | 1.3 | Outstanding physical Home Assistant verification | planned | yes | 1.1 or after it (one hardware slot) |
 | 1.5 | Capability inventory confirmation | planned | no BLE writes | none |
-| 1.6 | Read-only exposure of remaining status fields | in progress ([#64](https://github.com/RoniSeppala/ha-topping-ble/pull/64)) | no | none |
 | 1.7 | Custom card architecture decision | planned | no | none |
 
 ### 1.1 Deferred v0.3.x control findings
@@ -52,10 +51,6 @@ Goal: close the "Pending" cells in the [README](../README.md) verification table
 ### 1.5 Capability inventory confirmation
 
 Goal: the maintainer compares the official app with the [capability inventory](control-protocol.md#capability-inventory-for-maintainer-review) and records labels, option lists, editability and firmware differences. No BLE writes. Acceptance: inventory updated; Phase 2 setter order reviewed against it. Phase 2 setters depend on this.
-
-### 1.6 Read-only exposure of remaining status fields
-
-Goal: surface the status fields that have no entity yet. Fields with recorded read semantics (for example `step`, `volume_memory_mode` and `mode`, see [additional status observations](control-protocol.md#additional-supervised-status-observations)) get labelled entities; all others get diagnostic raw sensors, disabled by default, without inferred meanings. Firmware fields stay raw. Acceptance: simulated Home Assistant tests with the recorded 49-field status; no new protocol claims; [bluetooth.md](bluetooth.md#entities) updated. Touches shared files (`const.py`, `translations/`, `sensor.py`), so split into small PRs if other entity work is in flight.
 
 ### 1.7 Custom card architecture decision
 
@@ -92,5 +87,6 @@ Coarse and expected to change.
 - Configurable polling and pause; persistent monitoring; standby and wake notifications (simulated; physical verification is 1.3).
 - Power, mute, volume, input and output control previews ([PR 31](https://github.com/RoniSeppala/ha-topping-ble/pull/31), physical acceptance [PR 53](https://github.com/RoniSeppala/ha-topping-ble/pull/53), fixes [PR 55](https://github.com/RoniSeppala/ha-topping-ble/pull/55)).
 - Documentation drift sweep (former 1.4): the control quick reference records v0.3.0 Home Assistant mute verification, and bluetooth.md describes the control entities (done, [PR 60](https://github.com/RoniSeppala/ha-topping-ble/pull/60)).
+- Read-only exposure of remaining status fields (former 1.6): labelled volume step, volume memory and output mode sensors, and disabled-by-default diagnostic raw sensors (done, [PR 64](https://github.com/RoniSeppala/ha-topping-ble/pull/64)).
 - Device control section renamed in bluetooth.md (former 1.8, done, [PR 63](https://github.com/RoniSeppala/ha-topping-ble/pull/63)).
 - Preview releases up to v0.3.1 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
