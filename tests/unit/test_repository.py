@@ -1,5 +1,6 @@
 """Verify repository metadata and committed file hygiene."""
 
+import fnmatch
 import json
 import re
 import struct
@@ -168,6 +169,10 @@ def test_docs_index_lists_every_document() -> None:
 def test_agent_instructions_stay_small_and_link_required_files() -> None:
     agents = ROOT / "AGENTS.md"
     assert agents.stat().st_size <= 8192, "AGENTS.md must stay under 8 KiB"
+    lf_bytes = agents.read_bytes().replace(b"\r\n", b"\n")
+    assert len(lf_bytes) + lf_bytes.count(b"\n") <= 8192, (
+        "AGENTS.md must stay under 8 KiB with Windows CRLF line endings"
+    )
     text = agents.read_text(encoding="utf-8")
     for target in (
         "README.md",
@@ -178,3 +183,154 @@ def test_agent_instructions_stay_small_and_link_required_files() -> None:
         "docs/releases.md",
     ):
         assert f"]({target})" in text, f"AGENTS.md must link {target}"
+
+
+def test_pull_request_template_metadata_fields() -> None:
+    lines = (
+        (ROOT / ".github/pull_request_template.md")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    )
+    expected_prefixes = (
+        "Closes #",
+        "Agent/tool:",
+        "Hardware:",
+        "Depends on:",
+        "Files:",
+        "Interfaces touched:",
+    )
+    assert len(lines) >= len(expected_prefixes)
+    for index, prefix in enumerate(expected_prefixes):
+        assert lines[index].startswith(prefix), (
+            f"PR template line {index + 1} must start with {prefix!r}"
+        )
+
+
+def test_ownership_map_covers_tracked_files() -> None:
+    lines = (
+        (ROOT / "docs/agents/parallel-work.md").read_text(encoding="utf-8").splitlines()
+    )
+    heading_index = lines.index("### Ownership map")
+    table_rows: list[list[str]] = []
+    for line in lines[heading_index + 1 :]:
+        if not line.strip():
+            if table_rows:
+                break
+            continue
+        if line.startswith(("## ", "### ")):
+            break
+        if line.startswith("|"):
+            table_rows.append(
+                [cell.strip() for cell in line.strip().strip("|").split("|")]
+            )
+
+    assert len(table_rows) > 2, "Ownership map table must contain data rows"
+    valid_classes = {
+        "reserved",
+        "protocol",
+        "interface",
+        "shared-data",
+        "internal",
+        "append-only",
+    }
+    valid_hardware = {"no", "conditional"}
+    all_globs: list[str] = []
+
+    for row in table_rows[2:]:
+        assert len(row) == 5, f"Expected 5 columns in ownership row: {row}"
+        globs = re.findall(r"`([^`]+)`", row[0])
+        assert globs, f"Ownership row has no path globs: {row[0]!r}"
+        assert row[2].strip("`") in valid_classes, f"Invalid class: {row[2]!r}"
+        assert row[3].strip("`") in valid_hardware, f"Invalid hardware: {row[3]!r}"
+        all_globs.extend(globs)
+
+    tracked_result = git("ls-files", "-z")
+    tracked_result.check_returncode()
+    tracked = [path for path in tracked_result.stdout.split("\0") if path]
+
+    dead_globs = [
+        glob
+        for glob in all_globs
+        if not any(fnmatch.fnmatchcase(path, glob) for path in tracked)
+    ]
+    unmatched = [
+        path
+        for path in tracked
+        if not any(fnmatch.fnmatchcase(path, glob) for glob in all_globs)
+    ]
+    assert not dead_globs, f"Ownership globs match no tracked files: {dead_globs}"
+    assert not unmatched, f"Tracked files missing from ownership map: {unmatched}"
+
+
+def _github_heading_slug(heading: str) -> str:
+    text = re.sub(r"!\[([^\]]*)\]\([^)]*\)", r"\1", heading.strip())
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"`([^`]*)`", r"\1", text).lower()
+    text = re.sub(r"[^\w\s-]", "", text)
+    return re.sub(r" ", "-", text)
+
+
+def _markdown_heading_slugs(path: Path) -> set[str]:
+    slugs: set[str] = set()
+    counts: dict[str, int] = {}
+    in_fence = False
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.lstrip().startswith(("```", "~~~")):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        match = re.match(r"^#{1,6}\s+(.+?)\s*$", line)
+        if match:
+            base = _github_heading_slug(match.group(1))
+            seen = counts.get(base, 0)
+            counts[base] = seen + 1
+            slugs.add(base if seen == 0 else f"{base}-{seen}")
+    return slugs
+
+
+def test_markdown_relative_links_and_anchors() -> None:
+    tracked_result = git("ls-files", "-z")
+    tracked_result.check_returncode()
+    tracked_rel = [path for path in tracked_result.stdout.split("\0") if path]
+    tracked_paths = {(ROOT / path).resolve() for path in tracked_rel}
+    markdown_files = [
+        (ROOT / path).resolve() for path in tracked_rel if path.endswith(".md")
+    ]
+    heading_cache = {path: _markdown_heading_slugs(path) for path in markdown_files}
+
+    broken: list[str] = []
+    for md_path in markdown_files:
+        in_fence = False
+        rel_md = md_path.relative_to(ROOT).as_posix()
+        for lineno, line in enumerate(
+            md_path.read_text(encoding="utf-8").splitlines(), start=1
+        ):
+            if line.lstrip().startswith(("```", "~~~")):
+                in_fence = not in_fence
+                continue
+            if in_fence:
+                continue
+            cleaned = re.sub(r"`[^`]*`", "", re.sub(r"<!--.*?-->", "", line))
+            for match in re.finditer(r"!?\[[^\]]*\]\(([^)]+)\)", cleaned):
+                raw_target = match.group(1).strip().split()[0]
+                if raw_target.startswith(("http://", "https://", "mailto:")):
+                    continue
+                file_part, sep, anchor = raw_target.partition("#")
+                target_path = (
+                    (md_path.parent / file_part).resolve() if file_part else md_path
+                )
+                if target_path not in tracked_paths:
+                    broken.append(f"{rel_md}:{lineno}: missing target {raw_target!r}")
+                    continue
+                if (
+                    sep
+                    and target_path in heading_cache
+                    and anchor not in heading_cache[target_path]
+                ):
+                    broken.append(
+                        f"{rel_md}:{lineno}: missing anchor #{anchor} in "
+                        f"{target_path.relative_to(ROOT).as_posix()}"
+                    )
+
+    assert not broken, f"Broken Markdown links or anchors: {broken}"
