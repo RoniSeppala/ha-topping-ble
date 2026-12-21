@@ -237,6 +237,22 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
     async def _set_non_volume(self, command: int, value: int) -> None:
         self.invalidate_pending_volume()
+        if command == 260 and value == 1:
+            # Mute reduces output, so let an in-flight volume request settle
+            # instead of rejecting the mute. Unsent volume requests are revoked.
+            try:
+                async with asyncio.timeout(CONTROL_DEADLINE):
+                    while (
+                        self._control_task is not None
+                        and self._intent is not None
+                        and self._intent.command == 258
+                    ):
+                        await self._control_finished.wait()
+                        self.invalidate_pending_volume()
+            except TimeoutError:
+                raise HomeAssistantError(
+                    "Another device control request is in progress"
+                ) from None
         if self._control_task is not None:
             raise HomeAssistantError("Another device control request is in progress")
         await self._execute(self._new_intent(command, value))

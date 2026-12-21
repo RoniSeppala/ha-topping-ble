@@ -381,6 +381,71 @@ async def test_route_waiting_for_preflight_rejects_changed_volume_context(
 
 
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_mute_during_unsent_volume_revokes_volume_and_mutes(
+    hass: HomeAssistant, simulation: Simulation, mode: str
+) -> None:
+    device = ControlDevice()
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass,
+        options={
+            CONF_CONTROL_ENABLED: True,
+            CONF_CONNECTION_MODE: mode,
+            "max_volume_hpa_bal": 151,
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    device.hold = asyncio.Event()
+    volume = asyncio.create_task(entry.runtime_data.async_set_volume(-76.0))
+    await device.entered.wait()
+    mute = asyncio.create_task(entry.runtime_data.async_set_mute(1))
+    await asyncio.sleep(0.01)
+    assert not mute.done()
+    device.hold.set()
+    with pytest.raises(HomeAssistantError):
+        await volume
+    await mute
+    simulation.clients[-1].expected_setters.append(1)
+    assert device.mute == 1
+    assert device.settings["volume"] == 151
+    assert entry.runtime_data.data.raw["is_mute"] == 1
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_mute_after_submitted_volume_waits_for_it_to_settle(
+    hass: HomeAssistant, simulation: Simulation, mode: str
+) -> None:
+    device = ControlDevice()
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass,
+        options={
+            CONF_CONTROL_ENABLED: True,
+            CONF_CONNECTION_MODE: mode,
+            "max_volume_hpa_bal": 151,
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    device.ack_hold = asyncio.Event()
+    volume = asyncio.create_task(entry.runtime_data.async_set_volume(-76.0))
+    await device.setter_entered.wait()
+    volume_client = simulation.clients[-1]
+    volume_client.expected_new_setters.append((258, 152))
+    mute = asyncio.create_task(entry.runtime_data.async_set_mute(1))
+    await asyncio.sleep(0.01)
+    assert not mute.done()
+    device.ack_hold.set()
+    await volume
+    await mute
+    simulation.clients[-1].expected_setters.append(1)
+    assert device.settings["volume"] == 152 and device.mute == 1
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
 async def test_unmute_and_wake_require_configured_limit(
     hass: HomeAssistant, simulation: Simulation, mode: str
 ) -> None:
