@@ -103,7 +103,7 @@ Observed by the maintainer on 21 December 2026 through Home Assistant at revisio
 - Wake took about 2 seconds to start on the device, with full status about 5 seconds after the request in persistent mode, comparable to the official app.
 - Returning from fixed DAC mode to PRE restored −45 dB (earlier −40 dB), confirming that the mode change restores a stored, possibly louder, level (**verified (hardware)**).
 - Headphone gain and fixed line-output mode affected only their own ports; the other ports kept their own settings (maintainer observation, **recorded**).
-- An integration wake within about 25 seconds of an integration power-off failed verification in persistent mode (`state_mismatch`) at 2, 10 and 23 second gaps, while a wake after 65 seconds succeeded. The failure fenced control and recovered read-only within about a second. Whether the device woke, and which setting or event differed, is **unknown**; the field-level cause needs diagnostic logging.
+- An integration wake within about 25 seconds of an integration power-off failed verification in persistent mode (`state_mismatch`) at 2, 10 and 23 second gaps, while a wake after 65 seconds succeeded. The failure fenced control and recovered read-only within about a second. The maintainer later confirmed the device woke in both repeated attempts and Home Assistant recovered within about a second. Which setting or event differed is **unknown**. v0.3.1 logs the field-level cause at debug level; the diagnosis is tracked in [issue 56](https://github.com/RoniSeppala/ha-topping-ble/issues/56).
 
 ### Authentication and response correlation
 

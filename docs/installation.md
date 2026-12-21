@@ -134,7 +134,9 @@ With all physical outputs disconnected, use a quiet −82 dB baseline, USB/HPA B
 3. Select Follow Input locally, establish the quiet baseline, and verify an integration input change is rejected. Select Follow Output locally, establish the quiet baseline, and confirm an output change is rejected. Restore Disabled memory and confirm the intended routes are available. No routing operation automatically changes mute or volume.
 4. Mute through the integration at the quiet baseline. Select LO BAL, return to HPA BAL, select OPT and return to USB. Confirm after each change that mute, raw volume, gain and step are preserved by acknowledgement, full status and the physical display. Repeat this step for each new firmware or revision; all four directions passed at revision `78f484d`.
 5. With isolated LO BAL in fixed DAC mode, verify that volume control is unavailable. Set explicit 0 dB limits for LO BAL and LO SE before selecting LO ALL or waking the line outputs. With an unset or quieter limit, the corresponding action must be rejected. Confirm the verified line-only route, input and power transitions retain raw 0 and the fixed mode.
-6. Test rapid volume requests and expiry using the integration logs and physical display. Confirm a superseded or expired unsent command cannot execute after recovery, reload or reconnection. Stop immediately on any unintended setting change.
+6. Test rapid volume requests and expiry using the integration logs and physical display. Confirm a superseded or expired unsent command cannot execute after recovery, reload or reconnection, and that a request replaced by a newer one shows no error. Stop immediately on any unintended setting change.
+
+Outstanding device tests and unfixed findings are tracked in [issue 56](https://github.com/RoniSeppala/ha-topping-ble/issues/56).
 
 Restore the original device settings manually and verify fresh full status, then follow the restoration procedure below.
 
