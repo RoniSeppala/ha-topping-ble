@@ -15,6 +15,9 @@ from .protocol import (
 # Recorded display-mode (344) and VU-meter (372) notifications do not alter
 # audio routing or safety-gating control fields.
 BENIGN_UNSOLICITED_COMMANDS = frozenset({344, 372})
+# Routes measured in fixed DAC mode: USB and OPT inputs, LO ALL and LO BAL outputs.
+FIXED_DAC_INPUTS = frozenset({0, 1})
+FIXED_DAC_OUTPUTS = frozenset({2, 6})
 
 LIMIT_KEYS = (
     "max_volume_hpa_se",
@@ -175,11 +178,11 @@ def validate_policy(
                     "policy_rejected",
                     "Muted routing is unverified for this configuration",
                 )
-        if fixed_dac and command == 262 and value not in (0, 1):
+        if fixed_dac and command == 262 and value not in FIXED_DAC_INPUTS:
             raise ProtocolError("policy_rejected", "Unverified DAC input transition")
         if command == 264:
             destination = OUTPUT_NAMES[value]
-            if fixed_dac and destination not in ("LO BAL", "LO ALL"):
+            if fixed_dac and value not in FIXED_DAC_OUTPUTS:
                 raise ProtocolError(
                     "policy_rejected", "Unverified DAC output transition"
                 )

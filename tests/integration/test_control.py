@@ -273,6 +273,71 @@ async def test_route_entities_and_one_db_volume(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+@pytest.mark.parametrize(
+    "settings,inputs,outputs",
+    [
+        (
+            {"input_options": 11, "output_options": 84},
+            ["USB", "OPT", "BT"],
+            ["LO ALL", "HPA BAL", "LO BAL"],
+        ),
+        (
+            {
+                "input_options": 15,
+                "output_options": 127,
+                "mode": 1,
+                "output_type": 6,
+                "volume": 0,
+            },
+            ["USB", "OPT"],
+            ["LO ALL", "LO BAL"],
+        ),
+    ],
+)
+async def test_route_options_follow_enabled_masks_and_fixed_dac(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    settings: dict[str, int],
+    inputs: list[str],
+    outputs: list[str],
+) -> None:
+    device = ControlDevice()
+    device.settings.update(volume_memory_mode=2, **settings)
+    simulation.configure = device.configure
+    advertise(hass)
+    entry = create_entry(
+        hass,
+        options={
+            CONF_CONTROL_ENABLED: True,
+            CONF_CONNECTION_MODE: "fresh",
+            "max_volume_hpa_bal": 151,
+            "max_volume_lo_bal": 0,
+            "max_volume_lo_se": 0,
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entities = {
+        entity.unique_id.removeprefix(f"{entry.unique_id}_"): entity.entity_id
+        for entity in entity_registry.async_entries_for_config_entry(
+            entity_registry.async_get(hass), entry.entry_id
+        )
+    }
+    for key, expected in (("input_control", inputs), ("output_control", outputs)):
+        state = hass.states.get(entities[key])
+        assert state is not None and state.attributes["options"] == expected
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            "select",
+            "select_option",
+            {"entity_id": entities["input_control"], "option": "COAX"},
+            blocking=True,
+        )
+    with pytest.raises(HomeAssistantError):
+        await entry.runtime_data.async_set_route(262, 2)
+    assert device.settings.get("input_type", 0) == 0
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])
 @pytest.mark.parametrize(
     "fault,command,value",

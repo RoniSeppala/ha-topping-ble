@@ -5,6 +5,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .control import FIXED_DAC_INPUTS, FIXED_DAC_OUTPUTS
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingEntity
 from .protocol import INPUT_NAMES, OUTPUT_NAMES
@@ -44,11 +45,11 @@ class RouteControl(ToppingEntity, SelectEntity):
         ):
             return []
         fixed_dac = self.coordinator.data.raw.get("mode") == 1
+        fixed_routes = FIXED_DAC_INPUTS if self._command == 262 else FIXED_DAC_OUTPUTS
         return [
             name
             for code, name in self._names.items()
-            if mask & (1 << code)
-            and (not fixed_dac or code in ((0, 1) if self._command == 262 else (2, 6)))
+            if mask & (1 << code) and (not fixed_dac or code in fixed_routes)
         ]
 
     @property
