@@ -91,7 +91,7 @@ Enter maximum attenuation settings in dB for each physical output in the integra
 
 A limit is required for wake, unmute, routing and volume increases; a quieting adjustment can be made without a complete set of limits if it respects every configured limit on the active outputs. With a configured limit, a volume setter must request a value at or below it, even if the device currently exceeds it. Mute-on and standby remain possible in the verified configuration. The volume entity reports its effective maximum as an attribute. Limits are enforced on integration actions, including automations. They do not change the device automatically or constrain another controller or the physical knob.
 
-Volume memory following an output or input can restore a different volume and headphone gain. Input changes are rejected with Follow Input, and output changes are rejected with Follow Output. High-gain routing requires disabled volume memory. Disabled memory permits both directions in PRE mode, subject to the live safety settings, enabled choices and applicable caps. Output changes require configured limits on both the present and destination physical outputs. Muted routing is available in both directions for the measured low-gain, 0.5 dB, disabled-memory USB/OPT and HPA BAL/LO BAL route pairs. Only LO BAL→HPA BAL and USB→OPT were recorded while muted; the reverse muted directions are inferred and await physical verification. Wake while muted is rejected pending verification. The fixed DAC operations additionally require disabled memory, low gain and the 0.5 dB setting as measured. Unexpected volume, step or gain changes in the acknowledgement or full status invalidate the connection for read-only recovery. Routing never introduces an automatic mute, unmute, gain or volume adjustment.
+Volume memory following an output or input can restore a different volume and headphone gain. Input changes are rejected with Follow Input, and output changes are rejected with Follow Output. High-gain routing requires disabled volume memory. Disabled memory permits both directions in PRE mode, subject to the live safety settings, enabled choices and applicable caps. Output changes require configured limits on both the present and destination physical outputs. Muted routing is available in both directions for the measured low-gain, 0.5 dB, disabled-memory USB/OPT and HPA BAL/LO BAL route pairs; all four directions were physically observed. Wake while muted is rejected: the device unmutes when woken from muted standby (see [control protocol](control-protocol.md#home-assistant-acceptance-observations-pr-53)). The fixed DAC operations additionally require disabled memory, low gain and the 0.5 dB setting as measured. Unexpected volume, step or gain changes in the acknowledgement or full status invalidate the connection for read-only recovery. Routing never introduces an automatic mute, unmute, gain or volume adjustment.
 
 ### Command execution and recovery
 
@@ -167,3 +167,26 @@ The maintainer reported successful physical testing of [PR 11](https://github.co
 Automatic discovery, BLE connection and protocol communication succeeded. All seven entities present in PR 11 functioned and synchronised with the DX5 II. Monitoring worked during device sleep, recovered after Bluetooth obstruction and automatically resumed following a Home Assistant restart. Polling stopped after integration removal. No unexpected physical device state changes were observed.
 
 The exact tested commit and active Bluetooth connection route remain unconfirmed. See [the recorded transaction measurements](protocol.md#home-assistant-transaction-evidence). The configurable polling intervals, pause behaviour, output entity, persistent connection mode and manual buttons require separate supervised physical verification.
+
+#### v0.3.0 control acceptance (PR 53)
+
+On 21 December 2026 the maintainer supervised and performed the [acceptance procedure](installation.md#mute-control-acceptance-test-preview) for revision `78f484ddff63f27351d918dbb303a86b92b25133`, installed through HACS, in two sessions of about 15 and 30 minutes. Environment as above (Home Assistant Core 2026.12.2, Supervisor 2026.12.4, ESPHome 2026.12.1); the maintainer reported an ESP32 ESPHome Bluetooth proxy route, not independently confirmed. All outputs and triggers were disconnected and competing controllers closed. Results are the maintainer's observations of the display, the entities and the debug logs.
+
+| Area | Fresh | Persistent |
+| --- | --- | --- |
+| Monitoring with control disabled | Pass | Pass |
+| Mute on, off and repeated requests | Pass | Pass |
+| Volume steps, configured and reduced maximums, rejection above the maximum | Pass | Pass |
+| Volume unavailable while muted | Pass | Pass |
+| Power off, retained settings, wake after 65 s | Pass | Pass (wake starts after about 2 s, status after about 5 s) |
+| Wake while muted | Rejected as designed | Not repeated |
+| Wake within about 25 s of an integration power-off | Not tested | **Defect:** `state_mismatch`, read-only recovery in about 1 s |
+| 1 dB step and misaligned request rejection | Pass | Not repeated |
+| Input USB/OPT, output HPA BAL/LO BAL, unset-limit rejection | Pass | Pass |
+| Muted routing in all four directions | Pass | Not repeated |
+| Follow Input and Follow Output rejections | Not repeated | Pass |
+| Fixed DAC: volume unavailable, LO ALL and wake gated by 0 dB limits | Not tested | Pass (one wake hit the defect above) |
+| Rapid volume changes | **Defect:** error popups; entities once became unavailable until Retrieve status | **Defect:** error popups; the final value applied |
+| ESPHome proxy power-cycle | Not tested | Pass; an unresolved disconnect stayed fenced until released, then monitoring resumed |
+
+Control latency was about 0.3–0.5 s to the device, with about 1 s (persistent) and 3–5 s (fresh) until Home Assistant showed the confirmed state, which the maintainer judged acceptable. No unrequested change to volume, mute, gain, input or output was observed; level changes on volume-memory and DAC-to-PRE transitions were device restorations of stored levels. A Developer tools action on the unavailable Volume entity showed no error because Home Assistant drops unavailable entities from entity actions. The defects fail safely and are tracked for a follow-up fix, as are clearing a limit in the options form (the previous value is restored), pre-filled default limits, showing the pending volume target and capping the slider at the active limit.
