@@ -301,6 +301,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     request.value,
                 )
 
+        def acknowledged(projected: DeviceStatus) -> None:
+            if not self._stopping and request.command == 260:
+                self.data = projected
+                self.async_update_listeners()
+
         try:
             if self._persistent_monitor is not None:
                 status = await self._persistent_monitor.set_control(
@@ -339,6 +344,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     authorised,
                     policy,
                     submitted,
+                    on_acknowledged=acknowledged,
                 )
             if self._stopping:
                 raise HomeAssistantError("Device entry is stopping")
@@ -363,6 +369,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if error.cleanup_failed:
                 self.invalidate_pending_volume()
                 self.async_set_update_error(UpdateFailed(str(error)))
+            elif not self._stopping and error.status is not None:
+                self._failures = 0
+                self.last_success = datetime.now(UTC)
+                self.reconcile_volume_context(error.status)
+                self.confirm_power_recovery(error.status)
+                self.async_set_updated_data(error.status)
             raise HomeAssistantError(str(error)) from None
         except CommunicationError as error:
             if error.reason not in ("busy", "not_ready"):
