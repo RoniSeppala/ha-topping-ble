@@ -71,10 +71,15 @@ The preview control entities below change the device. They are unavailable until
 | Crossfeed | Select | Selects off, the C presets or the S presets |
 | Crossfeed C preset | Select | Selects C1 or C2 while the C presets are active |
 | Crossfeed S preset | Select | Selects S1 to S4 while the S presets are active |
+| Volume memory control | Select | Follow input, Follow output or Disabled |
+| PEQ memory, Crossfeed memory | Select | Follow input, Follow output or Disabled |
+| Line out mode | Select | Preamp (adjustable volume) or DAC (fixed full level) |
+| Recall scene C1, Recall scene C2 | Button | Recalls a scene stored on the device |
+| Press remote button A, Press remote button B | Button | Runs the function assigned to that button of the remote |
 | Enabled input, Enabled output (one for each input and output) | Switch | Enable or disable a choice on the device; disabled by default in Home Assistant |
 | PCM filter range, PEQ range, Crossfeed range (one for each choice) | Switch | Include a choice when switching with the knob or the remote; disabled by default in Home Assistant |
 
-Home Assistant lists PEQ and crossfeed with the main controls on the device page, and the other settings, from the display to balance, under Configuration.
+Home Assistant lists PEQ, crossfeed, the scenes and the remote buttons with the main controls on the device page, and the other settings under Configuration.
 
 ## Connection lifecycle and polling
 
@@ -167,7 +172,7 @@ The 35 **range** switches decide which inputs, outputs, PCM filters, PEQ slots a
 - High gain is accepted only when the high-gain limit of every active headphone output is configured and the current volume is within it. The volume setting itself does not change, so the sound becomes louder. Low gain is always accepted. Gain needs an active headphone output.
 - Changing the volume step keeps the level in decibels. It takes about two seconds longer than other changes, because the device then sends an extra status that must arrive first. At a half-decibel level such as −90.5 dB the device would report −90 dB after a change to 1 dB steps, so that change is rejected; adjust the volume by 0.5 dB first.
 - It is not known whether balance boosts one channel or lowers the other. The balance offset therefore counts as a possible boost in every volume limit check, and the offered maximum volume is lower by the same amount. Any balance change needs the limits of the active outputs.
-- With balance off centre, waking while muted and changing the input or output while muted are rejected, because they have not been tested.
+- With balance off centre, waking while muted and changing the input or output while muted are rejected, because they have not been tested. Changes that can [recall a louder level](#changes-that-can-recall-a-louder-level) are the exception.
 
 **PEQ**, **PEQ slot**, **Crossfeed**, **Crossfeed C preset** and **Crossfeed S preset** change the sound itself, so they have their own rules:
 
@@ -176,13 +181,42 @@ The 35 **range** switches decide which inputs, outputs, PCM filters, PEQ slots a
 - The status holds neither the PEQ slot nor PEQ on/off. Both are shown as unknown until the device reports them on the present persistent connection, which it does after a change made here or at the front panel and, for some changes, after an output change. In fresh mode they stay unknown. Changes made while they are unknown are still confirmed by the device's reply. While PEQ is unknown, Home Assistant shows separate on and off buttons (lightning bolts) instead of a toggle.
 - Because the current value is not reliable, a PEQ command is always sent, even when the value looks unchanged. A slot change takes about two seconds longer than other changes, because the device then sends an extra message that must arrive before the next command. That message holds your preset names, which are never logged or stored.
 
+**PEQ memory** and **Crossfeed memory** decide whether the device keeps a separate PEQ or crossfeed state per input or per output. Changing them can recall another PEQ slot or crossfeed type, so the rules above apply. The volume does not change. The device does not report which PEQ slot it recalled, so the slot is unknown afterwards.
+
 Existing read-only sensors retain their identifiers. Setup, reload, restart, pause, recovery and entity restoration send no setters.
 
-The preview requires DX5 II firmware with raw versions 611, 611 and 260, known input/output, gain, volume step, balance, memory, power trigger, trigger output and remote mute codes, and output-based PEQ and crossfeed memory (code 1). All controls except power require awake status. Volume adjustment under mute is rejected because the verified BLE behaviour cancels mute.
+The preview requires DX5 II firmware with raw versions 611, 611 and 260, known input/output, gain, volume step, balance, memory, power trigger, trigger output and remote mute codes. All controls except power require awake status. Volume adjustment under mute is rejected because the verified BLE behaviour cancels mute.
 
 PRE volume uses −99 to 0 dB at the active 0.5 or 1 dB step, with exact validation and no rounding toward a louder output.
 
 Fixed DAC line-level operation is supported for the measured USB/OPT and LO BAL/LO ALL configuration, with volume control unavailable. These constraints reflect the supervised [direct BLE and official-app control evidence](control-protocol.md).
+
+### Changes that can recall a louder level
+
+The device stores more than one volume. Some changes recall a stored one, and nothing in the status says beforehand how loud it is. In the tests, one output change went from −90 dB to −12.5 dB. This applies to:
+
+- **Volume memory control** and **Line out mode**
+- **Recall scene C1** and **Recall scene C2**
+- **Input control** while volume memory follows the input, and **Output control** while it follows the output. With high gain, both count unless volume memory is disabled.
+- **Press remote button A** or **B**, when its function is Input Select or Output Select
+
+The option **Allow changes that can recall a louder level** decides what happens:
+
+| Choice | Behaviour |
+| --- | --- |
+| Only while muted (default) | The change is rejected unless the device is muted. It stays muted afterwards, and unmuting is only possible within the volume limits |
+| Any time, within the volume limits | The integration mutes the device, makes the change, reads the full status, and unmutes only if the new level is within the limit of every active output. Otherwise the device stays muted, and the error says why |
+| Any time, without protection | The command is sent as it is. **The new level is heard at once** |
+
+- The integration never unmutes a device that was muted before the change.
+- If a step fails or is interrupted, the device can stay muted. Nothing is repeated. Check the level, then unmute.
+- With the middle choice, the limit of the present output must be set, or of the new output for an output change. A scene can select any output, so its limit is checked afterwards.
+- An input change, a scene or a button that changes the input is rejected while **Remote mute** is input-based, because it is not known how mute then behaves.
+- **DAC mode** plays at full level on the line outputs. It can be selected only with USB or OPT as input, LO BAL or LO ALL as output, low gain, 0.5 dB steps and disabled volume memory. The first two choices also need 0 dB limits on the line outputs and centred balance. In DAC mode, volume memory, scenes and the remote buttons are unavailable. Returning to **Preamp** recalls the earlier volume.
+
+**Scenes** store most settings, and more than the official app says: also volume memory and the enabled inputs and outputs. The device needs about five seconds to apply a scene and report the result. Scenes can only be recalled here, not saved. Save them on the device or in the app.
+
+**Press remote button A** and **B** follow the rules of the function assigned to the button. A button that switches mute, gain, PEQ or crossfeed needs what those controls need. If the function is unknown, the button is unavailable. Button B uses a command captured from the official app that has not been sent directly.
 
 ### Maximum volume limits
 
@@ -196,21 +230,23 @@ A limit is required for wake, unmute, routing and volume increases; a quieting a
 
 The volume entity reports its effective maximum as an attribute. Limits are enforced on integration actions, including automations. They do not change the device automatically or constrain another controller or the physical knob.
 
-Volume memory following an output or input can restore a different volume and headphone gain. Input changes are rejected with Follow Input, and output changes are rejected with Follow Output. High-gain routing requires disabled volume memory. Disabled memory permits both directions in PRE mode, subject to the live safety settings, enabled choices and applicable caps.
+Volume memory following an output or input can restore a different volume and headphone gain. Input changes with Follow Input, output changes with Follow Output, and high-gain routing without disabled volume memory therefore follow the option for [changes that can recall a louder level](#changes-that-can-recall-a-louder-level). Disabled memory permits both directions in PRE mode, subject to the live safety settings, enabled choices and applicable caps.
 
-Output changes require configured limits on both the present and destination physical outputs. Muted routing is available in both directions for the measured low-gain, 0.5 dB, disabled-memory USB/OPT and HPA BAL/LO BAL route pairs; all four directions were physically observed.
+Output changes require configured limits on both the present and destination physical outputs. Muted routing that recalls no other level is available in both directions for the measured low-gain, 0.5 dB, disabled-memory USB/OPT and HPA BAL/LO BAL route pairs; all four directions were physically observed.
 
 Waking the device from muted standby also unmutes it (see [control protocol](control-protocol.md#home-assistant-acceptance-observations-pr-53)). Wake while muted is therefore accepted only when the stored volume is within the configured limits, and completes only when full status reports the device awake and unmuted. It is rejected for fixed DAC output, high gain and balance off centre, where it is unverified.
 
 The fixed DAC operations additionally require disabled memory, low gain and the 0.5 dB setting as measured.
 
-Unexpected volume, step or gain changes in the acknowledgement or full status invalidate the connection for read-only recovery. Routing never introduces an automatic mute, unmute, gain or volume adjustment.
+Unexpected volume, step or gain changes in the acknowledgement or full status invalidate the connection for read-only recovery. Apart from the temporary mute of the option above, no change introduces an automatic mute, unmute, gain or volume adjustment.
 
 ### Command execution and recovery
 
 An unsent control request expires 10 seconds after admission. In fresh mode this includes opening the connection and the first status read, so a slow connection can expire a request before anything is written. The request then reports an error, the status just read is published and the setting is unchanged. In persistent mode, a clean session whose last complete status retrieval remains within its monotonic freshness bound (`interval + 12 s`) can send both mute-on and unmute promptly (still enforcing the active output's volume limit on unmute) and publish the result on a matching acknowledgement, followed by a debounced background status reconciliation.
 
 Dirty or expired baselines and an unmute following an unconfirmed mute require a full status read before sending.
+
+A change that can recall a louder level reads the full status before the first command, after the temporary mute, and after the change. The sequence has 30 seconds, and the controls are busy until it ends.
 
 Volume, routing, power and the display, filter and polarity settings obtain full current status for safety before sending, and reject a prepared safety snapshot older than two seconds at transmission.
 
