@@ -1,0 +1,579 @@
+"""Exercise changes that recall an unknown level, and the option that allows them."""
+
+import asyncio
+from typing import Any
+from unittest.mock import patch
+
+import pytest
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType, InvalidData
+from homeassistant.exceptions import HomeAssistantError
+
+from custom_components.topping_ble import coordinator, persistent, transport
+
+from .conftest import (
+    SetupControl,
+    SimulatedGatt,
+    Simulation,
+    decode_request,
+    entity_ids,
+    event_frame,
+    reached,
+    response_frame,
+    wait_until,
+)
+from .test_control import ControlDevice, select
+
+type Step = tuple[int, int]
+FIELDS = {
+    262: "input_type",
+    264: "output_type",
+    288: "mode",
+    376: "volume_memory_mode",
+}
+MUTE, UNMUTE = (260, 1), (260, 0)
+# -50 dB on every output, while the simulated device starts at -75.5 dB.
+LIMITS = dict.fromkeys(
+    (
+        "max_volume_hpa_se",
+        "max_volume_hpa_bal",
+        "max_volume_lo_se",
+        "max_volume_lo_bal",
+    ),
+    100,
+)
+LOUD, ALLOWED = 60, 120
+
+
+class RecallDevice(ControlDevice):
+    """Recall stored settings, and fail at a chosen step of the sequence."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.settings |= {
+            "input_type": 0,
+            "output_type": 4,
+            "volume_memory_mode": 2,
+            "input_options": 15,
+            "output_options": 127,
+        }
+        # Settings applied together with a command, and the steps that go wrong.
+        self.recalled: dict[int, dict[str, object]] = {}
+        self.ignored: set[Step] = set()
+        self.unanswered: set[Step] = set()
+        self.unmutes: set[int] = set()
+        self.held: Step | None = None
+        self.release = asyncio.Event()
+        self.reached_step = asyncio.Event()
+        self.sent: list[Step] = []
+        # Whether the device was muted when each command arrived.
+        self.muted_at: list[int] = []
+
+    def configure(self, gatt: SimulatedGatt) -> None:
+        super().configure(gatt)
+        base = gatt.client.write_gatt_char.side_effect
+
+        async def transmit(
+            characteristic: Any, payload: bytes, *, response: bool
+        ) -> None:
+            request = decode_request(payload)
+            command, data = request["cmd"], request["data"]
+            if command == 278:
+                await base(characteristic, payload, response=response)
+                return
+            step = (command, next(iter(data.values()), 0))
+            self.sent.append(step)
+            self.muted_at.append(self.mute)
+            gatt.expected_setters.append(step)
+            if step == self.held:
+                self.reached_step.set()
+                await self.release.wait()
+            if command == 260:
+                if step not in self.ignored:
+                    self.mute = step[1]
+                    gatt.emit(event_frame(260, is_mute=bool(self.mute)))
+            elif command in FIELDS or not data:
+                if step not in self.ignored:
+                    self.apply(gatt, command, data)
+            else:
+                await base(characteristic, payload, response=response)
+                return
+            if step in self.unanswered:
+                return
+            if command in (262, 264):
+                data = {
+                    **data,
+                    "volume": self.settings["volume"],
+                    "step": self.settings["step"],
+                }
+            gatt.emit(response_frame({**request, "type": 1, "data": data}))
+
+        gatt.client.write_gatt_char.side_effect = transmit
+
+    def apply(self, gatt: SimulatedGatt, command: int, data: dict[str, object]) -> None:
+        recalled = self.recalled.get(command, {})
+        if command in self.unmutes:
+            self.mute = 0
+            gatt.emit(event_frame(260, is_mute=False))
+        self.settings.update(data)
+        if command not in (302, 304):
+            self.settings.update(recalled)
+            return
+
+        # Recorded: a scene is applied, and reported, some time after its reply.
+        def apply_later() -> None:
+            self.settings.update(recalled)
+            if gatt.client.is_connected:
+                gatt.emit(event_frame(405, trigger_out=0))
+                gatt.emit(event_frame(262, input_type=self.settings["input_type"]))
+                gatt.emit(event_frame(264, output_type=self.settings["output_type"]))
+                gatt.emit(event_frame(336, enable=True))
+
+        gatt.timers.append(asyncio.get_running_loop().call_later(0.03, apply_later))
+
+
+@pytest.fixture(autouse=True)
+def short_waits() -> Any:
+    with (
+        patch.object(transport, "SCENE_SETTLE", 0.1),
+        patch.object(transport, "BUTTON_SETTLE", 0.01),
+        patch.object(transport, "RESPONSE_TIMEOUT", 0.3),
+        patch.object(persistent, "BACKOFF", (0.05,)),
+        patch.object(coordinator, "CONTROL_RECOVERY_DELAY", 0.05),
+    ):
+        yield
+
+
+async def press(hass: HomeAssistant, entity_id: str) -> None:
+    await hass.services.async_call(
+        "button", "press", {"entity_id": entity_id}, blocking=True
+    )
+
+
+# Entity, option (None for a button), step on the wire and needed settings.
+CASES = [
+    ("volume_memory_mode_control", "Follow input", (376, 0), {}),
+    ("output_control", "LO BAL", (264, 6), {"volume_memory_mode": 1}),
+    ("input_control", "OPT", (262, 1), {"volume_memory_mode": 0}),
+    ("scene_c1", None, (302, 0), {}),
+    ("scene_c2", None, (304, 0), {}),
+    ("button_a", None, (384, 0), {"remote_a_key_function": 1}),
+    ("button_b", None, (386, 0), {"remote_b_key_function": 0}),
+]
+MODES = pytest.mark.parametrize("mode", ["fresh", "persistent"])
+EACH_CASE = pytest.mark.parametrize("key,option,step,context", CASES)
+
+
+async def request(hass: HomeAssistant, entity_id: str, option: str | None) -> None:
+    if option is None:
+        await press(hass, entity_id)
+    else:
+        await select(hass, entity_id, option)
+
+
+@MODES
+@EACH_CASE
+async def test_default_option_only_allows_loud_changes_under_mute(
+    hass: HomeAssistant,
+    mode: str,
+    setup_control: SetupControl,
+    key: str,
+    option: str | None,
+    step: Step,
+    context: dict[str, object],
+) -> None:
+    device = RecallDevice()
+    device.settings |= context
+    device.recalled[step[0]] = {"volume": LOUD}
+    # The option is not stored, like in an entry of an earlier version.
+    entry = await setup_control(device.configure, mode, **LIMITS)
+    entities = entity_ids(hass, entry)
+    with pytest.raises(HomeAssistantError, match="mute the device first"):
+        await request(hass, entities[key], option)
+    assert device.sent == []
+    assert entry.runtime_data.control_available
+    await entry.runtime_data.async_set_mute(1)
+    await request(hass, entities[key], option)
+    assert device.sent == [MUTE, step]
+    assert device.mute == 1
+    assert hass.states.is_state(entities["mute_control"], "on")
+    assert hass.states.is_state(entities["volume_raw"], str(LOUD))
+    with pytest.raises(HomeAssistantError, match="exceeds the configured maximum"):
+        await entry.runtime_data.async_set_mute(0)
+    assert device.sent == [MUTE, step]
+
+
+@MODES
+@EACH_CASE
+@pytest.mark.parametrize("volume", [LOUD, ALLOWED])
+async def test_within_limits_the_result_decides_about_unmuting(
+    hass: HomeAssistant,
+    mode: str,
+    setup_control: SetupControl,
+    key: str,
+    option: str | None,
+    step: Step,
+    context: dict[str, object],
+    volume: int,
+) -> None:
+    device = RecallDevice()
+    device.settings |= context
+    device.recalled[step[0]] = {"volume": volume}
+    entry = await setup_control(device.configure, mode, loud_changes="limits", **LIMITS)
+    entities = entity_ids(hass, entry)
+    if volume == LOUD:
+        with pytest.raises(HomeAssistantError, match=r"stays muted: .*maximum"):
+            await request(hass, entities[key], option)
+        assert device.sent == [MUTE, step]
+    else:
+        await request(hass, entities[key], option)
+        assert device.sent == [MUTE, step, UNMUTE]
+    assert device.muted_at[1] == 1
+    assert device.mute == (volume == LOUD)
+    # The result is shown in both cases, and control stays available.
+    assert hass.states.is_state(
+        entities["mute_control"], "on" if device.mute else "off"
+    )
+    assert hass.states.is_state(entities["volume_raw"], str(volume))
+    assert entry.runtime_data.control_available
+    if volume == LOUD:
+        # Mute can be ended as soon as the level is allowed again.
+        device.settings["volume"] = ALLOWED
+        await entry.runtime_data.async_request_refresh()
+        await wait_until(lambda: entry.runtime_data.data.raw["volume"] == ALLOWED)
+        await entry.runtime_data.async_set_mute(0)
+        assert device.mute == 0
+
+
+@MODES
+@EACH_CASE
+async def test_without_protection_one_command_is_sent(
+    hass: HomeAssistant,
+    mode: str,
+    setup_control: SetupControl,
+    key: str,
+    option: str | None,
+    step: Step,
+    context: dict[str, object],
+) -> None:
+    device = RecallDevice()
+    device.settings |= context
+    device.recalled[step[0]] = {"volume": LOUD}
+    entry = await setup_control(device.configure, mode, loud_changes="any")
+    entities = entity_ids(hass, entry)
+    await request(hass, entities[key], option)
+    assert device.sent == [step]
+    assert device.mute == 0
+    assert hass.states.is_state(entities["volume_raw"], str(LOUD))
+
+
+@MODES
+@pytest.mark.parametrize(
+    "ignored,unanswered,unmutes,sent,muted",
+    [
+        # The temporary mute has no effect: the loud command is never sent.
+        ({MUTE}, set(), set(), [MUTE], 0),
+        ({MUTE}, {MUTE}, set(), [MUTE], 0),
+        # The mute took effect, but its reply was lost.
+        (set(), {MUTE}, set(), [MUTE], 1),
+        # The change is ignored, or its reply is lost.
+        ({(376, 0)}, set(), set(), [MUTE, (376, 0)], 1),
+        (set(), {(376, 0)}, set(), [MUTE, (376, 0)], 1),
+        # The device unexpectedly cancels the mute during the change.
+        (set(), set(), {376}, [MUTE, (376, 0)], 0),
+        # Unmuting has no effect, or its reply is lost.
+        ({UNMUTE}, set(), set(), [MUTE, (376, 0), UNMUTE], 1),
+        (set(), {UNMUTE}, set(), [MUTE, (376, 0), UNMUTE], 0),
+    ],
+)
+async def test_a_failed_step_stops_the_sequence_and_is_never_repeated(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    setup_control: SetupControl,
+    ignored: set[Step],
+    unanswered: set[Step],
+    unmutes: set[int],
+    sent: list[Step],
+    muted: int,
+) -> None:
+    device = RecallDevice()
+    device.recalled[376] = {"volume": ALLOWED}
+    entry = await setup_control(device.configure, mode, loud_changes="limits", **LIMITS)
+    device.ignored, device.unanswered, device.unmutes = ignored, unanswered, unmutes
+    entity = entity_ids(hass, entry)["volume_memory_mode_control"]
+    failed = simulation.clients[-1]
+    with pytest.raises(HomeAssistantError, match="may still be muted"):
+        await select(hass, entity, "Follow input")
+    assert not entry.runtime_data.control_available
+    assert device.sent == sent
+    # Only a new status opens control again. Nothing is sent to the device before.
+    await wait_until(
+        lambda: (
+            simulation.clients[-1] is not failed
+            and entry.runtime_data.control_available
+        )
+    )
+    assert device.sent == sent
+    assert device.mute == muted
+    assert entry.runtime_data.data.raw["is_mute"] == muted
+
+
+@MODES
+@pytest.mark.parametrize("held", [MUTE, (376, 0)])
+@pytest.mark.parametrize("stop", ["cancel", "unload"])
+async def test_an_interrupted_sequence_never_unmutes(
+    hass: HomeAssistant,
+    mode: str,
+    setup_control: SetupControl,
+    held: Step,
+    stop: str,
+) -> None:
+    device = RecallDevice()
+    device.recalled[376] = {"volume": ALLOWED}
+    device.held = held
+    entry = await setup_control(device.configure, mode, loud_changes="limits", **LIMITS)
+    call = hass.async_create_task(
+        entry.runtime_data.async_set_setting(376, 0), eager_start=True
+    )
+    await reached(device.reached_step)
+    if stop == "cancel":
+        call.cancel()
+    unload = (
+        hass.async_create_task(hass.config_entries.async_unload(entry.entry_id))
+        if stop == "unload"
+        else None
+    )
+    await asyncio.sleep(0)
+    device.release.set()
+    with pytest.raises((asyncio.CancelledError, HomeAssistantError)):
+        await call
+    if unload is not None:
+        assert await unload
+    await asyncio.sleep(0.05)
+    assert device.sent == ([MUTE] if held == MUTE else [MUTE, (376, 0)])
+
+
+@MODES
+async def test_a_scene_is_read_after_it_was_applied_completely(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    device.recalled[304] = {
+        "volume": 110,
+        "input_type": 1,
+        "output_type": 6,
+        "input_options": 11,
+        "output_options": 84,
+        "volume_memory_mode": 1,
+        "headphone_gain": 1,
+    }
+    entry = await setup_control(device.configure, mode, loud_changes="limits", **LIMITS)
+    entities = entity_ids(hass, entry)
+    await press(hass, entities["scene_c2"])
+    assert device.sent == [MUTE, (304, 0), UNMUTE]
+    for key, state in (
+        ("input_control", "OPT"),
+        ("output_control", "LO BAL"),
+        ("volume_memory_mode_control", "Follow output"),
+        ("volume_raw", "110"),
+    ):
+        assert hass.states.is_state(entities[key], state)
+
+
+@MODES
+@pytest.mark.parametrize(
+    "recalled,limits",
+    [
+        # The new output has no limit, or needs its high-gain limit.
+        ({"output_type": 6}, {"max_volume_hpa_bal": 100}),
+        ({"headphone_gain": 1}, LIMITS),
+    ],
+)
+async def test_a_scene_without_a_matching_limit_stays_muted(
+    hass: HomeAssistant,
+    mode: str,
+    setup_control: SetupControl,
+    recalled: dict[str, object],
+    limits: dict[str, int],
+) -> None:
+    device = RecallDevice()
+    device.recalled[302] = recalled
+    entry = await setup_control(device.configure, mode, loud_changes="limits", **limits)
+    with pytest.raises(HomeAssistantError, match=r"stays muted: .*volume limit"):
+        await press(hass, entity_ids(hass, entry)["scene_c1"])
+    assert device.sent == [MUTE, (302, 0)]
+    assert device.mute == 1
+
+
+@MODES
+@pytest.mark.parametrize("loud", ["limits", "any"])
+async def test_a_scene_ending_in_an_unsupported_state_stops_control(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl, loud: str
+) -> None:
+    device = RecallDevice()
+    device.recalled[302] = {"is_on": 0}
+    entry = await setup_control(device.configure, mode, loud_changes=loud, **LIMITS)
+    with pytest.raises(HomeAssistantError):
+        await press(hass, entity_ids(hass, entry)["scene_c1"])
+    assert not entry.runtime_data.control_available
+    assert device.sent == ([MUTE] if loud == "limits" else []) + [(302, 0)]
+
+
+@MODES
+async def test_line_out_mode_needs_a_zero_limit_and_returns(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    device.settings["output_type"] = 6
+    device.recalled[288] = {"volume": 0}
+    entry = await setup_control(
+        device.configure, mode, loud_changes="limits", max_volume_lo_bal=0
+    )
+    entities = entity_ids(hass, entry)
+    await select(hass, entities["mode_control"], "DAC")
+    assert device.sent == [MUTE, (288, 1), UNMUTE]
+    assert hass.states.is_state(entities["output_mode"], "DAC")
+    device.recalled[288] = {"volume": 151}
+    await select(hass, entities["mode_control"], "Preamp")
+    assert device.sent[3:] == [MUTE, (288, 0), UNMUTE]
+    assert hass.states.is_state(entities["volume_raw"], "151")
+
+
+async def test_line_out_mode_is_refused_without_a_zero_limit(
+    hass: HomeAssistant, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    device.settings["output_type"] = 6
+    entry = await setup_control(
+        device.configure, "fresh", loud_changes="limits", **LIMITS
+    )
+    with pytest.raises(HomeAssistantError, match="0 dB limit"):
+        await select(hass, entity_ids(hass, entry)["mode_control"], "DAC")
+    assert device.sent == []
+
+
+@MODES
+@pytest.mark.parametrize(
+    "function,field,value", [(3, None, 0), (9, "headphone_gain", 1)]
+)
+async def test_a_button_with_a_known_effect_needs_no_mute(
+    hass: HomeAssistant,
+    mode: str,
+    setup_control: SetupControl,
+    function: int,
+    field: str | None,
+    value: int,
+) -> None:
+    device = RecallDevice()
+    device.settings["remote_a_key_function"] = function
+    device.recalled[384] = {} if field is None else {field: value}
+    entry = await setup_control(
+        device.configure, mode, max_volume_hpa_bal=100, max_volume_hpa_bal_high=100
+    )
+    await press(hass, entity_ids(hass, entry)["button_a"])
+    assert device.sent == [(384, 0)]
+    assert device.mute == 0
+    assert entry.runtime_data.control_available
+
+
+async def test_a_button_without_a_known_function_is_unavailable(
+    hass: HomeAssistant, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    device.settings["remote_a_key_function"] = 15
+    entry = await setup_control(device.configure, "fresh", loud_changes="any")
+    entities = entity_ids(hass, entry)
+    assert hass.states.is_state(entities["button_a"], "unavailable")
+    assert not hass.states.is_state(entities["button_b"], "unavailable")
+    with pytest.raises(HomeAssistantError, match="unavailable"):
+        await entry.runtime_data.async_run_action(384)
+    with pytest.raises(HomeAssistantError, match="Unsupported action"):
+        await entry.runtime_data.async_run_action(260)
+    assert device.sent == []
+
+
+@MODES
+@pytest.mark.parametrize(
+    "command,field,recalled",
+    [
+        (378, "peq_memory_mode", (336, {"enable": False})),
+        (392, "crossfeed_memory_mode", (396, {"crossfeed_type": 1})),
+    ],
+)
+async def test_sound_memory_modes_follow_the_rules_of_sound_effects(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    setup_control: SetupControl,
+    command: int,
+    field: str,
+    recalled: tuple[int, dict[str, object]],
+) -> None:
+    device = ControlDevice()
+    device.settings |= {field: 1}
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=100)
+    entity = entity_ids(hass, entry)[f"{field}_control"]
+    if mode == "persistent":
+        entry.runtime_data.peq_state["peq_index"] = 3
+    device.events_after = {command: [recalled]}
+    await select(hass, entity, "Follow input")
+    simulation.clients[-1].expected_setters.append((command, 0))
+    assert hass.states.is_state(entity, "Follow input")
+    assert entry.runtime_data.control_available
+    if mode == "persistent" and command == 378:
+        # On/off is reported, while the recalled slot is unknown.
+        assert entry.runtime_data.peq_state == {"enable": 0}
+    device.settings["volume"] = 90
+    await entry.runtime_data.async_request_refresh()
+    await wait_until(lambda: entry.runtime_data.data.raw["volume"] == 90)
+    with pytest.raises(HomeAssistantError, match="maximum"):
+        await select(hass, entity, "Disabled")
+
+
+@MODES
+async def test_an_input_change_may_recall_peq_and_crossfeed(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    setup_control: SetupControl,
+) -> None:
+    device = ControlDevice()
+    device.settings |= {"peq_memory_mode": 0, "volume_memory_mode": 2}
+    device.fault = "input_peq_event"
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=100)
+    await select(hass, entity_ids(hass, entry)["input_control"], "OPT")
+    simulation.clients[-1].expected_setters.append((262, 1))
+    assert entry.runtime_data.control_available
+
+
+async def test_the_dialog_offers_the_protected_choice_and_keeps_a_stored_one(
+    hass: HomeAssistant, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    device.recalled[376] = {"volume": LOUD}
+    entry = await setup_control(device.configure, "fresh")
+    assert "loud_changes" not in entry.options
+    for chosen, shown in (("any", "muted"), (None, "any"), ("limits", "any")):
+        flow = await hass.config_entries.options.async_init(entry.entry_id)
+        schema = flow["data_schema"]
+        assert schema is not None
+        defaults = schema({})
+        assert defaults["loud_changes"] == shown
+        with pytest.raises(InvalidData):
+            await hass.config_entries.options.async_configure(
+                flow["flow_id"], {"loud_changes": "always"}
+            )
+        result = await hass.config_entries.options.async_configure(
+            flow["flow_id"], {} if chosen is None else {"loud_changes": chosen}
+        )
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        assert entry.options["loud_changes"] == (chosen or shown)
+    # The new choice applies at once: without a limit, nothing is sent.
+    assert device.sent == []
+    with pytest.raises(HomeAssistantError, match="limit"):
+        await select(
+            hass, entity_ids(hass, entry)["volume_memory_mode_control"], "Follow input"
+        )
+    assert device.sent == []

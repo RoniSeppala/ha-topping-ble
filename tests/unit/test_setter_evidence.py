@@ -14,8 +14,10 @@ from custom_components.topping_ble.protocol import (
     CONTROL_ARGUMENTS,
     EFFECT_OPTIONS,
     LEVEL_OPTIONS,
+    MEMORY_OPTIONS,
     MONITORED_OPTIONS,
     RANGE_OPTIONS,
+    RECALL_OPTIONS,
     SETTING_OPTIONS,
     SETTING_SWITCHES,
     CommandAcknowledgement,
@@ -245,6 +247,9 @@ LATER = {266, 272, 348, 358, 362, 390, 405, 408} | KEYS | SWITCHES
 IMPLEMENTED = SELECTORS | SWITCHES | LEVEL | EFFECTS
 # Bit masks of the enabled choices, captured with each choice turned off once.
 RANGES = {364, 366, 409, 410, 411}
+# Settings that recall a stored level or stored sound processing.
+RECALLS = {288, 376}
+MEMORIES = {378, 392}
 
 
 LANGUAGES = {
@@ -306,15 +311,26 @@ def test_other_labels_come_from_the_app() -> None:
     memory = {"Input": "Follow input", "Output": "Follow output"}
     captured: dict[str, dict[int, str]] = {}
     for record in EVIDENCE["app_setters"]:
-        if record["cmd"] not in SWITCHES | {378, 392}:
+        if record["cmd"] not in SWITCHES | MEMORIES | {376}:
             continue
         ((field, value),) = record["data"].items()
         field = RENAMED.get(record["cmd"], field)
         label = record["app_label"]
         captured.setdefault(field, {})[value] = memory.get(label, label)
-    assert captured == MONITORED_OPTIONS
+    assert captured == MONITORED_OPTIONS | dict(
+        [*MEMORY_OPTIONS.values(), RECALL_OPTIONS[376]]
+    )
+    assert set(MEMORY_OPTIONS) == MEMORIES
+    assert set(RECALL_OPTIONS) == RECALLS
+    assert RECALL_OPTIONS[288][1] == {
+        record["data"]["mode"]: record["app_label"]
+        for record in REMAINING["app_setters"]
+        if record["cmd"] == 288
+    }
     assert set(MONITORED_OPTIONS) <= set(STATUS)
-    assert set(CONTROL_ARGUMENTS) == IMPLEMENTED | RANGES | {*(256, 258, 260, 262, 264)}
+    assert set(CONTROL_ARGUMENTS) == IMPLEMENTED | RANGES | RECALLS | MEMORIES | {
+        *(256, 258, 260, 262, 264)
+    }
 
 
 def test_requests_and_replies_match_the_captured_frames() -> None:
@@ -358,8 +374,7 @@ def test_uncaptured_values_and_settings_cannot_be_encoded() -> None:
     # The request name is internal; callers use the reported field.
     with pytest.raises(ProtocolError):
         build_request(268, 1, {"enable": 1})
-    for command in set(VALUES) - IMPLEMENTED:
-        assert command not in CONTROL_ARGUMENTS
+    assert set(VALUES) - IMPLEMENTED == {376} | MEMORIES
 
 
 def test_range_masks_match_the_captured_labels_and_frames() -> None:
@@ -496,6 +511,9 @@ def test_policy_accepts_the_recorded_level_changes_and_results() -> None:
     checked: dict[int, int] = {}
     for step, before, after in level_changes():
         ((field, value),) = step["data"].items()
+        if step["cmd"] in RECALLS:
+            # Checked in test_recall_policy.py, because they have their own policy.
+            continue
         if CONTROL_ARGUMENTS.get(step["cmd"], ("",))[0] != field:
             continue
         # Display settings are not among the recorded status fields.

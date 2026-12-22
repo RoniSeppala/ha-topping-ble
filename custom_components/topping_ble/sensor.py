@@ -7,7 +7,12 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingEntity
-from .protocol import EFFECT_OPTIONS, MONITORED_OPTIONS, SETTING_OPTIONS
+from .protocol import (
+    EFFECT_OPTIONS,
+    MEMORY_OPTIONS,
+    MONITORED_OPTIONS,
+    SETTING_OPTIONS,
+)
 
 # Read semantics recorded under supervision on firmware V2.63; see
 # docs/control-protocol.md, "Additional supervised status observations".
@@ -81,7 +86,7 @@ RAW_FIELDS = (
 
 # Fields above that show the label of the official app instead of the code.
 RAW_FIELD_LABELS = {
-    **dict((SETTING_OPTIONS | EFFECT_OPTIONS).values()),
+    **dict((SETTING_OPTIONS | EFFECT_OPTIONS | MEMORY_OPTIONS).values()),
     **MONITORED_OPTIONS,
 }
 

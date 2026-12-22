@@ -7,7 +7,7 @@ import zlib
 from collections.abc import AsyncIterator, Callable
 from contextlib import ExitStack
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 from unittest.mock import DEFAULT, AsyncMock, MagicMock, patch
 
 import pytest
@@ -26,7 +26,11 @@ from pytest_homeassistant.components.bluetooth import (  # type: ignore[import-u
 )
 
 from custom_components.topping_ble import coordinator, transport
-from custom_components.topping_ble.const import DOMAIN
+from custom_components.topping_ble.const import (
+    CONF_CONNECTION_MODE,
+    CONF_CONTROL_ENABLED,
+    DOMAIN,
+)
 
 ADDRESS = "AA:BB:CC:DD:EE:01"
 SECOND = "AA:BB:CC:DD:EE:02"
@@ -325,6 +329,11 @@ class SimulatedGatt:
             sessions.append(request["session_id"])
             if request["cmd"] != 278:
                 assert self.control
+                if request["cmd"] in (302, 304, 384, 386):
+                    assert request["data"] == {}
+                    setters.append((request["cmd"], 0))
+                    assert write.kwargs == {"response": False}
+                    continue
                 field, allowed = {
                     256: ("is_on", range(2)),
                     258: ("volume", range(199)),
@@ -339,7 +348,11 @@ class SimulatedGatt:
                     284: ("filter", range(8)),
                     330: ("peq_index", range(1, 8)),
                     336: ("enable", range(2)),
+                    288: ("mode", range(2)),
                     344: ("display_mode", range(3)),
+                    376: ("volume_memory_mode", range(3)),
+                    378: ("peq_memory_mode", range(3)),
+                    392: ("crossfeed_memory_mode", range(3)),
                     396: ("crossfeed_type", range(3)),
                     398: ("convolution", range(2)),
                     400: ("simple", range(4)),
@@ -459,3 +472,40 @@ async def simulation(
                 gatt.assert_application_writes()
             for remove in sim.unregister.values():
                 remove()
+
+
+class SetupControl(Protocol):
+    async def __call__(
+        self,
+        configure: Callable[[SimulatedGatt], None],
+        mode: str = ...,
+        **options: object,
+    ) -> ConfigEntry: ...
+
+
+@pytest.fixture
+async def setup_control(
+    hass: HomeAssistant, simulation: Simulation
+) -> AsyncIterator[SetupControl]:
+    """Set up an entry with control enabled and require a clean unload."""
+    entries: list[ConfigEntry] = []
+
+    async def setup(
+        configure: Callable[[SimulatedGatt], None],
+        mode: str = "fresh",
+        **options: object,
+    ) -> ConfigEntry:
+        simulation.configure = configure
+        advertise(hass)
+        entry = create_entry(
+            hass,
+            options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: mode, **options},
+        )
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        entries.append(entry)
+        return entry
+
+    yield setup
+    for entry in entries:
+        if entry.state is not ConfigEntryState.NOT_LOADED:
+            assert await hass.config_entries.async_unload(entry.entry_id)

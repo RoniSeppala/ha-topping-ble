@@ -4,13 +4,13 @@ import asyncio
 import json
 import logging
 import struct
-from collections.abc import AsyncIterator, Callable
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any
 from unittest.mock import patch
 
 import pytest
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -26,6 +26,7 @@ from custom_components.topping_ble.const import (
 
 from .conftest import (
     UNSOLICITED,
+    SetupControl,
     SimulatedGatt,
     Simulation,
     advertise,
@@ -142,6 +143,8 @@ class ControlDevice:
         self.peq: dict[str, object] = {"enable": 1, "peq_index": 1}
         # Recorded: this link stays up but is not answered after an aptX change.
         self.silent: SimulatedGatt | None = None
+        # Events which follow the reply to a command.
+        self.events_after: dict[int, list[tuple[int, dict[str, object]]]] = {}
 
     def configure(self, gatt: SimulatedGatt) -> None:
         gatt.control = True
@@ -297,6 +300,8 @@ class ControlDevice:
                     "convolution",
                     "simple",
                     *RANGES,
+                    "peq_memory_mode",
+                    "crossfeed_memory_mode",
                 )
                 step = self.settings["step"]
                 if self.fault != "ignored_setting":
@@ -321,6 +326,10 @@ class ControlDevice:
                 if self.fault == "conflicting_setting_event":
                     gatt.emit(event_frame(344, display_mode=0))
                 gatt.emit(response_frame({**request, "type": 1}))
+                for command, data in self.events_after.get(request["cmd"], []):
+                    if command == 396:
+                        self.settings.update(data)
+                    gatt.emit(event_frame(command, **data))
                 if request["data"] == {"crossfeed_type": 2}:
                     # Recorded: both presets follow when crossfeed is turned off.
                     gatt.emit(event_frame(398, convolution=0))
@@ -377,38 +386,6 @@ class ControlDevice:
             gatt.emit(response_frame(acknowledgement))
 
         gatt.client.write_gatt_char.side_effect = transmit
-
-
-class SetupControl(Protocol):
-    async def __call__(
-        self, configure: Callable[[SimulatedGatt], None], mode: str = ..., **limits: int
-    ) -> ConfigEntry: ...
-
-
-@pytest.fixture
-async def setup_control(
-    hass: HomeAssistant, simulation: Simulation
-) -> AsyncIterator[SetupControl]:
-    """Set up an entry with control enabled and require a clean unload."""
-    entries: list[ConfigEntry] = []
-
-    async def setup(
-        configure: Callable[[SimulatedGatt], None], mode: str = "fresh", **limits: int
-    ) -> ConfigEntry:
-        simulation.configure = configure
-        advertise(hass)
-        entry = create_entry(
-            hass,
-            options={CONF_CONTROL_ENABLED: True, CONF_CONNECTION_MODE: mode, **limits},
-        )
-        assert await hass.config_entries.async_setup(entry.entry_id)
-        entries.append(entry)
-        return entry
-
-    yield setup
-    for entry in entries:
-        if entry.state is not ConfigEntryState.NOT_LOADED:
-            assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def turn(hass: HomeAssistant, entity_id: str, value: int) -> None:
@@ -2206,7 +2183,15 @@ async def test_settings_are_confirmed_and_repeats_write_nothing(
     assert entry.runtime_data.control_available
     with pytest.raises(HomeAssistantError):
         await select(hass, entities["theme_control"], "Green")
-    for command, value in ((346, 9), (260, 1), (376, 1), (330, 0), (398, 2)):
+    for command, value in (
+        (346, 9),
+        (260, 1),
+        # Refused while the device is not muted, and an invalid value.
+        (376, 0),
+        (376, 3),
+        (330, 0),
+        (398, 2),
+    ):
         with pytest.raises(HomeAssistantError):
             await entry.runtime_data.async_set_setting(command, value)
     assert await hass.config_entries.async_reload(entry.entry_id)

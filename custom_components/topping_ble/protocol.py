@@ -46,6 +46,9 @@ CMD_OUTPUT = 264
 CMD_APTX = 268
 CMD_REMOTE = 270
 CMD_STATUS = 278
+CMD_LINE_OUT = 288
+CMD_SCENE_1 = 302
+CMD_SCENE_2 = 304
 CMD_PEQ_SLOT = 330
 CMD_PEQ_STATE = 334
 CMD_PEQ_ENABLE = 336
@@ -55,6 +58,11 @@ CMD_INPUT_SWITCHING = 362
 CMD_INPUT_RANGE = 364
 CMD_OUTPUT_RANGE = 366
 CMD_STEP = 370
+CMD_VOLUME_MEMORY = 376
+CMD_PEQ_MEMORY = 378
+CMD_BUTTON_A = 384
+CMD_BUTTON_B = 386
+CMD_CROSSFEED_MEMORY = 392
 CMD_CROSSFEED = 396
 CMD_CROSSFEED_CONVOLUTION = 398
 CMD_CROSSFEED_SIMPLE = 400
@@ -64,23 +72,38 @@ CMD_FILTER_RANGE = 410
 CMD_CROSSFEED_RANGE = 411
 CMD_KEEPALIVE = 413
 ROUTING_COMMANDS = (CMD_INPUT, CMD_OUTPUT)
+SCENE_COMMANDS = (CMD_SCENE_1, CMD_SCENE_2)
+# Custom buttons run the function that is assigned to the same remote button.
+BUTTON_FUNCTIONS = {
+    CMD_BUTTON_A: "remote_a_key_function",
+    CMD_BUTTON_B: "remote_b_key_function",
+}
+# These commands have no value, neither in the request nor in the reply.
+ACTION_COMMANDS = (*SCENE_COMMANDS, *BUTTON_FUNCTIONS)
 # A change to one of these settings can also change the active volume or gain.
 ROUTING_FIELDS = ("input_type", "output_type", "step", "mode", "volume_memory_mode")
 
+KEY_INPUT = 0
+KEY_OUTPUT = 1
+KEY_MUTE = 5
+KEY_PEQ = 6
+KEY_POWER_TRIGGER = 7
+KEY_GAIN = 9
+KEY_CROSSFEED = 11
 # Functions of the knob and of the two free remote control buttons. The device
 # also reports 15 after a change in its own menu; its label is unknown.
 _KEY_FUNCTIONS = {
-    0: "Input Select",
-    1: "Output Select",
+    KEY_INPUT: "Input Select",
+    KEY_OUTPUT: "Output Select",
     2: "Home",
     3: "Brightness",
     4: "Dim screen",
-    5: "Mute",
-    6: "PEQ",
-    7: "Power Trigger",
+    KEY_MUTE: "Mute",
+    KEY_PEQ: "PEQ",
+    KEY_POWER_TRIGGER: "Power Trigger",
     8: "PCM Filter",
-    9: "Gain",
-    11: "Crossfeed",
+    KEY_GAIN: "Gain",
+    KEY_CROSSFEED: "Crossfeed",
     13: "Play/Pause",
     14: "Previous Track",
 }
@@ -193,15 +216,23 @@ RANGE_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
         {1: "C1", 2: "C2", 3: "S1", 4: "S2", 5: "S3", 6: "S4"},
     ),
 }
-# Labels of the official app for settings without a selector.
 _MEMORY_MODES = {0: "Follow input", 1: "Follow output", 2: "Disabled"}
+# Settings that recall a stored volume, with a safety policy of their own.
+RECALL_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
+    CMD_LINE_OUT: ("mode", {0: "Preamp", 1: "DAC"}),
+    CMD_VOLUME_MEMORY: ("volume_memory_mode", _MEMORY_MODES),
+}
+# Settings that recall stored sound processing, like selecting another PEQ slot.
+MEMORY_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
+    CMD_PEQ_MEMORY: ("peq_memory_mode", _MEMORY_MODES),
+    CMD_CROSSFEED_MEMORY: ("crossfeed_memory_mode", _MEMORY_MODES),
+}
+# Labels of the official app for settings without a selector.
 MONITORED_OPTIONS: dict[str, dict[int, str]] = {
     "aptx_enable": {0: "Off", 1: "On"},
-    "crossfeed_memory_mode": _MEMORY_MODES,
-    "peq_memory_mode": _MEMORY_MODES,
     "remote_enable": {0: "Off", 1: "On"},
 }
-EFFECT_COMMANDS = (*EFFECT_OPTIONS, CMD_PEQ_ENABLE)
+EFFECT_COMMANDS = (*EFFECT_OPTIONS, *MEMORY_OPTIONS, CMD_PEQ_ENABLE)
 # Reported only by replies and events, never by the full status.
 PEQ_COMMANDS = (CMD_PEQ_SLOT, CMD_PEQ_ENABLE)
 PEQ_FIELDS = ("peq_index", "enable")
@@ -218,7 +249,11 @@ CONTROL_ARGUMENTS: dict[int, tuple[str, Collection[int]]] = {
     **{
         command: (field, labels.keys())
         for command, (field, labels) in (
-            SETTING_OPTIONS | LEVEL_OPTIONS | EFFECT_OPTIONS
+            SETTING_OPTIONS
+            | LEVEL_OPTIONS
+            | EFFECT_OPTIONS
+            | RECALL_OPTIONS
+            | MEMORY_OPTIONS
         ).items()
     },
     **{command: (field, (0, 1)) for command, field in SETTING_SWITCHES.items()},
@@ -269,7 +304,7 @@ def build_request(cmd: int, session_id: int, data: Mapping[str, object]) -> byte
         not isinstance(data, Mapping)
         or type(cmd) is not int
         or not (
-            (cmd == CMD_STATUS and not data)
+            (cmd in (CMD_STATUS, *ACTION_COMMANDS) and not data)
             or (
                 cmd in CONTROL_ARGUMENTS
                 and data.keys() == {CONTROL_ARGUMENTS[cmd][0]}
@@ -316,8 +351,8 @@ _CONTROL_SETTINGS = {
     "trigger_out": (0, 1),
     "remote_mute": (0, 1),
     "volume_memory_mode": (0, 1, 2),
-    "peq_memory_mode": (1,),
-    "crossfeed_memory_mode": (1,),
+    "peq_memory_mode": (0, 1, 2),
+    "crossfeed_memory_mode": (0, 1, 2),
     "input_options": range(16),
     "output_options": range(128),
 }
@@ -344,9 +379,14 @@ def validate_control_status(status: DeviceStatus, *, power: bool = False) -> Non
         assert type(code) is int and type(mask) is int
         if not mask & (1 << code):
             raise ProtocolError("unsafe_status", f"Active route is disabled: {field}")
-    if status.raw["mode"] == 1 and (
-        status.output_name not in ("LO SE", "LO BAL", "LO ALL")
-        or status.raw["volume"] != 0
+    # HPA BAL keeps its volume in this mode, while the line outputs report 0 dB.
+    if (
+        status.raw["mode"] == 1
+        and status.output_name != "HPA BAL"
+        and (
+            status.output_name not in ("LO SE", "LO BAL", "LO ALL")
+            or status.raw["volume"] != 0
+        )
     ):
         raise ProtocolError("unsafe_status", "Unsupported fixed DAC mode output")
 
@@ -407,6 +447,51 @@ def verify_control(
                 "state_mismatch",
                 f"Unexpected control setting: {changed} "
                 f"(expected {value!r}, reported {reported!r})",
+            )
+
+
+# Settings which a recall may change besides the requested one.
+_LEVEL_FIELDS = frozenset({"volume", "headphone_gain"})
+_SCENE_FIELDS = frozenset(_CONTROL_SETTINGS) - {
+    *("device_name", "xmos_version", "mcu_version", "bt_version"),
+    *("is_on", "is_mute"),
+}
+_BUTTON_FIELDS = {
+    KEY_INPUT: _LEVEL_FIELDS | {"input_type"},
+    KEY_OUTPUT: _LEVEL_FIELDS | {"output_type"},
+    KEY_MUTE: frozenset({"is_mute"}),
+    KEY_POWER_TRIGGER: frozenset({"power_trigger"}),
+    KEY_GAIN: frozenset({"headphone_gain"}),
+}
+
+
+def button_function(status: DeviceStatus, command: int) -> int | None:
+    """Return the known function which a custom button runs, if any."""
+    field = BUTTON_FUNCTIONS.get(command)
+    code = None if field is None else status.raw.get(field)
+    return code if type(code) is int and code in _KEY_FUNCTIONS else None
+
+
+def verify_recall(
+    before: DeviceStatus, after: DeviceStatus, command: int, value: int
+) -> None:
+    """Confirm a change whose resulting level could not be known beforehand."""
+    validate_control_status(after)
+    raw = dict(before.raw)
+    if command in SCENE_COMMANDS:
+        allowed = _SCENE_FIELDS
+    elif command in BUTTON_FUNCTIONS:
+        function = button_function(before, command)
+        allowed = _BUTTON_FIELDS.get(-1 if function is None else function, frozenset())
+    else:
+        allowed = _LEVEL_FIELDS
+        raw[CONTROL_ARGUMENTS[command][0]] = value
+    for field in _CONTROL_SETTINGS:
+        if field not in allowed and after.raw[field] != raw[field]:
+            raise ProtocolError(
+                "state_mismatch",
+                f"Unexpected control setting: {field} "
+                f"(expected {raw[field]!r}, reported {after.raw[field]!r})",
             )
 
 

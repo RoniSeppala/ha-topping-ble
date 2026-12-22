@@ -15,3 +15,10 @@ DEFAULT_CONNECTION_MODE = CONNECTION_FRESH
 
 CONF_CONTROL_ENABLED = "control_enabled"
 DEFAULT_CONTROL_ENABLED = False
+
+# When changes that recall a stored, possibly much louder level are allowed.
+CONF_LOUD_CHANGES = "loud_changes"
+LOUD_MUTED = "muted"
+LOUD_LIMITS = "limits"
+LOUD_ANY = "any"
+DEFAULT_LOUD_CHANGES = LOUD_MUTED

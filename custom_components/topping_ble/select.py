@@ -15,7 +15,9 @@ from .protocol import (
     EFFECT_OPTIONS,
     INPUT_NAMES,
     LEVEL_OPTIONS,
+    MEMORY_OPTIONS,
     OUTPUT_NAMES,
+    RECALL_OPTIONS,
     SETTING_OPTIONS,
 )
 
@@ -33,7 +35,11 @@ async def async_setup_entry(
             *(
                 SettingControl(entry.runtime_data, command, *setting)
                 for command, setting in (
-                    SETTING_OPTIONS | LEVEL_OPTIONS | EFFECT_OPTIONS
+                    SETTING_OPTIONS
+                    | LEVEL_OPTIONS
+                    | EFFECT_OPTIONS
+                    | RECALL_OPTIONS
+                    | MEMORY_OPTIONS
                 ).items()
             ),
         ]
