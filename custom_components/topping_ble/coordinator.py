@@ -757,6 +757,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         except CommunicationError as error:
             if error.reason not in ("busy", "not_ready"):
                 self.invalidate_pending_volume()
+                if request.submitted:
+                    # Also what was reported since the write may not be the result.
+                    self.peq.clear()
                 self.async_set_update_error(UpdateFailed(str(error)))
                 if not error.cleanup_failed:
                     self._schedule_recovery()
@@ -770,6 +773,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             raise HomeAssistantError(str(error)) from None
         except asyncio.CancelledError:
             self.invalidate_pending_volume()
+            if request.submitted:
+                self.peq.clear()
             if not self._stopping:
                 self.async_set_update_error(UpdateFailed("Control request cancelled"))
                 self._schedule_recovery()

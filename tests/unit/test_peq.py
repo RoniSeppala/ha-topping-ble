@@ -450,3 +450,23 @@ def test_commands_that_recall_a_slot() -> None:
             assert recalls_peq(status, command) is (route == needed)
         for command in (258, 260, 330, 336, 376):
             assert not recalls_peq(status, command)
+
+
+def test_a_reply_overtaken_by_an_event_is_ignored() -> None:
+    first, second = parse_peq(peq(1)), parse_peq(peq(2))
+    known = PeqTracker(lambda: None)
+    known.query()
+    known.report("peq_index", 2)
+    known.answer(first)
+    assert known.stale and known.reported == {"peq_index": 2} and known.state is None
+    # The filters of the new slot arrive before the older reply.
+    known.query()
+    known.report("peq_index", 2)
+    known.accept(second)
+    known.answer(first)
+    assert known.shown is second and not known.stale
+    known.query()
+    known.answer(first)
+    assert known.shown is first
+    known.failed()
+    assert known.shown is None and known.stale and known.failures == 1

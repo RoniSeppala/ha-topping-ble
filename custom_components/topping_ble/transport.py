@@ -19,6 +19,7 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.util.hass_dict import HassKey
 
+from .control import recalls_peq
 from .peq import PeqTracker
 from .protocol import (
     ACTION_COMMANDS,
@@ -796,6 +797,8 @@ class PersistentSession(_Transaction):
                     self._on_event(message)
             for message in messages:
                 if isinstance(message, StatusEvent):
+                    if message.field == "peq_index" and self.peq is not None:
+                        self.peq.report(message.field, message.value)
                     if message.field not in ROUTING_FIELDS:
                         self._on_event(message)
                 elif isinstance(message, UnrecognisedEvent):
@@ -829,18 +832,19 @@ class PersistentSession(_Transaction):
     async def read_peq(self) -> None:
         """Query the PEQ slot, gain and filters, which the status does not hold."""
         assert self.peq is not None
+        self.peq.query()
         try:
             reply = await self._exchange(CMD_PEQ_STATE, {})
-        except CommunicationError:
-            self.peq.failed()
+        except CommunicationError as error:
+            if error.reason != "manual_reconnect":
+                self.peq.failed()
             raise
         assert isinstance(reply, PeqReply)
-        self.peq.accept(reply.state)
+        self.peq.answer(reply.state)
 
-    async def _reread_peq(self, status: DeviceStatus) -> None:
-        """Learn the PEQ slot again if the command may have changed it."""
-        if self.peq is not None and self.peq.stale and queries_peq(self.peq, status):
-            await self.read_peq()
+    def _peq_outdated(self, status: DeviceStatus) -> bool:
+        """Whether a query would tell more about the active slot than is known."""
+        return self.peq is not None and self.peq.stale and queries_peq(self.peq, status)
 
     async def set_control(
         self,
@@ -855,6 +859,7 @@ class PersistentSession(_Transaction):
         verify_on_session: bool = False,
         on_acknowledged: Callable[[DeviceStatus], None] | None = None,
         resolve: Callable[[], int] | None = None,
+        read_peq: bool = False,
     ) -> DeviceStatus:
         """Perform one absolute command on a validated connection.
 
@@ -866,6 +871,9 @@ class PersistentSession(_Transaction):
         arguments = {field: value}
         build_request(command, 1, arguments)
         async with self._controlling(command):
+            if read_peq:
+                # Before the status, which must be recent when the command is written.
+                await self.read_peq()
             before = await self.read_status() if baseline is None else baseline
             fresh_status = before if baseline is None else None
             prepared_at = self._loop.time()
@@ -949,7 +957,13 @@ class PersistentSession(_Transaction):
                     # In fresh mode the device continues a message cut off by the
                     # disconnection on the next connection.
                     await self._await_follow_up(FOLLOW_UP_EVENTS[command])
-                await self._reread_peq(before)
+                recalls = recalls_peq(before, command)
+                if (recalls or command == CMD_PEQ_SLOT) and self._peq_outdated(before):
+                    if recalls:
+                        # Recorded: a recall takes effect some time after its reply.
+                        await asyncio.sleep(RECALL_SETTLE)
+                        self.check_live()
+                    await self.read_peq()
                 after = await self.read_status()
             verify_control(before, after, command, value)
             # The reply is the only confirmation of a PEQ setting.
@@ -969,6 +983,8 @@ class PersistentSession(_Transaction):
         policy: Callable[[DeviceStatus], None],
         submitted: Callable[[DeviceStatus], None],
         unmute_policy: Callable[[DeviceStatus], None] | None,
+        *,
+        read_peq: bool = False,
     ) -> DeviceStatus:
         """Perform one command whose resulting level is only known afterwards.
 
@@ -980,6 +996,8 @@ class PersistentSession(_Transaction):
         )
         build_request(command, 1, arguments)
         async with self._controlling(command):
+            if read_peq:
+                await self.read_peq()
             before = await self.read_status()
             self._check_control_events(before)
             if arguments and before.raw.get(CONTROL_ARGUMENTS[command][0]) == value:
@@ -1032,7 +1050,8 @@ class PersistentSession(_Transaction):
                 SCENE_SETTLE if command in SCENE_COMMANDS else RECALL_SETTLE
             )
             self.check_live()
-            await self._reread_peq(current)
+            if self._peq_outdated(current):
+                await self.read_peq()
             assert self._control_events is not None
             settled = len(self._control_events)
             after = await self.read_status()
@@ -1053,6 +1072,11 @@ class PersistentSession(_Transaction):
                 )
             self._check_recall_events(after)
             if unmute_policy is not None:
+                if self._peq_outdated(after):
+                    # Another slot was reported since its filters were read.
+                    raise ProtocolError(
+                        "state_mismatch", "The PEQ slot changed during control"
+                    )
                 after = await set_mute(0, after, unmute_policy)
             return after
 
@@ -1152,10 +1176,13 @@ class PersistentSession(_Transaction):
     ) -> None:
         assert self._control_events is not None
         changed = None if command is None else CONTROL_ARGUMENTS[command][0]
+        # The filters of a recalled slot may follow, and are read again anyway.
+        recalls = command is not None and recalls_peq(status, command)
         for event in self._control_events:
             if isinstance(event, UnrecognisedEvent):
                 if command is not None and (
                     FOLLOW_UP_EVENTS.get(command) == event.command
+                    or (recalls and event.command == CMD_PEQ_STATE)
                 ):
                     # The contents are not used: a correlated status follows.
                     continue
@@ -1391,12 +1418,15 @@ async def async_set_control(
     session.purpose = "control"
     session.peq = peq
     async with async_persistent_session(hass, address, session, strict_cleanup=True):
-        if read_peq:
-            # Before the status, which must be recent when the command is written.
-            await session.read_peq()
         if recall is not None:
             return await session.recall(
-                command, value, authorised, policy, submitted, recall.unmute_policy
+                command,
+                value,
+                authorised,
+                policy,
+                submitted,
+                recall.unmute_policy,
+                read_peq=read_peq,
             )
         return await session.set_control(
             command,
@@ -1407,4 +1437,5 @@ async def async_set_control(
             verify_on_session=True,
             on_acknowledged=on_acknowledged,
             resolve=resolve,
+            read_peq=read_peq,
         )

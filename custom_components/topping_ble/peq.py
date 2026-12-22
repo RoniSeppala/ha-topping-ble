@@ -139,6 +139,8 @@ class PeqTracker:
         self.stale = True
         # Consecutive queries without an answer.
         self.failures = 0
+        # Slots reported while a query is outstanding.
+        self._reported_meanwhile: list[int] = []
         self._on_change = on_change
 
     @property
@@ -161,14 +163,30 @@ class PeqTracker:
             self.reported["peq_index"] = state.slot
         self._on_change()
 
+    def query(self) -> None:
+        """Note which events overtake the reply to the query sent now."""
+        self._reported_meanwhile.clear()
+
+    def answer(self, state: PeqState | None) -> None:
+        """Store a reply, unless the device reported another slot in the meantime."""
+        self.failures = 0
+        if self._reported_meanwhile and (
+            state is None or self._reported_meanwhile[-1] != state.slot
+        ):
+            return
+        self.accept(state)
+
     def failed(self) -> None:
-        """Count a query that was not answered."""
+        """Count a query that was not answered, after which the slot is unknown."""
         self.failures += 1
+        self.forget_slot()
 
     def report(self, field: str, value: int) -> None:
         """Store an event or an acknowledged change."""
-        if field == "peq_index" and (self.state is None or self.state.slot != value):
-            self.stale = True
+        if field == "peq_index":
+            self._reported_meanwhile.append(value)
+            if self.state is None or self.state.slot != value:
+                self.stale = True
         self.reported[field] = value
 
     def forget_slot(self) -> None:

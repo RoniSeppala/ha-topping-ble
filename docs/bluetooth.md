@@ -51,7 +51,8 @@ The full status does not hold the PEQ, so the integration reads it with a second
 - Known filter types are peaking, low shelf and high shelf. With another type the boost is shown as unknown, and the limits cannot include it.
 - **PEQ on/off is not part of the reply.** It stays unknown after connecting until the device reports it. The only known way to read it is to send a setting again, and the integration never sends settings by itself.
 - The reply also holds your preset names. They are never logged, stored or shown.
-- If the device does not answer the query three times in a row, the integration stops asking until it is reloaded. Monitoring continues, and the slot and boost are unknown.
+- If the device does not answer the query, the slot and boost are unknown until a later query succeeds, and the last known boost still counts for the limits. After three failures in a row the integration stops asking until it is reloaded. Monitoring continues, and muting and standby never wait for this query.
+- If another slot is reported while a scene or a loud change is being checked, the device stays muted, because the filters of that slot have not been read.
 
 Two buttons manage communication with the device: **Retrieve status** in fresh mode and **Reconnect** in persistent mode (see [connection lifecycle](#connection-lifecycle-and-polling)).
 

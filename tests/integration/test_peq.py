@@ -1,7 +1,9 @@
 """Exercise the PEQ query, its sensor and the limits that include its boost."""
 
+import asyncio
 import json
 import logging
+from collections.abc import Callable
 from typing import Any
 from unittest.mock import patch
 
@@ -46,6 +48,10 @@ class PeqDevice(RecallDevice):
         self.follow_up = True
         # The slot which a command recalls from memory.
         self.recalled_slot: dict[int, int] = {}
+        # The recalled slot becomes active some time after the reply.
+        self.recall_delay = 0.0
+        # Called once before the device answers the given command.
+        self.interrupt: dict[int, Callable[[SimulatedGatt], None]] = {}
 
     @property
     def slot(self) -> int:
@@ -77,12 +83,15 @@ class PeqDevice(RecallDevice):
         ) -> None:
             request = decode_request(payload)
             command, data = request["cmd"], request["data"]
+            content = self.content()
+            if command in self.interrupt:
+                self.interrupt.pop(command)(gatt)
             if command == 334:
                 assert data == {} and response is False
                 self.queries += 1
                 gatt.peq_queries += 1
                 if self.answer:
-                    reply = {**request, "type": 1, "data": self.content()}
+                    reply = {**request, "type": 1, "data": content}
                     gatt.emit(response_frame(reply))
                 return
             if command in (330, 336):
@@ -97,8 +106,10 @@ class PeqDevice(RecallDevice):
                     if self.follow_up:
                         gatt.emit(event_frame(334, **self.content()))
                 return
-            if command in self.recalled_slot:
-                self.peq["peq_index"] = self.recalled_slot[command]
+            if (slot := self.recalled_slot.get(command)) is not None:
+                asyncio.get_running_loop().call_later(
+                    self.recall_delay, self.peq.update, {"peq_index": slot}
+                )
             await base(characteristic, payload, response=response)
 
         gatt.client.write_gatt_char.side_effect = transmit
@@ -108,7 +119,7 @@ class PeqDevice(RecallDevice):
 def short_waits() -> Any:
     with (
         patch.object(transport, "SCENE_SETTLE", 0.1),
-        patch.object(transport, "RECALL_SETTLE", 0.01),
+        patch.object(transport, "RECALL_SETTLE", 0.05),
         patch.object(transport, "RESPONSE_TIMEOUT", 0.3),
         patch.object(transport, "FOLLOW_UP_TIMEOUT", 0.05),
         patch.object(persistent, "BACKOFF", (0.05,)),
@@ -421,3 +432,128 @@ async def test_the_active_slot_cannot_leave_the_range(
     assert device.settings["peq_options"] == 2047
     await turn(hass, other, 0)
     assert device.settings["peq_options"] == 2047 - 2**3
+
+
+async def test_an_event_during_the_first_status_does_not_stop_the_setup(
+    hass: HomeAssistant, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    device.interrupt[278] = lambda gatt: gatt.emit(event_frame(264, output_type=4))
+    entry = await setup_control(device.configure, "persistent")
+    await known_slot(entry, 1)
+    assert entry.runtime_data.control_available
+
+
+def change_slot(device: PeqDevice, slot: int) -> Callable[[SimulatedGatt], None]:
+    """Return a slot change at the front panel whose filters have not arrived yet."""
+
+    def change(gatt: SimulatedGatt) -> None:
+        device.peq["peq_index"] = slot
+        gatt.emit(event_frame(330, peq_index=slot))
+
+    return change
+
+
+@MODES
+@pytest.mark.parametrize("command", [334, 278])
+async def test_a_slot_changed_during_a_recall_prevents_unmuting(
+    hass: HomeAssistant, mode: str, command: int, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    device.boosts[5] = 200
+    entry = await setup_control(
+        device.configure, mode, loud_changes="limits", max_volume_hpa_bal=140
+    )
+    await known_slot(entry, 1)
+    # The scene is sent under mute; the interruption hits one of the reads after it.
+    device.interrupt[302] = lambda _: device.interrupt.update(
+        {command: change_slot(device, 5)}
+    )
+    with pytest.raises(HomeAssistantError, match="muted"):
+        await entry.runtime_data.async_run_action(302)
+    assert device.mute == 1
+    assert device.sent == [(260, 1), (302, 0)]
+    await known_slot(entry, 5)
+
+
+@MODES
+@pytest.mark.parametrize("command", [334, 278])
+async def test_a_slot_changed_before_the_write_prevents_an_increase(
+    hass: HomeAssistant, mode: str, command: int, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    device.boosts[5] = 200
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=140)
+    await known_slot(entry, 1)
+    entry.runtime_data.peq.stale = True
+    device.interrupt[command] = change_slot(device, 5)
+    with pytest.raises(HomeAssistantError):
+        await entry.runtime_data.async_set_volume(-73)
+    assert device.settings["volume"] == 151
+    assert device.sent == []
+
+
+@MODES
+async def test_mute_does_not_wait_for_the_peq(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    setup_control: SetupControl,
+) -> None:
+    device = PeqDevice()
+    entry = await setup_control(device.configure, mode)
+    await known_slot(entry, 1)
+    device.answer = False
+    entry.runtime_data.peq.stale = True
+    if mode == "persistent":
+        # The next status must be read first, because something changed.
+        entry.runtime_data._persistent_monitor._control_dirty = True
+    await entry.runtime_data.async_set_mute(1)
+    assert device.mute == 1
+    assert device.queries == 1
+
+
+async def test_unanswered_queries_make_the_slot_unknown(
+    hass: HomeAssistant, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    entry = await setup_control(device.configure, "fresh")
+    entities = entity_ids(hass, entry)
+    await known_slot(entry, 1)
+    device.answer = False
+    await entry.runtime_data.async_refresh()
+    assert entry.runtime_data.last_update_success
+    assert hass.states.is_state(entities["peq_index_control"], "unknown")
+    assert hass.states.is_state(entities["peq_boost"], "unknown")
+    device.answer = True
+    await entry.runtime_data.async_refresh()
+    assert hass.states.is_state(entities["peq_boost"], "0.0")
+
+
+@MODES
+async def test_a_slot_recalled_late_is_read_after_it_took_effect(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    device.recalled_slot[378] = 6
+    device.recall_delay = 0.02
+    device.boosts[6] = 30
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=140)
+    await known_slot(entry, 1)
+    await entry.runtime_data.async_set_setting(378, 0)
+    shown = entry.runtime_data.peq.shown
+    assert shown is not None and (shown.slot, shown.boost) == (6, 3)
+
+
+async def test_a_manual_reconnect_is_no_unanswered_query(
+    hass: HomeAssistant, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    entry = await setup_control(device.configure, "persistent")
+    await known_slot(entry, 1)
+    monitor = entry.runtime_data
+    device.interrupt[334] = lambda _: monitor.reconnect()
+    monitor.reconnect()
+    await wait_until(lambda: device.queries >= 3)
+    await known_slot(entry, 1)
+    assert monitor.peq.failures == 0

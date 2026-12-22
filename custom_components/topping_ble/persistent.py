@@ -349,7 +349,10 @@ class PersistentMonitor:
                 )
             ):
                 self._control_reconciling = True
-                await self._retrieve_locked(session)
+                # Mute and standby must not wait for something they do not need.
+                await self._retrieve_locked(
+                    session, read_peq=depends_on_peq(command, value)
+                )
                 reconciled = True
                 if self._stopping or self._session is not session or not self._ready:
                     raise CommunicationError("Session changed", "control", "not_ready")
@@ -438,7 +441,11 @@ class PersistentMonitor:
         async with self._operation:
             initial = not self._ready
             await self._retrieve_locked(session)
-            if initial and queries_peq(self.coordinator.peq, self.coordinator.data):
+            if (
+                initial
+                and self._ready
+                and queries_peq(self.coordinator.peq, self.coordinator.data)
+            ):
                 # After the status, so that monitoring does not depend on it.
                 await self._read_peq(session)
 
@@ -446,7 +453,9 @@ class PersistentMonitor:
         await session.read_peq()
         self._last_peq_at = self._loop.time()
 
-    async def _retrieve_locked(self, session: PersistentSession) -> None:
+    async def _retrieve_locked(
+        self, session: PersistentSession, *, read_peq: bool = True
+    ) -> None:
         """Preserve newer event values and reconcile the coupled routing and volume."""
         self._requesting = True
         self._request_events.clear()
@@ -456,7 +465,8 @@ class PersistentMonitor:
         peq, known = self.coordinator.peq, self.coordinator.data_or_none
         try:
             if (
-                self._ready
+                read_peq
+                and self._ready
                 and known is not None
                 and (
                     peq.stale or self._loop.time() - self._last_peq_at >= self.interval
