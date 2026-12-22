@@ -56,6 +56,13 @@ UNSOLICITED = bytes.fromhex(
         Path(__file__).parents[1] / "unit/fixtures/dx5_ii_cmd_413_synthetic.hex"
     ).read_text(encoding="ascii")
 )
+METER = bytes.fromhex(
+    json.loads(
+        (
+            Path(__file__).parents[1] / "unit/fixtures/dx5_ii_setter_evidence.json"
+        ).read_bytes()
+    )["meter_frames"][0]
+)
 REQUEST = bytes.fromhex(
     "5ec7fffe0044ab564ace4d51b23232b7d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca18ea28a5161525e7a740a480ecdce274252b25251da594c4924425abeada5a00336b2895"
 )

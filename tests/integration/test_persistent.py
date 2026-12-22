@@ -23,6 +23,7 @@ from custom_components.topping_ble.protocol import StatusEvent
 from .conftest import (
     ADDRESS,
     FRAME,
+    METER,
     UNSOLICITED,
     WIRE,
     WIRE_PARTS,
@@ -609,6 +610,77 @@ async def test_partial_deadline_restarts_for_new_message(
         # An interleaved standalone message cannot extend a numbered assembly.
         assert session._partial_timer is second
     client.assert_released()
+
+
+async def test_meter_stream_keeps_the_session_and_publishes_nothing(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+    events: list[StatusEvent] = []
+
+    def stream(gatt: SimulatedGatt) -> None:
+        configure(gatt)
+        gatt.pre_request = METER
+        gatt.response = METER + FRAME + METER
+        gatt.chunks = []
+
+    simulation.configure = stream
+    session = transport.PersistentSession(events.append, lambda: None)
+    async with transport.async_persistent_session(hass, ADDRESS, session):
+        client = simulation.clients[0]
+        assert (await session.read_status()).raw["volume"] == 100
+        for _ in range(300):
+            client.emit(METER)
+        client.emit(event_frame(258, volume=151))
+        assert events == [StatusEvent("volume", 151)]
+        assert session.failure is None and session._partial_timer is None
+    client.assert_released()
+
+
+async def test_meter_stream_and_assembly_deadlines(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+    simulation.configure = configure
+    session = transport.PersistentSession(lambda event: None, lambda: None)
+    async with transport.async_persistent_session(hass, ADDRESS, session):
+        client = simulation.clients[0]
+        client.emit(METER[:4])
+        first = session._partial_timer
+        assert first is not None
+        # Every notification ends inside the next frame, so each needs a new deadline.
+        client.emit(METER[4:] + METER[:4])
+        second = session._partial_timer
+        assert second is not None and second is not first and first.cancelled()
+        client.emit(METER[4:] + WIRE_PARTS[0])
+        numbered = session._partial_timer
+        assert numbered is not None and numbered is not second
+        client.emit(METER)
+        # Meter frames cannot extend an unfinished numbered message.
+        assert session._partial_timer is numbered
+    client.assert_released()
+
+
+async def test_meter_stream_does_not_hide_a_missing_reply(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+
+    def stream(gatt: SimulatedGatt) -> None:
+        configure(gatt)
+        gatt.response = METER * 3
+        gatt.chunks = []
+
+    simulation.configure = stream
+    session = transport.PersistentSession(lambda event: None, lambda: None)
+    async with transport.async_persistent_session(hass, ADDRESS, session):
+        with (
+            patch.object(transport, "RESPONSE_TIMEOUT", 0.05),
+            pytest.raises(transport.CommunicationError) as failure,
+        ):
+            await session.read_status()
+        assert failure.value.reason == "no_matching_response"
+    simulation.clients[0].assert_released()
 
 
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])

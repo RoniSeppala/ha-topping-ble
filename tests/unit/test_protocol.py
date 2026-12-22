@@ -42,6 +42,14 @@ WIRE_STATUS = DeviceStatus(
 UNSOLICITED = bytes.fromhex(
     (FIXTURES / "dx5_ii_cmd_413_synthetic.hex").read_text(encoding="ascii")
 )
+# Recorded while the official app was connected.
+METER_FRAMES = [
+    bytes.fromhex(value)
+    for value in json.loads((FIXTURES / "dx5_ii_setter_evidence.json").read_bytes())[
+        "meter_frames"
+    ]
+]
+METER = METER_FRAMES[0]
 
 
 def frame(compressed: bytes) -> bytes:
@@ -524,6 +532,58 @@ def test_numbered_limits() -> None:
         PersistentDecoder().feed_messages(
             b"".join(numbered(encode(boundary + b" "), 100))
         )
+
+
+@pytest.mark.parametrize("wire,status", [(FRAME, STATUS), (WIRE, WIRE_STATUS)])
+def test_meter_frames_around_a_status_are_skipped(
+    wire: bytes, status: DeviceStatus
+) -> None:
+    decoder = PersistentDecoder()
+    for meter in METER_FRAMES:
+        assert decoder.feed_messages(meter) == []
+        assert not decoder.has_partial
+    assert decoder.feed_messages(METER + wire + METER) == [status]
+    assert not decoder.has_partial
+
+
+@pytest.mark.parametrize("size", [1, 7, 55, 56, 57, 1000])
+def test_meter_frames_between_numbered_parts_are_skipped(size: int) -> None:
+    data = b"".join(part + b"".join(METER_FRAMES) for part in WIRE_PARTS)
+    decoder = PersistentDecoder()
+    results = [
+        message
+        for offset in range(0, len(data), size)
+        for message in decoder.feed_messages(data[offset : offset + size])
+    ]
+    assert results == [WIRE_STATUS]
+    assert not decoder.has_partial
+
+
+def test_meter_frame_does_not_complete_a_numbered_message() -> None:
+    decoder = PersistentDecoder()
+    decoder.feed_messages(WIRE_PARTS[0])
+    generation = decoder.assembly_generation
+    decoder.feed_messages(METER)
+    assert decoder.assembly_generation == generation
+    assert decoder.incomplete(generation) == "incomplete_fragments"
+
+
+@pytest.mark.parametrize("offset", [6, 14, 30, 55])
+def test_corrupt_meter_frame_is_rejected(offset: int) -> None:
+    corrupt = bytearray(METER)
+    corrupt[offset] ^= 1
+    with pytest.raises(ProtocolError) as failure:
+        PersistentDecoder().feed_messages(corrupt)
+    assert failure.value.reason == "checksum"
+
+
+@pytest.mark.parametrize("length", [0, 4, 49, 51, 65535])
+def test_meter_marker_with_another_length_is_rejected(length: int) -> None:
+    with pytest.raises(ProtocolError) as failure:
+        PersistentDecoder().feed_messages(
+            struct.pack(">2sHH", b"\x5e\xc7", 0xFFFD, length)
+        )
+    assert failure.value.reason == "unsupported_sequence"
 
 
 @pytest.mark.parametrize("sequence", [1, 0xFFFD, 0xFFFF])

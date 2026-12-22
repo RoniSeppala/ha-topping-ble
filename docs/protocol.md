@@ -162,7 +162,7 @@ While the official app was connected, the device sent about 11 extra frames per 
 
 No app request that starts the stream was identified. A direct connection opened about 20 seconds after the app was closed received the stream without requesting it. Later direct connections, and every earlier one, received none. What starts and stops it is **unknown**.
 
-The production decoder does not know this marker and rejects the frame as `unsupported_sequence`. A status read can therefore fail when Home Assistant connects while the stream is running, for example just after the app was used.
+The production decoder checks the length and CRC32 of these frames and skips them, also between the parts of a numbered message (**verified (simulated)** with the recorded frames). It does not use the levels. A frame with this marker and another length is rejected as `unsupported_sequence`, and a corrupt one as `checksum`. Skipped frames do not extend the deadline of an unfinished numbered message. v0.3.1 and earlier reject every such frame, so a status read can fail when Home Assistant connects while the stream is running, for example just after the app was used.
 
 ### Unsolicited full status
 
