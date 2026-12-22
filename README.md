@@ -27,15 +27,17 @@ Verification status of each feature (the safety-relevant column is the last one)
 
 | Feature | Direct BLE experiments (Windows) | Simulated Home Assistant tests | Physical Home Assistant test | Details |
 | --- | --- | --- | --- | --- |
-| Discovery and read-only status | Done | Done | Done (PR 11, firmware V2.63, exact route and commit unconfirmed); fresh polling changed after v0.3.1, retest pending | [Bluetooth](docs/bluetooth.md#physical-home-assistant-verification) |
-| Configurable polling and pause | Not applicable | Done | Pending | [Bluetooth](docs/bluetooth.md#connection-lifecycle-and-polling) |
-| Persistent monitoring | Done (including a 25-minute idle period) | Done | Partial (v0.3.0: monitoring and recovery after a proxy power cycle; long sessions and Reconnect pending) | [Bluetooth](docs/bluetooth.md#v030-control-acceptance-pr-53), [Persistent BLE](docs/persistent-ble.md) |
-| Standby and wake notifications | Done | Done | Pending | [Standby investigation](docs/persistent-ble.md#standby-and-wake-investigation-pr-15) |
-| Remaining status fields (read-only) | Recorded full status and supervised front-panel observations | Done | Pending | [Bluetooth](docs/bluetooth.md#entities) |
+| Discovery and read-only status | Done | Done | Done (PR 11, firmware V2.63, exact route and commit unconfirmed); fresh polling retested after its v0.3.1 changes (bridge, PR 75) | [Bluetooth](docs/bluetooth.md#physical-home-assistant-verification) |
+| Configurable polling and pause | Not applicable | Done | Done (bridge, PR 75) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75) |
+| Persistent monitoring | Done (including a 25-minute idle period) | Done | Done (v0.3.0: monitoring and recovery after a proxy power cycle; bridge, PR 75: 45-minute session and Reconnect; long session through a proxy pending) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75), [Persistent BLE](docs/persistent-ble.md) |
+| Standby and wake notifications | Done | Done | Done (bridge, PR 75) | [Standby investigation](docs/persistent-ble.md#standby-and-wake-investigation-pr-15) |
+| Remaining status fields (read-only) | Recorded full status and supervised front-panel observations | Done | Partial (bridge, PR 75: stable values and front-panel changes; comparison with the device menus pending) | [Bluetooth](docs/bluetooth.md#entities) |
 | Mute control (preview) | Done | Done | Done (v0.3.0, both modes) | [Control protocol](docs/control-protocol.md) |
-| Power control (preview) | Done | Done | Partial (v0.3.0; wake within about 25 s of standby fails safely in persistent mode, [#56](https://github.com/RoniSeppala/ha-topping-ble/issues/56)) | [Bluetooth](docs/bluetooth.md#v030-control-acceptance-pr-53) |
-| Volume control (preview) | Direct BLE and official-app endpoint and step tests | Done | Done (v0.3.0; rapid-change error popups fixed in v0.3.1, physical retest pending) | [Bluetooth](docs/bluetooth.md#v030-control-acceptance-pr-53) |
+| Power control (preview) | Done | Done | Done (v0.3.0; early wake and wake while muted fixed and retested, bridge, PR 75) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75) |
+| Volume control (preview) | Direct BLE and official-app endpoint and step tests | Done | Done (v0.3.0; rapid changes and limit handling fixed and retested, bridge, PR 75) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75) |
 | Input and output control (preview) | Direct USB/OPT and HPA BAL/LO BAL round trips; all choices captured using the official app | Done | Done (v0.3.0, including muted routing, memory rules and fixed DAC) | [Bluetooth](docs/bluetooth.md#v030-control-acceptance-pr-53) |
+
+"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route.
 
 Control is restricted to the verified DX5 II firmware and safety settings. Volume accepts −99 to 0 dB at the active device step. Explicit output volume limits are required for volume increases, wake, unmute and routing. Routing that may restore unknown volume or gain is rejected. Fixed DAC mode supports the measured LO BAL/LO ALL and USB/OPT configuration with explicit 0 dB limits. See [Bluetooth control](docs/bluetooth.md#device-control) for safeguards and limitations.
 

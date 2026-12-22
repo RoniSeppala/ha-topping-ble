@@ -30,9 +30,8 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 
 | # | Task | Status | Hardware | Depends on |
 | --- | --- | --- | --- | --- |
-| 1.1 | Deferred v0.3.x control findings | planned ([#56](https://github.com/RoniSeppala/ha-topping-ble/issues/56)) | yes | none |
 | 1.2 | orjson dependency advisories | blocked (no fixed upstream release, [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22)) | no | none |
-| 1.3 | Outstanding physical Home Assistant verification | planned | yes | 1.1 or after it (one hardware slot) |
+| 1.3 | Outstanding physical Home Assistant verification | in progress ([PR 75](https://github.com/RoniSeppala/ha-topping-ble/pull/75)) | yes | the hardware slot |
 | 1.5 | Capability inventory confirmation | planned | no BLE writes | none |
 | 1.10 | Card toolchain, skeleton and CI | planned | no | none |
 | 1.11 | Serve and register the card from the integration | planned | no | 1.10 |
@@ -40,17 +39,13 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 | 1.13 | Card smoke test in a real Home Assistant frontend | planned | no | 1.11, 1.12 |
 | 1.14 | Card documentation and supervised physical acceptance | planned | yes | 1.13; the hardware slot |
 
-### 1.1 Deferred v0.3.x control findings
-
-Goal: diagnose and fix the findings in [#56](https://github.com/RoniSeppala/ha-topping-ble/issues/56): wake shortly after an integration power-off fails verification in persistent mode, fresh-mode entities became unavailable during rapid volume changes, and wake while muted is rejected. Physically retest the v0.3.1 fixes listed there, and fresh polling, which now shares its read path with persistent mode ([#71](https://github.com/RoniSeppala/ha-topping-ble/issues/71)), before releasing that change. Acceptance: each finding fixed with logged evidence and a regression test, or documented as a known limitation with the maintainer's agreement; test device restored and confirmed by fresh full status. Background: [PR 53 observations](control-protocol.md#home-assistant-acceptance-observations-pr-53).
-
 ### 1.2 orjson dependency advisories
 
 Goal: resolve [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22) as a dedicated dependency PR once a compatible fixed release exists. The assessment in the issue found none and confirmed that Home Assistant already imports a patched fork instead. Support for that fork currently ends on 31 May 2027, so check the issue again before then and with each Home Assistant update.
 
 ### 1.3 Outstanding physical Home Assistant verification
 
-Goal: close the "Pending" and "Partial" monitoring cells in the [README](../README.md) verification table: configurable polling and pause, the rest of persistent monitoring (long sessions and Reconnect), standby and wake notifications, and the remaining status fields. Record the connection route (local adapter or ESPHome proxy) and firmware. Acceptance: results recorded in [Bluetooth verification](bluetooth.md#verification-status) and the README table, following [installation](installation.md#supervised-acceptance-test). Can share a supervised session with 1.1 only if a single PR holds the hardware slot.
+Goal: close the "Pending" and "Partial" monitoring cells in the [README](../README.md) verification table: a long persistent session through an ESPHome proxy, and comparison of the remaining status fields with the device menus. The [Windows bridge session](bluetooth.md#windows-bridge-session-pr-75) covered the rest. Record the connection route (local adapter or ESPHome proxy) and firmware. Acceptance: results recorded in [Bluetooth verification](bluetooth.md#verification-status) and the README table, following [installation](installation.md#supervised-acceptance-test).
 
 ### 1.5 Capability inventory confirmation
 
@@ -117,7 +112,8 @@ Coarse and expected to change.
 ## Done
 
 - Discovery and read-only status, physically verified in Home Assistant ([Bluetooth verification](bluetooth.md#physical-home-assistant-verification)).
-- Configurable polling and pause; persistent monitoring; standby and wake notifications (simulated; physical verification is 1.3).
+- Configurable polling and pause; persistent monitoring; standby and wake notifications (simulated, and physically through a Windows bridge in [PR 75](https://github.com/RoniSeppala/ha-topping-ble/pull/75)).
+- Deferred v0.3.x control findings (former 1.1): early wake, rapid volume changes in fresh mode and wake while muted ([PR 75](https://github.com/RoniSeppala/ha-topping-ble/pull/75)).
 - Power, mute, volume, input and output control previews ([PR 31](https://github.com/RoniSeppala/ha-topping-ble/pull/31), physical acceptance [PR 53](https://github.com/RoniSeppala/ha-topping-ble/pull/53), fixes [PR 55](https://github.com/RoniSeppala/ha-topping-ble/pull/55)).
 - Documentation drift sweep (former 1.4): the control quick reference records v0.3.0 Home Assistant mute verification, and bluetooth.md describes the control entities (done, [PR 60](https://github.com/RoniSeppala/ha-topping-ble/pull/60)).
 - Read-only exposure of remaining status fields (former 1.6): labelled volume step, volume memory and output mode sensors, and disabled-by-default diagnostic raw sensors (done, [PR 64](https://github.com/RoniSeppala/ha-topping-ble/pull/64)).

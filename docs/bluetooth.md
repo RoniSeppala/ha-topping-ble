@@ -144,7 +144,7 @@ Volume memory following an output or input can restore a different volume and he
 
 Output changes require configured limits on both the present and destination physical outputs. Muted routing is available in both directions for the measured low-gain, 0.5 dB, disabled-memory USB/OPT and HPA BAL/LO BAL route pairs; all four directions were physically observed.
 
-Wake while muted is rejected: the device unmutes when woken from muted standby (see [control protocol](control-protocol.md#home-assistant-acceptance-observations-pr-53)).
+Waking the device from muted standby also unmutes it (see [control protocol](control-protocol.md#home-assistant-acceptance-observations-pr-53)). Wake while muted is therefore accepted only when the stored volume is within the configured limits, and completes only when full status reports the device awake and unmuted. It is rejected for fixed DAC output and high gain, where it is unverified.
 
 The fixed DAC operations additionally require disabled memory, low gain and the 0.5 dB setting as measured.
 
@@ -152,7 +152,7 @@ Unexpected volume, step or gain changes in the acknowledgement or full status in
 
 ### Command execution and recovery
 
-An unsent control request expires 10 seconds after admission. In persistent mode, a clean session whose last complete status retrieval remains within its monotonic freshness bound (`interval + 12 s`) can send both mute-on and unmute promptly (still enforcing the active output's volume limit on unmute) and publish the result on a matching acknowledgement, followed by a debounced background status reconciliation.
+An unsent control request expires 10 seconds after admission. In fresh mode this includes opening the connection and the first status read, so a slow connection can expire a request before anything is written. The request then reports an error, the status just read is published and the setting is unchanged. In persistent mode, a clean session whose last complete status retrieval remains within its monotonic freshness bound (`interval + 12 s`) can send both mute-on and unmute promptly (still enforcing the active output's volume limit on unmute) and publish the result on a matching acknowledgement, followed by a debounced background status reconciliation.
 
 Dirty or expired baselines and an unmute following an unconfirmed mute require a full status read before sending.
 
@@ -162,9 +162,11 @@ Fresh mode opens one temporary connection and reads full status before and after
 
 Rapid absolute volume requests coalesce for 150 ms, retaining at most one submitted request and the newest unsent request. A pending volume request can reuse the preceding confirmed full status for up to 500 ms on the same clean persistent session.
 
-A newer invalid request reaching the integration invalidates earlier unsent volume requests. A volume request replaced by a newer volume request before its setter was written finishes without an error, and the newest request reports the outcome. Invalidation for any other reason is reported as an error.
+A newer invalid request reaching the integration invalidates earlier unsent volume requests. In fresh mode, the connection already being opened for a volume request carries the newest requested value. A volume request replaced by a newer volume request before its setter was written finishes without an error, and the newest request reports the outcome. Invalidation for any other reason is reported as an error.
 
 Conflicting requests, external changes, invalidated sessions, option changes and lifecycle interruption discard pending volume. The deadline and authorisation are checked immediately before handing a setter to the Bluetooth backend. Power, mute and routing actions do not accumulate a queue.
+
+If a control request fails or is cancelled in fresh mode and leaves the entities unavailable, the integration reads the status once, 5 seconds later, instead of waiting for the next poll. This recovery read sends no setter and never repeats the failed request.
 
 Uncertain submitted writes invalidate the session. A backend may complete a previously submitted write after cancellation; the existing cleanup fence prevents replacement communication until that operation settles.
 
@@ -251,7 +253,7 @@ The maintainer reported successful physical testing of [PR 11](https://github.co
 
 Automatic discovery, BLE connection and protocol communication succeeded. All seven entities present in PR 11 functioned and synchronised with the DX5 II. Monitoring worked during device sleep, recovered after Bluetooth obstruction and automatically resumed following a Home Assistant restart. Polling stopped after integration removal. No unexpected physical device state changes were observed.
 
-The exact tested commit and active Bluetooth connection route remain unconfirmed. See [the recorded transaction measurements](protocol.md#home-assistant-transaction-evidence). PR 11 did not include the configurable polling intervals, pausing, the output entity, persistent mode or the manual buttons. The PR 53 sessions below covered part of persistent mode, the output entity with HPA BAL and LO BAL, and **Retrieve status** as recovery in fresh mode. The polling intervals, pausing, **Reconnect** and changes made on the device itself (apart from two front-panel wakes) still need supervised physical verification.
+The exact tested commit and active Bluetooth connection route remain unconfirmed. See [the recorded transaction measurements](protocol.md#home-assistant-transaction-evidence). PR 11 did not include the configurable polling intervals, pausing, the output entity, persistent mode or the manual buttons. The PR 53 sessions below covered part of persistent mode, the output entity with HPA BAL and LO BAL, and **Retrieve status** as recovery in fresh mode. The [Windows bridge session](#windows-bridge-session-pr-75) covered the polling intervals, pausing, **Reconnect** and changes made on the device itself.
 
 #### v0.3.0 control acceptance (PR 53)
 
@@ -280,6 +282,30 @@ No unrequested change to volume, mute, gain, input or output was observed; level
 
 A Developer tools action on the unavailable Volume entity showed no error because Home Assistant drops unavailable entities from entity actions.
 
-The defects fail safely. PR 55 (v0.3.1) fixes clearing a limit in the options form (the previous value was restored), adds −50 dB default limits for new entries, shows the pending volume target, caps the slider at the active limit and removes the error popups for superseded volume requests. These fixes are verified only in simulated Home Assistant tests.
+The defects fail safely. PR 55 (v0.3.1) fixes clearing a limit in the options form (the previous value was restored), adds −50 dB default limits for new entries, shows the pending volume target, caps the slider at the active limit and removes the error popups for superseded volume requests. The [Windows bridge session](#windows-bridge-session-pr-75) retested these fixes, except the default limits of new entries, and resolved the wake defect, the fresh-mode unavailability and wake while muted ([issue 56](https://github.com/RoniSeppala/ha-topping-ble/issues/56)).
 
-The wake defect, the fresh-mode unavailability during rapid changes and wake while muted need supervised device testing and are tracked in [issue 56](https://github.com/RoniSeppala/ha-topping-ble/issues/56).
+#### Windows bridge session (PR 75)
+
+On 22 December 2026 the maintainer supervised a session with Home Assistant Core 2026.12.2 on Linux. A private test component forwarded its Bluetooth calls to a Windows adapter and allowed only the commands of the current step. The device reported raw firmware versions 611, 611 and 260. All outputs and triggers were disconnected and the volume stayed at −90 dB or quieter. These results do not verify the local-adapter or ESPHome proxy route, or real advertisement expiry.
+
+The monitoring checks and diagnosis used revision `4133e2e`. The fixes were then retested with revision `6ec23ad`.
+
+| Area | Result |
+| --- | --- |
+| Fresh polling at 15, 30 and 60 s | Pass: 3, 3 and 10 cycles, one status request each, every connection released |
+| Pause while idle and during a request, resume, reload, restart while paused | Pass: no requests while paused |
+| **Retrieve status** and **Reconnect** | Pass, including Reconnect during a request and during the retry delay |
+| System polling disabled | Pass in both modes: no periodic requests |
+| Persistent session | Pass: one connection for 46 minutes, then a clean disconnect |
+| Lost connection | Pass: monitoring recovered after about 10 s. A connection lost during a mute request reported an error, recovered by reading and did not resend the command |
+| Front-panel volume, mute, input, gain, standby and wake | Pass: entities and events agreed, confirmed by the next full status |
+| Entry removal | Pass: connection released, no further requests |
+| Volume limits and pending target | Pass: the range stops at the limit, louder and unlimited increases are rejected without a write, clearing a limit unsets it |
+| Wake 2 and 10 s after power-off, persistent | Failed before the fix, passed after it |
+| Wake while muted | Pass after the fix in both modes: awake and unmuted at the stored volume |
+| Rapid volume changes | Persistent passed before the fixes. Fresh failed in one of three bursts before the fix and passed three of three after it, with one connection and one volume write each |
+| Failed fresh-mode write | Before the fix, entities were still unavailable 25 s later. After it, one status read restored them within about 16 s |
+
+One fresh-mode volume request expired because its connection took 8.2 s to open. Nothing was written and monitoring stayed available. This is a known limitation of fresh mode with a slow connection.
+
+The final full status matched the initial status in all 49 fields.
