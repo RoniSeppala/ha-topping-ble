@@ -31,6 +31,7 @@ from .conftest import (
     SimulatedGatt,
     Simulation,
     advertise,
+    reached,
 )
 
 
@@ -242,7 +243,7 @@ async def test_concurrent_selection_and_cancellation(
             first["flow_id"], {CONF_ADDRESS: ADDRESS}
         )
     )
-    await entered.wait()
+    await reached(entered)
     repeated = await hass.config_entries.flow.async_configure(
         first["flow_id"], {CONF_ADDRESS: ADDRESS}
     )

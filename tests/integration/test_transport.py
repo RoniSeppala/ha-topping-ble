@@ -1,10 +1,8 @@
 """Exercise the complete simulated read-only BLE transaction."""
 
 import asyncio
-import json
 import logging
 import struct
-import zlib
 from unittest.mock import PropertyMock, patch
 
 import pytest
@@ -28,26 +26,10 @@ from .conftest import (
     Simulation,
     advertise,
     decode_request,
-    response_frame,
+    invalid_errmsg_frame,
+    reached,
+    status_frame,
 )
-
-
-def status_frame(**settings: object) -> bytes:
-    message = json.loads(zlib.decompress(FRAME[6:-4], wbits=-15))
-    message["data"].update(settings)
-    compressed = zlib.compress(json.dumps(message).encode(), wbits=-15)
-    return (
-        struct.pack(">2sHH", b"\x5e\xc7", 65534, len(compressed) + 4)
-        + compressed
-        + zlib.crc32(compressed).to_bytes(4, "big")
-    )
-
-
-def invalid_errmsg_frame(errmsg: dict[str, object]) -> bytes:
-    message = json.loads(zlib.decompress(FRAME[6:-4], wbits=-15))
-    del message["errmsg"]
-    message.update(errmsg)
-    return response_frame(message)
 
 
 @pytest.mark.parametrize("errmsg", [{"errmsg": "error"}, {}, {"errmsg": 0}])
@@ -295,7 +277,7 @@ async def test_cancellation_and_stale_callback(
 
     simulation.configure = configure
     task = asyncio.create_task(transport.async_get_status(hass, ADDRESS))
-    await entered.wait()
+    await reached(entered)
     with pytest.raises(transport.CommunicationError, match="active"):
         await transport.async_get_status(hass, ADDRESS)
     task.cancel()
@@ -314,7 +296,7 @@ async def test_cancellation_and_stale_callback(
 
     simulation.configure = configure_next
     task = asyncio.create_task(transport.async_get_status(hass, ADDRESS))
-    await entered.wait()
+    await reached(entered)
     old.emit(b"".join(WIRE_PARTS[1:]))
     simulation.clients[1].emit(UNSOLICITED + status_frame(volume=101))
     assert (await task).raw["volume"] == 101
@@ -505,7 +487,7 @@ async def test_cancellation_during_cleanup_waits_without_publishing(
 
     simulation.configure = configure
     task = asyncio.create_task(transport.async_get_status(hass, ADDRESS))
-    await entered.wait()
+    await reached(entered)
     task.cancel()
     await asyncio.sleep(0)
     task.cancel()

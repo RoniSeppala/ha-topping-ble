@@ -361,6 +361,11 @@ def test_other_command_is_ignored_and_other_session_is_rejected() -> None:
     assert error.value.reason == "invalid_envelope"
 
 
+def test_fresh_decoder_rejects_overlapping_status() -> None:
+    with pytest.raises(ProtocolError, match="Overlapping"):
+        StatusResponseAssembler().feed(WIRE_PARTS[0] + FRAME)
+
+
 def test_fresh_decoder_frame_count_limit() -> None:
     assembler = StatusResponseAssembler()
     unrelated = json.loads(RECORDED)

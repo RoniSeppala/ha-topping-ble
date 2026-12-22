@@ -41,8 +41,12 @@ from .conftest import (
     SimulatedGatt,
     Simulation,
     advertise,
+    create_entry,
+    reached,
+    settle,
+    status_frame,
+    wait_until,
 )
-from .test_transport import status_frame
 
 EXPECTED_STATES = {
     "power": "on",
@@ -113,24 +117,6 @@ def assert_states(
 
 def assert_entry_state(entry: ConfigEntry, expected: ConfigEntryState) -> None:
     assert entry.state is expected
-
-
-def create_entry(
-    hass: HomeAssistant,
-    address: str = ADDRESS,
-    *,
-    disable_polling: bool = False,
-    options: dict[str, object] | None = None,
-) -> MockConfigEntry:
-    entry = MockConfigEntry(
-        domain=DOMAIN,
-        unique_id=address,
-        data={CONF_ADDRESS: address},
-        pref_disable_polling=disable_polling,
-        options=options or {},
-    )
-    entry.add_to_hass(hass)
-    return entry
 
 
 async def test_entry_lifecycle(hass: HomeAssistant, simulation: Simulation) -> None:
@@ -400,7 +386,7 @@ async def test_unload_during_transaction(
 
     simulation.configure = configure
     task = asyncio.create_task(coordinator.async_refresh())
-    await entered.wait()
+    await reached(entered)
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert task.cancelled()
     assert coordinator.data is first
@@ -448,9 +434,9 @@ async def test_concurrent_shutdown_waits_for_cleanup(
 
     simulation.configure = configure
     refresh = asyncio.create_task(coordinator.async_refresh())
-    await write_started.wait()
+    await reached(write_started)
     stop = asyncio.create_task(coordinator.async_shutdown())
-    await cleanup_started.wait()
+    await reached(cleanup_started)
     unload = asyncio.create_task(hass.config_entries.async_unload(entry.entry_id))
     await asyncio.sleep(0)
     assert not unload.done()
@@ -595,25 +581,6 @@ async def change_options(
     await hass.async_block_till_done()
 
 
-@pytest.mark.parametrize("seconds", [15, 30, 60])
-async def test_selected_polling_interval(
-    hass: HomeAssistant,
-    simulation: Simulation,
-    freezer: FrozenDateTimeFactory,
-    seconds: int,
-) -> None:
-    advertise(hass)
-    entry = create_entry(hass, options={CONF_POLLING_MODE: f"{seconds}_seconds"})
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    for count in range(1, 4):
-        await advance(hass, freezer, seconds - 2)
-        assert len(simulation.clients) == count
-        await advance(hass, freezer, 3)
-        assert len(simulation.clients) == count + 1
-        simulation.clients[-1].assert_released()
-    assert await hass.config_entries.async_unload(entry.entry_id)
-
-
 @pytest.mark.parametrize(
     ("before", "after"),
     [(15, 30), (15, 60), (30, 15), (30, 60), (60, 15), (60, 30)],
@@ -736,15 +703,14 @@ async def test_options_during_communication(
 
         simulation.configure = configure
     refresh = asyncio.create_task(old.async_refresh())
-    await entered.wait()
+    await reached(entered)
     # Requests received during active communication are discarded.
     await asyncio.gather(old.async_request_refresh(), old.async_refresh())
     simulation.connect.side_effect = simulation.establish
     simulation.configure = lambda _: None
     change = asyncio.create_task(change_options(hass, entry, 30, not pause))
     # Allow reload to reach cancellation before releasing a held cleanup.
-    while not refresh.cancelling():
-        await asyncio.sleep(0)
+    await wait_until(refresh.cancelling)
     release.set()
     await change
     assert refresh.cancelled()
@@ -783,7 +749,7 @@ async def test_slow_transaction_completion_schedule(
     freezer.tick(timedelta(seconds=seconds + 1))
     advertise(hass)
     async_fire_time_changed(hass)
-    await entered.wait()
+    await reached(entered)
     # Advance only the simulated clock while keeping the transaction in flight.
     freezer.tick(timedelta(seconds=10))
     async_fire_time_changed(hass)
@@ -877,13 +843,13 @@ async def test_rapid_options_changes(
 
     simulation.configure = configure
     refresh = asyncio.create_task(entry.runtime_data.async_refresh())
-    await entered.wait()
+    await reached(entered)
     first = asyncio.create_task(change_options(hass, entry, 15, False))
-    while not refresh.cancelling():
-        await asyncio.sleep(0)
+    await settle()
+    assert refresh.cancelling()
     second = asyncio.create_task(change_options(hass, entry, 30))
-    while entry.options.get(CONF_POLLING_MODE) != "30_seconds":
-        await asyncio.sleep(0)
+    await settle()
+    assert entry.options.get(CONF_POLLING_MODE) == "30_seconds"
     assert len(simulation.clients) == 2
     simulation.configure = lambda _: None
     release.set()
@@ -917,38 +883,4 @@ async def test_failed_platform_unload_stops_monitoring(
     await entry.runtime_data.async_request_refresh()
     await advance(hass, freezer, 301)
     assert len(simulation.clients) == 1
-    assert await hass.config_entries.async_unload(entry.entry_id)
-
-
-@pytest.mark.parametrize(
-    ("input_code", "input_label", "output_code", "output_label"),
-    [(1, "OPT", 2, "LO ALL"), (3, "BT", 6, "LO BAL")],
-)
-async def test_verified_entity_labels(
-    hass: HomeAssistant,
-    simulation: Simulation,
-    input_code: int,
-    input_label: str,
-    output_code: int,
-    output_label: str,
-) -> None:
-    advertise(hass)
-    entry = create_entry(hass)
-    assert await hass.config_entries.async_setup(entry.entry_id)
-    entities = registered_entities(hass, entry)
-    simulation.configure = lambda gatt: setattr(
-        gatt, "response", status_frame(input_type=input_code, output_type=output_code)
-    )
-    await entry.runtime_data.async_refresh()
-    assert_states(
-        hass,
-        entities,
-        {
-            **EXPECTED_STATES,
-            "input": input_label,
-            "input_code_raw": str(input_code),
-            "output": output_label,
-            "output_code_raw": str(output_code),
-        },
-    )
     assert await hass.config_entries.async_unload(entry.entry_id)

@@ -45,9 +45,10 @@ from .conftest import (
     SimulatedGatt,
     Simulation,
     advertise,
+    reached,
+    status_frame,
+    wait_until,
 )
-from .test_persistent import wait_until
-from .test_transport import status_frame
 
 CUSTOM_TITLE = "Desk Amplifier Private Title Canary"
 
@@ -448,7 +449,7 @@ async def test_diagnostics_does_not_wait_on_active_transaction_lock(
 
     simulation.configure = hold_transaction
     refresh_task = asyncio.create_task(entry.runtime_data.async_refresh())
-    await entered.wait()
+    await reached(entered)
     assert entry.runtime_data._operation.locked()
 
     connect_count_before = simulation.connect.await_count
