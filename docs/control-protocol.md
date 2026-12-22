@@ -97,11 +97,11 @@ The guard checks current volume, gain, operating mode, input/output selection, e
 Observed by the maintainer on 21 December 2026 through Home Assistant at revision `78f484d`, firmware V2.63, with all outputs isolated. Single observations unless stated.
 
 - Standby retains mute: after a Home Assistant mute and power-off, the mute sensor still reported muted 10 seconds into standby (**verified (hardware)**).
-- Waking from muted standby with the front-panel button unmuted the device: the display showed unmuted immediately, and the status followed about 0.5–1 seconds later (**verified (hardware)**, two front-panel wakes). The same is expected for a Bluetooth wake but is **unknown**, because the integration rejects wake while muted.
+- Waking from muted standby with the front-panel button unmuted the device: the display showed unmuted immediately, and the status followed about 0.5–1 seconds later (**verified (hardware)**, two front-panel wakes). A Bluetooth wake does the same: four wakes from muted standby returned awake and unmuted at the stored volume, without a mute notification (**verified (hardware)**, two direct and two through the integration, low gain, HPA BAL, PRE, [PR 75](bluetooth.md#windows-bridge-session-pr-75)). Fixed DAC output and high gain are **unknown**.
 - Wake took about 2 seconds to start on the device, with full status about 5 seconds after the request in persistent mode, comparable to the official app.
 - Returning from fixed DAC mode to PRE restored −45 dB (earlier −40 dB), confirming that the mode change restores a stored, possibly louder, level (**verified (hardware)**).
 - Headphone gain and fixed line-output mode affected only their own ports; the other ports kept their own settings (maintainer observation, **recorded**).
-- An integration wake within about 25 seconds of an integration power-off failed verification in persistent mode (`state_mismatch`) at 2, 10 and 23 second gaps, while a wake after 65 seconds succeeded. The failure fenced control and recovered read-only within about a second. The maintainer later confirmed the device woke in both repeated attempts and Home Assistant recovered within about a second. Which setting or event differed is **unknown**. v0.3.1 logs the field-level cause at debug level; the diagnosis is tracked in [issue 56](https://github.com/RoniSeppala/ha-topping-ble/issues/56).
+- An integration wake within about 25 seconds of an integration power-off failed verification in persistent mode (`state_mismatch`) at 2, 10 and 23 second gaps, while a wake after 65 seconds succeeded. The failure fenced control and recovered read-only within about a second. The maintainer later confirmed the device woke in both repeated attempts and Home Assistant recovered within about a second. The cause was command `394` (`dc_detection_sensitivity`), which the device sends after a wake and which the control path rejected as unrecognised when it arrived before verification finished. The value matched the full status (**verified (hardware)**, reproduced at 2, 10, 23 and 40 second gaps). The integration now accepts the event when its value agrees with the full status ([PR 75](bluetooth.md#windows-bridge-session-pr-75)).
 
 ### Authentication and response correlation
 
@@ -157,7 +157,7 @@ Compare the phone app and Web controller against the following candidates. Recor
 | VU reference level, meter visibility, language | 372, `vu_display_mode`, `language` |
 | Auto standby/wake, trigger output, remote enable and mute behaviour | `power_trigger`, `trigger_out`, `remote_enable`, `remote_mute` |
 | Remote A/B and knob press/double press assignments | Corresponding status fields |
-| DC protection sensitivity | 394; documentation only |
+| DC protection sensitivity | 394 notification after wake, `dc_detection_sensitivity` in status; read only |
 | Model, firmware, signal presence, sampling rate | Status and 298 |
 | Audio format, bit depth, Bluetooth codec | Unknown |
 | FFT and VU levels | Official app capability |

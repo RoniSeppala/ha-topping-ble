@@ -1,0 +1,40 @@
+{
+    "description": "State events recorded after a Bluetooth wake (command 256) from muted standby on 2026-12-22: DX5 II, raw versions 611/611/260, USB input, HPA BAL output, low gain, -90 dB, volume memory disabled. Single-frame notifications in arrival order; no identifiers.",
+    "events": [
+        {
+            "cmd": 344,
+            "data": {
+                "display_mode": 2
+            },
+            "hex": "5ec7fffe0051ab564ace4d51b2323631d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca18e828a5161525e7a700a520ecdce274252b25251da594c4924425ab6aa594cce2829cc4caf85cb022a3da5a00f024c621"
+        },
+        {
+            "cmd": 372,
+            "data": {
+                "vu_meter_level": 0
+            },
+            "hex": "5ec7fffe0056ab564ace4d51b2323637d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca18e828a5161525e7a700a520ecdce274252b25251da594c4924425ab6aa5b2d2f8dcd492d4a2f89cd4b2d41c252b83da5a00ca149f7b"
+        },
+        {
+            "cmd": 394,
+            "data": {
+                "dc_detection_sensitivity": 1
+            },
+            "hex": "5ec7fffe005fab564ace4d51b232b634d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca18e828a5161525e7a700a520ecdce274252b25251da594c4924425ab6aa594e4f894d492d4e4924ca09ee2d4bce2cc92ccb2cc924a252bc3da5a007afdf9a8"
+        },
+        {
+            "cmd": 256,
+            "data": {
+                "is_on": true
+            },
+            "hex": "5ec7fffe0050ab564ace4d51b2323235d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca18e828a5161525e7a700a520ecdce274252b25251da594c4924425ab6aa5cce2f8fc3c25ab92a2d2d4da5a0084a616d2"
+        },
+        {
+            "cmd": 258,
+            "data": {
+                "volume": 180
+            },
+            "hex": "5ec7fffe004fab564ace4d51b23232b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca18e828a5161525e7a700a520ecdce274252b25251da594c4924425ab6aa5b2fc9cd25ca0b4a185416d2d008bbd184d"
+        }
+    ]
+}

@@ -186,6 +186,15 @@ def verify_control(
     changed = CONTROL_ARGUMENTS[command][0]
     for field in _CONTROL_SETTINGS:
         expected = value if field == changed else before.raw[field]
+        if (
+            field == "is_mute"
+            and command == CMD_POWER
+            and before.raw["is_on"] == 0
+            and after.raw["is_on"] == value == 1
+            and after.raw["is_mute"] == 0
+        ):
+            # Waking from muted standby clears mute without a mute event.
+            continue
         if after.raw[field] != expected:
             raise ProtocolError(
                 "state_mismatch",
@@ -308,6 +317,8 @@ _EVENT_FIELDS = {
     330: "peq_index",
     370: "step",
     376: "volume_memory_mode",
+    # Reported on every recorded wake, before or after the confirming status.
+    394: "dc_detection_sensitivity",
 }
 
 
