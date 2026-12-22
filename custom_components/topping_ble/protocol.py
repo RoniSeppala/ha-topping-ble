@@ -11,6 +11,8 @@ from types import MappingProxyType
 _MAGIC = b"\x5e\xc7"
 _SINGLE_FRAME = 0xFFFE
 _FINAL_FRAGMENT = 0xFFFF
+# Sequence marker and body length of the binary live level frames.
+_METER_HEADER = (0xFFFD, 50)
 _HEADER = struct.Struct(">2sHH")
 _MAX_PAYLOAD_SIZE = 262_144
 _RECEIVE_BUDGET = 128 * 1024
@@ -218,12 +220,17 @@ def _frame_size(sequence: int, length: int) -> int:
     return _HEADER.size + int(length)
 
 
-def _decode_body(body: bytes) -> bytes:
+def _checked_content(body: bytes) -> bytes:
     if len(body) < 4:
         raise ProtocolError("invalid_length", "Invalid message body length")
-    compressed = body[:-4]
-    if zlib.crc32(compressed) != int.from_bytes(body[-4:], "big"):
+    content = body[:-4]
+    if zlib.crc32(content) != int.from_bytes(body[-4:], "big"):
         raise ProtocolError("checksum", "Invalid frame checksum")
+    return content
+
+
+def _decode_body(body: bytes) -> bytes:
+    compressed = _checked_content(body)
 
     decoder = zlib.decompressobj(-15)
     try:
@@ -426,12 +433,20 @@ class PersistentDecoder:
             if self._first_header is None:
                 self._first_header = header
             sequence, body_length = header
-            self._validate_sequence(sequence)
+            if header != _METER_HEADER:
+                self._validate_sequence(sequence)
             size = _frame_size(sequence, body_length)
             if len(self._buffer) < size:
                 break
             body = bytes(self._buffer[_HEADER.size : size])
             del self._buffer[:size]
+            if header == _METER_HEADER:
+                # Levels are not used. A skipped frame completes the pending data
+                # unless a numbered message is still waiting for its next part.
+                _checked_content(body)
+                if self._next_sequence is None:
+                    self._generation += 1
+                continue
             complete = self._assemble_body(sequence, body)
             if complete is None:
                 continue

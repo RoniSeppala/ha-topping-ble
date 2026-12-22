@@ -32,7 +32,6 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 | --- | --- | --- | --- | --- |
 | 1.2 | orjson dependency advisories | blocked (no fixed upstream release, [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22)) | no | none |
 | 1.3 | Outstanding physical Home Assistant verification | in progress ([PR 75](https://github.com/RoniSeppala/ha-topping-ble/pull/75)) | yes | the hardware slot |
-| 1.15 | Tolerate the live meter stream | planned | no | none |
 | 1.10 | Card toolchain, skeleton and CI | planned | no | none |
 | 1.11 | Serve and register the card from the integration | planned | no | 1.10 |
 | 1.12 | Card MVP and visual editor | planned | no | 1.10 |
@@ -46,10 +45,6 @@ Goal: resolve [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22) as 
 ### 1.3 Outstanding physical Home Assistant verification
 
 Goal: close the "Pending" and "Partial" monitoring cells in the [README](../README.md) verification table: a long persistent session through an ESPHome proxy, and comparison of the remaining status fields with the device menus. The [Windows bridge session](bluetooth.md#windows-bridge-session-pr-75) covered the rest. Record the connection route (local adapter or ESPHome proxy) and firmware. Acceptance: results recorded in [Bluetooth verification](bluetooth.md#verification-status) and the README table, following [installation](installation.md#supervised-acceptance-test).
-
-### 1.15 Tolerate the live meter stream
-
-Goal: a status read or persistent session no longer fails when the device is still sending its [live meter stream](protocol.md#live-meter-stream), for example just after the official app was used. Acceptance: valid meter frames are skipped without affecting assembly deadlines, corrupt ones are still rejected, and regression tests replay the recorded frames between and inside numbered messages.
 
 ### Custom card MVP (1.10 to 1.14)
 
@@ -121,5 +116,6 @@ Coarse and expected to change.
 - Home Assistant diagnostics download with identifier redaction (former 1.9, done, [PR 66](https://github.com/RoniSeppala/ha-topping-ble/pull/66)).
 - Custom card architecture decision (former 1.7): the card is bundled in the integration, as recorded in [#67](https://github.com/RoniSeppala/ha-topping-ble/issues/67); the MVP is planned as 1.10 to 1.14 (done, [PR 68](https://github.com/RoniSeppala/ha-topping-ble/pull/68)).
 - Capability inventory confirmed against the official app, with captured setters for the remaining settings (former 1.5, [PR 77](https://github.com/RoniSeppala/ha-topping-ble/pull/77)).
+- Live meter stream tolerated in both connection modes (former 1.15, simulated, [PR 79](https://github.com/RoniSeppala/ha-topping-ble/pull/79)).
 - Repository review: agent rules trimmed to what is used, outdated documentation corrected and issue forms added ([PR 72](https://github.com/RoniSeppala/ha-topping-ble/pull/72)), control safety tests strengthened and the integration simplified ([PR 73](https://github.com/RoniSeppala/ha-topping-ble/pull/73)), and one status-read path for both connection modes ([PR 74](https://github.com/RoniSeppala/ha-topping-ble/pull/74)).
 - Preview releases up to v0.3.1 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).

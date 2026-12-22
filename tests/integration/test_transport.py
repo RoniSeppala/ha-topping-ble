@@ -15,6 +15,7 @@ from custom_components.topping_ble import transport
 from .conftest import (
     ADDRESS,
     FRAME,
+    METER,
     NOTIFY_UUID,
     SECOND,
     SERVICE_UUID,
@@ -624,6 +625,22 @@ async def test_response_deadline_diagnostics(
     assert failure.value.stage == "response"
     assert failure.value.reason == reason
     assert f"failed stage=response reason={reason} notifications=" in caplog.text
+    simulation.clients[0].assert_released()
+
+
+async def test_meter_stream_during_a_fresh_read_is_skipped(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+
+    def configure(gatt: SimulatedGatt) -> None:
+        gatt.pre_request = METER
+        gatt.response = METER + METER.join(WIRE_PARTS) + METER
+        gatt.chunks = []
+
+    simulation.configure = configure
+    status = await transport.async_get_status(hass, ADDRESS)
+    assert status.raw["device_name"] == "DX5 II"
     simulation.clients[0].assert_released()
 
 
