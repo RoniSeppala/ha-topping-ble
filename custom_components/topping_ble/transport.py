@@ -21,6 +21,7 @@ from homeassistant.util.hass_dict import HassKey
 from .protocol import (
     ACTION_COMMANDS,
     CMD_APTX,
+    CMD_BALANCE,
     CMD_INPUT,
     CMD_MUTE,
     CMD_OUTPUT,
@@ -82,9 +83,9 @@ RECALLED_FIELDS = (
 FOLLOW_UP_EVENTS = {CMD_STEP: CMD_STATUS, CMD_PEQ_SLOT: CMD_PEQ_STATE}
 FOLLOW_UP_TIMEOUT = 3
 # A scene is applied in steps, and was reported for up to 3.7 s after the reply.
-# The time for a custom button is a design bound.
+# Every other recall was recorded with this pause, and reported within 0.9 s.
 SCENE_SETTLE = 4.5
-BUTTON_SETTLE = 1.5
+RECALL_SETTLE = 1.5
 UNSUBSCRIBE_TIMEOUT = 5
 DISCONNECT_TIMEOUT = 10
 # The device needed about 11 s to answer a new connection after an aptX change.
@@ -948,7 +949,7 @@ class PersistentSession(_Transaction):
                 data: Mapping[str, object],
                 current: DeviceStatus,
                 check: Callable[[DeviceStatus], None],
-            ) -> None:
+            ) -> CommandAcknowledgement:
                 """Send one step, based on a status that was read just before it."""
                 read_at = self._loop.time()
 
@@ -966,6 +967,7 @@ class PersistentSession(_Transaction):
                     mark_submitted,
                 )
                 assert isinstance(result, CommandAcknowledgement)
+                return result
 
             async def set_mute(
                 mute: int, current: DeviceStatus, check: Callable[[DeviceStatus], None]
@@ -980,16 +982,31 @@ class PersistentSession(_Transaction):
             if unmute_policy is not None:
                 current = await set_mute(1, before, policy)
                 # The policy accepted the state before this mute.
-                await write(command, arguments, current, lambda _: None)
+                reply = await write(command, arguments, current, lambda _: None)
             else:
-                await write(command, arguments, current, policy)
-            if command in ACTION_COMMANDS:
-                await asyncio.sleep(
-                    SCENE_SETTLE if command in SCENE_COMMANDS else BUTTON_SETTLE
-                )
-                self.check_live()
+                reply = await write(command, arguments, current, policy)
+            await asyncio.sleep(
+                SCENE_SETTLE if command in SCENE_COMMANDS else RECALL_SETTLE
+            )
+            self.check_live()
+            assert self._control_events is not None
+            settled = len(self._control_events)
             after = await self.read_status()
             verify_recall(current, after, command, value)
+            if command in ROUTING_COMMANDS and (
+                (reply.volume, reply.step) != (after.raw["volume"], after.raw["step"])
+            ):
+                raise ProtocolError(
+                    "state_mismatch", "The recalled volume changed after the reply"
+                )
+            if any(
+                isinstance(event, UnrecognisedEvent) and event.command == CMD_BALANCE
+                for event in self._control_events[settled:]
+            ):
+                # It may be newer than the status, and counts against the limit.
+                raise ProtocolError(
+                    "state_mismatch", "The balance changed during control"
+                )
             self._check_recall_events(after)
             if unmute_policy is not None:
                 after = await set_mute(0, after, unmute_policy)

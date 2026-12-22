@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from .control import is_baseline_fresh
 from .protocol import (
+    CMD_INPUT,
     CMD_MUTE,
     CMD_PEQ_MEMORY,
     CMD_STATUS,
@@ -384,7 +385,9 @@ class PersistentMonitor:
             def mark_submitted(before: DeviceStatus) -> None:
                 nonlocal was_submitted
                 was_submitted = True
-                if command in (CMD_PEQ_MEMORY, *SCENE_COMMANDS):
+                if command in (CMD_PEQ_MEMORY, *SCENE_COMMANDS) or (
+                    command == CMD_INPUT and before.raw.get("peq_memory_mode") == 0
+                ):
                     # The recalled slot is not reported, unlike the on/off state.
                     self.coordinator.peq_state.pop("peq_index", None)
                 submitted(before)

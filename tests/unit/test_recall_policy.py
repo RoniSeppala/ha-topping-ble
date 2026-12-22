@@ -190,16 +190,27 @@ def test_a_known_output_needs_its_limit_before_a_temporary_mute(
 
 
 @pytest.mark.parametrize("mode", MODES)
-def test_input_based_mute_rejects_every_recall_that_can_change_the_input(
+def test_input_based_mute_rejects_every_recall_that_depends_on_mute(
     mode: str,
 ) -> None:
     for command, value, context in LOUD:
-        status = supported(**{**context, "is_mute": 1, "remote_mute": 1})
-        if command in (302, 304, 262, 384):
+        for muted in (0, 1):
+            status = supported(**{**context, "is_mute": muted, "remote_mute": 1})
+            if not muted and mode == "any" and command not in (302, 304, 262, 384):
+                # Nothing relies on mute, and the input stays the same.
+                validate_recall(status, command, value, options(mode))
+                continue
             with pytest.raises(ProtocolError, match="input-based mute"):
                 validate_recall(status, command, value, options(mode))
-        else:
-            validate_recall(status, command, value, options(mode))
+
+
+def test_memory_may_not_follow_an_input_that_changes_by_itself() -> None:
+    automatic = supported(is_mute=1, input_option=0)
+    for mode in ("muted", "limits"):
+        with pytest.raises(ProtocolError, match="automatically"):
+            validate_recall(automatic, 376, 0, options(mode))
+        validate_recall(automatic, 376, 1, options(mode))
+    validate_recall(automatic, 376, 0, options("any"))
 
 
 def test_disabled_routes_and_fixed_dac_mode_reject_recalls() -> None:

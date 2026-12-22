@@ -208,10 +208,12 @@ The option **Allow changes that can recall a louder level** decides what happens
 | Any time, within the volume limits | The integration mutes the device, makes the change, reads the full status, and unmutes only if the new level is within the limit of every active output. Otherwise the device stays muted, and the error says why |
 | Any time, without protection | The command is sent as it is. **The new level is heard at once** |
 
-- The integration never unmutes a device that was muted before the change.
+- The integration never unmutes a device that was muted before the change, or that you mute during it.
+- Unless changes are allowed without protection, volume memory cannot follow the input while **Input switching** is on Auto Detect, because the device could then recall a level by itself. A scene that ends in this combination stays muted.
 - If a step fails or is interrupted, the device can stay muted. Nothing is repeated. Check the level, then unmute.
 - With the middle choice, the limit of the present output must be set, or of the new output for an output change. A scene can select any output, so its limit is checked afterwards.
-- An input change, a scene or a button that changes the input is rejected while **Remote mute** is input-based, because it is not known how mute then behaves.
+- With **Remote mute** set to input-based, the first two choices reject all of these changes, because it is not known whether mute then holds. The third rejects those that can change the input, and all of them while muted.
+- If the function of a remote button was changed on the device and Home Assistant does not show it yet, the press is rejected. Try again after the next status.
 - **DAC mode** plays at full level on the line outputs. It can be selected only with USB or OPT as input, LO BAL or LO ALL as output, low gain, 0.5 dB steps and disabled volume memory. The first two choices also need 0 dB limits on the line outputs and centred balance. In DAC mode, volume memory, scenes and the remote buttons are unavailable. Returning to **Preamp** recalls the earlier volume.
 
 **Scenes** store most settings, and more than the official app says: also volume memory and the enabled inputs and outputs. The device needs about five seconds to apply a scene and report the result. Scenes can only be recalled here, not saved. Save them on the device or in the app.

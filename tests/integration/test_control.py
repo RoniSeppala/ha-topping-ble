@@ -145,6 +145,8 @@ class ControlDevice:
         self.silent: SimulatedGatt | None = None
         # Events which follow the reply to a command.
         self.events_after: dict[int, list[tuple[int, dict[str, object]]]] = {}
+        # Settings which a command changes without reporting them.
+        self.changed_after: dict[int, dict[str, object]] = {}
 
     def configure(self, gatt: SimulatedGatt) -> None:
         gatt.control = True
@@ -326,9 +328,8 @@ class ControlDevice:
                 if self.fault == "conflicting_setting_event":
                     gatt.emit(event_frame(344, display_mode=0))
                 gatt.emit(response_frame({**request, "type": 1}))
+                self.settings.update(self.changed_after.get(request["cmd"], {}))
                 for command, data in self.events_after.get(request["cmd"], []):
-                    if command == 396:
-                        self.settings.update(data)
                     gatt.emit(event_frame(command, **data))
                 if request["data"] == {"crossfeed_type": 2}:
                     # Recorded: both presets follow when crossfeed is turned off.

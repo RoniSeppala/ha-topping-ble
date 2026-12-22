@@ -144,6 +144,12 @@ def balance_offset(status: DeviceStatus) -> int:
 
 def validate_setting_context(status: DeviceStatus, command: int) -> None:
     """Allow the additional settings only in the context they were measured in."""
+    if command in ROUTING_COMMANDS and (
+        status.raw["mode"] != 0 and status.raw["output_type"] not in FIXED_DAC_OUTPUTS
+    ):
+        raise ProtocolError(
+            "policy_rejected", "Unsupported fixed DAC control configuration"
+        )
     if command in (CMD_POWER, CMD_VOLUME, CMD_MUTE, CMD_LINE_OUT, *ROUTING_COMMANDS):
         return
     if command in ACTION_COMMANDS:
@@ -269,6 +275,22 @@ def mutes_first(
     )
 
 
+def _validate_input_memory(status: DeviceStatus) -> None:
+    """Refuse a state in which the device can recall a level by itself."""
+    if status.raw["volume_memory_mode"] == 0 and status.raw.get("input_option") == 0:
+        raise ProtocolError(
+            "policy_rejected",
+            "Volume memory follows the input while the device switches inputs "
+            "automatically, which could restore a louder volume",
+        )
+
+
+def validate_recalled(status: DeviceStatus, options: Mapping[str, object]) -> None:
+    """Decide whether the reported result of a recall may be unmuted."""
+    _validate_input_memory(status)
+    validate_policy(status, CMD_MUTE, 0, options)
+
+
 def validate_recall(
     status: DeviceStatus, command: int, value: int, options: Mapping[str, object]
 ) -> None:
@@ -292,11 +314,15 @@ def validate_recall(
             validate_policy(status, *equivalent, options)
         return
     mode = options.get(CONF_LOUD_CHANGES)
-    if (
-        command in (CMD_INPUT, *SCENE_COMMANDS) or function == KEY_INPUT
-    ) and status.raw["remote_mute"] != 0:
+    if status.raw["remote_mute"] != 0 and (
+        muted == 1
+        or mode != LOUD_ANY
+        or command in (CMD_INPUT, *SCENE_COMMANDS)
+        or function == KEY_INPUT
+    ):
+        # Mute was only observed to survive these changes when it is not input-based.
         raise ProtocolError(
-            "policy_rejected", "Changing the input with input-based mute is unverified"
+            "policy_rejected", "This change with input-based mute is unverified"
         )
     if command in ROUTING_COMMANDS:
         if status.raw["mode"] != 0:
@@ -307,6 +333,10 @@ def validate_recall(
     elif command == CMD_VOLUME_MEMORY and status.raw["mode"] != 0:
         raise ProtocolError(
             "policy_rejected", "Changing this setting in fixed DAC mode is unverified"
+        )
+    if command == CMD_VOLUME_MEMORY and mode != LOUD_ANY:
+        _validate_input_memory(
+            DeviceStatus({**status.raw, "volume_memory_mode": value})
         )
     if command == CMD_LINE_OUT and value == 1:
         # Fixed level is only controlled in the configuration measured with it.

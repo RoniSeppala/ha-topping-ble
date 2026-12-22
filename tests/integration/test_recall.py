@@ -62,6 +62,10 @@ class RecallDevice(ControlDevice):
         self.ignored: set[Step] = set()
         self.unanswered: set[Step] = set()
         self.unmutes: set[int] = set()
+        # A reported level in the reply which differs from the later status.
+        self.replied_volume: int | None = None
+        # The balance changes at the device while the result is being read.
+        self.balance_during_status = False
         self.held: Step | None = None
         self.release = asyncio.Event()
         self.reached_step = asyncio.Event()
@@ -79,6 +83,9 @@ class RecallDevice(ControlDevice):
             request = decode_request(payload)
             command, data = request["cmd"], request["data"]
             if command == 278:
+                if self.balance_during_status and any(s[0] == 264 for s in self.sent):
+                    self.balance_during_status = False
+                    gatt.emit(event_frame(350, balance=40))
                 await base(characteristic, payload, response=response)
                 return
             step = (command, next(iter(data.values()), 0))
@@ -103,7 +110,7 @@ class RecallDevice(ControlDevice):
             if command in (262, 264):
                 data = {
                     **data,
-                    "volume": self.settings["volume"],
+                    "volume": self.replied_volume or self.settings["volume"],
                     "step": self.settings["step"],
                 }
             gatt.emit(response_frame({**request, "type": 1, "data": data}))
@@ -136,7 +143,7 @@ class RecallDevice(ControlDevice):
 def short_waits() -> Any:
     with (
         patch.object(transport, "SCENE_SETTLE", 0.1),
-        patch.object(transport, "BUTTON_SETTLE", 0.01),
+        patch.object(transport, "RECALL_SETTLE", 0.01),
         patch.object(transport, "RESPONSE_TIMEOUT", 0.3),
         patch.object(persistent, "BACKOFF", (0.05,)),
         patch.object(coordinator, "CONTROL_RECOVERY_DELAY", 0.05),
@@ -355,6 +362,94 @@ async def test_an_interrupted_sequence_never_unmutes(
 
 
 @MODES
+@pytest.mark.parametrize("loud", ["muted", "limits", "any"])
+@pytest.mark.parametrize(
+    # Brightness, Output Select and Mute need different protection.
+    "shown,actual",
+    [(3, 1), (3, 5), (1, 5), (1, 3)],
+)
+async def test_a_button_reassigned_on_the_device_is_refused(
+    hass: HomeAssistant,
+    mode: str,
+    setup_control: SetupControl,
+    loud: str,
+    shown: int,
+    actual: int,
+) -> None:
+    device = RecallDevice()
+    device.settings["remote_a_key_function"] = shown
+    device.mute = int(loud == "muted")
+    entry = await setup_control(device.configure, mode, loud_changes=loud, **LIMITS)
+    entity = entity_ids(hass, entry)["button_a"]
+    device.settings["remote_a_key_function"] = actual
+    with pytest.raises(HomeAssistantError, match="changed"):
+        await press(hass, entity)
+    assert device.sent == []
+
+
+@MODES
+@pytest.mark.parametrize("loud,muted", [("limits", 1), ("any", 0)])
+async def test_a_mute_request_during_the_sequence_wins(
+    hass: HomeAssistant,
+    mode: str,
+    setup_control: SetupControl,
+    loud: str,
+    muted: int,
+) -> None:
+    device = RecallDevice()
+    device.recalled[376] = {"volume": ALLOWED}
+    device.held = (376, 0)
+    entry = await setup_control(device.configure, mode, loud_changes=loud, **LIMITS)
+    change = hass.async_create_task(
+        entry.runtime_data.async_set_setting(376, 0), eager_start=True
+    )
+    await reached(device.reached_step)
+    mute = hass.async_create_task(
+        entry.runtime_data.async_set_mute(1), eager_start=True
+    )
+    await asyncio.sleep(0)
+    device.release.set()
+    if muted:
+        with pytest.raises(HomeAssistantError, match="stays muted: Mute was requested"):
+            await change
+    else:
+        await change
+    await mute
+    # Already muted by the sequence, or muted right after the change.
+    assert device.sent == ([MUTE, (376, 0)] if muted else [(376, 0), MUTE])
+    assert device.mute == 1
+    assert hass.states.is_state(entity_ids(hass, entry)["mute_control"], "on")
+
+
+@MODES
+@pytest.mark.parametrize("fault", ["replied_volume", "balance_during_status"])
+async def test_a_result_that_is_still_changing_is_not_unmuted(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl, fault: str
+) -> None:
+    device = RecallDevice()
+    device.settings["volume_memory_mode"] = 1
+    device.recalled[264] = {"volume": ALLOWED}
+    setattr(device, fault, LOUD if fault == "replied_volume" else True)
+    entry = await setup_control(device.configure, mode, loud_changes="limits", **LIMITS)
+    with pytest.raises(HomeAssistantError, match="may still be muted"):
+        await select(hass, entity_ids(hass, entry)["output_control"], "LO BAL")
+    assert device.sent == [MUTE, (264, 6)]
+    assert device.mute == 1
+
+
+@MODES
+async def test_a_scene_that_can_recall_a_level_by_itself_stays_muted(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    device.recalled[302] = {"volume_memory_mode": 0, "input_option": 0}
+    entry = await setup_control(device.configure, mode, loud_changes="limits", **LIMITS)
+    with pytest.raises(HomeAssistantError, match=r"stays muted: .*automatically"):
+        await press(hass, entity_ids(hass, entry)["scene_c1"])
+    assert device.sent == [MUTE, (302, 0)]
+
+
+@MODES
 async def test_a_scene_is_read_after_it_was_applied_completely(
     hass: HomeAssistant, mode: str, setup_control: SetupControl
 ) -> None:
@@ -516,11 +611,18 @@ async def test_sound_memory_modes_follow_the_rules_of_sound_effects(
     entity = entity_ids(hass, entry)[f"{field}_control"]
     if mode == "persistent":
         entry.runtime_data.peq_state["peq_index"] = 3
-    device.events_after = {command: [recalled]}
+    # A recalled PEQ state is reported. A recalled crossfeed type only shows in the
+    # next full status.
+    if command == 378:
+        device.events_after = {command: [recalled]}
+    else:
+        device.changed_after = {command: recalled[1]}
     await select(hass, entity, "Follow input")
     simulation.clients[-1].expected_setters.append((command, 0))
     assert hass.states.is_state(entity, "Follow input")
     assert entry.runtime_data.control_available
+    if command == 392:
+        assert entry.runtime_data.data.raw["crossfeed_type"] == 1
     if mode == "persistent" and command == 378:
         # On/off is reported, while the recalled slot is unknown.
         assert entry.runtime_data.peq_state == {"enable": 0}
@@ -542,9 +644,29 @@ async def test_an_input_change_may_recall_peq_and_crossfeed(
     device.settings |= {"peq_memory_mode": 0, "volume_memory_mode": 2}
     device.fault = "input_peq_event"
     entry = await setup_control(device.configure, mode, max_volume_hpa_bal=100)
+    peq_state = entry.runtime_data.peq_state
+    peq_state["peq_index"] = 3
     await select(hass, entity_ids(hass, entry)["input_control"], "OPT")
     simulation.clients[-1].expected_setters.append((262, 1))
     assert entry.runtime_data.control_available
+    if mode == "persistent":
+        # Only the slot which the device reported for the new input counts.
+        assert peq_state.get("peq_index") != 3
+
+
+async def test_headphone_output_in_dac_mode_only_offers_the_way_back(
+    hass: HomeAssistant, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    device.settings["mode"] = 1
+    entry = await setup_control(device.configure, "fresh")
+    entities = entity_ids(hass, entry)
+    for key in ("input_control", "output_control", "volume_control", "scene_c1"):
+        assert hass.states.is_state(entities[key], "unavailable")
+    await entry.runtime_data.async_set_mute(1)
+    await select(hass, entities["mode_control"], "Preamp")
+    assert device.sent == [MUTE, (288, 0)]
+    assert not hass.states.is_state(entities["output_control"], "unavailable")
 
 
 async def test_the_dialog_offers_the_protected_choice_and_keeps_a_stored_one(

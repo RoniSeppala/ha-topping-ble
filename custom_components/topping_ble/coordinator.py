@@ -37,6 +37,7 @@ from .control import (
     mutes_first,
     validate_policy,
     validate_recall,
+    validate_recalled,
     validate_request,
     validate_setting_context,
     volume_in_half_db,
@@ -62,6 +63,7 @@ from .protocol import (
     ROUTING_COMMANDS,
     DeviceStatus,
     ProtocolError,
+    button_function,
     validate_control_status,
     verify_control,
 )
@@ -107,6 +109,8 @@ class ControlIntent:
     # setter was written: the newer request reports the outcome instead.
     superseded: bool = False
     submitted: bool = False
+    # Mute was requested meanwhile, so a temporary mute must not end.
+    keep_muted: bool = False
     reuse_until: float = 0.0
     # The value was fixed after the preliminary status on a fresh connection.
     bound: bool = False
@@ -409,18 +413,26 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             self.data,
         )
 
+    @staticmethod
+    def _recalls(request: ControlIntent) -> bool:
+        return is_recall(request.context, request.command, request.value)
+
     async def _set_non_volume(self, command: int, value: int) -> None:
         self.invalidate_pending_volume()
         if command == CMD_MUTE and value == 1:
-            # Mute reduces output, so let an in-flight volume request settle
-            # instead of rejecting the mute. Unsent volume requests are revoked.
+            # Mute reduces output, so let a volume request or a recall in progress
+            # settle instead of rejecting the mute. Unsent volume requests are revoked.
             try:
-                async with asyncio.timeout(CONTROL_DEADLINE):
+                async with asyncio.timeout(RECALL_DEADLINE):
                     while (
                         self._control_task is not None
                         and self._intent is not None
-                        and self._intent.command == CMD_VOLUME
+                        and (
+                            self._intent.command == CMD_VOLUME
+                            or self._recalls(self._intent)
+                        )
                     ):
+                        self._intent.keep_muted = True
                         await self._control_finished.wait()
                         self.invalidate_pending_volume()
             except TimeoutError:
@@ -555,10 +567,15 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 and asyncio.get_running_loop().time() < request.deadline
             )
 
+        def unmute_policy(status: DeviceStatus) -> None:
+            if request.keep_muted:
+                raise ProtocolError("policy_rejected", "Mute was requested")
+            validate_recalled(status, self._options)
+
         recall: Recall | None = None
-        if is_recall(request.context, request.command, request.value):
+        if self._recalls(request):
             recall = Recall(
-                (lambda status: validate_policy(status, CMD_MUTE, 0, self._options))
+                unmute_policy
                 if mutes_first(request.context, request.command, self._options)
                 else None
             )
@@ -566,6 +583,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
         def policy(status: DeviceStatus) -> None:
             if recall is not None:
+                if button_function(status, request.command) != button_function(
+                    request.context, request.command
+                ):
+                    raise ProtocolError(
+                        "state_mismatch", "The function of this button has changed"
+                    )
                 validate_recall(status, request.command, request.value, self._options)
                 # The path was chosen for the shown state, so that must still hold.
                 mute = request.context.raw["is_mute"]
