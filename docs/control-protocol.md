@@ -14,7 +14,7 @@ Use this when: sending or changing any command that alters the DX5 II, or testin
 | 274, 284, 344, 346, 368, 372, 374, 403, 404: display, PCM filter and polarity | One integer field each | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) | Captured from the official app and replayed directly. Implemented in production, while awake; Home Assistant control verified (hardware) through a bridge ([acceptance session](bluetooth.md#control-acceptance-session-pr-87)) |
 | 354 gain, 370 volume step, 350 balance | | See [gain, volume step and balance](#gain-volume-step-and-balance-pr-83) | Verified (hardware) by direct BLE and the official app. Preview setters |
 | 330 PEQ slot, 336 PEQ on/off, 396 crossfeed, 398 and 400 crossfeed presets | One integer field each | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) | Captured from the official app and replayed directly. Preview setters; Home Assistant control verified (hardware) through a bridge ([acceptance session](bluetooth.md#control-acceptance-session-pr-87)) |
-| Other settings | | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) | Captured from the official app, some replayed directly. Not implemented in production |
+| Other settings, including ranges, scenes and custom buttons | | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) and [remaining settings](#remaining-settings-pr-96) | Captured from the official app and sent directly. Not implemented in production |
 | Authentication (commands 1 and 2) | Official app initiated an exchange; direct tests succeeded without initiating one | Reason unknown (existing pairing or device state may contribute) | No authentication material retained |
 
 Hard constraints for any control code:
@@ -131,28 +131,47 @@ All listed values are **verified (hardware)** as accepted by the device. The lab
 | 396 | `crossfeed_type` | 0 C presets, 1 S presets, 2 off | yes |
 | 398 | `convolution` | 0 C1 Small Room, 1 C2 Studio | yes |
 | 400 | `simple` | 0 S1 Improved, 1 S2 bs2b-Default, 2 S3 bs2b-ChuMoy, 3 S4 bs2b-JanMeier | yes |
-| 376 | `volume_memory_mode` | 0 Input, 1 Output, 2 Disabled. Recalls a stored volume | no |
-| 378 | `peq_memory_mode` | 0 Input, 1 Output, 2 Disabled | current value only |
-| 392 | `crossfeed_memory_mode` | 0 Input, 1 Output, 2 Disabled | no |
-| 266 | `audio_bt_enable` | 0 Off, 1 On, 2 Bluetooth Input Only | no |
-| 268 | `enable`, reply `aptx_enable` | 0 off, 1 on. Restarts the device's Bluetooth | no |
-| 270 | `enable`, reply `remote_enable` | 0 off, 1 on | no |
-| 348 | `power_trigger` | 0 Signal, 1 12V, 2 Off | no |
-| 358 | `language` | 0 English, 1 Simplified Chinese, 2 Japanese, 3 Traditional Chinese | no |
-| 362 | `input_option` | 0 Auto Detect, 1 Manual Selection | no |
-| 390 | `spdif_select` | 0 "1", 1 "2" | no |
-| 405 | `trigger_out` | 0 Follow Power, 1 Follow Line Out | no |
-| 408 | `remote_mute` | 0 Device Mute, 1 Input-based | no |
-| 356, 406, 380, 382 | `multifunction_key`, `multifunction_double_key`, `remote_a_key_function`, `remote_b_key_function` | 1 Output Select, 2 Home, 3 Brightness, 4 Dim screen, 6 PEQ. Each code was seen on at least one key; other choices have unknown codes | no |
+| 376 | `volume_memory_mode` | 0 Input, 1 Output, 2 Disabled. Recalls a stored volume | yes (PR 96) |
+| 378 | `peq_memory_mode` | 0 Input, 1 Output, 2 Disabled | yes (PR 96) |
+| 392 | `crossfeed_memory_mode` | 0 Input, 1 Output, 2 Disabled | yes (PR 96) |
+| 266 | `audio_bt_enable` | 0 Off, 1 On, 2 Bluetooth Input Only | yes (PR 96) |
+| 268 | `enable`, reply `aptx_enable` | 0 off, 1 on. Restarts the device's Bluetooth | yes (PR 96) |
+| 270 | `enable`, reply `remote_enable` | 0 off, 1 on | yes (PR 96) |
+| 348 | `power_trigger` | 0 Signal, 1 12V, 2 Off | yes (PR 96) |
+| 358 | `language` | 0 English, 1 Simplified Chinese, 2 Japanese, 3 Traditional Chinese | yes (PR 96) |
+| 362 | `input_option` | 0 Auto Detect, 1 Manual Selection | yes (PR 96) |
+| 390 | `spdif_select` | 0 "1", 1 "2" | yes (PR 96) |
+| 405 | `trigger_out` | 0 Follow Power, 1 Follow Line Out | yes (PR 96) |
+| 408 | `remote_mute` | 0 Device Mute, 1 Input-based | yes (PR 96) |
+| 356, 406, 380, 382 | `multifunction_key`, `multifunction_double_key`, `remote_a_key_function`, `remote_b_key_function` | 0 Input Select, 1 Output Select, 2 Home, 3 Brightness, 4 Dim screen, 5 Mute, 6 PEQ, 7 Power Trigger, 8 PCM Filter, 9 Gain, 11 Crossfeed, 13 Play/Pause, 14 Previous Track; the same list for all four keys. The knob menu on the device also reported 15, whose label is **unknown** | yes (PR 96) |
+| 272 | `usb_mode` | 0 UAC 1.0, 1 UAC 2.0 | yes (PR 96) |
+| 288 | `mode` | 0 Preamp, 1 DAC (fixed level) | yes (PR 96) |
+| 364, 366, 410, 409, 411 | `input_options`, `output_options`, `pcm_options`, `peq_options`, `crossfeed_options` | Bit masks, see [ranges](#remaining-settings-pr-96) | yes (PR 96) |
+| 302, 304 | none (`{}`) | Recall scene C1, C2 | yes (PR 96) |
+| 384, 386 | none (`{}`) | Press custom button A, B | 384 only (PR 96) |
 
 - The app selects a crossfeed preset with two writes, `396` and then `398` or `400`. Changing `398` or `400` alone while a preset of the same type is active also works. The device then reports the other two crossfeed settings, `396` and `400` or `398`, 0.3 to 0.7 seconds later. The [fixture](../tests/unit/fixtures/dx5_ii_crossfeed_evidence.json) holds the direct tests, including `400` under mute, which did not cancel it.
 - Selecting a PEQ slot sends `330`, plus `336` if PEQ was off. The device then sends an unsolicited `334` with the new slot, whose `peq.index` is one lower than `peq_index`. That message contains the user's preset names and filter values, so it must not be logged or stored. It spans several fragments. If the connection closes during it, the device sends the remaining fragments on the next connection (**verified (hardware)**).
 - The full status holds neither the PEQ slot nor PEQ on/off. A change at the front panel is reported with `330`, `336` and `334`. The app itself shows PEQ as off after every start, even when it is on. A `334` query returns the slot, while no query for on/off is known, so a client knows it only after a reply or event. A PEQ slot can also boost the signal beyond the volume setting, and the boost is not in the status.
-- Two ways to learn PEQ on/off after connecting are untested. First, the `334` reply has `enable` fields for the gain and for each band, but every recorded reply (28 of 28) came while the last `336` report said PEQ was on, so whether any field follows on/off is **unknown**. One `334` query with PEQ off would show it. Second, a repeated `378` with the current mode was always followed by a `336` report (17 of 17 `378` setters, **recorded**), but that is a setter, and it must be shown to change nothing before it is used for reading.
-- The `334` reply also holds a gain and up to ten filters per channel (**recorded**). Their units and filter types are **unknown**. Once decoded, they could give an upper bound for the boost of a slot.
+- PEQ on/off can be read after connecting with a `378` that repeats the current mode: the device reports it with `336`, and nothing else changes (**verified (hardware)**, PEQ on and off, PR 96). No field of the `334` reply follows on/off.
+- The `334` reply also holds a gain and ten filters per channel. The units were compared with the app's PEQ page for one slot (**verified (hardware)**): filter gain in tenths of a decibel, frequency in hertz, Q multiplied by 10,000, and types 1 peaking, 4 low shelf and 5 high shelf. The slot gain is linear, with 2^25 as 0 dB; 21171403 was shown as −4 dB. Other filter types are **unknown**.
 - With Bluetooth set to Off or Bluetooth Input Only, the control link stayed up and the app could connect again, and with Off the app still listed BT as an input. The effect on Bluetooth audio was not tested.
-- Changing aptX dropped the link. The app reconnected without help after about a minute.
+- Changing aptX dropped the link in the app, which reconnected without help after about a minute. On a direct connection the setter was acknowledged, and then the device stopped answering while Windows still showed the link as connected. A new connection answered within about 11 seconds (PR 96).
 - The app put the device in standby and woke it. Volume, gain, routing, crossfeed and PEQ were kept.
+
+### Remaining settings (PR 96)
+
+On 22 December 2026 the app changed the settings that had no recorded setter, and a direct Windows connection then sent every captured value again, followed by a full status each time. Conditions were −90 dB, USB, HPA BAL, PRE, low gain, firmware 611/611/260, and all outputs and triggers disconnected. No authentication was initiated, and the final 49-field status matched the first. The [fixture](../tests/unit/fixtures/dx5_ii_remaining_settings_evidence.json) holds the captured frames, every direct step and the changes made at the front panel. All statements are **verified (hardware)** unless marked.
+
+- **Ranges**: each mask has one bit per choice, and a set bit means enabled. For inputs, outputs and PCM filters the bit number is the code of the choice. In `peq_options`, bit 0 is off and bits 1 to 10 are EQ1 to EQ10. In `crossfeed_options`, bit 0 is off, followed by C1, C2 and S1 to S4. The app does not let the user clear the two "off" bits. It lists ten PEQ slots, while only slots 1 to 7 have a captured selection command.
+- **Removing the active choice changes the setting.** Without F-1 in the range, the device switched from F-1 to F-2, and without EQ1 from EQ1 to EQ2. Adding the choice again did not switch back. Removing the active input or output was not tested, and is expected to change the route (**inferred**).
+- **Mute survives a recall.** While muted, `376`, `378`, `392`, `288`, `302`, `304`, and `262` and `264` with volume memory following the changed route, all kept mute, although `376` recalled −30 dB and `288` reported full fixed level on LO BAL. Only `258` and `260` cancelled it. With volume memory on Output, the tested outputs held −90 dB, so a louder recall by `264` under mute was not seen in this session.
+- **Scenes change more than the app says.** The two recorded scenes changed the volume (to −55 and −35 dB), volume memory, enabled inputs and enabled outputs; one also changed input and output. The PEQ slot follows. The reply is empty and arrives about 0.6 seconds after the request. The events that follow for 2 to 4 seconds do not include volume memory or the enabled inputs and outputs, so a full status is needed. The app saves a scene when its button is held; no save was captured.
+- **Custom buttons** run the function that is assigned to the remote button. With brightness assigned, each `384` stepped the brightness and a `274` event followed. The effect therefore depends on `remote_a_key_function` and `remote_b_key_function`, and can be a mute, gain or output change.
+- **Line out mode**: with LO BAL active, DAC reported raw volume 0, and Preamp reported the previous −90 dB again. With HPA BAL active the volume did not change. A `372` event follows.
+- **USB mode** restarted USB audio but kept the Bluetooth link.
+- **Volume memory Disabled** can recall a level too: after a scene had set Output, returning to Disabled reported −99 dB instead of the −90 dB that was active before the scene.
+- **Front panel**: language, S/PDIF input, power trigger, trigger output, knob function, remote mute, line out mode and volume memory each sent an event with their own command. Volume memory and line out mode changed the volume without a `258` event. The input switching mode was not found in the device menu.
 
 ### Gain, volume step and balance (PR 83)
 
@@ -223,12 +242,10 @@ Compared with TOPPING Home 2.0.0 on 22 December 2026, on the settings pages show
 | Display, PCM filter, polarity | [Table above](#setters-for-the-remaining-settings-pr-77) | App and direct, implemented |
 | Balance, gain, volume step | [Section above](#gain-volume-step-and-balance-pr-83) | App and direct, implemented |
 | PEQ slot and on/off, crossfeed type and presets | [Table above](#setters-for-the-remaining-settings-pr-77) | App and direct, implemented |
-| Memory modes, Bluetooth, aptX, remote, power trigger, trigger output, language, switching mode, S/PDIF input, key assignments | [Table above](#setters-for-the-remaining-settings-pr-77); key lists contain further choices with unknown codes: Input Select, Mute, Power Trigger, PCM Filter, Gain, Crossfeed, Play/Pause, Previous Track | App |
-| Line out mode | Preamp or fixed-level DAC, `mode` | 288, front-panel events only |
-| Output options, manual switching range, cycle switching range | Selection of enabled routes, `input_options` and `output_options` | 364 and 366, recorded from the app on 21 December 2026 without a preserved fixture; not implemented |
-| UAC | 1.0 or 2.0, `usb_mode` | Not captured, because changing it interrupts USB audio |
+| Memory modes, Bluetooth, aptX, remote, power trigger, trigger output, language, switching mode, S/PDIF input, key assignments, line out mode, UAC | [Table above](#setters-for-the-remaining-settings-pr-77) | App and direct |
+| Output options, manual switching range, cycle switching range | [Ranges](#remaining-settings-pr-96) of inputs, outputs, PCM filters, PEQ slots and crossfeed presets | App and direct |
 | DC protection sensitivity | High shown, `dc_detection_sensitivity` | Read only. Changing it is [excluded](#excluded-by-decision) |
-| Scene recall C1 and C2, custom buttons A and B | Buttons on the device page | Not captured |
+| Scene recall C1 and C2, custom buttons A and B | Buttons on the device page | App and direct, button B in the app only. Saving a scene was not captured |
 | PEQ band editing, profile import and export, cloud presets, Auto EQ | Separate pages | Not captured |
 | Clear Bluetooth pairings, factory reset, firmware update | Separate actions | [Excluded](#excluded-by-decision) |
 | Sampling rate, model, firmware | Read only | Status; see [sampling codes](protocol.md#sampling-codes) |
