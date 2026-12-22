@@ -1,0 +1,198 @@
+"""Verify the captured setters for the remaining DX5 II settings."""
+
+import json
+import struct
+import zlib
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+EVIDENCE: dict[str, Any] = json.loads(
+    (Path(__file__).parent / "fixtures/dx5_ii_setter_evidence.json").read_bytes()
+)
+STATUS: dict[str, Any] = json.loads(
+    (Path(__file__).parent / "fixtures/dx5_ii_status_wire.json").read_bytes()
+)["data"]
+# These commands use a different field name in the request, or are absent from
+# the full status.
+RENAMED = {268: "aptx_enable", 270: "remote_enable"}
+NOT_IN_STATUS = {330, 336}
+# Exactly the values selected in the app or sent directly.
+VALUES = {
+    266: {0, 1, 2},
+    268: {0, 1},
+    270: {0, 1},
+    274: {0, 1, 2},
+    284: set(range(8)),
+    330: set(range(1, 8)),
+    336: {0, 1},
+    344: {0, 1, 2},
+    346: set(range(9)),
+    348: {0, 1, 2},
+    350: {-95, -15, -10, -5, 0, 5, 95},
+    354: {0, 1},
+    356: {1, 2},
+    358: {0, 1, 2, 3},
+    362: {0, 1},
+    368: {0, 1},
+    370: {0, 1},
+    372: {0, 1},
+    374: {0, 1, 2, 3},
+    376: {0, 1, 2},
+    378: {0, 1, 2},
+    380: {2, 6},
+    382: {2, 4},
+    390: {0, 1},
+    392: {0, 1, 2},
+    396: {0, 1, 2},
+    398: {0, 1},
+    400: {0, 1, 2, 3},
+    403: {0, 10, 30, 60},
+    404: {0, 1},
+    405: {0, 1},
+    406: {2, 3},
+    408: {0, 1},
+}
+
+
+def decode_frame(hex_value: str) -> dict[str, Any]:
+    """Decode a complete captured frame without the production decoder."""
+    raw = bytes.fromhex(hex_value)
+    assert struct.unpack_from(">2sHH", raw) == (b"\x5e\xc7", 0xFFFE, len(raw) - 6)
+    assert zlib.crc32(raw[6:-4]) == int.from_bytes(raw[-4:], "big")
+    message: dict[str, Any] = json.loads(zlib.decompress(raw[6:-4], wbits=-15))
+    return message
+
+
+@pytest.mark.parametrize("source", ["app_setters", "direct_replay"])
+def test_each_request_has_a_correlated_successful_reply(source: str) -> None:
+    for record in EVIDENCE[source]:
+        request = decode_frame(record["request"])
+        reply = decode_frame(record["reply"])
+        cmd = record["cmd"]
+        assert (request["cmd"], request["type"]) == (cmd, 0)
+        assert request["data"] == record["data"]
+        assert (reply["cmd"], reply["type"]) == (cmd, 1)
+        assert reply["session_id"] == request["session_id"] != 0
+        assert (reply["errcode"], reply["errmsg"]) == (0, "")
+        assert reply["data"] == record["reply_data"]
+        ((field, value),) = record["data"].items()
+        assert reply["data"] == {RENAMED.get(cmd, field): value}
+
+
+def test_captured_values_match_the_documented_sets() -> None:
+    captured: dict[int, set[int]] = {}
+    for record in EVIDENCE["app_setters"]:
+        (value,) = record["data"].values()
+        assert type(value) is int
+        assert value not in captured.setdefault(record["cmd"], set())
+        captured[record["cmd"]].add(value)
+        assert record["app_label"]
+    assert captured == VALUES
+
+
+def test_direct_replay_sent_only_values_captured_from_the_app() -> None:
+    for record in EVIDENCE["direct_replay"]:
+        (value,) = record["data"].values()
+        assert value in VALUES[record["cmd"]]
+    # The last write of every setting is its original value.
+    final = {
+        record["cmd"]: next(iter(record["data"].values()))
+        for record in EVIDENCE["direct_replay"]
+    }
+    assert final == {
+        274: 1,
+        284: 0,
+        330: 1,
+        336: 1,
+        344: 2,
+        346: 6,
+        350: 0,
+        354: 0,
+        368: 0,
+        370: 0,
+        372: 0,
+        374: 0,
+        378: 1,
+        396: 2,
+        400: 0,
+        403: 0,
+        404: 0,
+    }
+
+
+def test_only_peq_selection_is_missing_from_the_full_status() -> None:
+    for record in EVIDENCE["app_setters"]:
+        (field,) = record["reply_data"]
+        assert (field in STATUS) is (record["cmd"] not in NOT_IN_STATUS)
+
+
+def steps(scenario: str) -> list[dict[str, Any]]:
+    """Return the steps of one recorded recall scenario."""
+    (match,) = (
+        item["steps"]
+        for item in EVIDENCE["memory_recall"]
+        if item["scenario"] == scenario
+    )
+    return list(match)
+
+
+def events(step: dict[str, Any], cmd: int) -> list[dict[str, Any]]:
+    """Return the unsolicited data received for one command."""
+    return [
+        item["data"]
+        for item in step["received"]
+        if item["session"] == "event" and item["cmd"] == cmd
+    ]
+
+
+def test_peq_memory_change_always_reports_the_recalled_state() -> None:
+    recorded = steps("peq memory")
+    assert recorded
+    for step in recorded:
+        assert len(events(step, 336)) == 1
+
+
+def test_crossfeed_memory_change_reports_no_recalled_type() -> None:
+    recorded = steps("crossfeed memory")
+    assert recorded
+    for step in recorded:
+        assert [item["cmd"] for item in step["received"]] == [392]
+
+
+def test_volume_memory_recalls_a_louder_level_on_an_output_change() -> None:
+    recalled = {
+        step["data"]["output_type"]: step["received"][0]["data"]["volume"]
+        for step in steps("output, volume memory following output")
+    }
+    # HPA SE jumped from -90 dB (raw 180) to -12.5 dB (raw 25).
+    assert recalled == {3: 25, 5: 60, 6: 164, 4: 180}
+
+
+def test_disabled_volume_memory_keeps_the_level_on_an_output_change() -> None:
+    for step in steps(
+        "output, crossfeed and PEQ memory following output, volume memory disabled"
+    ):
+        assert step["received"][0]["data"]["volume"] == 180
+
+
+def test_meter_frames_use_a_separate_marker_and_binary_body() -> None:
+    for hex_value in EVIDENCE["meter_frames"]:
+        raw = bytes.fromhex(hex_value)
+        assert struct.unpack_from(">2sHH", raw) == (b"\x5e\xc7", 0xFFFD, 50)
+        assert len(raw) == 56
+        assert zlib.crc32(raw[6:-4]) == int.from_bytes(raw[-4:], "big")
+        assert raw[6:10] == b"\x9c\x01\x02\x00"
+        # The app showed -60 dB for both channels at this moment.
+        assert struct.unpack_from("<hh", raw, 14) == (-60, -60)
+
+
+def test_fixture_holds_no_free_text_or_addresses() -> None:
+    text = json.dumps(EVIDENCE)
+    assert '"names"' not in text
+    for source in ("app_setters", "direct_replay"):
+        for record in EVIDENCE[source]:
+            for frame in (record["request"], record["reply"]):
+                values = decode_frame(frame)["data"].values()
+                assert all(isinstance(value, int) for value in values)

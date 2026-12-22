@@ -32,7 +32,7 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 | --- | --- | --- | --- | --- |
 | 1.2 | orjson dependency advisories | blocked (no fixed upstream release, [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22)) | no | none |
 | 1.3 | Outstanding physical Home Assistant verification | in progress ([PR 75](https://github.com/RoniSeppala/ha-topping-ble/pull/75)) | yes | the hardware slot |
-| 1.5 | Capability inventory confirmation | planned | no BLE writes | none |
+| 1.15 | Tolerate the live meter stream | planned | no | none |
 | 1.10 | Card toolchain, skeleton and CI | planned | no | none |
 | 1.11 | Serve and register the card from the integration | planned | no | 1.10 |
 | 1.12 | Card MVP and visual editor | planned | no | 1.10 |
@@ -47,9 +47,9 @@ Goal: resolve [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22) as 
 
 Goal: close the "Pending" and "Partial" monitoring cells in the [README](../README.md) verification table: a long persistent session through an ESPHome proxy, and comparison of the remaining status fields with the device menus. The [Windows bridge session](bluetooth.md#windows-bridge-session-pr-75) covered the rest. Record the connection route (local adapter or ESPHome proxy) and firmware. Acceptance: results recorded in [Bluetooth verification](bluetooth.md#verification-status) and the README table, following [installation](installation.md#supervised-acceptance-test).
 
-### 1.5 Capability inventory confirmation
+### 1.15 Tolerate the live meter stream
 
-Goal: the maintainer compares the official app with the [capability inventory](control-protocol.md#capability-inventory-for-maintainer-review) and records labels, option lists, editability and firmware differences. No BLE writes. Acceptance: inventory updated; Phase 2 setter order reviewed against it. Phase 2 setters depend on this.
+Goal: a status read or persistent session no longer fails when the device is still sending its [live meter stream](protocol.md#live-meter-stream), for example just after the official app was used. Acceptance: valid meter frames are skipped without affecting assembly deadlines, corrupt ones are still rejected, and regression tests replay the recorded frames between and inside numbered messages.
 
 ### Custom card MVP (1.10 to 1.14)
 
@@ -90,8 +90,8 @@ Goal: installation and usage documentation for the card in [installation](instal
 
 ## Phase 2: medium term
 
-- **Evidence-gated setters**, one issue each. Pipeline: supervised capture with the official app, then document schema and values in [control-protocol.md](control-protocol.md), then protocol encoding and validation with tests, then the entity, then simulated Home Assistant tests, then supervised Home Assistant acceptance, then the README row. Suggested order, by safety and value, to be revised after 1.5: headphone gain (treat a gain increase like a volume increase, with limits), volume step, balance, PCM filter, polarity, PEQ enable and preset, crossfeed enable and type, display mode, brightness and theme.
-- **Sampling rate and signal sensors**: decode `sampling` (command 298 events) once the codes are evidenced.
+- **Evidence-gated setters**, one issue per group, using the [captured setters](control-protocol.md#setters-for-the-remaining-settings-pr-77). Pipeline: protocol encoding and validation with tests, then the entity, then simulated Home Assistant tests, then supervised Home Assistant acceptance, then the README row. Order: display mode, brightness, theme, PCM filter and polarity; then headphone gain (treat a gain increase like a volume increase, with limits), volume step and balance; then PEQ and crossfeed.
+- **Sampling rate sensor**: decode `sampling` using the [verified codes](protocol.md#sampling-codes).
 - **Say why control is unavailable**: control is tied to exact firmware codes and settings, so a device firmware update would disable every control entity with no explanation in Home Assistant. Show the reason, for example as a repair issue or an entity attribute.
 - **Recover from an unexpected internal error in persistent mode**: an unhandled exception ends the monitoring task, and the entities stay unavailable and Reconnect does nothing until the integration is reloaded. No trigger is known.
 - **Preview releases** per [releases](releases.md) as features land.
@@ -100,9 +100,9 @@ Goal: installation and usage documentation for the card in [installation](instal
 
 Coarse and expected to change.
 
-- Remaining settings: remote control, trigger, auto standby, knob and remote key assignments, Bluetooth audio and aptX, USB mode, language, screen dimming, DC protection.
-- PEQ band editing and crossfeed presets (commands unknown).
-- Card v2: PEQ and crossfeed panels; VU or FFT display if a BLE source exists (unknown).
+- Remaining settings with captured setters but no controls yet: memory modes, remote control, trigger, auto standby, knob and remote key assignments, Bluetooth audio and aptX, USB mode, language, screen dimming, DC protection.
+- PEQ band editing (commands unknown).
+- Card v2: PEQ and crossfeed panels; VU or FFT display from the [live meter stream](protocol.md#live-meter-stream), if a way to start it is found.
 - Translatable text: connection modes, sensor states and error messages are hard-coded in English.
 - Repair issues, reconfigure flow, integration quality-scale review.
 - Firmware compatibility beyond V2.63; characterisation of the ESPHome proxy route.
@@ -120,5 +120,6 @@ Coarse and expected to change.
 - Device control section renamed in bluetooth.md (former 1.8, done, [PR 63](https://github.com/RoniSeppala/ha-topping-ble/pull/63)).
 - Home Assistant diagnostics download with identifier redaction (former 1.9, done, [PR 66](https://github.com/RoniSeppala/ha-topping-ble/pull/66)).
 - Custom card architecture decision (former 1.7): the card is bundled in the integration, as recorded in [#67](https://github.com/RoniSeppala/ha-topping-ble/issues/67); the MVP is planned as 1.10 to 1.14 (done, [PR 68](https://github.com/RoniSeppala/ha-topping-ble/pull/68)).
+- Capability inventory confirmed against the official app, with captured setters for the remaining settings (former 1.5, [PR 77](https://github.com/RoniSeppala/ha-topping-ble/pull/77)).
 - Repository review: agent rules trimmed to what is used, outdated documentation corrected and issue forms added ([PR 72](https://github.com/RoniSeppala/ha-topping-ble/pull/72)), control safety tests strengthened and the integration simplified ([PR 73](https://github.com/RoniSeppala/ha-topping-ble/pull/73)), and one status-read path for both connection modes ([PR 74](https://github.com/RoniSeppala/ha-topping-ble/pull/74)).
 - Preview releases up to v0.3.1 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
