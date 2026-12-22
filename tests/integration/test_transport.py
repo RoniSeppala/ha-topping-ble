@@ -17,13 +17,17 @@ from custom_components.topping_ble import transport
 from .conftest import (
     ADDRESS,
     FRAME,
+    NOTIFY_UUID,
     SECOND,
+    SERVICE_UUID,
     UNSOLICITED,
     WIRE,
     WIRE_PARTS,
+    WRITE_UUID,
     SimulatedGatt,
     Simulation,
     advertise,
+    decode_request,
     response_frame,
 )
 
@@ -84,6 +88,23 @@ async def test_repeated_transactions_and_recovery(
     for gatt in simulation.clients:
         gatt.client.write_gatt_char.assert_awaited_once()
         gatt.assert_released()
+
+
+async def test_gatt_uuids_match_protocol_documentation(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    assert transport.SERVICE_UUID == SERVICE_UUID
+    assert transport.WRITE_UUID == WRITE_UUID
+    assert transport.NOTIFY_UUID == NOTIFY_UUID
+    advertise(hass)
+    assert (await transport.async_get_status(hass, ADDRESS)).raw["volume"] == 100
+    gatt = simulation.clients[0]
+    gatt.client.services.get_service.assert_called_once_with(SERVICE_UUID)
+    assert [
+        decode_request(call.args[1])["cmd"]
+        for call in gatt.client.write_gatt_char.call_args_list
+    ] == [278]
+    gatt.assert_released()
 
 
 @pytest.mark.parametrize(

@@ -7,7 +7,7 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import DEFAULT, AsyncMock, MagicMock, patch
 
 import pytest
 from bleak import BleakClient
@@ -27,6 +27,10 @@ from custom_components.topping_ble.const import DOMAIN
 
 ADDRESS = "AA:BB:CC:DD:EE:01"
 SECOND = "AA:BB:CC:DD:EE:02"
+# Literals from docs/protocol.md, deliberately independent of production code.
+SERVICE_UUID = "000090fb-0000-1000-8000-00805f9b34fb"
+WRITE_UUID = "00008efa-0000-1000-8000-00805f9b34fb"
+NOTIFY_UUID = "00009cf1-0000-1000-8000-00805f9b34fb"
 SCANNERS = {
     "local": "AA:BB:CC:DD:00:01",
     "proxy": "AA:BB:CC:DD:00:02",
@@ -103,13 +107,16 @@ class SimulatedGatt:
         self.client = MagicMock(spec=BleakClient)
         self.client.is_connected = True
         self.write = MagicMock(
-            uuid=transport.WRITE_UUID,
+            uuid=WRITE_UUID,
             properties=["write-without-response"],
             max_write_without_response_size=260,
         )
-        self.notify = MagicMock(uuid=transport.NOTIFY_UUID, properties=["notify"])
+        self.notify = MagicMock(uuid=NOTIFY_UUID, properties=["notify"])
         self.service = MagicMock(characteristics=[self.write, self.notify])
         self.client.services.get_service.return_value = self.service
+        self.client.services.get_service.side_effect = lambda uuid: (
+            DEFAULT if uuid == SERVICE_UUID else None
+        )
         self.callback: Callable[[Any, bytearray], None] | None = None
         self.disconnected: Callable[[Any], None] | None = None
         self.persistent = False
