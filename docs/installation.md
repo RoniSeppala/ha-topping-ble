@@ -63,7 +63,7 @@ Proceed in order, checking the physical settings and the transaction diagnostics
 | BLE connectivity | Confirm the intended address and inspect the validation transaction. | Connection succeeds, expected GATT layout and properties pass, reported write capacity is at least 74 bytes. |
 | Protocol communication | Check subscription, request and reception diagnostics. | Status response validates, framing is identifiable, settings unchanged. |
 | Cleanup | Check unsubscribe and disconnect outcomes before further testing. | Cleanup succeeds, resources resolve and the proxy connection slot is released. |
-| Initial integration operation | Open the registered DX5 II device after the initial refresh. | Initial refresh and cleanup succeed; twelve monitoring entities, two communication-management buttons and seventeen unavailable control entities appear, and 42 raw sensors are registered but disabled, settings unchanged. |
+| Initial integration operation | Open the registered DX5 II device after the initial refresh. | Initial refresh and cleanup succeed; twelve monitoring entities, two communication-management buttons and twenty-one unavailable control entities appear, and 42 raw sensors are registered but disabled, settings unchanged. |
 | Idle monitoring | Leave the isolated device untouched for ten successful polling cycles at the default interval. | Available states and baseline settings stay consistent. |
 | Polling intervals | In the entry's options select 15, 30 and 60 seconds in turn. Observe at least three completed transactions per interval. | One fresh retrieval after each change, then approximately the selected delay after each cleanup before the next connection. No overlapping transactions or unexpected state changes. |
 | Pause while idle | Clear Monitoring enabled in the entry options. Wait longer than the selected interval and invoke Home Assistant's update entity action. | The device and all its entities remain registered and unavailable. No new status retrieval occurs. |
@@ -154,6 +154,16 @@ With all physical outputs disconnected, use −90 dB, PRE, low gain, USB and HPA
 2. Set balance to 0.5 dB, −0.5 dB and 0. Confirm the device display or menu, an unchanged volume, and that the offered maximum volume drops by the balance offset.
 3. Clear the high-gain limit and confirm that high gain is rejected without a setter. Restore the limit, select high gain and return to low gain. Confirm that volume and mute stay unchanged.
 4. Reload the entry and confirm that no setter is sent and all settings are unchanged.
+
+### PEQ and crossfeed acceptance test (preview)
+
+With all physical outputs disconnected, use −90 dB, PRE, low gain, USB and HPA BAL, and set the HPA BAL limit to −82 dB. Record PEQ on/off, the slot and the crossfeed setting from the device first, because the status does not hold the PEQ values. Work in each connection mode.
+
+1. Turn PEQ off and on, then select another slot and the original. Confirm the device display, and unchanged volume, mute and gain. In persistent mode the entities follow; in fresh mode they stay unknown.
+2. Select S presets, change the S preset and restore it, then restore the original crossfeed setting.
+3. Clear the HPA BAL limit and confirm that the four controls are rejected without a setter. Restore the limit.
+4. In persistent mode, turn PEQ on or off at the front panel and note whether the entity follows. This is not known yet.
+5. Reload the entry and confirm that no setter is sent, and that PEQ and PEQ slot are unknown.
 
 Outstanding device tests are tracked in the [roadmap](roadmap.md).
 

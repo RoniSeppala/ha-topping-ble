@@ -15,6 +15,9 @@ from .protocol import (
     CMD_MUTE,
     CMD_STATUS,
     CMD_VOLUME,
+    CONTROL_ARGUMENTS,
+    PEQ_COMMANDS,
+    PEQ_FIELDS,
     ROUTING_FIELDS,
     DeviceStatus,
     ProtocolError,
@@ -144,6 +147,7 @@ class PersistentMonitor:
             )
             self._pending_control_baseline = None
         self._full_status_at = None
+        self.coordinator.peq_state.clear()
         if (
             self._ready
             and self._healthy_since is not None
@@ -219,6 +223,13 @@ class PersistentMonitor:
     def _on_event(self, event: StatusEvent) -> None:
         if self._stopping:
             return
+        if event.field in PEQ_FIELDS:
+            self.coordinator.peq_state[event.field] = event.value
+            if self._ready:
+                self.coordinator.async_update_listeners()
+            if event.field == "enable":
+                # Never in the full status, so a refresh could not confirm it.
+                return
         status = self.coordinator.data
         input_options = status.raw.get("input_options") if status is not None else None
         coupled_route = event.field in ROUTING_FIELDS and (
@@ -379,6 +390,8 @@ class PersistentMonitor:
                 baseline=baseline,
                 baseline_verified=baseline_verified,
             )
+            if command in PEQ_COMMANDS:
+                self.coordinator.peq_state[CONTROL_ARGUMENTS[command][0]] = value
             if command == CMD_MUTE and was_submitted:
                 self._pending_control_baseline = after
                 self._schedule_post_control_refresh()
@@ -426,6 +439,12 @@ class PersistentMonitor:
                 self._control_dirty = False
             session.check_live()
             result = DeviceStatus(MappingProxyType(raw))
+            previous = self.coordinator.data_or_none
+            if previous is not None and (
+                previous.raw.get("peq_memory_mode") != raw.get("peq_memory_mode")
+            ):
+                # The recalled slot is not reported, unlike the on/off state.
+                self.coordinator.peq_state.pop("peq_index", None)
             if (
                 self._pending_control_baseline is not None
                 and not self._routing_during_request

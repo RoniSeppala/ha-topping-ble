@@ -678,3 +678,56 @@ def test_muted_routing_and_wake_need_a_centred_balance(
         validate_policy(
             DeviceStatus({**muted.raw, "balance": 5}), command, value, options
         )
+
+
+@pytest.mark.parametrize(
+    "command,value", [(330, 2), (336, 0), (336, 1), (396, 1), (400, 1)]
+)
+def test_effects_require_complete_limits_within_the_measured_context(
+    command: int, value: int
+) -> None:
+    options = {"max_volume_hpa_bal": 164}
+    validate_policy(supported(volume=164, crossfeed_type=1), command, value, options)
+    for changes, limits, message in (
+        ({"volume": 163}, options, "maximum"),
+        ({"volume": 164, "balance": 5}, options, "maximum"),
+        ({"volume": 198}, {}, "volume limit"),
+        # Every port of a combined output needs its own limit.
+        ({"volume": 198, "output_type": 1}, options, "volume limit"),
+        ({"volume": 198, "headphone_gain": 1}, options, "high-gain"),
+        (
+            {"volume": 0, "mode": 1, "output_type": 6},
+            dict.fromkeys(LIMIT_KEYS, 0),
+            "DAC",
+        ),
+    ):
+        with pytest.raises(ProtocolError, match=message):
+            validate_policy(
+                supported(**{"crossfeed_type": 1, **changes}), command, value, limits
+            )
+
+
+@pytest.mark.parametrize("crossfeed", [0, 2, None])
+def test_s_preset_needs_active_s_presets(crossfeed: int | None) -> None:
+    status = supported(volume=100, crossfeed_type=crossfeed)
+    with pytest.raises(ProtocolError, match="not active"):
+        validate_policy(status, 400, 1, dict.fromkeys(LIMIT_KEYS, 100))
+
+
+def test_only_the_untested_effect_is_refused_under_mute() -> None:
+    options = dict.fromkeys(LIMIT_KEYS, 0)
+    for command, value in ((330, 2), (336, 0), (396, 1)):
+        validate_policy(supported(is_mute=1), command, value, options)
+    with pytest.raises(ProtocolError, match="under mute"):
+        validate_policy(supported(is_mute=1), 400, 1, options)
+
+
+@pytest.mark.parametrize("command,value", [(330, 2), (336, 0)])
+def test_peq_changes_verify_every_safety_setting(command: int, value: int) -> None:
+    before = supported(volume=180)
+    verify_control(before, before, command, value)
+    for changes in ({"volume": 60}, {"is_mute": 1}, {"headphone_gain": 1}):
+        with pytest.raises(ProtocolError):
+            verify_control(
+                before, DeviceStatus({**before.raw, **changes}), command, value
+            )

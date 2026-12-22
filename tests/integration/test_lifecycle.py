@@ -74,6 +74,9 @@ SETTING_CONTROLS = (
     "dim_screen_type_control",
     "headphone_gain_control",
     "step_control",
+    "peq_index_control",
+    "crossfeed_type_control",
+    "simple_control",
 )
 
 
@@ -88,7 +91,7 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
     assert device.manufacturer == "TOPPING"
     assert device.model == "DX5 II"
     entities = entity_registry.async_entries_for_config_entry(registry, entry.entry_id)
-    assert len(entities) == 15 + 5 + len(SETTING_CONTROLS) + len(RAW_FIELDS)
+    assert len(entities) == 15 + 6 + len(SETTING_CONTROLS) + len(RAW_FIELDS)
     assert {
         entity.unique_id.removeprefix(f"{entry.unique_id}_")
         for entity in entities
@@ -97,6 +100,7 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
     assert {entity.unique_id for entity in entities if entity.domain == "switch"} == {
         f"{entry.unique_id}_mute_control",
         f"{entry.unique_id}_power_control",
+        f"{entry.unique_id}_peq_control",
     }
     assert {entity.unique_id for entity in entities if entity.domain == "number"} == {
         f"{entry.unique_id}_volume_control",

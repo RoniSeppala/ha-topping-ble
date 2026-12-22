@@ -64,7 +64,8 @@
     "entity": {
         "switch": {
             "mute_control": {"name": "Mute control"},
-            "power_control": {"name": "Power control"}
+            "power_control": {"name": "Power control"},
+            "peq_control": {"name": "PEQ"}
         },
         "number": {
             "volume_control": {"name": "Volume control"},
@@ -83,7 +84,10 @@
             "dim_screen_timeout_control": {"name": "Dim screen delay"},
             "dim_screen_type_control": {"name": "Dim screen style"},
             "headphone_gain_control": {"name": "Headphone gain"},
-            "step_control": {"name": "Volume step control"}
+            "step_control": {"name": "Volume step control"},
+            "peq_index_control": {"name": "PEQ slot"},
+            "crossfeed_type_control": {"name": "Crossfeed"},
+            "simple_control": {"name": "Crossfeed S preset"}
         },
         "button": {
             "retrieve_status": {"name": "Retrieve status"},

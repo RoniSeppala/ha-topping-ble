@@ -12,6 +12,7 @@ from custom_components.topping_ble.control import LIMIT_KEYS, validate_policy
 from custom_components.topping_ble.protocol import (
     BALANCE_VALUES,
     CONTROL_ARGUMENTS,
+    EFFECT_OPTIONS,
     LEVEL_OPTIONS,
     SETTING_OPTIONS,
     CommandAcknowledgement,
@@ -219,22 +220,33 @@ def test_fixture_holds_no_free_text_or_addresses() -> None:
 
 # Settings offered as controls, split by whether they can affect loudness.
 LEVEL = {350, 354, 370}
-IMPLEMENTED = {274, 284, 344, 346, 368, 372, 374, 403, 404} | LEVEL
+EFFECTS = {330, 336, 396, 400}
+IMPLEMENTED = {274, 284, 344, 346, 368, 372, 374, 403, 404} | LEVEL | EFFECTS
 
 
 def test_offered_settings_have_complete_evidence() -> None:
-    assert set(SETTING_OPTIONS) == IMPLEMENTED - LEVEL
+    assert set(SETTING_OPTIONS) == IMPLEMENTED - LEVEL - EFFECTS
+    assert set(EFFECT_OPTIONS) == EFFECTS - {336}
+    assert CONTROL_ARGUMENTS[336] == ("enable", (0, 1))
     assert set(LEVEL_OPTIONS) == LEVEL - {350}
     assert CONTROL_ARGUMENTS[350] == ("balance", BALANCE_VALUES)
     replayed = {record["cmd"] for record in EVIDENCE["direct_replay"]}
     assert replayed >= IMPLEMENTED
-    assert not NOT_IN_STATUS & IMPLEMENTED
-    for command, (field, labels) in (SETTING_OPTIONS | LEVEL_OPTIONS).items():
+    # Command 398 was never sent directly, so it is not offered.
+    assert 398 not in replayed | set(CONTROL_ARGUMENTS)
+    for command, (field, labels) in (
+        SETTING_OPTIONS | LEVEL_OPTIONS | EFFECT_OPTIONS
+    ).items():
         captured = {
             record["data"][field]: record["app_label"]
             for record in EVIDENCE["app_setters"]
             if record["cmd"] == command
         }
+        if command == 396:
+            captured = {
+                value: label.split(" (")[0].replace("OFF", "Off")
+                for value, label in captured.items()
+            }
         # The app writes "0.5dB"; the existing volume step sensor uses "0.5 dB".
         assert {
             value: label.replace(" dB", "dB") for value, label in labels.items()
@@ -318,7 +330,8 @@ def test_no_recorded_setting_cancels_mute() -> None:
     }
     # Only the explicit unmute does.
     assert cancelled == {260}
-    assert muted == IMPLEMENTED | {330, 336, 396}
+    # Command 400 was not sent under mute and is refused there.
+    assert muted == IMPLEMENTED - {400}
 
 
 def test_policy_accepts_the_recorded_level_changes_and_results() -> None:
@@ -348,7 +361,7 @@ def test_policy_accepts_the_recorded_level_changes_and_results() -> None:
         validate_policy(old, step["cmd"], value, limits)
         verify_control(old, new, step["cmd"], value)
         checked[step["cmd"]] = checked.get(step["cmd"], 0) + 1
-    assert checked.keys() == IMPLEMENTED | {256, 258, 260, 264}
+    assert checked.keys() == IMPLEMENTED - {400} | {256, 258, 260, 264}
 
 
 def test_step_change_is_followed_by_an_unsolicited_full_status() -> None:

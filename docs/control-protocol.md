@@ -11,9 +11,10 @@ Use this when: sending or changing any command that alters the DX5 II, or testin
 | 256 power | `{"is_on": 0 or 1}` | 0 standby, 1 awake. Wake acknowledgement arrives before the device reports awake | Verified (hardware). Preview setter requires full-status completion |
 | 262 input | `{"input_type": code}` | 0 USB, 1 OPT, 2 COAX, 3 BT | Verified official-app setters and direct USB/OPT round trip |
 | 264 output | `{"output_type": code}` | 0 ALL, 1 HPA ALL, 2 LO ALL, 3 HPA SE, 4 HPA BAL, 5 LO SE, 6 LO BAL | Verified official-app setters and direct HPA BAL/LO BAL round trip |
-| 274, 284, 344, 346, 368, 372, 374, 403, 404: display, PCM filter and polarity | One integer field each | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) | Captured from the official app and replayed directly. Implemented in production, while awake and unmuted; Home Assistant control is **verified (simulated)** only |
+| 274, 284, 344, 346, 368, 372, 374, 403, 404: display, PCM filter and polarity | One integer field each | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) | Captured from the official app and replayed directly. Implemented in production, while awake; Home Assistant control is **verified (simulated)** only |
 | 354 gain, 370 volume step, 350 balance | | See [gain, volume step and balance](#gain-volume-step-and-balance-pr-83) | Verified (hardware) by direct BLE and the official app. Preview setters |
-| PEQ, crossfeed and other settings | | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) | Captured from the official app, some replayed directly. Not implemented in production |
+| 330 PEQ slot, 336 PEQ on/off, 396 crossfeed, 400 crossfeed S preset | One integer field each | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) | Captured from the official app and replayed directly. Preview setters; Home Assistant control is **verified (simulated)** only |
+| Other settings | | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) | Captured from the official app, some replayed directly. Not implemented in production |
 | Authentication (commands 1 and 2) | Official app initiated an exchange; direct tests succeeded without initiating one | Reason unknown (existing pairing or device state may contribute) | No authentication material retained |
 
 Hard constraints for any control code:
@@ -218,7 +219,8 @@ Compared with TOPPING Home 2.0.0 on 22 December 2026, on the settings pages show
 | Standby/wake, mute, volume, input, output | As in the [quick reference](#quick-reference) | 256, 260, 258, 262, 264, implemented |
 | Display, PCM filter, polarity | [Table above](#setters-for-the-remaining-settings-pr-77) | App and direct, implemented |
 | Balance, gain, volume step | [Section above](#gain-volume-step-and-balance-pr-83) | App and direct, implemented |
-| PEQ slot and on/off, crossfeed | [Table above](#setters-for-the-remaining-settings-pr-77) | App and direct |
+| PEQ slot and on/off, crossfeed type and S preset | [Table above](#setters-for-the-remaining-settings-pr-77) | App and direct, implemented |
+| Crossfeed C preset | [Table above](#setters-for-the-remaining-settings-pr-77) | 398, app only; not implemented |
 | Memory modes, Bluetooth, aptX, remote, power trigger, trigger output, language, switching mode, S/PDIF input, key assignments | [Table above](#setters-for-the-remaining-settings-pr-77); key lists contain further choices with unknown codes: Input Select, Mute, Power Trigger, PCM Filter, Gain, Crossfeed, Play/Pause, Previous Track | App |
 | Line out mode | Preamp or fixed-level DAC, `mode` | 288, front-panel events only |
 | Output options, manual switching range, cycle switching range | Selection of enabled routes, `input_options` and `output_options` | 364 and 366, recorded from the app on 21 December 2026 without a preserved fixture; not implemented |

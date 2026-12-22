@@ -44,9 +44,14 @@ CMD_MUTE = 260
 CMD_INPUT = 262
 CMD_OUTPUT = 264
 CMD_STATUS = 278
+CMD_PEQ_SLOT = 330
+CMD_PEQ_STATE = 334
+CMD_PEQ_ENABLE = 336
 CMD_BALANCE = 350
 CMD_GAIN = 354
 CMD_STEP = 370
+CMD_CROSSFEED = 396
+CMD_CROSSFEED_SIMPLE = 400
 CMD_KEEPALIVE = 413
 ROUTING_COMMANDS = (CMD_INPUT, CMD_OUTPUT)
 # A change to one of these settings can also change the active volume or gain.
@@ -105,6 +110,26 @@ LEVEL_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
 # Tenths of a decibel: negative is left, positive is right.
 BALANCE_VALUES = range(-95, 96, 5)
 
+# Sound processing whose effect on loudness cannot be read. Command 398 (C1 or
+# C2) is missing because it was only captured from the app, not sent directly.
+EFFECT_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
+    CMD_PEQ_SLOT: ("peq_index", {slot: f"EQ{slot}" for slot in range(1, 8)}),
+    CMD_CROSSFEED: ("crossfeed_type", {2: "Off", 0: "C presets", 1: "S presets"}),
+    CMD_CROSSFEED_SIMPLE: (
+        "simple",
+        {
+            0: "S1: Improved",
+            1: "S2: bs2b-Default",
+            2: "S3: bs2b-ChuMoy",
+            3: "S4: bs2b-JanMeier",
+        },
+    ),
+}
+EFFECT_COMMANDS = (*EFFECT_OPTIONS, CMD_PEQ_ENABLE)
+# Reported only by replies and events, never by the full status.
+PEQ_COMMANDS = (CMD_PEQ_SLOT, CMD_PEQ_ENABLE)
+PEQ_FIELDS = ("peq_index", "enable")
+
 # The physical endpoints and step-dependent wire interpretation are verified.
 # The stricter step-specific range is checked against the live status.
 VOLUME_SETTER_VALUES = range(199)
@@ -116,9 +141,12 @@ CONTROL_ARGUMENTS: dict[int, tuple[str, Collection[int]]] = {
     CMD_OUTPUT: ("output_type", OUTPUT_NAMES.keys()),
     **{
         command: (field, labels.keys())
-        for command, (field, labels) in (SETTING_OPTIONS | LEVEL_OPTIONS).items()
+        for command, (field, labels) in (
+            SETTING_OPTIONS | LEVEL_OPTIONS | EFFECT_OPTIONS
+        ).items()
     },
     CMD_BALANCE: ("balance", BALANCE_VALUES),
+    CMD_PEQ_ENABLE: ("enable", (0, 1)),
 }
 
 
@@ -290,7 +318,7 @@ def verify_control(
                 f"Unexpected control setting: {field} "
                 f"(expected {expected!r}, reported {after.raw[field]!r})",
             )
-    if changed not in _CONTROL_SETTINGS:
+    if changed not in _CONTROL_SETTINGS and command not in PEQ_COMMANDS:
         reported = after.raw.get(changed)
         if type(reported) is not int or reported != value:
             raise ProtocolError(
@@ -416,13 +444,18 @@ _EVENT_FIELDS = {
     288: "mode",
     354: "headphone_gain",
     298: "sampling",
-    330: "peq_index",
+    CMD_PEQ_SLOT: "peq_index",
+    CMD_PEQ_ENABLE: "enable",
     344: "display_mode",
     370: "step",
     372: "vu_meter_level",
     376: "volume_memory_mode",
     # Reported on every recorded wake, before or after the confirming status.
     394: "dc_detection_sensitivity",
+    # Turning crossfeed off reports both presets; routing may recall the type.
+    CMD_CROSSFEED: "crossfeed_type",
+    398: "convolution",
+    CMD_CROSSFEED_SIMPLE: "simple",
 }
 
 
@@ -603,6 +636,9 @@ class PersistentDecoder:
                 expected_keys = set(arguments or {})
                 if command in ROUTING_COMMANDS:
                     expected_keys.update(("volume", "step"))
+                if command == CMD_PEQ_ENABLE and arguments is not None:
+                    # The setter takes 0 or 1 and the reply holds a Boolean.
+                    arguments = {"enable": bool(arguments["enable"])}
                 if (
                     cmd != command
                     or command == CMD_STATUS
@@ -654,7 +690,9 @@ class PersistentDecoder:
             ):
                 raise ProtocolError("invalid_envelope", "Invalid state event envelope")
             value = data[field]
-            if type(value) is not (bool if field in ("is_on", "is_mute") else int):
+            if type(value) is not (
+                bool if field in ("is_on", "is_mute", "enable") else int
+            ):
                 raise ProtocolError("invalid_fields", "Invalid state event value")
             value = int(value)
             reconcile = (

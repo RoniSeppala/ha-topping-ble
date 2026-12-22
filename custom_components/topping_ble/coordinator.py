@@ -49,6 +49,7 @@ from .protocol import (
     CMD_STEP,
     CMD_VOLUME,
     CONTROL_ARGUMENTS,
+    EFFECT_COMMANDS,
     LEVEL_OPTIONS,
     ROUTING_COMMANDS,
     SETTING_OPTIONS,
@@ -150,6 +151,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         self._shutdown_lock = asyncio.Lock()
         self._shutdown_complete = False
         self._stopping = False
+        # PEQ settings reported on the present persistent connection.
+        self.peq_state: dict[str, int] = {}
         self._recovery: asyncio.TimerHandle | None = None
         self._persistent_monitor = (
             PersistentMonitor(self, POLLING_INTERVALS[mode])
@@ -255,9 +258,21 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
     async def async_set_setting(self, command: int, value: int) -> None:
         """Issue an explicit change of one of the additional settings."""
-        if command not in (*SETTING_OPTIONS, *LEVEL_OPTIONS, CMD_BALANCE):
+        if command not in (
+            *SETTING_OPTIONS,
+            *LEVEL_OPTIONS,
+            *EFFECT_COMMANDS,
+            CMD_BALANCE,
+        ):
             raise HomeAssistantError("Unsupported setting command")
         await self._set_non_volume(command, value)
+
+    def reported(self, field: str) -> object:
+        """Return the last reported setting, or None while it is unknown."""
+        status = self.data_or_none
+        if status is None:
+            return None
+        return status.raw.get(field, self.peq_state.get(field))
 
     def invalidate_pending_volume(self) -> None:
         """Revoke volume requests which have not reached Bluetooth."""
@@ -506,6 +521,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 CMD_VOLUME,
                 CMD_STEP,
                 CMD_BALANCE,
+                *EFFECT_COMMANDS,
                 *ROUTING_COMMANDS,
             ) or (
                 (request.command == CMD_POWER and request.value == 1)
@@ -514,7 +530,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             ):
                 # Never apply an intent capable of raising output to a changed context.
                 field = CONTROL_ARGUMENTS[request.command][0]
-                previous = request.context.raw[field]
+                # PEQ settings are not in the status, so only their context counts.
+                previous = request.context.raw.get(field, request.value)
                 assert type(previous) is int
                 verify_control(request.context, status, request.command, previous)
 
