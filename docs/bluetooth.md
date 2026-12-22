@@ -53,7 +53,8 @@ The full status does not hold the PEQ, so the integration reads it with a second
 - **PEQ on/off is not part of the reply.** It stays unknown after connecting until the device reports it. The only known way to read it is to send a setting again, and the integration never sends settings by itself.
 - The reply also holds your preset names. They are never logged, stored or shown.
 - If the device does not answer the query, the slot and boost are unknown until a later query succeeds, and the last known boost still counts for the limits. After three failures in a row the integration stops asking until it is reloaded. Monitoring continues.
-- Muting, standby and other changes that do not need the PEQ wait at most two seconds for a query that is not answered.
+- Muting, standby and other changes that do not need the PEQ wait at most two seconds for a query that is not answered. A control that was still waiting for that query is then rejected, because the present boost is unknown.
+- A volume, unmute or wake request, and other changes that can make the sound louder, are refused if the slot or its boost differs from what Home Assistant showed at the time of the request. The new slot is then shown, so a second request can rely on it.
 - With **Any time, within the volume limits**, a [change that can recall a louder level](#changes-that-can-recall-a-louder-level) unmutes only if the filters of the active slot are certain. If another slot is reported meanwhile, or the filters cannot be read, the device stays muted. If the device has stopped answering the query, the change is rejected before anything is sent.
 
 ### Control state

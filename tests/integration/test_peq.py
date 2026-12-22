@@ -25,6 +25,7 @@ from .conftest import (
     entity_ids,
     event_frame,
     peq_content,
+    reached,
     response_frame,
     wait_until,
 )
@@ -760,6 +761,60 @@ async def test_no_recovery_read_after_a_failed_cleanup(
         held[0].client.disconnect.side_effect = held[0].disconnect
         # The removal of the entry retries the cleanup.
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    "mode,own", [("fresh", True), ("persistent", True), ("fresh", False)]
+)
+async def test_a_waiting_unmute_relies_on_the_slot_that_was_shown(
+    mode: str, own: bool, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    device.boosts[2] = 100
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=100)
+    await known_slot(entry, 1)
+    runtime = entry.runtime_data
+    device.held = (260, 1)
+    muting = asyncio.create_task(runtime.async_set_mute(1))
+    await reached(device.reached_step)
+    unmuting = asyncio.create_task(runtime.async_set_mute(0))
+    await asyncio.sleep(0)
+    if not own:
+        # The level stays within the limit, but the slot was not shown yet.
+        device.peq["peq_index"] = 2
+    device.release.set()
+    await muting
+    if own:
+        await unmuting
+        assert device.mute == 0
+        return
+    with pytest.raises(HomeAssistantError, match="PEQ slot or its boost"):
+        await unmuting
+    assert device.mute == 1
+    await known_slot(entry, 2)
+    # Now it is shown, so the next request may rely on it.
+    await runtime.async_set_mute(0)
+    assert device.mute == 0
+
+
+@MODES
+async def test_a_volume_relies_on_the_slot_that_was_shown(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    device.boosts[2] = 100
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=100)
+    await known_slot(entry, 1)
+    runtime = entry.runtime_data
+    device.peq["peq_index"] = 2
+    # The change is noticed with the next query.
+    runtime.peq.stale = mode == "persistent"
+    if mode == "fresh":
+        with pytest.raises(HomeAssistantError, match="PEQ slot or its boost"):
+            await runtime.async_set_volume(-70.0)
+        assert device.sent == []
+    await runtime.async_set_volume(-70.0)
+    assert device.settings["volume"] == 140
 
 
 async def test_a_late_reply_does_not_answer_the_next_query(
