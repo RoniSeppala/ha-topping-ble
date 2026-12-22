@@ -20,8 +20,14 @@ from homeassistant.util.hass_dict import HassKey
 
 from .control import BENIGN_UNSOLICITED_COMMANDS
 from .protocol import (
+    CMD_INPUT,
+    CMD_MUTE,
+    CMD_OUTPUT,
+    CMD_POWER,
+    CMD_STATUS,
     CONTROL_ARGUMENTS,
     ROUTING_COMMANDS,
+    ROUTING_FIELDS,
     CommandAcknowledgement,
     DeviceStatus,
     PersistentDecoder,
@@ -53,6 +59,8 @@ POWER_TRANSITION_TIMEOUT = 15
 RESPONSE_TIMEOUT = 10
 UNSUBSCRIBE_TIMEOUT = 5
 DISCONNECT_TIMEOUT = 10
+# Delays between attempts to reconnect or to release a failed connection.
+BACKOFF = (5, 15, 30, 60, 120, 300)
 
 
 class CommunicationError(Exception):
@@ -589,10 +597,9 @@ def _schedule_cleanup_retry(
     """Retain a cleanup-only owner after the associated entry has stopped."""
     if transaction.cleanup_timer is not None or hass.is_stopping:
         return
-    delays = (5, 15, 30, 60, 120, 300)
-    delay = delays[transaction.cleanup_attempts]
+    delay = BACKOFF[transaction.cleanup_attempts]
     transaction.cleanup_attempts = min(
-        transaction.cleanup_attempts + 1, len(delays) - 1
+        transaction.cleanup_attempts + 1, len(BACKOFF) - 1
     )
 
     async def on_stop(_: Event) -> None:
@@ -766,7 +773,7 @@ class PersistentSession(_Transaction):
         )
         self._next_session_id = 1
         self._session_id = 1
-        self._command = 278
+        self._command = CMD_STATUS
         self._arguments: Mapping[str, object] | None = None
         self._control_events: list[StatusEvent | UnrecognisedEvent] | None = None
         self._request_active = False
@@ -864,23 +871,11 @@ class PersistentSession(_Transaction):
             # A routing switch anywhere in this batch fences coupled volume updates
             # before dispatching independent events in their received order.
             for message in messages:
-                if isinstance(message, StatusEvent) and message.field in (
-                    "input_type",
-                    "output_type",
-                    "step",
-                    "mode",
-                    "volume_memory_mode",
-                ):
+                if isinstance(message, StatusEvent) and message.field in ROUTING_FIELDS:
                     self._on_event(message)
             for message in messages:
                 if isinstance(message, StatusEvent):
-                    if message.field not in (
-                        "input_type",
-                        "output_type",
-                        "step",
-                        "mode",
-                        "volume_memory_mode",
-                    ):
+                    if message.field not in ROUTING_FIELDS:
                         self._on_event(message)
                 elif isinstance(message, UnrecognisedEvent):
                     if self._on_unrecognised is not None:
@@ -900,7 +895,7 @@ class PersistentSession(_Transaction):
 
     async def read_status(self) -> DeviceStatus:
         """Retrieve a complete status correlated to this request."""
-        status = await self._exchange(278, {})
+        status = await self._exchange(CMD_STATUS, {})
         assert isinstance(status, DeviceStatus)
         return status
 
@@ -940,7 +935,7 @@ class PersistentSession(_Transaction):
                         status=fresh_status,
                     )
                 if (
-                    command != 260 or value == 0
+                    command != CMD_MUTE or value == 0
                 ) and self._loop.time() - prepared_at > CONTROL_STATUS_MAX_AGE:
                     raise ControlRejected(
                         "Control safety status expired", "control", "not_ready"
@@ -987,12 +982,12 @@ class PersistentSession(_Transaction):
                     "state_mismatch", "Routing acknowledgement changed volume or step"
                 )
             self._check_control_events(expected, command=command)
-            if command == 260 and not verify_on_session:
+            if command == CMD_MUTE and not verify_on_session:
                 # Persistent mode reconciles full status in the background after ack.
                 return expected
             if on_acknowledged is not None:
                 on_acknowledged(expected)
-            if command == 256:
+            if command == CMD_POWER:
                 try:
                     async with asyncio.timeout(POWER_TRANSITION_TIMEOUT):
                         while True:
@@ -1047,10 +1042,10 @@ class PersistentSession(_Transaction):
                         f"command {event.command}",
                     )
                 continue
-            if event.field == "peq_index" and command == 264:
+            if event.field == "peq_index" and command == CMD_OUTPUT:
                 # The verified routing transition may select the corresponding PEQ memory.
                 continue
-            if event.field == "output_type" and command == 264:
+            if event.field == "output_type" and command == CMD_OUTPUT:
                 if status.raw[event.field] != event.value:
                     raise ProtocolError(
                         "state_mismatch",
@@ -1060,7 +1055,7 @@ class PersistentSession(_Transaction):
                 continue
             if (
                 event.field == "input_type"
-                and command != 262
+                and command != CMD_INPUT
                 and status.raw.get("volume_memory_mode") == 0
             ):
                 raise ProtocolError(
@@ -1142,7 +1137,7 @@ class PersistentSession(_Transaction):
 
         try:
             await self._step(
-                "write_status" if command == 278 else "write_control",
+                "write_status" if command == CMD_STATUS else "write_control",
                 transmit(),
                 WRITE_TIMEOUT,
                 self.lost,
@@ -1163,7 +1158,7 @@ class PersistentSession(_Transaction):
         finally:
             self._request_active = False
             self._response = None
-            self._command = 278
+            self._command = CMD_STATUS
             self._arguments = None
             response.cancel()
 

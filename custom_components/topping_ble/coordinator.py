@@ -39,6 +39,9 @@ from .control import (
 )
 from .persistent import PersistentMonitor
 from .protocol import (
+    CMD_MUTE,
+    CMD_POWER,
+    CMD_VOLUME,
     CONTROL_ARGUMENTS,
     ROUTING_COMMANDS,
     DeviceStatus,
@@ -149,7 +152,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     @property
     def control_available(self) -> bool:
         """Only validated, awake devices in the supported configuration permit control."""
-        return self.available_for(260)
+        return self.available_for(CMD_MUTE)
 
     def available_for(self, command: int) -> bool:
         """Availability depends on the command and validated device context."""
@@ -163,10 +166,10 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         ):
             return False
         try:
-            validate_control_status(self.data, power=command == 256)
+            validate_control_status(self.data, power=command == CMD_POWER)
         except ProtocolError:
             return False
-        return command != 258 or (
+        return command != CMD_VOLUME or (
             self.data.raw["is_mute"] == 0 and self.data.raw["mode"] == 0
         )
 
@@ -185,7 +188,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     def volume_target(self) -> float | None:
         """Newest live volume request in displayed decibels, if any."""
         for request in (self._pending_volume, self._intent):
-            if request is not None and request.command == 258 and not request.cancelled:
+            if (
+                request is not None
+                and request.command == CMD_VOLUME
+                and not request.cancelled
+            ):
                 try:
                     return (
                         -volume_in_half_db(
@@ -211,11 +218,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
     async def async_set_mute(self, value: int) -> None:
         """Issue an explicit mute request."""
-        await self._set_non_volume(260, value)
+        await self._set_non_volume(CMD_MUTE, value)
 
     async def async_set_power(self, value: int) -> None:
         """Issue an explicit awake or standby request."""
-        await self._set_non_volume(256, value)
+        await self._set_non_volume(CMD_POWER, value)
 
     async def async_set_route(self, command: int, value: int) -> None:
         """Issue an explicit input or output selection."""
@@ -230,7 +237,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             self._pending_volume = None
         if (
             self._intent is not None
-            and self._intent.command == 258
+            and self._intent.command == CMD_VOLUME
             and not self._intent.submitted
         ):
             self._intent.cancelled = True
@@ -240,7 +247,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         for request in (self._pending_volume, self._intent):
             if (
                 request is not None
-                and request.command == 258
+                and request.command == CMD_VOLUME
                 and not request.submitted
                 and not request.cancelled
             ):
@@ -250,11 +257,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     def reconcile_volume_context(self, status: DeviceStatus) -> None:
         """Revoke an unsent volume request when monitoring observes a change."""
         request = self._pending_volume or self._intent
-        if request is not None and request.command == 258:
+        if request is not None and request.command == CMD_VOLUME:
             previous = request.context.raw["volume"]
             assert type(previous) is int
             try:
-                verify_control(request.context, status, 258, previous)
+                verify_control(request.context, status, CMD_VOLUME, previous)
             except ProtocolError as error:
                 _LOGGER.debug("Unsent volume request revoked: %s", error)
                 self.invalidate_pending_volume()
@@ -275,7 +282,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
     async def _set_non_volume(self, command: int, value: int) -> None:
         self.invalidate_pending_volume()
-        if command == 260 and value == 1:
+        if command == CMD_MUTE and value == 1:
             # Mute reduces output, so let an in-flight volume request settle
             # instead of rejecting the mute. Unsent volume requests are revoked.
             try:
@@ -283,7 +290,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     while (
                         self._control_task is not None
                         and self._intent is not None
-                        and self._intent.command == 258
+                        and self._intent.command == CMD_VOLUME
                     ):
                         await self._control_finished.wait()
                         self.invalidate_pending_volume()
@@ -313,8 +320,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             raw = attenuation // (step + 1)
         except ProtocolError as error:
             raise HomeAssistantError(str(error)) from None
-        request = self._new_intent(258, raw)
-        if self._intent is not None and self._intent.command != 258:
+        request = self._new_intent(CMD_VOLUME, raw)
+        if self._intent is not None and self._intent.command != CMD_VOLUME:
             raise HomeAssistantError("Another device control request is in progress")
         self._pending_volume = request
         if not had_pending:
@@ -360,13 +367,20 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             before, value, expires = pending[self.address]
             if self.hass.loop.time() < expires:
                 try:
-                    verify_control(before, status, 256, value)
+                    verify_control(before, status, CMD_POWER, value)
                 except ProtocolError as error:
                     _LOGGER.debug("Power fence retained: %s", error)
                     return False
             pending.pop(self.address)
             return True
         return False
+
+    def _accept_status(self, status: DeviceStatus) -> None:
+        """Record a full status read and settle what depended on it."""
+        self._failures = 0
+        self.last_success = datetime.now(UTC)
+        self.reconcile_volume_context(status)
+        self.confirm_power_recovery(status)
 
     async def _execute(self, request: ControlIntent) -> None:
         """Serialise explicit control with entry-owned monitoring."""
@@ -386,9 +400,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
         def policy(status: DeviceStatus) -> None:
             validate_policy(status, request.command, request.value, self._options)
-            if request.command in (258, *ROUTING_COMMANDS) or (
-                (request.command == 256 and request.value == 1)
-                or (request.command == 260 and request.value == 0)
+            if request.command in (CMD_VOLUME, *ROUTING_COMMANDS) or (
+                (request.command == CMD_POWER and request.value == 1)
+                or (request.command == CMD_MUTE and request.value == 0)
             ):
                 # Never apply an intent capable of raising output to a changed context.
                 field = CONTROL_ARGUMENTS[request.command][0]
@@ -398,7 +412,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
         def submitted(before: DeviceStatus) -> None:
             request.submitted = True
-            if request.command == 256:
+            if request.command == CMD_POWER:
                 self.hass.data.setdefault(_POWER_PENDING, {})[self.address] = (
                     before,
                     request.value,
@@ -406,7 +420,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 )
 
         def acknowledged(projected: DeviceStatus) -> None:
-            if not self._stopping and request.command == 260:
+            if not self._stopping and request.command == CMD_MUTE:
                 self.data = projected
                 self.async_update_listeners()
 
@@ -433,18 +447,15 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                         )
                     ):
                         await self._operation.acquire()
+                    acquired = True
                 except TimeoutError:
-                    if request.superseded:
-                        _LOGGER.debug("Volume request superseded while waiting")
-                        return
-                    raise HomeAssistantError(
-                        "Status retrieval is still active"
-                    ) from None
-                acquired = True
+                    pass
                 if request.superseded:
                     # Replaced while a poll held the connection; never written.
                     _LOGGER.debug("Volume request superseded while waiting")
                     return
+                if not acquired:
+                    raise HomeAssistantError("Status retrieval is still active")
                 if not self.available_for(request.command) or not authorised():
                     raise HomeAssistantError("Device control is unavailable")
                 status = await async_set_control(
@@ -459,15 +470,17 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 )
             if self._stopping:
                 raise HomeAssistantError("Device entry is stopping")
-            if not (self._persistent_monitor is not None and request.command == 260):
+            if not (
+                self._persistent_monitor is not None and request.command == CMD_MUTE
+            ):
                 # Only a full status read may advance success or clear the
                 # power fence; a persistent mute result is projected state.
                 self.last_success = datetime.now(UTC)
                 self.confirm_power_recovery(status)
-            if request.command == 258 and self._pending_volume is not None:
+            if request.command == CMD_VOLUME and self._pending_volume is not None:
                 pending = self._pending_volume
                 try:
-                    verify_control(pending.context, status, 258, request.value)
+                    verify_control(pending.context, status, CMD_VOLUME, request.value)
                 except ProtocolError as error:
                     _LOGGER.debug("Queued volume request revoked: %s", error)
                     self.invalidate_pending_volume()
@@ -484,10 +497,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 self.invalidate_pending_volume()
                 self.async_set_update_error(UpdateFailed(str(error)))
             elif not self._stopping and error.status is not None:
-                self._failures = 0
-                self.last_success = datetime.now(UTC)
-                self.reconcile_volume_context(error.status)
-                self.confirm_power_recovery(error.status)
+                self._accept_status(error.status)
                 self.async_set_updated_data(error.status)
             if request.superseded and not error.cleanup_failed:
                 _LOGGER.debug("Volume request superseded before write: %s", error)
@@ -565,10 +575,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         finally:
             self._active = None
             self._active_finished.set()
-        self._failures = 0
-        self.last_success = datetime.now(UTC)
-        self.reconcile_volume_context(status)
-        self.confirm_power_recovery(status)
+        self._accept_status(status)
         return status
 
     async def async_shutdown(self) -> None:

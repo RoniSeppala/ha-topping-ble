@@ -39,17 +39,27 @@ OUTPUT_NAMES = {
     5: "LO SE",
     6: "LO BAL",
 }
-ROUTING_COMMANDS = (262, 264)
+
+CMD_POWER = 256
+CMD_VOLUME = 258
+CMD_MUTE = 260
+CMD_INPUT = 262
+CMD_OUTPUT = 264
+CMD_STATUS = 278
+CMD_KEEPALIVE = 413
+ROUTING_COMMANDS = (CMD_INPUT, CMD_OUTPUT)
+# A change to one of these settings can also change the active volume or gain.
+ROUTING_FIELDS = ("input_type", "output_type", "step", "mode", "volume_memory_mode")
 
 # The physical endpoints and step-dependent wire interpretation are verified.
 # The stricter step-specific range is checked against the live status.
 VOLUME_SETTER_VALUES = range(199)
 CONTROL_ARGUMENTS = {
-    256: ("is_on", (0, 1)),
-    258: ("volume", VOLUME_SETTER_VALUES),
-    260: ("is_mute", (0, 1)),
-    262: ("input_type", INPUT_NAMES.keys()),
-    264: ("output_type", OUTPUT_NAMES.keys()),
+    CMD_POWER: ("is_on", (0, 1)),
+    CMD_VOLUME: ("volume", VOLUME_SETTER_VALUES),
+    CMD_MUTE: ("is_mute", (0, 1)),
+    CMD_INPUT: ("input_type", INPUT_NAMES.keys()),
+    CMD_OUTPUT: ("output_type", OUTPUT_NAMES.keys()),
 }
 
 
@@ -90,7 +100,7 @@ def build_request(cmd: int, session_id: int, data: Mapping[str, object]) -> byte
         not isinstance(data, Mapping)
         or type(cmd) is not int
         or not (
-            (cmd == 278 and not data)
+            (cmd == CMD_STATUS and not data)
             or (
                 cmd in CONTROL_ARGUMENTS
                 and data.keys() == {CONTROL_ARGUMENTS[cmd][0]}
@@ -121,7 +131,7 @@ def build_status_request(session_id: int = 1) -> bytes:
     """Encode a status query with its connection-local identifier."""
     if type(session_id) is int and session_id == 1:
         return _STATUS_REQUEST
-    return build_request(278, session_id, {})
+    return build_request(CMD_STATUS, session_id, {})
 
 
 # Control is restricted to the firmware and setting codes established during
@@ -179,16 +189,11 @@ def validate_control_status(status: DeviceStatus, *, power: bool = False) -> Non
         raise ProtocolError("unsafe_status", "Unsupported fixed DAC mode output")
 
 
-def verify_mute(before: DeviceStatus, after: DeviceStatus, value: int) -> None:
-    """Confirm the requested mute and unchanged safety settings."""
-    verify_control(before, after, 260, value)
-
-
 def verify_control(
     before: DeviceStatus, after: DeviceStatus, command: int, value: int
 ) -> None:
     """Confirm the requested setting and unchanged safety settings."""
-    validate_control_status(after, power=command == 256)
+    validate_control_status(after, power=command == CMD_POWER)
     changed = CONTROL_ARGUMENTS[command][0]
     for field in _CONTROL_SETTINGS:
         expected = value if field == changed else before.raw[field]
@@ -297,7 +302,7 @@ def _parse_status_message(
     message: dict[str, object], session_id: int = 1
 ) -> DeviceStatus:
     for field, expected in (
-        ("cmd", 278),
+        ("cmd", CMD_STATUS),
         ("type", 1),
         ("session_id", session_id),
         ("errcode", 0),
@@ -463,7 +468,7 @@ class StatusResponseAssembler:
                 if type(message.get(field)) is not int:
                     raise ProtocolError("invalid_envelope", "Invalid response envelope")
             data = message.get("data")
-            if message["cmd"] == 413:
+            if message["cmd"] == CMD_KEEPALIVE:
                 if (
                     message["type"] != 0
                     or message["errcode"] != 0
@@ -484,7 +489,7 @@ class StatusResponseAssembler:
     def feed(self, notification: bytes | bytearray) -> DeviceStatus | None:
         """Return a correlated status once complete, or raise on invalid data."""
         for message in self._messages(notification):
-            if message["cmd"] != 278 or message["session_id"] != 1:
+            if message["cmd"] != CMD_STATUS or message["session_id"] != 1:
                 self._ignored += 1
                 continue
             if self._next_sequence is not None:
@@ -505,11 +510,11 @@ class StatusEvent:
 
 
 _EVENT_FIELDS = {
-    256: "is_on",
-    258: "volume",
-    260: "is_mute",
-    262: "input_type",
-    264: "output_type",
+    CMD_POWER: "is_on",
+    CMD_VOLUME: "volume",
+    CMD_MUTE: "is_mute",
+    CMD_INPUT: "input_type",
+    CMD_OUTPUT: "output_type",
     288: "mode",
     354: "headphone_gain",
     298: "sampling",
@@ -547,7 +552,7 @@ class PersistentDecoder(StatusResponseAssembler):
         notification: bytes | bytearray,
         *,
         session_id: int = 1,
-        command: int = 278,
+        command: int = CMD_STATUS,
         arguments: Mapping[str, object] | None = None,
         strict: bool = False,
     ) -> list[DeviceStatus | StatusEvent | CommandAcknowledgement | UnrecognisedEvent]:
@@ -558,25 +563,25 @@ class PersistentDecoder(StatusResponseAssembler):
         for message in self._messages(notification):
             cmd = message["cmd"]
             assert isinstance(cmd, int)
-            if cmd == 278 and message["session_id"] != 0:
+            if cmd == CMD_STATUS and message["session_id"] != 0:
                 if self._next_sequence is not None:
                     raise ProtocolError(
                         "unsupported_sequence", "Overlapping status response"
                     )
-                if command != 278:
+                if command != CMD_STATUS:
                     raise ProtocolError(
                         "unexpected_status", "Unexpected status response"
                     )
                 results.append(_parse_status_message(message, session_id))
                 continue
-            if message["session_id"] != 0 and (strict or command != 278):
+            if message["session_id"] != 0 and (strict or command != CMD_STATUS):
                 data = message["data"]
                 expected_keys = set(arguments or {})
                 if command in ROUTING_COMMANDS:
                     expected_keys.update(("volume", "step"))
                 if (
                     cmd != command
-                    or command == 278
+                    or command == CMD_STATUS
                     or message["session_id"] != session_id
                     or message["errcode"] != 0
                     or message.get("errmsg") != ""

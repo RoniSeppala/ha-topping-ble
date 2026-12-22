@@ -3,24 +3,24 @@
 from homeassistant.components.select import SelectEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .control import FIXED_DAC_INPUTS, FIXED_DAC_OUTPUTS
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingEntity
-from .protocol import INPUT_NAMES, OUTPUT_NAMES
+from .protocol import CMD_INPUT, CMD_OUTPUT, INPUT_NAMES, OUTPUT_NAMES
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ToppingConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Register stable input and output control entities."""
     async_add_entities(
         [
-            RouteControl(entry.runtime_data, "input_control", 262),
-            RouteControl(entry.runtime_data, "output_control", 264),
+            RouteControl(entry.runtime_data, "input_control", CMD_INPUT),
+            RouteControl(entry.runtime_data, "output_control", CMD_OUTPUT),
         ]
     )
 
@@ -31,9 +31,9 @@ class RouteControl(ToppingEntity, SelectEntity):
     def __init__(self, coordinator: ToppingCoordinator, key: str, command: int) -> None:
         super().__init__(coordinator, key)
         self._command = command
-        self._names = INPUT_NAMES if command == 262 else OUTPUT_NAMES
-        self._field = "input_type" if command == 262 else "output_type"
-        self._mask_field = "input_options" if command == 262 else "output_options"
+        self._names = INPUT_NAMES if command == CMD_INPUT else OUTPUT_NAMES
+        self._field = "input_type" if command == CMD_INPUT else "output_type"
+        self._mask_field = "input_options" if command == CMD_INPUT else "output_options"
 
     @property
     def options(self) -> list[str]:
@@ -41,11 +41,13 @@ class RouteControl(ToppingEntity, SelectEntity):
             return []
         mask = self.coordinator.data.raw.get(self._mask_field)
         if type(mask) is not int or not 0 <= mask <= (
-            15 if self._command == 262 else 127
+            15 if self._command == CMD_INPUT else 127
         ):
             return []
         fixed_dac = self.coordinator.data.raw.get("mode") == 1
-        fixed_routes = FIXED_DAC_INPUTS if self._command == 262 else FIXED_DAC_OUTPUTS
+        fixed_routes = (
+            FIXED_DAC_INPUTS if self._command == CMD_INPUT else FIXED_DAC_OUTPUTS
+        )
         return [
             name
             for code, name in self._names.items()

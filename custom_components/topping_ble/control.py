@@ -4,6 +4,11 @@ from collections.abc import Mapping
 from decimal import Decimal, InvalidOperation
 
 from .protocol import (
+    CMD_INPUT,
+    CMD_MUTE,
+    CMD_OUTPUT,
+    CMD_POWER,
+    CMD_VOLUME,
     CONTROL_ARGUMENTS,
     OUTPUT_NAMES,
     ROUTING_COMMANDS,
@@ -115,19 +120,19 @@ def validate_policy(
 ) -> None:
     """Check the live, verified configuration and applicable volume ceiling."""
     validate_request(command, value)
-    validate_control_status(status, power=command == 256)
+    validate_control_status(status, power=command == CMD_POWER)
     step = status.raw["step"]
     current = volume_in_half_db(status.raw["volume"], step)
     gain = status.raw["headphone_gain"]
     assert type(gain) is int
     fixed_dac = status.raw["mode"] == 1
-    if command == 258 and fixed_dac:
+    if command == CMD_VOLUME and fixed_dac:
         raise ProtocolError("policy_rejected", "Fixed DAC output has no volume control")
-    if command == 258 and status.raw["is_mute"] != 0:
+    if command == CMD_VOLUME and status.raw["is_mute"] != 0:
         raise ProtocolError(
             "policy_rejected", "Volume adjustment under mute can unmute the device"
         )
-    if (command == 256 and value == 0) or (command == 260 and value == 1):
+    if (command == CMD_POWER and value == 0) or (command == CMD_MUTE and value == 1):
         return
     if fixed_dac and (
         status.output_name not in ("LO ALL", "LO BAL")
@@ -143,15 +148,19 @@ def validate_policy(
     limit = known_limit if complete else None
     if command in ROUTING_COMMANDS:
         field = CONTROL_ARGUMENTS[command][0]
-        mask_field = "input_options" if command == 262 else "output_options"
+        mask_field = "input_options" if command == CMD_INPUT else "output_options"
         mask = status.raw.get(mask_field)
-        if type(mask) is not int or not 0 <= mask <= (15 if command == 262 else 127):
+        if type(mask) is not int or not 0 <= mask <= (
+            15 if command == CMD_INPUT else 127
+        ):
             raise ProtocolError("policy_rejected", "Unknown enabled routing options")
         if not mask & (1 << value):
             raise ProtocolError("policy_rejected", "Requested route is disabled")
         if status.raw[field] != value:
             memory = status.raw["volume_memory_mode"]
-            if (command == 262 and memory == 0) or (command == 264 and memory == 1):
+            if (command == CMD_INPUT and memory == 0) or (
+                command == CMD_OUTPUT and memory == 1
+            ):
                 raise ProtocolError(
                     "policy_rejected",
                     "Destination volume or gain may be restored from memory",
@@ -169,11 +178,11 @@ def validate_policy(
                 or status.input_name not in ("USB", "OPT")
                 or status.output_name not in ("HPA BAL", "LO BAL")
                 or (
-                    command == 262
+                    command == CMD_INPUT
                     and (value not in (0, 1) or status.output_name != "HPA BAL")
                 )
                 or (
-                    command == 264
+                    command == CMD_OUTPUT
                     and (value not in (4, 6) or status.input_name != "USB")
                 )
             ):
@@ -181,9 +190,9 @@ def validate_policy(
                     "policy_rejected",
                     "Muted routing is unverified for this configuration",
                 )
-        if fixed_dac and command == 262 and value not in FIXED_DAC_INPUTS:
+        if fixed_dac and command == CMD_INPUT and value not in FIXED_DAC_INPUTS:
             raise ProtocolError("policy_rejected", "Unverified DAC input transition")
-        if command == 264:
+        if command == CMD_OUTPUT:
             destination = OUTPUT_NAMES[value]
             if fixed_dac and value not in FIXED_DAC_OUTPUTS:
                 raise ProtocolError(
@@ -195,7 +204,7 @@ def validate_policy(
                     "policy_rejected", "Configure both output volume limits"
                 )
             limit = max(limit, destination_limit)
-    if command == 258:
+    if command == CMD_VOLUME:
         target = volume_in_half_db(value, step)
         if limit is None and target > current:
             if known_limit is not None and target < known_limit:
@@ -213,7 +222,7 @@ def validate_policy(
         raise ProtocolError(
             "policy_rejected", "Requested volume exceeds the configured maximum"
         )
-    if command == 256 and value == 1 and status.raw["is_mute"] == 1:
+    if command == CMD_POWER and value == 1 and status.raw["is_mute"] == 1:
         raise ProtocolError("policy_rejected", "Wake while muted is unverified")
 
 

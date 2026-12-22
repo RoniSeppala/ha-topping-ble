@@ -20,7 +20,7 @@ from custom_components.topping_ble.protocol import (
     build_request,
     build_status_request,
     validate_control_status,
-    verify_mute,
+    verify_control,
 )
 from tests.unit.test_persistent_capture import decode_notifications
 
@@ -544,6 +544,8 @@ def test_production_verifies_recorded_mute_transitions() -> None:
         phase = f"mute_{index}"
         before = DeviceStatus(status(session, phase + "_before"))
         after = DeviceStatus(status(session, phase + "_immediate"))
-        verify_mute(before, after, value)
+        verify_control(before, after, 260, value)
         with pytest.raises(ProtocolError, match="volume"):
-            verify_mute(before, DeviceStatus({**after.raw, "volume": 198}), value)
+            verify_control(
+                before, DeviceStatus({**after.raw, "volume": 198}), 260, value
+            )

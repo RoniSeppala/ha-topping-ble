@@ -2,7 +2,7 @@
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingEntity
@@ -11,7 +11,7 @@ from .entity import ToppingEntity
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ToppingConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Register both buttons with stable identities across connection modes."""
     async_add_entities(
