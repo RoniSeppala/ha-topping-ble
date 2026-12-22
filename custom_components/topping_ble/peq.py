@@ -145,6 +145,10 @@ class PeqTracker:
         self._reported_meanwhile: list[int] = []
         # Set while a control that does not need the PEQ waits for the connection.
         self.control_waiting = asyncio.Event()
+        self._controls_waiting = 0
+        # Queries that are no longer waited for, by session identifier. A reply may
+        # still arrive, even on the next connection.
+        self.abandoned: set[object] = set()
         self._on_change = on_change
 
     @property
@@ -163,12 +167,17 @@ class PeqTracker:
     @contextmanager
     def let_pass(self, control: bool) -> Iterator[None]:
         """End queries early while a control that does not need them waits."""
-        if control:
-            self.control_waiting.set()
+        if not control:
+            yield
+            return
+        self._controls_waiting += 1
+        self.control_waiting.set()
         try:
             yield
         finally:
-            self.control_waiting.clear()
+            self._controls_waiting -= 1
+            if not self._controls_waiting:
+                self.control_waiting.clear()
 
     def notice(self, state: PeqState | None) -> None:
         """Store filters that the device sent by itself."""

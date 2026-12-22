@@ -8,6 +8,7 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from bleak.exc import BleakError
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -62,6 +63,18 @@ class PeqDevice(RecallDevice):
     def content(self) -> dict[str, object]:
         # An index outside the range cannot be read.
         return peq_content(self.slot if self.readable else 100, self.boosts[self.slot])
+
+    def hold_reply(self) -> list[Callable[[SimulatedGatt], None]]:
+        """Return how to send the reply to the next query, once it was received."""
+        held: list[Callable[[SimulatedGatt], None]] = []
+
+        def hold(gatt: SimulatedGatt) -> None:
+            request = decode_request(gatt.client.write_gatt_char.call_args.args[1])
+            reply = response_frame({**request, "type": 1, "data": self.content()})
+            held.append(lambda current: current.emit(reply))
+
+        self.interrupt[334] = hold
+        return held
 
     def configure(self, gatt: SimulatedGatt) -> None:
         super().configure(gatt)
@@ -662,23 +675,16 @@ async def test_mute_and_standby_pass_an_unanswered_query(
     failures = runtime.peq.failures
     device.answer = False
     runtime.peq.stale = True
-    waiting: list[Callable[[], None]] = []
-
-    def hold(gatt: SimulatedGatt) -> None:
-        request = decode_request(gatt.client.write_gatt_char.call_args.args[1])
-        reply = response_frame({**request, "type": 1, "data": device.content()})
-        waiting.append(lambda: gatt.emit(reply))
-
-    device.interrupt[334] = hold
+    waiting = device.hold_reply()
     with (
         patch.object(transport, "PEQ_HANDOVER", 0.05),
         patch.object(transport, "RESPONSE_TIMEOUT", 1),
     ):
         refresh = asyncio.create_task(runtime.async_request_refresh())
         await wait_until(lambda: waiting)
-        if late and mode == "persistent":
-            # The reply still comes, while the control is running.
-            device.interrupt[command] = lambda _: waiting[0]()
+        if late:
+            # The reply still comes, in fresh mode on the next connection.
+            device.interrupt[command] = waiting[0]
         started = asyncio.get_running_loop().time()
         if command == 260:
             await runtime.async_set_mute(value)
@@ -693,6 +699,148 @@ async def test_mute_and_standby_pass_an_unanswered_query(
         assert len(simulation.clients) == 1
     if command == 256:
         assert device.settings["is_on"] == 0
+
+
+@MODES
+@pytest.mark.parametrize("late", [True, False])
+async def test_mute_passes_a_control_waiting_for_an_unanswered_query(
+    mode: str, late: bool, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=100)
+    await known_slot(entry, 1)
+    runtime = entry.runtime_data
+    device.answer = False
+    runtime.peq.stale = True
+    waiting = device.hold_reply()
+    with (
+        patch.object(transport, "PEQ_HANDOVER", 0.05),
+        patch.object(transport, "RESPONSE_TIMEOUT", 1),
+    ):
+        volume = asyncio.create_task(runtime.async_set_volume(-60.0))
+        await wait_until(lambda: waiting)
+        if late:
+            # In fresh mode this is another connection than that of the query.
+            device.interrupt[260] = waiting[0]
+        started = asyncio.get_running_loop().time()
+        await runtime.async_set_mute(1)
+        assert asyncio.get_running_loop().time() - started < 0.8
+        # Without the present boost the volume must not change.
+        with pytest.raises(HomeAssistantError):
+            await volume
+    assert device.sent == [(260, 1)] and device.mute == 1
+    assert device.settings["volume"] == 151
+    assert runtime.last_update_success
+
+
+async def test_no_recovery_read_after_a_failed_cleanup(
+    hass: HomeAssistant, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    entry = await setup_control(device.configure, "fresh", max_volume_hpa_bal=100)
+    await known_slot(entry, 1)
+    held: list[SimulatedGatt] = []
+
+    def fail_cleanup(gatt: SimulatedGatt) -> None:
+        held.append(gatt)
+        device.answer = device.follow_up = False
+        gatt.client.disconnect.side_effect = BleakError("interrupted")
+
+    device.interrupt[330] = fail_cleanup
+    queries = device.queries
+    runtime = entry.runtime_data
+    with pytest.raises(HomeAssistantError):
+        await runtime.async_set_setting(330, 2)
+    try:
+        assert runtime.peq.stale
+        assert runtime._recovery is None
+        # One before and one after the change.
+        assert device.queries == queries + 2
+    finally:
+        held[0].client.disconnect.side_effect = held[0].disconnect
+        # The removal of the entry retries the cleanup.
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_a_late_reply_does_not_answer_the_next_query(
+    simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    device.boosts[1] = 100
+    entry = await setup_control(device.configure, "fresh", max_volume_hpa_bal=100)
+    await known_slot(entry, 1)
+    runtime = entry.runtime_data
+    device.answer = False
+    waiting = device.hold_reply()
+    await runtime.async_refresh()
+    assert waiting and runtime.peq.failures == 1
+    # The old reply arrives before the new one, which reports another slot.
+    device.answer = True
+    device.peq["peq_index"] = 2
+    device.interrupt[334] = waiting[0]
+    await runtime.async_set_volume(-52.0)
+    assert device.settings["volume"] == 104
+    assert runtime.peq.reported["peq_index"] == 2
+
+
+@MODES
+async def test_unmuting_needs_an_answer_from_after_the_change(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    device.boosts[5] = 200
+    device.settings |= {"volume_memory_mode": 1, "volume": 110}
+    device.recalled[376] = {"volume": 110}
+    entry = await setup_control(
+        device.configure, mode, max_volume_hpa_bal=100, loud_changes="limits"
+    )
+    await known_slot(entry, 1)
+
+    def select(_: SimulatedGatt) -> None:
+        # Another slot is selected at the device, which does not report it.
+        device.peq["peq_index"] = 5
+
+    device.interrupt[376] = select
+    with pytest.raises(HomeAssistantError, match="stays muted"):
+        await entry.runtime_data.async_set_setting(376, 2)
+    assert device.sent == [(260, 1), (376, 2)] and device.mute == 1
+
+
+@pytest.mark.parametrize("volume_memory", [0, 2])
+@pytest.mark.parametrize(
+    "memory,command,event",
+    [(0, 262, {"input_type": 1}), (1, 264, {"output_type": 6})],
+)
+async def test_a_route_changed_at_the_device_can_change_the_slot(
+    simulation: Simulation,
+    setup_control: SetupControl,
+    volume_memory: int,
+    memory: int,
+    command: int,
+    event: dict[str, int],
+) -> None:
+    device = PeqDevice()
+    device.settings |= {"peq_memory_mode": memory, "volume_memory_mode": volume_memory}
+    entry = await setup_control(device.configure, "persistent", max_volume_hpa_bal=100)
+    await known_slot(entry, 1)
+    device.settings |= event
+    device.peq["peq_index"] = 5
+    simulation.clients[-1].emit(event_frame(command, **event))
+    assert not entry.runtime_data.peq.current
+    await known_slot(entry, 5)
+
+
+async def test_a_route_change_seen_only_in_the_status_reads_the_slot(
+    setup_control: SetupControl,
+) -> None:
+    device = PeqDevice()
+    device.settings["peq_memory_mode"] = 0
+    entry = await setup_control(device.configure, "persistent")
+    await known_slot(entry, 1)
+    device.settings["input_type"] = 1
+    device.peq["peq_index"] = 5
+    await entry.runtime_data.async_request_refresh()
+    await known_slot(entry, 5)
 
 
 @MODES

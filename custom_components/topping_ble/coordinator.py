@@ -443,7 +443,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                         )
                     ):
                         self._intent.keep_muted = True
-                        await self._control_finished.wait()
+                        # Do not let it wait for a PEQ query that is not answered.
+                        with self.peq.let_pass(True):
+                            await self._control_finished.wait()
                         self.invalidate_pending_volume()
             except TimeoutError:
                 raise HomeAssistantError(
@@ -594,6 +596,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 else None
             )
         muting = recall is not None and recall.unmute_policy is not None
+        cleanup_failed = False
 
         def policy(status: DeviceStatus) -> None:
             if recall is not None:
@@ -756,6 +759,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     )
             self.async_set_updated_data(status)
         except ControlRejected as error:
+            cleanup_failed = error.cleanup_failed
             if error.cleanup_failed:
                 self.invalidate_pending_volume()
                 self.async_set_update_error(UpdateFailed(str(error)))
@@ -769,6 +773,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 raise HomeAssistantError(f"The device stays muted: {error}") from None
             raise HomeAssistantError(str(error)) from None
         except CommunicationError as error:
+            cleanup_failed = error.cleanup_failed
             if error.reason not in ("busy", "not_ready"):
                 self.invalidate_pending_volume()
                 if request.submitted:
@@ -799,6 +804,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             known = self.data_or_none
             if (
                 request.submitted
+                and not cleanup_failed
                 and self._recovery is None
                 and known is not None
                 and self.peq.stale

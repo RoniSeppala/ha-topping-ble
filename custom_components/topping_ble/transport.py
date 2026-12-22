@@ -687,6 +687,11 @@ class PersistentSession(_Transaction):
         # Receives every PEQ message. Without it, the PEQ is not queried either.
         self.peq: PeqTracker | None = None
 
+    def track_peq(self, peq: PeqTracker) -> None:
+        """Report to a tracker, and recognise late replies to its earlier queries."""
+        self.peq = peq
+        self._decoder.abandoned = peq.abandoned
+
     def invalidate(self, reason: str) -> None:
         """End the session for a reason outside the current operation."""
         self._fail(CommunicationError("Bluetooth session ended", "session", reason))
@@ -845,7 +850,11 @@ class PersistentSession(_Transaction):
         handover = self._loop.create_task(self._hand_over(self.peq.control_waiting))
         try:
             reply = await self._exchange(CMD_PEQ_STATE, {})
+        except asyncio.CancelledError:
+            self.peq.abandoned.add(self._session_id)
+            raise
         except CommunicationError as error:
+            self.peq.abandoned.add(self._session_id)
             if error.reason != "manual_reconnect":
                 self.peq.failed()
             raise
@@ -856,6 +865,14 @@ class PersistentSession(_Transaction):
         assert isinstance(reply, PeqReply)
         self.peq.answer(reply.state)
         return True
+
+    async def read_peq_for_control(self) -> None:
+        """Query the PEQ before a control whose checks need it."""
+        if not await self.read_peq():
+            # Only a mute or standby request can overtake a control in progress.
+            raise ControlRejected(
+                "Mute or standby was requested", "control", "not_ready"
+            )
 
     async def _hand_over(self, control_waiting: asyncio.Event) -> None:
         """Stop waiting for an unanswered PEQ query when a control needs the link."""
@@ -910,7 +927,7 @@ class PersistentSession(_Transaction):
         async with self._controlling(command):
             if read_peq:
                 # Before the status, which must be recent when the command is written.
-                await self.read_peq()
+                await self.read_peq_for_control()
             before = await self.read_status() if baseline is None else baseline
             fresh_status = before if baseline is None else None
             prepared_at = self._loop.time()
@@ -1033,7 +1050,7 @@ class PersistentSession(_Transaction):
         build_request(command, 1, arguments)
         async with self._controlling(command):
             if read_peq:
-                await self.read_peq()
+                await self.read_peq_for_control()
             before = await self.read_status()
             self._check_control_events(before)
             if arguments and before.raw.get(CONTROL_ARGUMENTS[command][0]) == value:
@@ -1086,7 +1103,11 @@ class PersistentSession(_Transaction):
                 SCENE_SETTLE if command in SCENE_COMMANDS else RECALL_SETTLE
             )
             self.check_live()
-            await self._read_recalled_peq(current, recalls=recalls_peq(before, command))
+            await self._read_recalled_peq(
+                current,
+                # The boost decides about unmuting, so an earlier answer is not enough.
+                recalls=unmute_policy is not None or recalls_peq(before, command),
+            )
             assert self._control_events is not None
             settled = len(self._control_events)
             after = await self.read_status()
@@ -1307,6 +1328,9 @@ class PersistentSession(_Transaction):
                 self.check_live()
             self.check_live()
             session_id = self._next_session_id
+            while command == CMD_PEQ_STATE and session_id in self._decoder.abandoned:
+                # A late reply to an earlier query must not answer this one.
+                session_id += 1
             if session_id > 65535:
                 self.invalidate("session_ids_exhausted")
                 self.check_live()
@@ -1317,7 +1341,7 @@ class PersistentSession(_Transaction):
             if before_write is not None:
                 before_write()
             self._session_id = session_id
-            self._next_session_id += 1
+            self._next_session_id = session_id + 1
             self._command = command
             self._arguments = arguments
             self._response = response
@@ -1419,9 +1443,10 @@ async def async_get_status(
     session = PersistentSession(lambda _: None, lambda: None)
     session.purpose = purpose
     session.single_read = True
+    if peq is not None:
+        session.track_peq(peq)
     async with async_persistent_session(hass, address, session, strict_cleanup=True):
         status = await session.read_status()
-        session.peq = peq
         if peq is not None and queries_peq(peq, status):
             with contextlib.suppress(CommunicationError):
                 await session.read_peq()
@@ -1446,7 +1471,8 @@ async def async_set_control(
     """Complete an entire control operation on a single temporary connection."""
     session = PersistentSession(lambda _: None, lambda: None)
     session.purpose = "control"
-    session.peq = peq
+    if peq is not None:
+        session.track_peq(peq)
     async with async_persistent_session(hass, address, session, strict_cleanup=True):
         if recall is not None:
             return await session.recall(

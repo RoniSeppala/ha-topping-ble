@@ -346,6 +346,7 @@ class SimulatedGatt:
             assert len(writes) <= 1
         setters = []
         sessions = []
+        peq_sessions = set()
         queries = 0
         for write in writes:
             assert write.args[0] is self.write
@@ -355,6 +356,7 @@ class SimulatedGatt:
                 assert request["data"] == {}
                 assert write.kwargs == {"response": False}
                 queries += 1
+                peq_sessions.add(request["session_id"])
                 continue
             if request["cmd"] != 278:
                 assert self.control
@@ -424,7 +426,11 @@ class SimulatedGatt:
             assert operations.index("start_notify") < operations.index(
                 "write_gatt_char"
             )
-        assert sessions == list(range(1, len(sessions) + 1))
+        # Only a PEQ query skips the numbers of earlier ones that may be answered late.
+        for previous, session in zip([0, *sessions], sessions, strict=False):
+            assert session == previous + 1 or (
+                session > previous and session in peq_sessions
+            )
         assert setters == self.expected_setters
         assert queries == self.peq_queries
 

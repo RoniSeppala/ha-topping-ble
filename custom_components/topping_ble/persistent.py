@@ -10,9 +10,11 @@ from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from .control import depends_on_peq, is_baseline_fresh
+from .control import depends_on_peq, is_baseline_fresh, recalls_peq
 from .protocol import (
+    CMD_INPUT,
     CMD_MUTE,
+    CMD_OUTPUT,
     CMD_STATUS,
     CMD_VOLUME,
     CONTROL_ARGUMENTS,
@@ -244,6 +246,18 @@ class PersistentMonitor:
             or event.value not in range(4)
             or not input_options & (1 << event.value)
         )
+        route = {"input_type": CMD_INPUT, "output_type": CMD_OUTPUT}.get(event.field)
+        recalled = (
+            route is not None
+            and status is not None
+            and recalls_peq(status, route)
+            and status.raw.get(event.field) != event.value
+        )
+        if recalled:
+            # The device does not always report that this also changed the slot.
+            self.coordinator.peq.stale = True
+            if not self._controlling:
+                self._schedule_event_refresh()
         if not self._controlling and (
             coupled_route
             or (
@@ -469,6 +483,7 @@ class PersistentMonitor:
         self._manual_refresh = False
         self._event_first = self._event_due = None
         peq, known = self.coordinator.peq, self.coordinator.data_or_none
+        peq_read_at = self._last_peq_at
         try:
             if (
                 read_peq
@@ -480,7 +495,11 @@ class PersistentMonitor:
                 and queries_peq(peq, known)
             ):
                 # The status must be the most recent of the two.
-                await self._read_peq(session)
+                if self._control_reconciling:
+                    await session.read_peq_for_control()
+                    self._last_peq_at = self._loop.time()
+                else:
+                    await self._read_peq(session)
             status = await session.read_status()
             raw = dict(status.raw)
             if self._routing_during_request:
@@ -510,6 +529,20 @@ class PersistentMonitor:
             ):
                 # The recalled slot is not reported, unlike the on/off state.
                 peq.forget_slot()
+                self._schedule_event_refresh()
+            elif (
+                previous is not None
+                and self._last_peq_at == peq_read_at
+                and any(
+                    recalls_peq(previous, command)
+                    and previous.raw.get(field) != raw.get(field)
+                    for command, field in (
+                        (CMD_INPUT, "input_type"),
+                        (CMD_OUTPUT, "output_type"),
+                    )
+                )
+            ):
+                peq.stale = True
                 self._schedule_event_refresh()
             if (
                 self._pending_control_baseline is not None
@@ -604,7 +637,7 @@ class PersistentMonitor:
                 self._on_lost,
                 on_unrecognised=self._on_unrecognised,
             )
-            session.peq = self.coordinator.peq
+            session.track_peq(self.coordinator.peq)
             try:
                 async with async_persistent_session(
                     self.coordinator.hass, self.coordinator.address, session
