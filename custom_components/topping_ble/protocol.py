@@ -129,6 +129,37 @@ EFFECT_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
         },
     ),
 }
+# Labels of the official app for settings that are shown but cannot be sent.
+_MEMORY_MODES = {0: "Follow input", 1: "Follow output", 2: "Disabled"}
+_KEY_FUNCTIONS = {
+    1: "Output Select",
+    2: "Home",
+    3: "Brightness",
+    4: "Dim screen",
+    6: "PEQ",
+}
+MONITORED_OPTIONS: dict[str, dict[int, str]] = {
+    "aptx_enable": {0: "Off", 1: "On"},
+    "audio_bt_enable": {0: "Off", 1: "On", 2: "Bluetooth Input Only"},
+    "crossfeed_memory_mode": _MEMORY_MODES,
+    "input_option": {0: "Auto Detect", 1: "Manual Selection"},
+    "language": {
+        0: "English",
+        1: "Simplified Chinese",
+        2: "Japanese",
+        3: "Traditional Chinese",
+    },
+    "multifunction_double_key": _KEY_FUNCTIONS,
+    "multifunction_key": _KEY_FUNCTIONS,
+    "peq_memory_mode": _MEMORY_MODES,
+    "power_trigger": {0: "Signal", 1: "12V", 2: "Off"},
+    "remote_a_key_function": _KEY_FUNCTIONS,
+    "remote_b_key_function": _KEY_FUNCTIONS,
+    "remote_enable": {0: "Off", 1: "On"},
+    "remote_mute": {0: "Device Mute", 1: "Input-based"},
+    "spdif_select": {0: "1", 1: "2"},
+    "trigger_out": {0: "Follow Power", 1: "Follow Line Out"},
+}
 EFFECT_COMMANDS = (*EFFECT_OPTIONS, CMD_PEQ_ENABLE)
 # Reported only by replies and events, never by the full status.
 PEQ_COMMANDS = (CMD_PEQ_SLOT, CMD_PEQ_ENABLE)

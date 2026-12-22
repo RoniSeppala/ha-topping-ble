@@ -14,6 +14,7 @@ from custom_components.topping_ble.protocol import (
     CONTROL_ARGUMENTS,
     EFFECT_OPTIONS,
     LEVEL_OPTIONS,
+    MONITORED_OPTIONS,
     SETTING_OPTIONS,
     CommandAcknowledgement,
     DeviceStatus,
@@ -260,6 +261,36 @@ def test_offered_settings_have_complete_evidence() -> None:
             value: label.replace(" dB", "dB") for value, label in labels.items()
         } == captured
         assert len(set(labels.values())) == len(labels)
+
+
+def test_monitored_settings_show_the_captured_labels_and_cannot_be_sent() -> None:
+    languages = {
+        "简体中文": "Simplified Chinese",
+        "日本語": "Japanese",
+        "繁體中文": "Traditional Chinese",
+    }
+    memory = {"Input": "Follow input", "Output": "Follow output"}
+    captured: dict[str, dict[int, str]] = {}
+    for record in EVIDENCE["app_setters"]:
+        if record["cmd"] in IMPLEMENTED or record["cmd"] == 376:
+            continue
+        ((field, value),) = record["data"].items()
+        field = RENAMED.get(record["cmd"], field)
+        label = record["app_label"]
+        if record["cmd"] in (378, 392):
+            label = memory.get(label, label)
+        captured.setdefault(field, {})[value] = languages.get(label, label)
+    keys = {field for field in captured if "key" in field}
+    assert len(keys) == 4
+    # The keys share one list of functions; each code was captured on some key.
+    functions = {
+        code: label for field in keys for code, label in captured[field].items()
+    }
+    assert captured | dict.fromkeys(keys, functions) == MONITORED_OPTIONS
+    for field in keys:
+        assert captured[field].items() <= functions.items()
+    assert set(MONITORED_OPTIONS) <= set(STATUS)
+    assert set(CONTROL_ARGUMENTS) == IMPLEMENTED | {256, 258, 260, 262, 264}
 
 
 @pytest.mark.parametrize("source", ["app_setters", "direct_replay"])

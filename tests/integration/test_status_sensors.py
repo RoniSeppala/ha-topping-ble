@@ -16,6 +16,36 @@ from .conftest import WIRE, Simulation, advertise, create_entry, status_frame
 RECORDED = json.loads(
     (Path(__file__).parents[1] / "unit/fixtures/dx5_ii_status_wire.json").read_text()
 )["data"]
+# Labels of the recorded codes, from docs/control-protocol.md.
+RECORDED_LABELS = {
+    "aptx_enable": "On",
+    "audio_bt_enable": "On",
+    "brightness_type": "Medium",
+    "convolution": "C1: Small Room",
+    "crossfeed_memory_mode": "Follow output",
+    "crossfeed_type": "Off",
+    "dim_screen_timeout": "Never",
+    "dim_screen_type": "Show Input Only",
+    "display_mode": "FFT",
+    "filter": "F-1: Minimum Phase (Default)",
+    "input_option": "Manual Selection",
+    "language": "English",
+    "multifunction_double_key": "Brightness",
+    "multifunction_key": "Output Select",
+    "peq_memory_mode": "Follow output",
+    "polarity": "Normal",
+    "power_trigger": "Signal",
+    "remote_a_key_function": "PEQ",
+    "remote_b_key_function": "Dim screen",
+    "remote_enable": "On",
+    "remote_mute": "Device Mute",
+    "simple": "S1: Improved",
+    "spdif_select": "1",
+    "theme": "Blue",
+    "trigger_out": "Follow Power",
+    "vu_display_mode": "All on",
+    "vu_meter_level": "+4dBu",
+}
 EXISTING = {"is_on", "is_mute", "volume", "input_type", "output_type", "headphone_gain"}
 
 
@@ -75,7 +105,16 @@ async def test_raw_sensors_disabled_diagnostic_and_recorded_values(
 
     await enable_raw_sensors(hass, entry)
     for field, entity in raw.items():
-        assert state(hass, entity) == str(RECORDED[field])
+        current = hass.states.get(entity.entity_id)
+        assert current is not None
+        if field in RECORDED_LABELS:
+            assert current.state == RECORDED_LABELS[field]
+            assert current.attributes["code"] == RECORDED[field]
+            assert "(raw)" not in current.name
+        else:
+            assert current.state == str(RECORDED[field])
+            assert "code" not in current.attributes
+            assert current.name.endswith("(raw)")
     assert state(hass, entities["volume_step"]) == "0.5 dB"
     assert state(hass, entities["volume_memory"]) == "Follow output"
     assert state(hass, entities["output_mode"]) == "PRE"
@@ -154,7 +193,13 @@ async def test_raw_sensors_missing_or_invalid_values_are_unknown(
     entities = sensor_entities(hass, entry)
     for key in ("step", "balance", "theme", "filter", "sampling", "language"):
         assert state(hass, entities[f"{key}_raw"]) == "unknown"
-    assert state(hass, entities["polarity_raw"]) == "-3"
+    # A code without a label is unknown, and only the code is kept.
+    polarity = hass.states.get(entities["polarity_raw"].entity_id)
+    assert polarity is not None
+    assert (polarity.state, polarity.attributes["code"]) == ("unknown", -3)
+    invalid = hass.states.get(entities["filter_raw"].entity_id)
+    assert invalid is not None
+    assert invalid.attributes["code"] is None
     assert state(hass, entities["volume_step"]) == "unknown"
     assert state(hass, entities["volume_memory"]) == "Follow output"
     assert state(hass, entities["output_mode"]) == "PRE"
