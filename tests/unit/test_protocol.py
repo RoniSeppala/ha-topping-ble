@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from custom_components.topping_ble.protocol import (
+    CommandAcknowledgement,
     PersistentDecoder,
     ProtocolError,
     StatusEvent,
@@ -874,3 +875,103 @@ def test_persistent_unrecognised_event_decoding_and_validation() -> None:
         with pytest.raises(ProtocolError) as env_error:
             decoder.feed_messages(encode(invalid))
         assert env_error.value.reason == "invalid_envelope"
+
+
+def acknowledgement(command: int, data: object, **envelope: object) -> bytes:
+    message = {
+        "cmd": command,
+        "type": 1,
+        "session_id": 7,
+        "errcode": 0,
+        "errmsg": "",
+        "data": data,
+    }
+    return encode(json.dumps({**message, **envelope}).encode())
+
+
+VOLUME_ACK: dict[str, object] = {"volume": 151}
+ROUTE_ACK: dict[str, object] = {"output_type": 6, "volume": 164, "step": 0}
+
+
+@pytest.mark.parametrize(
+    "command,data,envelope",
+    [
+        (258, VOLUME_ACK, {"errcode": 1}),
+        (258, VOLUME_ACK, {"errmsg": "error"}),
+        (258, VOLUME_ACK, {"errmsg": None}),
+        (258, VOLUME_ACK, {"session_id": 6}),
+        (258, VOLUME_ACK, {"cmd": 260}),
+        (258, {}, {}),
+        (258, {"volume": 150}, {}),
+        (258, {"volume": 151.0}, {}),
+        (258, {**VOLUME_ACK, "step": 0}, {}),
+        (264, {**ROUTE_ACK, "output_type": 4}, {}),
+        (264, {"output_type": 6}, {}),
+        (264, {**ROUTE_ACK, "is_mute": 0}, {}),
+        (264, {**ROUTE_ACK, "volume": 199}, {}),
+        (264, {**ROUTE_ACK, "volume": -1}, {}),
+        (264, {**ROUTE_ACK, "volume": True}, {}),
+        (264, {**ROUTE_ACK, "volume": 100, "step": 1}, {}),
+        (264, {**ROUTE_ACK, "volume": 50, "step": 2}, {}),
+        (264, {**ROUTE_ACK, "step": False}, {}),
+    ],
+)
+def test_acknowledgement_must_match_the_request(
+    command: int, data: object, envelope: dict[str, object]
+) -> None:
+    arguments = {258: {"volume": 151}, 264: {"output_type": 6}}[command]
+    valid = {258: VOLUME_ACK, 264: ROUTE_ACK}[command]
+
+    def feed(packet: bytes) -> list[object]:
+        return list(
+            PersistentDecoder().feed_messages(
+                packet, session_id=7, command=command, arguments=arguments, strict=True
+            )
+        )
+
+    [accepted] = feed(acknowledgement(command, valid))
+    assert isinstance(accepted, CommandAcknowledgement)
+    with pytest.raises(ProtocolError) as error:
+        feed(acknowledgement(command, data, **envelope))
+    assert error.value.reason == "invalid_ack"
+
+
+def test_status_is_rejected_while_a_setter_waits() -> None:
+    with pytest.raises(ProtocolError) as error:
+        PersistentDecoder().feed_messages(
+            FRAME, session_id=7, command=258, arguments={"volume": 151}, strict=True
+        )
+    assert error.value.reason == "unexpected_status"
+
+
+def test_state_event_is_reported_while_a_setter_waits() -> None:
+    event = acknowledgement(260, {"is_mute": True}, session_id=0)
+    assert PersistentDecoder().feed_messages(
+        event, session_id=7, command=258, arguments={"volume": 151}, strict=True
+    ) == [StatusEvent("is_mute", 1)]
+
+
+def test_persistent_rejects_status_between_fragments() -> None:
+    decoder = PersistentDecoder()
+    assert decoder.feed_messages(WIRE_PARTS[0]) == []
+    with pytest.raises(ProtocolError) as error:
+        decoder.feed_messages(FRAME)
+    assert error.value.reason == "unsupported_sequence"
+
+
+@pytest.mark.parametrize(
+    "command,field,value,reconcile",
+    [
+        (262, "input_type", 3, False),
+        (262, "input_type", 4, True),
+        (354, "headphone_gain", 1, False),
+        (354, "headphone_gain", 2, True),
+    ],
+)
+def test_unknown_setting_event_requests_a_full_status(
+    command: int, field: str, value: int, reconcile: bool
+) -> None:
+    event = acknowledgement(command, {field: value}, session_id=0)
+    assert PersistentDecoder().feed_messages(event) == [
+        StatusEvent(field, value, reconcile)
+    ]

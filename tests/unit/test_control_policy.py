@@ -1,5 +1,6 @@
 """Exercise volume ceilings and evidence-gated command policy."""
 
+import itertools
 import json
 from pathlib import Path
 
@@ -7,13 +8,45 @@ import pytest
 
 from custom_components.topping_ble.control import (
     BENIGN_UNSOLICITED_COMMANDS,
+    LIMIT_KEYS,
     effective_limit,
     is_baseline_fresh,
     validate_policy,
     volume_in_half_db,
     volume_to_raw,
 )
-from custom_components.topping_ble.protocol import DeviceStatus, ProtocolError
+from custom_components.topping_ble.protocol import (
+    DeviceStatus,
+    ProtocolError,
+    validate_control_status,
+    verify_control,
+)
+
+# Settings the control evidence covers, as a supported and an unsupported value.
+# Kept separate from the production table so that removing an entry there fails.
+CONTROL_SETTINGS: dict[str, tuple[object, object]] = {
+    "device_name": ("DX5 II", "DX5"),
+    "xmos_version": (611, 612),
+    "mcu_version": (611, 610),
+    "bt_version": (260, 261),
+    "is_on": (1, 0),
+    "is_mute": (0, 2),
+    "volume": (151, 199),
+    "input_type": (0, 4),
+    "output_type": (4, 7),
+    "headphone_gain": (0, 2),
+    "step": (0, 2),
+    "mode": (0, 2),
+    "balance": (0, 1),
+    "power_trigger": (0, 1),
+    "trigger_out": (0, 1),
+    "remote_mute": (0, 1),
+    "volume_memory_mode": (2, 3),
+    "peq_memory_mode": (1, 0),
+    "crossfeed_memory_mode": (1, 0),
+    "input_options": (15, 16),
+    "output_options": (127, 128),
+}
 
 
 def status(**changes: object) -> DeviceStatus:
@@ -21,6 +54,65 @@ def status(**changes: object) -> DeviceStatus:
         (Path(__file__).parent / "fixtures/dx5_ii_status_wire.json").read_bytes()
     )["data"]
     return DeviceStatus({**raw, "volume": 151, **changes})
+
+
+def supported(**changes: object) -> DeviceStatus:
+    """A status with a known supported value for every required setting."""
+    return status(
+        **{field: value for field, (value, _) in CONTROL_SETTINGS.items()} | changes
+    )
+
+
+@pytest.mark.parametrize("field", CONTROL_SETTINGS)
+def test_control_requires_every_supported_setting(field: str) -> None:
+    validate_control_status(supported())
+    valid, unsupported = CONTROL_SETTINGS[field]
+    # 1.0 == 1, so only the type check rejects a float.
+    wrong_type = float(valid) if isinstance(valid, int) else 1
+    missing = {key: value for key, value in supported().raw.items() if key != field}
+    for candidate in (
+        supported(**{field: unsupported}),
+        supported(**{field: wrong_type}),
+        DeviceStatus(missing),
+    ):
+        with pytest.raises(ProtocolError, match=f"control setting: {field}$") as error:
+            validate_control_status(candidate)
+        assert error.value.reason == "unsafe_status"
+
+
+def test_control_status_checks_related_settings() -> None:
+    validate_control_status(supported(is_on=0), power=True)
+    validate_control_status(supported(step=1, volume=99))
+    for changes, message in (
+        ({"step": 1, "volume": 100}, "1 dB range"),
+        ({"input_options": 14}, "disabled: input_type"),
+        ({"output_options": 111}, "disabled: output_type"),
+        ({"mode": 1, "volume": 0}, "fixed DAC"),
+        ({"mode": 1, "output_type": 6, "volume": 1}, "fixed DAC"),
+    ):
+        with pytest.raises(ProtocolError, match=message):
+            validate_control_status(supported(**changes))
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("is_mute", 1),
+        ("volume", 98),
+        ("input_type", 1),
+        ("output_type", 6),
+        ("headphone_gain", 1),
+        ("step", 1),
+        ("volume_memory_mode", 0),
+        ("input_options", 1),
+        ("output_options", 16),
+    ],
+)
+def test_verification_rejects_any_other_changed_setting(field: str, value: int) -> None:
+    before = supported(volume=99)
+    verify_control(before, before, 256, 1)
+    with pytest.raises(ProtocolError, match=f"Unexpected control setting: {field} "):
+        verify_control(before, DeviceStatus({**before.raw, field: value}), 256, 1)
 
 
 @pytest.mark.parametrize("value,raw", [(-99, 198), (-76.5, 153), ("-35.5", 71), (0, 0)])
@@ -37,7 +129,7 @@ def test_measured_volume_units(raw: int, step: int, attenuation: int) -> None:
 
 
 @pytest.mark.parametrize(
-    "raw,step", [(100, 1), (199, 0), (-1, 0), (81, 2), (81, None), (True, 1)]
+    "raw,step", [(100, 1), (199, 0), (-1, 0), (1, 2), (81, None), (True, 1)]
 )
 def test_invalid_wire_volume(raw: object, step: object) -> None:
     with pytest.raises(ProtocolError):
@@ -140,10 +232,9 @@ def test_routing_requires_enabled_routes_and_predictable_memory() -> None:
         validate_policy(status(volume_memory_mode=0), 262, 1, options)
     with pytest.raises(ProtocolError, match="memory"):
         validate_policy(status(volume_memory_mode=1), 264, 6, options)
-    with pytest.raises(ProtocolError, match="both output"):
-        validate_policy(
-            status(volume_memory_mode=2), 264, 6, {"max_volume_hpa_bal": 150}
-        )
+    for only in options:
+        with pytest.raises(ProtocolError, match="both output"):
+            validate_policy(status(volume_memory_mode=2), 264, 6, {only: 150})
     with pytest.raises(ProtocolError, match="disabled"):
         validate_policy(status(volume_memory_mode=2, input_options=1), 262, 1, options)
     with pytest.raises(ProtocolError, match="maximum"):
@@ -191,6 +282,130 @@ def test_fixed_dac_requires_explicit_zero_limits() -> None:
         validate_policy(fixed, 264, 2, {**options, "max_volume_lo_se": 1})
     with pytest.raises(ProtocolError, match="DAC output"):
         validate_policy(fixed, 264, 4, options)
+
+
+@pytest.mark.parametrize("command,value", [(256, 1), (260, 0), (262, 1), (264, 2)])
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"output_type": 5},
+        {"input_type": 2},
+        {"volume_memory_mode": 0},
+        {"volume_memory_mode": 1},
+        {"headphone_gain": 1},
+        {"step": 1},
+    ],
+)
+def test_fixed_dac_rejects_unmeasured_context(
+    command: int, value: int, changes: dict[str, object]
+) -> None:
+    options = dict.fromkeys(LIMIT_KEYS, 0)
+    fixed = supported(mode=1, output_type=6, volume=0)
+    validate_policy(fixed, command, value, options)
+    with pytest.raises(ProtocolError, match="fixed DAC control configuration"):
+        validate_policy(DeviceStatus({**fixed.raw, **changes}), command, value, options)
+
+
+def test_fixed_dac_rejects_unmeasured_input() -> None:
+    fixed = supported(mode=1, output_type=6, volume=0)
+    with pytest.raises(ProtocolError, match="DAC input"):
+        validate_policy(fixed, 262, 2, dict.fromkeys(LIMIT_KEYS, 0))
+
+
+@pytest.mark.parametrize("command,value,memory", [(262, 1, 1), (264, 6, 0)])
+def test_high_gain_routing_requires_memory_to_follow_output(
+    command: int, value: int, memory: int
+) -> None:
+    options = dict.fromkeys(LIMIT_KEYS, 0)
+    current = supported(headphone_gain=1, volume_memory_mode=memory)
+    with pytest.raises(ProtocolError, match="High-gain"):
+        validate_policy(current, command, value, options)
+    validate_policy(supported(headphone_gain=1), command, value, options)
+    validate_policy(supported(volume_memory_mode=memory), command, value, options)
+
+
+@pytest.mark.parametrize(
+    "command,value,changes",
+    [
+        (262, 1, {"volume_memory_mode": 1}),
+        (262, 1, {"headphone_gain": 1}),
+        (262, 1, {"step": 1, "volume": 82}),
+        (262, 1, {"input_type": 2}),
+        (262, 1, {"output_type": 6}),
+        (262, 3, {}),
+        (264, 6, {"input_type": 1}),
+        (264, 6, {"output_type": 3}),
+        (264, 5, {}),
+    ],
+)
+def test_muted_routing_rejects_every_unmeasured_change(
+    command: int, value: int, changes: dict[str, object]
+) -> None:
+    options = dict.fromkeys(LIMIT_KEYS, 0)
+    with pytest.raises(ProtocolError, match="Muted routing"):
+        validate_policy(supported(is_mute=1, **changes), command, value, options)
+    # The same change is allowed without mute, so mute is what rejects it.
+    validate_policy(supported(**changes), command, value, options)
+
+
+def test_accepted_commands_never_exceed_a_configured_limit() -> None:
+    """Search the setting space for a command that ends louder than a limit."""
+    ports = {
+        0: ("hpa_se", "hpa_bal", "lo_se", "lo_bal"),
+        1: ("hpa_se", "hpa_bal"),
+        2: ("lo_se", "lo_bal"),
+        3: ("hpa_se",),
+        4: ("hpa_bal",),
+        5: ("lo_se",),
+        6: ("lo_bal",),
+    }
+    # Every port has its own limit, so a check against the wrong port is visible.
+    options = {
+        "max_volume_hpa_se": 60,
+        "max_volume_hpa_bal": 80,
+        "max_volume_lo_se": 100,
+        "max_volume_lo_bal": 120,
+        "max_volume_hpa_se_high": 140,
+        "max_volume_hpa_bal_high": 160,
+    }
+    commands = [
+        (256, 1),
+        (260, 0),
+        *((258, value) for value in (0, 30, 40, 50, 60, 70, 80, 100, 120, 140, 160)),
+        *((262, value) for value in range(4)),
+        *((264, value) for value in range(7)),
+    ]
+    accepted = 0
+    for output, gain, step, volume, mute, memory in itertools.product(
+        range(7), (0, 1), (0, 1), range(0, 199, 10), (0, 1), (0, 1, 2)
+    ):
+        if volume * (step + 1) > 198:
+            continue
+        current = supported(
+            output_type=output,
+            headphone_gain=gain,
+            step=step,
+            volume=volume,
+            is_mute=mute,
+            volume_memory_mode=memory,
+        )
+        for command, value in commands:
+            try:
+                validate_policy(current, command, value, options)
+            except ProtocolError:
+                continue
+            raw = value if command == 258 else volume
+            if command == 258 and raw > volume:
+                continue  # Reductions stay available above a limit.
+            accepted += 1
+            for port in ports[value if command == 264 else output]:
+                high = "_high" if gain and port.startswith("hpa") else ""
+                assert raw * (step + 1) >= options[f"max_volume_{port}{high}"], (
+                    command,
+                    value,
+                    dict(current.raw),
+                )
+    assert accepted > 1000
 
 
 @pytest.mark.parametrize(
