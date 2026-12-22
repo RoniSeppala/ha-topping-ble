@@ -148,6 +148,8 @@ All listed values are **verified (hardware)** as accepted by the device. The lab
 - The app selects a crossfeed preset with two writes, `396` and then `398` or `400`. Changing `398` or `400` alone while a preset of the same type is active also works. The device then reports the other two crossfeed settings, `396` and `400` or `398`, 0.3 to 0.7 seconds later. The [fixture](../tests/unit/fixtures/dx5_ii_crossfeed_evidence.json) holds the direct tests, including `400` under mute, which did not cancel it.
 - Selecting a PEQ slot sends `330`, plus `336` if PEQ was off. The device then sends an unsolicited `334` with the new slot, whose `peq.index` is one lower than `peq_index`. That message contains the user's preset names and filter values, so it must not be logged or stored. It spans several fragments. If the connection closes during it, the device sends the remaining fragments on the next connection (**verified (hardware)**).
 - The full status holds neither the PEQ slot nor PEQ on/off. A change at the front panel is reported with `330`, `336` and `334`. The app itself shows PEQ as off after every start, even when it is on. A `334` query returns the slot, while no query for on/off is known, so a client knows it only after a reply or event. A PEQ slot can also boost the signal beyond the volume setting, and the boost is not in the status.
+- Two ways to learn PEQ on/off after connecting are untested. First, the `334` reply has `enable` fields for the gain and for each band, but every recorded reply (28 of 28) came while the last `336` report said PEQ was on, so whether any field follows on/off is **unknown**. One `334` query with PEQ off would show it. Second, a repeated `378` with the current mode was always followed by a `336` report (17 of 17 `378` setters, **recorded**), but that is a setter, and it must be shown to change nothing before it is used for reading.
+- The `334` reply also holds a gain and up to ten filters per channel (**recorded**). Their units and filter types are **unknown**. Once decoded, they could give an upper bound for the boost of a slot.
 - With Bluetooth set to Off or Bluetooth Input Only, the control link stayed up and the app could connect again, and with Off the app still listed BT as an input. The effect on Bluetooth audio was not tested.
 - Changing aptX dropped the link. The app reconnected without help after about a minute.
 - The app put the device in standby and woke it. Volume, gain, routing, crossfeed and PEQ were kept.
@@ -225,13 +227,28 @@ Compared with TOPPING Home 2.0.0 on 22 December 2026, on the settings pages show
 | Line out mode | Preamp or fixed-level DAC, `mode` | 288, front-panel events only |
 | Output options, manual switching range, cycle switching range | Selection of enabled routes, `input_options` and `output_options` | 364 and 366, recorded from the app on 21 December 2026 without a preserved fixture; not implemented |
 | UAC | 1.0 or 2.0, `usb_mode` | Not captured, because changing it interrupts USB audio |
-| DC sensitivity | High shown, `dc_detection_sensitivity` | Read only by choice |
-| Scene recall C1 and C2, custom buttons A and B | Buttons on the device page | Not used |
+| DC protection sensitivity | High shown, `dc_detection_sensitivity` | Read only. Changing it is [excluded](#excluded-by-decision) |
+| Scene recall C1 and C2, custom buttons A and B | Buttons on the device page | Not captured |
 | PEQ band editing, profile import and export, cloud presets, Auto EQ | Separate pages | Not captured |
-| Clear Bluetooth pairings, factory reset, firmware update | Separate actions | Out of scope for safety |
+| Clear Bluetooth pairings, factory reset, firmware update | Separate actions | [Excluded](#excluded-by-decision) |
 | Sampling rate, model, firmware | Read only | Status; see [sampling codes](protocol.md#sampling-codes) |
 | Live level and spectrum | Shown on the device page | [Meter stream](protocol.md#live-meter-stream) |
 | Bit depth, Bluetooth codec | Not found on these pages | Unknown |
+
+What is still to be implemented is listed under [app parity](roadmap.md#app-parity) in the roadmap.
+
+### Excluded by decision
+
+The maintainer decided on 22 December 2026 that the integration will not offer these functions. Do not capture, test or implement them:
+
+| Function | Reason |
+| --- | --- |
+| Firmware update | An interrupted or wrong update can make the device unusable |
+| Factory reset | Erases all settings and can return the device to a louder or different output configuration |
+| Clear Bluetooth pairings | Can cut off paired devices, and cannot be undone from Home Assistant |
+| Changing DC protection sensitivity | Protects connected equipment. The value stays readable |
+
+Use the official app or the front panel for them.
 
 References: [TOPPING Home app](https://toppingaudio.com/download/topping-home-app), [Web controller](https://home.toppingaudio.com/), [firmware V2.63 notes](https://toppingaudio.com/download/dx5-ii-version-v2-63-firmware-update), [device manual](https://dl.topping.audio/um/dx5_ii.pdf). The firmware notes report app FFT/VU support and changes to command response, standby/wake and input behaviour.
 

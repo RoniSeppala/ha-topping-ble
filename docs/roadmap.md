@@ -6,7 +6,7 @@ Use this when: choosing what to work on next, planning a task, or finishing one.
 
 A TOPPING DX5 II Home Assistant integration over BLE where:
 
-- Every setting that the official TOPPING Home app exposes over BLE is monitored, and controllable where control is verified on hardware ([capability inventory](control-protocol.md#capability-inventory-for-maintainer-review)).
+- Every setting that the official TOPPING Home app exposes over BLE is monitored, and controllable where control is verified on hardware ([capability inventory](control-protocol.md#capability-inventory-for-maintainer-review)). Firmware update, factory reset, clearing Bluetooth pairings and changing DC protection are [excluded by decision](control-protocol.md#excluded-by-decision).
 - Every feature has simulated Home Assistant tests and supervised physical Home Assistant verification, recorded in the [README](../README.md) verification table.
 - A custom Lovelace card ships with the integration and works with its entities.
 - Installation and updates work through HACS, and the documentation matches the behaviour.
@@ -85,20 +85,37 @@ Goal: installation and usage documentation for the card in [installation](instal
 
 ## Phase 2: medium term
 
-- **Evidence-gated setters**, one issue per group, using the [captured setters](control-protocol.md#setters-for-the-remaining-settings-pr-77). Pipeline: protocol encoding and validation with tests, then the entity, then simulated Home Assistant tests, then supervised Home Assistant acceptance, then the README row. Display, VU, dimming, PCM filter and polarity settings ([PR 81](https://github.com/RoniSeppala/ha-topping-ble/pull/81)), headphone gain, volume step and balance ([PR 83](https://github.com/RoniSeppala/ha-topping-ble/pull/83)), and PEQ and crossfeed ([PR 85](https://github.com/RoniSeppala/ha-topping-ble/pull/85)) are implemented and accepted through a Windows bridge ([PR 87](https://github.com/RoniSeppala/ha-topping-ble/pull/87)). The remaining settings, such as memory modes and key assignments, need direct tests first.
+- **Evidence-gated setters**, one issue per group, using the [captured setters](control-protocol.md#setters-for-the-remaining-settings-pr-77). Pipeline: protocol encoding and validation with tests, then the entity, then simulated Home Assistant tests, then supervised Home Assistant acceptance, then the README row. Display, VU, dimming, PCM filter and polarity settings ([PR 81](https://github.com/RoniSeppala/ha-topping-ble/pull/81)), headphone gain, volume step and balance ([PR 83](https://github.com/RoniSeppala/ha-topping-ble/pull/83)), and PEQ and crossfeed ([PR 85](https://github.com/RoniSeppala/ha-topping-ble/pull/85)) are implemented and accepted through a Windows bridge ([PR 87](https://github.com/RoniSeppala/ha-topping-ble/pull/87)). The remaining settings are listed under [app parity](#app-parity).
 - **Accept quick repeated changes**: selecting the previous value before a change is confirmed is ignored by the Home Assistant interface ([known limitation](bluetooth.md#command-execution-and-recovery)), and other overlapping requests are rejected. Show the requested value while it is pending, as the volume control does, and hold the newest request until the check finishes. Needs a supervised device check.
-- **Read the PEQ slot after connecting**: a read-only query for it is [known](control-protocol.md#setters-for-the-remaining-settings-pr-77), but its reply contains the user's preset names, so only the slot number may be kept. No query is known for PEQ on/off; decide whether to show the last known state instead of unknown.
-- **Scene recall C1 and C2 and custom buttons A and B**: capture what the app sends and what a scene changes. A scene may change volume, gain or output, so it needs its own safety rules.
+- **Read the PEQ state after connecting**: the slot has a known read-only query, but its reply contains the user's preset names, so only the slot number may be kept. For on/off, first test the [two untested ways](control-protocol.md#setters-for-the-remaining-settings-pr-77) in a supervised session, starting with the read-only one. Only if neither works, decide whether to show the last known state instead of unknown.
+- **PEQ boost in the volume limits**: decode the gain and filters in the same reply, so that the limit checks can include the boost of the active slot. Needs known units and filter types.
 - **Say why control is unavailable**: control is tied to exact firmware codes and settings, so a device firmware update would disable every control entity with no explanation in Home Assistant. Show the reason, for example as a repair issue or an entity attribute.
 - **Recover from an unexpected internal error in persistent mode**: an unhandled exception ends the monitoring task, and the entities stay unavailable and Reconnect does nothing until the integration is reloaded. No trigger is known.
 - **Preview releases** per [releases](releases.md) as features land.
+
+### App parity
+
+Everything the official app offers that the integration does not control yet. Each group is a separate issue. "Captured" means the app's setter is [recorded](control-protocol.md#setters-for-the-remaining-settings-pr-77); it still needs a direct test before implementation.
+
+| Group | Evidence | Needed before a control |
+| --- | --- | --- |
+| Language, S/PDIF input choice, input switching mode | Captured | Direct test |
+| Remote control on or off, remote mute behaviour | Captured | Direct test. The integration currently requires one remote mute setting, so review that check |
+| Knob and remote key assignments | Captured in part | Capture the choices with unknown codes, then a direct test |
+| Power trigger, trigger output | Captured | Direct test with nothing connected to the triggers. Both can switch other equipment, and the integration currently requires one setting of each |
+| Volume, PEQ and crossfeed memory modes | Captured | Safety rules first: a change can recall a much louder level |
+| Bluetooth audio, aptX | Captured | Direct test, including recovery, because aptX drops the connection |
+| Enabled inputs and outputs, switching ranges | Recorded without a fixture | Capture again, then rules for disabling the active route |
+| Line out mode (PRE or fixed DAC) | Reported by the device only | Capture the setter. Safety rules first: fixed DAC is full level |
+| USB mode (UAC 1.0 or 2.0) | Not captured | Capture, and accept that USB audio is interrupted |
+| Scene recall C1 and C2, custom buttons A and B | Not captured | Capture what is sent and what changes. Safety rules first: a scene may change volume, gain or output |
+| PEQ band editing, profile import and export | Not captured | Capture, then the PEQ boost task above |
+| Cloud presets, Auto EQ | Not captured | Decide whether they fit a local integration, because they may need TOPPING's online service |
 
 ## Phase 3: later
 
 Coarse and expected to change.
 
-- Remaining settings with captured setters but no controls yet: memory modes, remote control, trigger, auto standby, knob and remote key assignments, Bluetooth audio and aptX, USB mode, language, DC protection.
-- PEQ band editing (commands unknown).
 - Card v2: PEQ and crossfeed panels; VU or FFT display from the [live meter stream](protocol.md#live-meter-stream), if a way to start it is found.
 - Translatable text: connection modes, sensor states and error messages are hard-coded in English.
 - Repair issues, reconfigure flow, integration quality-scale review.
