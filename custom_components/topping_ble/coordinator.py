@@ -63,6 +63,7 @@ from .protocol import (
     EFFECT_COMMANDS,
     KEY_PEQ,
     LEVEL_OPTIONS,
+    PEQ_COMMANDS,
     PLAIN_COMMANDS,
     RANGE_OPTIONS,
     RECALL_OPTIONS,
@@ -71,6 +72,7 @@ from .protocol import (
     ProtocolError,
     button_function,
     known_firmware,
+    project_control,
     validate_control_status,
     verify_control,
 )
@@ -244,14 +246,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         if self.address in self.hass.data.get(_PENDING, {}):
             return "confirming", None
         try:
-            validate_control_status(status)
+            validate_control_status(status, power=True)
         except ProtocolError as error:
             if not known_firmware(status):
                 return "unsupported_firmware", None
-            if status.raw.get("is_on") == 0:
-                return "standby", None
             return "unsupported_setting", str(error)
-        return "available", None
+        return "available" if status.raw["is_on"] == 1 else "standby", None
 
     @property
     def effective_volume_limit(self) -> float | None:
@@ -470,11 +470,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     ) -> None:
         """Change one setting, or one choice of a range, after an earlier change of it."""
         self.invalidate_pending_volume()
+        waited: DeviceStatus | None = None
         try:
-            if self._intent is not None and not await self._await_turn(
-                self._intent, command, value, choice
-            ):
-                return
+            if self._intent is not None:
+                waited = await self._await_turn(self._intent, command, value, choice)
+                if waited is None:
+                    return
             if choice is not None:
                 # The mask is written as a whole, so it must be the present one.
                 mask = self.reported(RANGE_OPTIONS[command][0])
@@ -483,6 +484,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 value = mask | (1 << choice) if value else mask & ~(1 << choice)
             request = self._new_intent(command, value)
             request.choice = choice
+            if waited is not None:
+                # Not what the device reports now, which the user has not seen yet.
+                request.context = waited
             await self._execute(request)
         finally:
             if not self._stopping:
@@ -495,11 +499,15 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         command: int,
         value: int,
         choice: int | None,
-    ) -> bool:
-        """Wait for the running control, and return whether a request is still needed.
+    ) -> DeviceStatus | None:
+        """Wait for the running control, or return None if nothing is left to do.
 
         Only the newest value of the same setting is kept. Mute reduces output, so it
-        waits for any control instead of being rejected, and revokes a waiting unmute.
+        waits for any control instead of being rejected, goes before every other
+        waiting request, and revokes a waiting unmute.
+
+        The result is the status shown at the time of the request, with only the
+        changes that were requested before it.
         """
         mute = (command, value) == (CMD_MUTE, 1)
         if not mute and (running.command != command or command in ACTION_COMMANDS):
@@ -512,18 +520,27 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         if (earlier := self._waiting.get(key)) is not None:
             earlier.superseded = True
         waiting = self._waiting[key] = WaitingRequest(value)
+        shown = self.data
         self.async_update_listeners()
         try:
-            async with asyncio.timeout(RECALL_DEADLINE):
-                while self._intent is not None:
+            # The running control may take as long as a recall, which mute must outlast.
+            async with asyncio.timeout(
+                RECALL_DEADLINE + (CONTROL_DEADLINE if mute else 0)
+            ):
+                while self._intent is not None or (not mute and self._mute_waits):
+                    if self._intent is None:
+                        # The same event has woken the mute, which now takes its turn.
+                        await asyncio.sleep(0)
+                        continue
                     running = self._intent
                     if mute:
                         running.keep_muted = True
                     await self._control_finished.wait()
                     if waiting.superseded:
-                        return False
+                        return None
                     if mute:
                         self.invalidate_pending_volume()
+                    shown = self._after(running, shown)
         except TimeoutError:
             raise HomeAssistantError("Device control request expired") from None
         finally:
@@ -534,8 +551,25 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             # The same change has just been made, so it is not sent again.
             if running.error is not None:
                 raise HomeAssistantError(running.error)
-            return False
-        return True
+            return None
+        return shown
+
+    @property
+    def _mute_waits(self) -> bool:
+        waiting = self._waiting.get((CMD_MUTE, None))
+        return waiting is not None and waiting.value == 1
+
+    def _after(self, finished: ControlIntent, shown: DeviceStatus) -> DeviceStatus:
+        """Return the shown status with the change that has just been made."""
+        if finished.error is not None or finished.command in PEQ_COMMANDS:
+            return shown
+        if self._recalls(finished):
+            # Its result cannot be known beforehand, and has been checked and shown.
+            return self.data
+        try:
+            return project_control(shown, finished.command, finished.value)
+        except ProtocolError:
+            return shown
 
     async def async_set_volume(self, value: float) -> None:
         """Keep only the latest unsubmitted absolute volume request."""

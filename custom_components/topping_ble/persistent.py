@@ -219,6 +219,7 @@ class PersistentMonitor:
             return
         if not self._controlling:
             self.coordinator.invalidate_pending_volume()
+        self._event_during_control |= self._controlling
         self._control_dirty = True
         self._routing_dirty = True
         if self._requesting:
@@ -288,6 +289,8 @@ class PersistentMonitor:
             and status.raw.get("step") == 1
             and event.value > 99
         )
+        # The status after a completed control is newer than an event before it.
+        self._event_during_control |= self._controlling
         if event.reconcile or coupled_route or invalid_volume:
             self._control_dirty = True
             self._pending_control_baseline = None
@@ -296,8 +299,6 @@ class PersistentMonitor:
                 self._schedule_event_refresh()
             return
         if self._controlling:
-            # The status after a completed control is newer.
-            self._event_during_control = True
             return
         if self._requesting:
             self._request_events[event.field] = event.value

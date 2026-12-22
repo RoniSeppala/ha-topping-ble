@@ -66,7 +66,7 @@ The full status does not hold the PEQ, so the integration reads it with a second
 | Turned off in the options | `disabled` | **Enable device control** is off |
 | No connection | `no_connection` | The last status retrieval failed |
 | Waiting for confirmation | `confirming` | A standby, wake or aptX change is not confirmed yet |
-| Standby | `standby` | Only **Power control** is available |
+| Standby | `standby` | Only **Power control** can be available |
 | Unsupported firmware | `unsupported_firmware` | The firmware differs from the [verified one](#device-control) |
 | Unsupported setting | `unsupported_setting` | Another setting has a value for which control has not been verified. The `detail` attribute names it |
 
@@ -312,10 +312,10 @@ Conflicting requests, external changes, invalidated sessions, option changes and
 While a control is running, another request is handled as follows:
 
 - **The same setting:** the newest value waits, and replaces an earlier value that was still waiting. The replaced request ends without an error. If the running request already sets that value, nothing more is sent, and both report the same result.
-- **Mute:** waits for any other control, and replaces a waiting unmute. A temporary mute from a [change that can recall a louder level](#changes-that-can-recall-a-louder-level) then stays on.
+- **Mute:** waits for the running control, goes before every other waiting request, and replaces a waiting unmute. A temporary mute from a [change that can recall a louder level](#changes-that-can-recall-a-louder-level) then stays on.
 - **Everything else**, including repeated scenes and remote buttons, is rejected with an error.
 
-A request waits for at most 30 seconds. It is checked against the status at the time when it is sent, and is not sent if the connection was lost, the options changed or the integration was unloaded while it waited.
+A request waits for at most 30 seconds. It is checked against the status at the time when it is sent. A request that can make the sound louder is rejected if anything relevant changed on the device since the request was made. Nothing is sent if the connection was lost, the options changed or the integration was unloaded while it waited.
 
 If a control request fails or is cancelled in fresh mode and leaves the entities unavailable, the integration reads the status once, 5 seconds later, instead of waiting for the next poll. This recovery read sends no setter and never repeats the failed request.
 

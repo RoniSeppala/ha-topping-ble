@@ -18,6 +18,7 @@ from custom_components.topping_ble.const import (
 
 from .conftest import (
     SetupControl,
+    SimulatedGatt,
     Simulation,
     advertise,
     create_entry,
@@ -336,6 +337,8 @@ STATES: list[tuple[dict[str, object], dict[str, object], str]] = [
     # The firmware matters more, because it does not change on waking the device.
     ({}, {"bt_version": 261, "is_on": 0}, "unsupported_firmware"),
     ({}, {"headphone_gain": 2}, "unsupported_setting"),
+    # Not even waking is possible.
+    ({}, {"headphone_gain": 2, "is_on": 0}, "unsupported_setting"),
 ]
 
 
@@ -375,6 +378,7 @@ async def test_control_state_without_a_connection(
     await wait_until(lambda: hass.states.is_state(entity, "available"))
 
 
+@pytest.mark.usefixtures("without_peq_queries")
 async def test_control_state_while_a_wake_is_not_confirmed(
     hass: HomeAssistant, simulation: Simulation, setup_control: SetupControl
 ) -> None:
@@ -406,21 +410,35 @@ async def test_control_state_is_unavailable_while_monitoring_is_paused(
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+@pytest.mark.parametrize("event", [(258, "volume", 160), (298, "sampling", 5)])
 async def test_an_event_during_a_refused_request_is_not_lost(
-    simulation: Simulation, setup_control: SetupControl
+    event: tuple[int, str, int], simulation: Simulation, setup_control: SetupControl
 ) -> None:
+    command, field, value = event
     device = RecallDevice()
     entry = await setup_control(device.configure, "persistent", max_volume_hpa_bal=151)
-    device.hold = asyncio.Event()
-    task = asyncio.create_task(entry.runtime_data.async_set_volume(-76))
-    await reached(device.entered)
-    # The knob is turned while the status before the write is read.
-    device.settings["volume"] = 160
-    simulation.clients[-1].emit(event_frame(258, volume=160))
-    device.hold.set()
-    with pytest.raises(HomeAssistantError):
-        await task
-    await wait_until(lambda: entry.runtime_data.data.raw["volume"] == 160)
+    runtime = entry.runtime_data
+    gatt = simulation.clients[-1]
+    permitted = [True]
+
+    def late(_: SimulatedGatt, frame: bytes) -> None:
+        # The status that is being sent still holds the old value.
+        gatt.emit(gatt.correlate(frame))
+        gatt.emit(event_frame(command, **{field: value}))
+        device.settings[field] = value
+        permitted[0] = False
+
+    with (
+        patch.object(SimulatedGatt, "emit_status", late),
+        patch.object(
+            coordinator.ToppingCoordinator,
+            "_control_authorised",
+            lambda *_, **__: permitted[0],
+        ),
+        pytest.raises(HomeAssistantError),
+    ):
+        await runtime.async_set_setting(274, HIGH)
+    await wait_until(lambda: runtime.data.raw[field] == value)
     assert device.sent == []
 
 
@@ -438,3 +456,124 @@ async def test_reconnect_while_a_request_waits_sends_nothing_more(
     results = await asyncio.gather(first, second, return_exceptions=True)
     assert all(isinstance(result, HomeAssistantError) for result in results)
     assert device.sent == [(274, HIGH)]
+
+
+@MODES
+async def test_mute_goes_before_a_waiting_request(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    entry = await setup_control(device.configure, mode)
+    runtime = entry.runtime_data
+    first = await hold(device, (274, HIGH), runtime.async_set_setting(274, HIGH))
+    second = asyncio.create_task(runtime.async_set_setting(274, LOW))
+    await asyncio.sleep(0)
+    mute = asyncio.create_task(runtime.async_set_mute(1))
+    await asyncio.sleep(0)
+    device.release.set()
+    await asyncio.gather(first, second, mute)
+    assert device.sent == [(274, HIGH), (260, 1), (274, LOW)]
+    assert device.mute == 1
+
+
+@pytest.mark.parametrize(
+    "mode,changed", [("fresh", False), ("persistent", False), ("fresh", True)]
+)
+async def test_a_waiting_unmute_relies_on_what_was_shown(
+    mode: str, changed: bool, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=100)
+    runtime = entry.runtime_data
+    if changed:
+        # The knob was turned up, still within the limit. Home Assistant shows the
+        # old level until the mute is confirmed.
+        device.settings["volume"] = 110
+    first = await hold(device, (260, 1), runtime.async_set_mute(1))
+    unmute = asyncio.create_task(runtime.async_set_mute(0))
+    await asyncio.sleep(0)
+    device.release.set()
+    results = await asyncio.gather(first, unmute, return_exceptions=True)
+    assert results[0] is None
+    if changed:
+        assert isinstance(results[1], HomeAssistantError)
+        assert device.sent == [(260, 1)] and device.mute == 1
+    else:
+        assert results[1] is None
+        assert device.sent == [(260, 1), (260, 0)] and device.mute == 0
+
+
+@MODES
+async def test_a_waiting_step_change_follows_the_first_one(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    device.settings["volume"] = 150
+    entry = await setup_control(device.configure, mode)
+    runtime = entry.runtime_data
+    first = await hold(device, (370, 1), runtime.async_set_setting(370, 1))
+    second = asyncio.create_task(runtime.async_set_setting(370, 0))
+    await asyncio.sleep(0)
+    device.release.set()
+    await asyncio.gather(first, second)
+    assert device.sent == [(370, 1), (370, 0)]
+    assert device.settings["volume"] == 150
+
+
+@MODES
+async def test_a_waiting_request_survives_a_cancelled_one_only_if_control_does(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    entry = await setup_control(device.configure, mode)
+    runtime = entry.runtime_data
+    first = await hold(device, (274, HIGH), runtime.async_set_setting(274, HIGH))
+    second = asyncio.create_task(runtime.async_set_setting(274, LOW))
+    await asyncio.sleep(0)
+    first.cancel()
+    device.release.set()
+    results = await asyncio.gather(first, second, return_exceptions=True)
+    assert isinstance(results[0], asyncio.CancelledError)
+    # The result of the first is uncertain, so nothing follows it.
+    assert isinstance(results[1], HomeAssistantError)
+    assert device.sent == [(274, HIGH)]
+
+
+@MODES
+async def test_changed_options_end_a_waiting_request(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    entry = await setup_control(device.configure, mode)
+    runtime = entry.runtime_data
+    first = await hold(device, (274, HIGH), runtime.async_set_setting(274, HIGH))
+    second = asyncio.create_task(runtime.async_set_setting(274, LOW))
+    await asyncio.sleep(0)
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, "max_volume_hpa_bal": 120}
+    )
+    device.release.set()
+    results = await asyncio.gather(first, second, return_exceptions=True)
+    assert isinstance(results[1], HomeAssistantError)
+    await hass.async_block_till_done()
+    assert device.sent == [(274, HIGH)]
+
+
+@MODES
+async def test_mute_waits_for_a_volume_and_ends_later_ones(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=100)
+    runtime = entry.runtime_data
+    first = await hold(device, (258, 160), runtime.async_set_volume(-80))
+    mute = asyncio.create_task(runtime.async_set_mute(1))
+    await asyncio.sleep(0)
+    later = asyncio.create_task(runtime.async_set_volume(-70))
+    await asyncio.sleep(0)
+    device.release.set()
+    results = await asyncio.gather(first, mute, later, return_exceptions=True)
+    assert results[1] is None
+    assert isinstance(results[2], HomeAssistantError)
+    assert device.sent == [(258, 160), (260, 1)]
+    assert device.mute == 1
