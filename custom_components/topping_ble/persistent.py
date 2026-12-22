@@ -70,6 +70,7 @@ class PersistentMonitor:
         self._requesting = False
         self._operation = asyncio.Lock()
         self._controlling = False
+        self._control_reconciling = False
         self._request_events: dict[str, int] = {}
         self._routing_dirty = False
         self._routing_during_request = False
@@ -198,6 +199,7 @@ class PersistentMonitor:
         if (
             event.command == CMD_STATUS
             and not self._controlling
+            and not self._control_reconciling
             and self._session is not None
             and self._session.awaiting_response
         ):
@@ -325,6 +327,7 @@ class PersistentMonitor:
                 )
                 or (command == CMD_MUTE and not self._baseline_fresh())
             ):
+                self._control_reconciling = True
                 await self._retrieve_locked(session)
                 reconciled = True
                 if self._stopping or self._session is not session or not self._ready:
@@ -385,7 +388,7 @@ class PersistentMonitor:
                 self._routing_dirty = False
             return after
         finally:
-            self._controlling = False
+            self._controlling = self._control_reconciling = False
             self._operation.release()
 
     async def _retrieve(self, session: PersistentSession) -> None:

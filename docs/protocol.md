@@ -151,7 +151,7 @@ Requests on a retained connection use increasing session identifiers, starting a
 
 The official app captures contain four complete status messages with session ID 0 (**recorded**, official app only, in [`dx5_ii_routing_capture.json`](../tests/unit/fixtures/dx5_ii_routing_capture.json)). Each arrived 1.1 to 1.3 seconds after a status request and 1.2 to 1.5 seconds before its correlated reply, held the same settings as that reply, and was the first status after a change of the volume step. No recorded direct connection contains one, so whether the device sends them on the integration's own connection, and what triggers them, is **unknown**.
 
-The decoder reports such a message as an unrecognised event and never uses its contents. If a status request is outstanding, its reply follows and no other action is needed. Otherwise persistent mode schedules a full status reconciliation. During a control operation the event fails the operation, like any other unrecognised event.
+The decoder reports such a message as an unrecognised event and never uses its contents. If a background status request is outstanding, persistent mode waits for its reply, which is **inferred** from the recorded order to follow and hold the same settings. Otherwise it schedules a full status reconciliation, so a device that sent one after every reply would be polled at the minimum request interval. During a control operation, including the status read that precedes it, the event fails the operation like any other unrecognised event.
 
 ## Status interpretation
 

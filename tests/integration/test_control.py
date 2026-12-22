@@ -1085,6 +1085,7 @@ async def test_fresh_post_ack_mismatch_fences_and_recovers_read_only(
         [(298, {"sampling": 0})],
         [(262, {"input_type": 2})],
         [(390, {"unknown_setting": 1})],
+        [(278, {"volume": 0})],
     ],
 )
 async def test_persistent_dirty_session_reconciles_before_control(
@@ -1105,6 +1106,45 @@ async def test_persistent_dirty_session_reconciles_before_control(
         assert gatt.client.is_connected
         assert entry.runtime_data.last_update_success
         assert gatt.commands == [278, 278]
+
+
+async def test_unsolicited_status_during_control_reconciliation_fences_control(
+    simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    with patch.object(persistent, "EVENT_DEBOUNCE", 5):
+        entry = await setup_control(device.configure, "persistent")
+        gatt = simulation.clients[-1]
+        gatt.emit(event_frame(330, peq_index=1))
+        device.entered.clear()
+        device.hold = asyncio.Event()
+        control = asyncio.create_task(entry.runtime_data.async_set_mute(1))
+        await reached(device.entered)
+        gatt.emit(event_frame(278, volume=0))
+        device.hold.set()
+        with pytest.raises(HomeAssistantError, match="state_mismatch"):
+            await control
+    assert device.mute == 0
+    assert gatt.commands == [278, 278]
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_unsolicited_status_before_acknowledgement_fences_control(
+    simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    entry = await setup_control(device.configure, mode)
+    device.ack_hold = asyncio.Event()
+    control = asyncio.create_task(entry.runtime_data.async_set_mute(1))
+    await reached(device.setter_entered)
+    gatt = simulation.clients[-1]
+    gatt.expected_setters.append((260, 1))
+    gatt.emit(event_frame(278, volume=0))
+    device.ack_hold.set()
+    with pytest.raises(HomeAssistantError, match="state_mismatch"):
+        await control
+    assert gatt.commands[-1] == 260
+    assert not entry.runtime_data.control_available
 
 
 @pytest.mark.parametrize("fault", ["volume_change", "silent_mute_mismatch"])
