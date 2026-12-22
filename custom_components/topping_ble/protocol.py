@@ -4,7 +4,7 @@ import json
 import math
 import struct
 import zlib
-from collections.abc import Iterator, Mapping
+from collections.abc import Collection, Iterator, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
@@ -49,15 +49,64 @@ ROUTING_COMMANDS = (CMD_INPUT, CMD_OUTPUT)
 # A change to one of these settings can also change the active volume or gain.
 ROUTING_FIELDS = ("input_type", "output_type", "step", "mode", "volume_memory_mode")
 
+# Settings that cannot raise the volume, with every value and label of the
+# official app (docs/control-protocol.md, "Setters for the remaining settings").
+SETTING_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
+    274: ("brightness_type", {0: "Low", 1: "Medium", 2: "High"}),
+    284: (
+        "filter",
+        {
+            0: "F-1: Minimum Phase (Default)",
+            1: "F-2: Linear Phase Fast Roll-Off Apodizing",
+            2: "F-3: Linear Phase Fast Roll-Off",
+            3: "F-4: Linear Phase Fast Roll-Off Low Ripple",
+            4: "F-5: Linear Phase Slow Roll-Off",
+            5: "F-6: Minimum Phase Fast Roll-Off",
+            6: "F-7: Minimum Phase Slow Roll-Off",
+            7: "F-8: Minimum Phase Slow Roll-Off Low Dispersion",
+        },
+    ),
+    344: ("display_mode", {0: "Normal", 1: "VU", 2: "FFT"}),
+    346: (
+        "theme",
+        {
+            0: "Aurora",
+            1: "Orange",
+            2: "Peru",
+            3: "Pea green",
+            4: "Dark khaki",
+            5: "Rosy brown",
+            6: "Blue",
+            7: "Purple magic",
+            8: "White",
+        },
+    ),
+    368: ("polarity", {0: "Normal", 1: "Inverted"}),
+    372: ("vu_meter_level", {0: "+4dBu", 1: "+10dBu"}),
+    374: (
+        "vu_display_mode",
+        {0: "All on", 1: "Normal page", 2: "FFT page", 3: "All off"},
+    ),
+    403: (
+        "dim_screen_timeout",
+        {0: "Never", 10: "10 Seconds", 30: "30 Seconds", 60: "60 Seconds"},
+    ),
+    404: ("dim_screen_type", {0: "Show Input Only", 1: "Completely Off"}),
+}
+
 # The physical endpoints and step-dependent wire interpretation are verified.
 # The stricter step-specific range is checked against the live status.
 VOLUME_SETTER_VALUES = range(199)
-CONTROL_ARGUMENTS = {
+CONTROL_ARGUMENTS: dict[int, tuple[str, Collection[int]]] = {
     CMD_POWER: ("is_on", (0, 1)),
     CMD_VOLUME: ("volume", VOLUME_SETTER_VALUES),
     CMD_MUTE: ("is_mute", (0, 1)),
     CMD_INPUT: ("input_type", INPUT_NAMES.keys()),
     CMD_OUTPUT: ("output_type", OUTPUT_NAMES.keys()),
+    **{
+        command: (field, labels.keys())
+        for command, (field, labels) in SETTING_OPTIONS.items()
+    },
 }
 
 
@@ -203,6 +252,14 @@ def verify_control(
                 f"Unexpected control setting: {field} "
                 f"(expected {expected!r}, reported {after.raw[field]!r})",
             )
+    if changed not in _CONTROL_SETTINGS:
+        reported = after.raw.get(changed)
+        if type(reported) is not int or reported != value:
+            raise ProtocolError(
+                "state_mismatch",
+                f"Unexpected control setting: {changed} "
+                f"(expected {value!r}, reported {reported!r})",
+            )
 
 
 def _frame_header(packet: bytes | bytearray) -> tuple[int, int]:
@@ -322,7 +379,9 @@ _EVENT_FIELDS = {
     354: "headphone_gain",
     298: "sampling",
     330: "peq_index",
+    344: "display_mode",
     370: "step",
+    372: "vu_meter_level",
     376: "volume_memory_mode",
     # Reported on every recorded wake, before or after the confirming status.
     394: "dc_detection_sensitivity",

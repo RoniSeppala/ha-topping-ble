@@ -44,6 +44,7 @@ from .protocol import (
     CMD_VOLUME,
     CONTROL_ARGUMENTS,
     ROUTING_COMMANDS,
+    SETTING_OPTIONS,
     DeviceStatus,
     ProtocolError,
     validate_control_status,
@@ -179,6 +180,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             validate_control_status(self.data, power=command == CMD_POWER)
         except ProtocolError:
             return False
+        if command in SETTING_OPTIONS:
+            return self.data.raw["is_mute"] == 0
         return command != CMD_VOLUME or (
             self.data.raw["is_mute"] == 0 and self.data.raw["mode"] == 0
         )
@@ -238,6 +241,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         """Issue an explicit input or output selection."""
         if command not in ROUTING_COMMANDS:
             raise HomeAssistantError("Unsupported routing command")
+        await self._set_non_volume(command, value)
+
+    async def async_set_setting(self, command: int, value: int) -> None:
+        """Issue an explicit change of a setting that cannot raise the volume."""
+        if command not in SETTING_OPTIONS:
+            raise HomeAssistantError("Unsupported setting command")
         await self._set_non_volume(command, value)
 
     def invalidate_pending_volume(self) -> None:

@@ -48,6 +48,30 @@ WAKE_FRAMES = [
     )["events"]
 ]
 
+# Original values of the maintainer's device.
+SETTING_FIELDS = {
+    "brightness_type": 1,
+    "filter": 0,
+    "display_mode": 2,
+    "theme": 6,
+    "polarity": 0,
+    "vu_meter_level": 0,
+    "vu_display_mode": 0,
+    "dim_screen_timeout": 0,
+    "dim_screen_type": 0,
+}
+SETTING_CASES = [
+    ("brightness_type", 274, "Low", 0),
+    ("filter", 284, "F-8: Minimum Phase Slow Roll-Off Low Dispersion", 7),
+    ("display_mode", 344, "VU", 1),
+    ("theme", 346, "White", 8),
+    ("polarity", 368, "Inverted", 1),
+    ("vu_meter_level", 372, "+10dBu", 1),
+    ("vu_display_mode", 374, "All off", 3),
+    ("dim_screen_timeout", 403, "60 Seconds", 60),
+    ("dim_screen_type", 404, "Completely Off", 1),
+]
+
 
 class ControlDevice:
     """One simulated physical device whose state survives BLE disconnection."""
@@ -61,6 +85,7 @@ class ControlDevice:
             "trigger_out": 0,
             "remote_mute": 0,
             "dc_detection_sensitivity": 1,
+            **SETTING_FIELDS,
         }
         self.hold: asyncio.Event | None = None
         self.entered = asyncio.Event()
@@ -163,7 +188,24 @@ class ControlDevice:
                         data = {**data, "volume": 150}
                 gatt.emit(response_frame({**request, "type": 1, "data": data}))
                 return
-            assert request["cmd"] == 260
+            if request["cmd"] != 260:
+                ((field, value),) = request["data"].items()
+                assert field in SETTING_FIELDS
+                if self.fault != "ignored_setting":
+                    self.settings[field] = value
+                if self.fault == "setting_changes_volume":
+                    self.settings["volume"] = 60
+                if self.fault == "setting_unmutes_or_mutes":
+                    self.mute = 1
+                if request["cmd"] == 344:
+                    # Recorded: the device reports the VU level after this setter.
+                    gatt.emit(
+                        event_frame(372, vu_meter_level=self.settings["vu_meter_level"])
+                    )
+                if self.fault == "conflicting_setting_event":
+                    gatt.emit(event_frame(344, display_mode=0))
+                gatt.emit(response_frame({**request, "type": 1}))
+                return
             value = request["data"]["is_mute"]
             if self.fault not in ("mismatch", "silent_mute_mismatch"):
                 self.mute = value
@@ -1996,3 +2038,105 @@ async def test_cancelled_service_call_releases_control(
         if mode == "fresh":
             assert not hass.data.get(transport._TRANSACTIONS)
         assert [c for sent in simulation.commands for c in sent if c != 278] == expected
+
+
+async def select(hass: HomeAssistant, entity_id: str, option: str) -> None:
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": entity_id, "option": option},
+        blocking=True,
+    )
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_settings_are_confirmed_and_repeats_write_nothing(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    # No volume limit is configured: these settings cannot raise the volume.
+    entry = await setup_control(device.configure, mode)
+    entities = entity_ids(hass, entry)
+    for client in simulation.clients:
+        assert set(client.commands) == {278}
+    for field, command, option, value in SETTING_CASES:
+        entity = entities[f"{field}_control"]
+        await select(hass, entity, option)
+        simulation.clients[-1].expected_setters.append((command, value))
+        assert device.settings[field] == value
+        assert hass.states.is_state(entity, option)
+        await select(hass, entity, option)
+    assert (device.settings["volume"], device.mute) == (151, 0)
+    assert entry.runtime_data.control_available
+    with pytest.raises(HomeAssistantError):
+        await select(hass, entities["theme_control"], "Green")
+    for command, value in ((346, 9), (260, 1), (354, 1), (370, 1)):
+        with pytest.raises(HomeAssistantError):
+            await entry.runtime_data.async_set_setting(command, value)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    # Reload reads the status and never restores or repeats a setting.
+    assert set(simulation.clients[-1].commands) == {278}
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "ignored_setting",
+        "setting_changes_volume",
+        "setting_unmutes_or_mutes",
+        "conflicting_setting_event",
+    ],
+)
+async def test_unexpected_setting_result_stops_control(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    fault: str,
+    setup_control: SetupControl,
+) -> None:
+    device = ControlDevice()
+    device.fault = fault
+    entry = await setup_control(device.configure, mode)
+    entity = entity_ids(hass, entry)["display_mode_control"]
+    with pytest.raises(HomeAssistantError):
+        await select(hass, entity, "VU")
+    simulation.clients[-1].expected_setters.append((344, 1))
+    assert not entry.runtime_data.control_available
+    assert hass.states.is_state(entity, "unavailable")
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_settings_are_unavailable_under_mute_and_in_standby(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    for mute, power in ((1, 1), (0, 0)):
+        device = ControlDevice()
+        device.mute = mute
+        device.settings["is_on"] = power
+        entry = await setup_control(device.configure, mode)
+        entities = entity_ids(hass, entry)
+        for field, command, _, value in SETTING_CASES:
+            assert hass.states.is_state(entities[f"{field}_control"], "unavailable")
+            with pytest.raises(HomeAssistantError, match="unavailable"):
+                await entry.runtime_data.async_set_setting(command, value)
+        assert set(simulation.clients[-1].commands) == {278}
+        assert await hass.config_entries.async_remove(entry.entry_id)
+
+
+async def test_front_panel_display_changes_update_the_controls(
+    hass: HomeAssistant, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    entry = await setup_control(device.configure, "persistent")
+    entities = entity_ids(hass, entry)
+    gatt = simulation.clients[-1]
+    assert hass.states.is_state(entities["display_mode_control"], "FFT")
+    gatt.emit(event_frame(344, display_mode=0))
+    gatt.emit(event_frame(372, vu_meter_level=1))
+    assert hass.states.is_state(entities["display_mode_control"], "Normal")
+    assert hass.states.is_state(entities["vu_meter_level_control"], "+10dBu")
+    # A code without a label is unknown, not guessed.
+    gatt.emit(event_frame(344, display_mode=7))
+    assert hass.states.is_state(entities["display_mode_control"], "unknown")
+    assert gatt.commands == [278]

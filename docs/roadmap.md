@@ -85,8 +85,7 @@ Goal: installation and usage documentation for the card in [installation](instal
 
 ## Phase 2: medium term
 
-- **Evidence-gated setters**, one issue per group, using the [captured setters](control-protocol.md#setters-for-the-remaining-settings-pr-77). Pipeline: protocol encoding and validation with tests, then the entity, then simulated Home Assistant tests, then supervised Home Assistant acceptance, then the README row. Order: display mode, brightness, theme, PCM filter and polarity; then headphone gain (treat a gain increase like a volume increase, with limits), volume step and balance; then PEQ and crossfeed.
-- **Sampling rate sensor**: decode `sampling` using the [verified codes](protocol.md#sampling-codes).
+- **Evidence-gated setters**, one issue per group, using the [captured setters](control-protocol.md#setters-for-the-remaining-settings-pr-77). Pipeline: protocol encoding and validation with tests, then the entity, then simulated Home Assistant tests, then supervised Home Assistant acceptance, then the README row. Display, VU, dimming, PCM filter and polarity settings are implemented ([PR 81](https://github.com/RoniSeppala/ha-topping-ble/pull/81)) and await supervised Home Assistant acceptance, which should also test them under mute. Next: headphone gain (treat a gain increase like a volume increase, with limits), volume step and balance; then PEQ and crossfeed.
 - **Say why control is unavailable**: control is tied to exact firmware codes and settings, so a device firmware update would disable every control entity with no explanation in Home Assistant. Show the reason, for example as a repair issue or an entity attribute.
 - **Recover from an unexpected internal error in persistent mode**: an unhandled exception ends the monitoring task, and the entities stay unavailable and Reconnect does nothing until the integration is reloaded. No trigger is known.
 - **Preview releases** per [releases](releases.md) as features land.
@@ -95,7 +94,7 @@ Goal: installation and usage documentation for the card in [installation](instal
 
 Coarse and expected to change.
 
-- Remaining settings with captured setters but no controls yet: memory modes, remote control, trigger, auto standby, knob and remote key assignments, Bluetooth audio and aptX, USB mode, language, screen dimming, DC protection.
+- Remaining settings with captured setters but no controls yet: memory modes, remote control, trigger, auto standby, knob and remote key assignments, Bluetooth audio and aptX, USB mode, language, DC protection.
 - PEQ band editing (commands unknown).
 - Card v2: PEQ and crossfeed panels; VU or FFT display from the [live meter stream](protocol.md#live-meter-stream), if a way to start it is found.
 - Translatable text: connection modes, sensor states and error messages are hard-coded in English.
@@ -117,5 +116,6 @@ Coarse and expected to change.
 - Custom card architecture decision (former 1.7): the card is bundled in the integration, as recorded in [#67](https://github.com/RoniSeppala/ha-topping-ble/issues/67); the MVP is planned as 1.10 to 1.14 (done, [PR 68](https://github.com/RoniSeppala/ha-topping-ble/pull/68)).
 - Capability inventory confirmed against the official app, with captured setters for the remaining settings (former 1.5, [PR 77](https://github.com/RoniSeppala/ha-topping-ble/pull/77)).
 - Live meter stream tolerated in both connection modes (former 1.15, simulated, [PR 79](https://github.com/RoniSeppala/ha-topping-ble/pull/79)).
+- Sampling rate sensor from the [verified codes](protocol.md#sampling-codes) ([PR 81](https://github.com/RoniSeppala/ha-topping-ble/pull/81)).
 - Repository review: agent rules trimmed to what is used, outdated documentation corrected and issue forms added ([PR 72](https://github.com/RoniSeppala/ha-topping-ble/pull/72)), control safety tests strengthened and the integration simplified ([PR 73](https://github.com/RoniSeppala/ha-topping-ble/pull/73)), and one status-read path for both connection modes ([PR 74](https://github.com/RoniSeppala/ha-topping-ble/pull/74)).
 - Preview releases up to v0.3.1 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).

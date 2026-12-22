@@ -225,14 +225,14 @@ def test_continuous_decoder_recorded_window(window: dict[str, Any]) -> None:
         354: "headphone_gain",
         298: "sampling",
         330: "peq_index",
+        344: "display_mode",
+        372: "vu_meter_level",
         394: "dc_detection_sensitivity",
     }
     expected: list[DeviceStatus | StatusEvent | UnrecognisedEvent] = []
     for message in window["messages"]:
         if message["cmd"] == 278:
             expected.append(DeviceStatus(message["data"]))
-        elif message["cmd"] in (344, 372):
-            expected.append(UnrecognisedEvent(message["cmd"]))
         elif message["cmd"] != 413:
             field = field_by_command[message["cmd"]]
             expected.append(

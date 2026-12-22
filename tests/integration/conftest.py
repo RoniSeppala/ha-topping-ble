@@ -318,7 +318,7 @@ class SimulatedGatt:
             assert write.args[0] is self.write
             request = decode_request(write.args[1])
             sessions.append(request["session_id"])
-            if request["cmd"] in (256, 258, 260, 262, 264):
+            if request["cmd"] != 278:
                 assert self.control
                 field, allowed = {
                     256: ("is_on", range(2)),
@@ -326,6 +326,15 @@ class SimulatedGatt:
                     260: ("is_mute", range(2)),
                     262: ("input_type", range(4)),
                     264: ("output_type", range(7)),
+                    274: ("brightness_type", range(3)),
+                    284: ("filter", range(8)),
+                    344: ("display_mode", range(3)),
+                    346: ("theme", range(9)),
+                    368: ("polarity", range(2)),
+                    372: ("vu_meter_level", range(2)),
+                    374: ("vu_display_mode", range(4)),
+                    403: ("dim_screen_timeout", (0, 10, 30, 60)),
+                    404: ("dim_screen_type", range(2)),
                 }[request["cmd"]]
                 assert request["data"].keys() == {field}
                 value = request["data"][field]

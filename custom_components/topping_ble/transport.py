@@ -18,7 +18,6 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.util.hass_dict import HassKey
 
-from .control import BENIGN_UNSOLICITED_COMMANDS
 from .protocol import (
     CMD_INPUT,
     CMD_MUTE,
@@ -719,11 +718,7 @@ class PersistentSession(_Transaction):
                 self._control_events.extend(
                     message
                     for message in messages
-                    if isinstance(message, StatusEvent)
-                    or (
-                        isinstance(message, UnrecognisedEvent)
-                        and message.command not in BENIGN_UNSOLICITED_COMMANDS
-                    )
+                    if isinstance(message, (StatusEvent, UnrecognisedEvent))
                 )
                 if len(self._control_events) > 128:
                     raise ProtocolError(
@@ -910,15 +905,13 @@ class PersistentSession(_Transaction):
         self, status: DeviceStatus, *, command: int | None = None
     ) -> None:
         assert self._control_events is not None
+        changed = None if command is None else CONTROL_ARGUMENTS[command][0]
         for event in self._control_events:
             if isinstance(event, UnrecognisedEvent):
-                if event.command not in BENIGN_UNSOLICITED_COMMANDS:
-                    raise ProtocolError(
-                        "state_mismatch",
-                        "Unrecognised state event during control: "
-                        f"command {event.command}",
-                    )
-                continue
+                raise ProtocolError(
+                    "state_mismatch",
+                    f"Unrecognised state event during control: command {event.command}",
+                )
             if event.field == "peq_index" and command == CMD_OUTPUT:
                 # The verified routing transition may select the corresponding PEQ memory.
                 continue
@@ -961,6 +954,7 @@ class PersistentSession(_Transaction):
                     "input_type",
                     "headphone_gain",
                     "dc_detection_sensitivity",
+                    changed,
                 )
                 and status.raw.get(event.field) != event.value
             ):

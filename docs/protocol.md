@@ -140,10 +140,12 @@ The [PR 13 captures](persistent-ble.md#physical-state-change-notifications) and 
 | 354 | `headphone_gain` | Integer | Publish observed codes 0, 1; reconcile other codes |
 | 298 | `sampling` | Integer | Trigger reconciliation |
 | 330 | `peq_index` | Integer | Trigger reconciliation |
+| 344 | `display_mode` | Integer | Publish the code |
 | 370 | `step` | Integer | Reconcile volume units and invalidate pending volume requests |
+| 372 | `vu_meter_level` | Integer | Publish the code |
 | 376 | `volume_memory_mode` | Integer | Reconcile full status and associated volume/gain |
 
-Command `413` continues to be validated and consumed without an application reply. Other unsolicited `type = 1, session_id = 0` commands with zero error code and an empty error message are decoded as unrecognised events: recorded display-mode (`344`) and VU-meter (`372`) notifications are ignored for control freshness, while any other unrecognised command marks the persistent control baseline dirty and schedules full status reconciliation. Uncorrelated responses with a non-zero session ID remain ignored outside strict control windows, unless their command is in the table above: those are malformed event envelopes. Invalid framing, malformed event envelopes, uncorrelated status responses and duplicate status responses invalidate the connection before further requests. Every complete message in a notification is decoded before dispatch, including messages following a valid status. Malformed input does not provide a partial status update.
+Command `413` continues to be validated and consumed without an application reply. Other unsolicited `type = 1, session_id = 0` commands with zero error code and an empty error message are decoded as unrecognised events, which mark the persistent control baseline dirty and schedule full status reconciliation. The recorded display-mode (`344`) and VU-meter (`372`) notifications do not affect control freshness. Uncorrelated responses with a non-zero session ID remain ignored outside strict control windows, unless their command is in the table above: those are malformed event envelopes. Invalid framing, malformed event envelopes, uncorrelated status responses and duplicate status responses invalidate the connection before further requests. Every complete message in a notification is decoded before dispatch, including messages following a valid status. Malformed input does not provide a partial status update.
 
 Requests on a retained connection use increasing session identifiers, starting at 1, and only a status with the identifier of the outstanding request is accepted as its response. Each fresh connection starts again at session ID 1, so it relies on the connection boundary to exclude earlier responses.
 
@@ -227,7 +229,7 @@ The upstream BLE project reports command IDs 256 (power), 258 (volume), 260 (mut
 
 ## Fixtures and verification
 
-The [outgoing control investigation](control-protocol.md) verified the setter schemas for power, mute, volume, input and output through supervised direct Windows BLE and official-app captures. The bidirectional fixtures preserve correlated acknowledgements, delayed wake-state reconciliation, step-dependent volume and routing changes. The implementation exposes these five preview controls under the verified safety configurations.
+The [outgoing control investigation](control-protocol.md) verified the setter schemas for power, mute, volume, input and output through supervised direct Windows BLE and official-app captures. The bidirectional fixtures preserve correlated acknowledgements, delayed wake-state reconciliation, step-dependent volume and routing changes. The implementation exposes these five preview controls under the verified safety configurations, and nine further settings from the [setter evidence](control-protocol.md#setters-for-the-remaining-settings-pr-77).
 
 Keep original experimental material in the ignored `.captures/` or `.diagnostics/` directories. Inspect the complete response for credentials, device addresses, serial numbers, personal identifiers and other sensitive information. Preserve protocol-relevant values, document necessary redactions and retain sanitised decoded JSON and wire-format fixtures where appropriate. Generate synthetic frames independently for unobserved scenarios.
 

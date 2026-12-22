@@ -8,6 +8,15 @@ from typing import Any
 
 import pytest
 
+from custom_components.topping_ble.protocol import (
+    CONTROL_ARGUMENTS,
+    SETTING_OPTIONS,
+    CommandAcknowledgement,
+    PersistentDecoder,
+    ProtocolError,
+    build_request,
+)
+
 EVIDENCE: dict[str, Any] = json.loads(
     (Path(__file__).parent / "fixtures/dx5_ii_setter_evidence.json").read_bytes()
 )
@@ -196,3 +205,56 @@ def test_fixture_holds_no_free_text_or_addresses() -> None:
             for frame in (record["request"], record["reply"]):
                 values = decode_frame(frame)["data"].values()
                 assert all(isinstance(value, int) for value in values)
+
+
+# Settings offered as controls. None of them may reach a loudness setting.
+IMPLEMENTED = {274, 284, 344, 346, 368, 372, 374, 403, 404}
+
+
+def test_offered_settings_have_complete_evidence() -> None:
+    assert set(SETTING_OPTIONS) == IMPLEMENTED
+    replayed = {record["cmd"] for record in EVIDENCE["direct_replay"]}
+    assert replayed >= IMPLEMENTED
+    assert not NOT_IN_STATUS & IMPLEMENTED
+    for command, (field, labels) in SETTING_OPTIONS.items():
+        captured = {
+            record["data"][field]: record["app_label"]
+            for record in EVIDENCE["app_setters"]
+            if record["cmd"] == command
+        }
+        assert labels == captured
+        assert len(set(labels.values())) == len(labels)
+
+
+@pytest.mark.parametrize("source", ["app_setters", "direct_replay"])
+def test_requests_and_replies_match_the_captured_frames(source: str) -> None:
+    checked = set()
+    for record in EVIDENCE[source]:
+        if record["cmd"] not in IMPLEMENTED:
+            continue
+        checked.add(record["cmd"])
+        captured = decode_frame(record["request"])
+        session_id = captured["session_id"]
+        # The app also uses session identifiers above the encoder's own limit.
+        request = build_request(record["cmd"], 1, record["data"])
+        assert decode_frame(request.hex()) == {**captured, "session_id": 1}
+        assert PersistentDecoder().feed_messages(
+            bytes.fromhex(record["reply"]),
+            session_id=session_id,
+            command=record["cmd"],
+            arguments=record["data"],
+            strict=True,
+        ) == [CommandAcknowledgement(record["cmd"], session_id)]
+    assert checked == IMPLEMENTED
+
+
+def test_uncaptured_values_and_settings_cannot_be_encoded() -> None:
+    for command in IMPLEMENTED:
+        field = CONTROL_ARGUMENTS[command][0]
+        for value in (-1, max(VALUES[command]) + 1, True, 1.0, "1", None):
+            with pytest.raises(ProtocolError):
+                build_request(command, 1, {field: value})
+    with pytest.raises(ProtocolError):
+        build_request(403, 1, {"dim_screen_timeout": 20})
+    for command in set(VALUES) - IMPLEMENTED:
+        assert command not in CONTROL_ARGUMENTS
