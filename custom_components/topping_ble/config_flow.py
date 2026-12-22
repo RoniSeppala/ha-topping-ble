@@ -145,7 +145,7 @@ class ToppingBleConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_create_entry(
             title="TOPPING DX5 II",
             data={CONF_ADDRESS: address},
-            options={key: DEFAULT_VOLUME_LIMIT for key in LIMIT_KEYS},
+            options=dict.fromkeys(LIMIT_KEYS, DEFAULT_VOLUME_LIMIT),
         )
 
     async def async_step_bluetooth(

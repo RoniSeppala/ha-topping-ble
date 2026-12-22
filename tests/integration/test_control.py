@@ -728,9 +728,11 @@ async def test_unconfirmed_wake_remains_fenced_across_reload_until_full_status(
     device.stuck_wake = True
     entry = await setup_control(device.configure, mode, max_volume_hpa_bal=151)
     power = entity_ids(hass, entry)["power_control"]
-    with patch.object(transport, "POWER_TRANSITION_TIMEOUT", 0.1):
-        with pytest.raises(HomeAssistantError, match="transition_timeout"):
-            await entry.runtime_data.async_set_power(1)
+    with (
+        patch.object(transport, "POWER_TRANSITION_TIMEOUT", 0.1),
+        pytest.raises(HomeAssistantError, match="transition_timeout"),
+    ):
+        await entry.runtime_data.async_set_power(1)
     simulation.clients[-1].expected_setters.append((256, 1))
     assert not entry.runtime_data.available_for(256)
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -755,9 +757,11 @@ async def test_unconfirmed_wake_fence_clears_on_full_status_after_window(
     device.settings["is_on"] = 0
     device.stuck_wake = True
     entry = await setup_control(device.configure, mode, max_volume_hpa_bal=151)
-    with patch.object(transport, "POWER_TRANSITION_TIMEOUT", 0.1):
-        with pytest.raises(HomeAssistantError, match="transition_timeout"):
-            await entry.runtime_data.async_set_power(1)
+    with (
+        patch.object(transport, "POWER_TRANSITION_TIMEOUT", 0.1),
+        pytest.raises(HomeAssistantError, match="transition_timeout"),
+    ):
+        await entry.runtime_data.async_set_power(1)
     simulation.clients[-1].expected_setters.append((256, 1))
     pending = hass.data[coordinator._POWER_PENDING]
     assert entry.runtime_data.address in pending
@@ -858,7 +862,7 @@ async def test_mute_and_unmute(
         await entry.runtime_data.async_set_mute(0)
         for value in (1, 0):
             before = len(simulation.clients)
-            persistent_writes = len(simulation.clients[-1].commands)
+            earlier = simulation.clients[-1].commands
             await turn(hass, entity, value)
             assert len(simulation.clients) == before + (mode == "fresh")
             gatt = simulation.clients[-1]
@@ -869,9 +873,11 @@ async def test_mute_and_unmute(
             if mode == "fresh":
                 assert gatt.commands == [278, 260, 278]
             else:
-                assert gatt.commands[persistent_writes:] == [260]
-                await wait_until(lambda: len(gatt.commands) == persistent_writes + 2)
-                assert gatt.commands[persistent_writes:] == [260, 278]
+                assert gatt.commands == [*earlier, 260]
+                await wait_until(
+                    lambda: len(gatt.commands) == len(earlier) + 2  # noqa: B023 - ends within this iteration.
+                )
+                assert gatt.commands == [*earlier, 260, 278]
         if mode == "persistent":
             device.mute = 1
             simulation.clients[-1].emit(event_frame(260, is_mute=True))

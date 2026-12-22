@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -228,17 +229,19 @@ class PersistentMonitor:
         )
         if not self._controlling and (
             coupled_route
-            or event.field
-            in (
-                "is_on",
-                "is_mute",
-                "volume",
-                "input_type",
-                "headphone_gain",
-                "peq_index",
+            or (
+                event.field
+                in (
+                    "is_on",
+                    "is_mute",
+                    "volume",
+                    "input_type",
+                    "headphone_gain",
+                    "peq_index",
+                )
+                and self.coordinator.data is not None
+                and self.coordinator.data.raw.get(event.field) != event.value
             )
-            and self.coordinator.data is not None
-            and self.coordinator.data.raw.get(event.field) != event.value
         ):
             self.coordinator.invalidate_pending_volume()
         if coupled_route:
@@ -466,10 +469,8 @@ class PersistentMonitor:
 
     async def _wait(self, delay: float) -> None:
         """Wake early on a notification, manual request or session loss."""
-        try:
+        with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(self._wake.wait(), timeout=delay)
-        except TimeoutError:
-            pass
         self._wake.clear()
 
     async def _monitor(self, session: PersistentSession) -> None:

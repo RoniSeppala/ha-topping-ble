@@ -232,7 +232,9 @@ async def test_power_events_and_reconciliation(
             ) as publish:
                 client.emit(event)
                 publish.assert_not_called()
-            await wait_until(lambda: coordinator.data.raw["volume"] == volume)
+            await wait_until(
+                lambda: coordinator.data.raw["volume"] == volume  # noqa: B023 - ends within this iteration.
+            )
             client.emit(event)
             await asyncio.sleep(0.05)
             assert client.client.write_gatt_char.await_count == count

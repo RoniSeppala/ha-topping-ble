@@ -111,7 +111,7 @@ def invalid_errmsg_frame(errmsg: dict[str, object]) -> bytes:
 async def wait_until(predicate: Callable[[], object]) -> None:
     """Allow the integration's background task to complete mocked operations."""
     async with asyncio.timeout(3):
-        while not predicate():
+        while not predicate():  # noqa: ASYNC110 - any observable state can end it.
             await asyncio.sleep(0.001)
 
 

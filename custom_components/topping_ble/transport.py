@@ -1075,19 +1075,22 @@ class PersistentSession(_Transaction):
                     "Routing or PEQ reconciliation required: "
                     f"{event.field} event {event.value!r}",
                 )
-            if event.field in (
-                "is_on",
-                "is_mute",
-                "volume",
-                "input_type",
-                "headphone_gain",
+            if (
+                event.field
+                in (
+                    "is_on",
+                    "is_mute",
+                    "volume",
+                    "input_type",
+                    "headphone_gain",
+                )
+                and status.raw[event.field] != event.value
             ):
-                if status.raw[event.field] != event.value:
-                    raise ProtocolError(
-                        "state_mismatch",
-                        f"Conflicting state event during control: {event.field} "
-                        f"event {event.value!r}, status {status.raw[event.field]!r}",
-                    )
+                raise ProtocolError(
+                    "state_mismatch",
+                    f"Conflicting state event during control: {event.field} "
+                    f"event {event.value!r}, status {status.raw[event.field]!r}",
+                )
 
     async def _exchange(
         self,

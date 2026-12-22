@@ -435,4 +435,4 @@ def test_baseline_freshness_bounds(
 
 
 def test_benign_unsolicited_commands_limited_to_display_and_meter() -> None:
-    assert BENIGN_UNSOLICITED_COMMANDS == frozenset({344, 372})
+    assert set(BENIGN_UNSOLICITED_COMMANDS) == {344, 372}

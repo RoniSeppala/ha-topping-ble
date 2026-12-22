@@ -308,12 +308,14 @@ async def test_address_reresolution(
 ) -> None:
     advertise(hass)
     await transport.async_get_status(hass, ADDRESS)
-    with patch(
-        "homeassistant.components.bluetooth.async_ble_device_from_address",
-        return_value=None,
+    with (
+        patch(
+            "homeassistant.components.bluetooth.async_ble_device_from_address",
+            return_value=None,
+        ),
+        pytest.raises(transport.DeviceUnavailable),
     ):
-        with pytest.raises(transport.DeviceUnavailable):
-            await transport.async_get_status(hass, ADDRESS)
+        await transport.async_get_status(hass, ADDRESS)
     simulation.unregister.pop("local")()
     advertise(hass, source="proxy")
     await transport.async_get_status(hass, ADDRESS)
