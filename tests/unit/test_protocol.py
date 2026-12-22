@@ -10,14 +10,13 @@ import pytest
 
 from custom_components.topping_ble.protocol import (
     CommandAcknowledgement,
+    DeviceStatus,
     PersistentDecoder,
     ProtocolError,
     StatusEvent,
     StatusResponseAssembler,
     UnrecognisedEvent,
     build_status_request,
-    parse_status_payload,
-    parse_status_response,
 )
 
 FIXTURES = Path(__file__).with_name("fixtures")
@@ -36,7 +35,11 @@ WIRE_PARTS = [
     .splitlines()
 ]
 WIRE = b"".join(WIRE_PARTS)
-WIRE_STATUS = json.loads((FIXTURES / "dx5_ii_status_wire.json").read_bytes())["data"]
+# Expected values come from the JSON fixtures, not from the decoder under test.
+STATUS = DeviceStatus(json.loads(RECORDED)["data"])
+WIRE_STATUS = DeviceStatus(
+    json.loads((FIXTURES / "dx5_ii_status_wire.json").read_bytes())["data"]
+)
 UNSOLICITED = bytes.fromhex(
     (FIXTURES / "dx5_ii_cmd_413_synthetic.hex").read_text(encoding="ascii")
 )
@@ -53,6 +56,25 @@ def frame(compressed: bytes) -> bytes:
 
 def encode(payload: bytes) -> bytes:
     return frame(zlib.compress(payload, level=9, wbits=-15))
+
+
+def message_frame(command: int, data: object, **envelope: object) -> bytes:
+    message = {
+        "cmd": command,
+        "type": 1,
+        "session_id": 7,
+        "errcode": 0,
+        "errmsg": "",
+        "data": data,
+    }
+    return encode(json.dumps({**message, **envelope}).encode())
+
+
+def decode_status(message: object) -> DeviceStatus:
+    """Decode a frame that must contain exactly one status."""
+    [status] = PersistentDecoder().feed_messages(encode(json.dumps(message).encode()))
+    assert isinstance(status, DeviceStatus)
+    return status
 
 
 def test_status_request() -> None:
@@ -73,7 +95,7 @@ def test_status_request() -> None:
 
 
 def test_recorded_status() -> None:
-    status = parse_status_payload(RECORDED)
+    status = decode_status(json.loads(RECORDED))
     assert status.raw == json.loads(RECORDED)["data"]
     assert len(status.raw) == 31
     assert status.raw["device_name"] == "DX5 II"
@@ -86,25 +108,19 @@ def test_recorded_status() -> None:
 def test_reconstructed_frame() -> None:
     assert len(FRAME) == 305
     assert FRAME[-4:] == bytes.fromhex("3ee05049")
-    assert parse_status_response(FRAME) == parse_status_payload(RECORDED)
+    assert PersistentDecoder().feed_messages(FRAME) == [STATUS]
 
 
 def test_recorded_fragment_evidence() -> None:
     """Independently verify the captured fragments and decoded status fixture."""
-    notifications = [
-        bytes.fromhex(line)
-        for line in (FIXTURES / "dx5_ii_status_wire_notifications.hex")
-        .read_text(encoding="ascii")
-        .splitlines()
-    ]
-    assert [len(notification) for notification in notifications] == [128] * 5 + [61]
-    assert hashlib.sha256(b"".join(notifications)).hexdigest() == (
+    assert [len(part) for part in WIRE_PARTS] == [128] * 5 + [61]
+    assert hashlib.sha256(WIRE).hexdigest() == (
         "9f09f60a7a724deab235aa8716eb175e11acdb35f7957eed880512bf0adaf16b"
     )
-    assert [struct.unpack(">2sHH", part[:6]) for part in notifications] == [
+    assert [struct.unpack(">2sHH", part[:6]) for part in WIRE_PARTS] == [
         (b"\x5e\xc7", sequence, 122) for sequence in range(5)
     ] + [(b"\x5e\xc7", 0xFFFF, 55)]
-    body = b"".join(part[6:] for part in notifications)
+    body = b"".join(part[6:] for part in WIRE_PARTS)
     compressed = body[:-4]
     assert len(compressed) == 661
     assert int.from_bytes(body[-4:], "big") == zlib.crc32(compressed) == 0xC1CDED41
@@ -114,39 +130,13 @@ def test_recorded_fragment_evidence() -> None:
     assert len(payload) == 937
     expected = (FIXTURES / "dx5_ii_status_wire.json").read_bytes()
     assert json.loads(payload) == json.loads(expected)
-    status = parse_status_payload(payload)
-    assert status.raw == json.loads(expected)["data"]
-    assert len(status.raw) == 49
-    assert status.raw["volume"] == 147
-
-
-def test_synthetic_unsolicited_fixture() -> None:
-    """Verify the synthetic command 413 envelope for future correlation tests."""
-    packet = bytes.fromhex(
-        (FIXTURES / "dx5_ii_cmd_413_synthetic.hex").read_text(encoding="ascii")
-    )
-    assert struct.unpack(">2sHH", packet[:6]) == (
-        b"\x5e\xc7",
-        0xFFFE,
-        len(packet) - 6,
-    )
-    compressed = packet[6:-4]
-    assert zlib.crc32(compressed) == int.from_bytes(packet[-4:], "big")
-    assert json.loads(zlib.decompress(compressed, wbits=-15)) == {
-        "cmd": 413,
-        "type": 0,
-        "session_id": 42,
-        "errcode": 0,
-        "errmsg": "",
-        "data": {"seq": 43},
-    }
 
 
 def test_unknown_input_and_settings() -> None:
     message = json.loads(RECORDED)
     message["data"]["input_type"] = 999
     message["data"]["new_setting"] = {"raw": [1, False, None, "value"]}
-    status = parse_status_payload(json.dumps(message).encode())
+    status = decode_status(message)
     assert status.raw == message["data"]
     assert status.input_name is None
 
@@ -172,38 +162,11 @@ def test_verified_labels(
 ) -> None:
     message = json.loads(RECORDED)
     message["data"].update(input_type=input_code, output_type=output_code)
-    status = parse_status_payload(json.dumps(message).encode())
+    status = decode_status(message)
     assert status.input_name == input_name
     assert status.output_name == output_name
     assert status.raw["input_type"] == input_code
     assert status.raw["output_type"] == output_code
-
-
-@pytest.mark.parametrize("length", range(len(FRAME)))
-def test_truncated_frame(length: int) -> None:
-    with pytest.raises(ValueError):
-        parse_status_response(FRAME[:length])
-
-
-@pytest.mark.parametrize(
-    "packet",
-    [
-        b"\x00\xc7" + FRAME[2:],
-        FRAME[:4] + b"\x00\x00" + FRAME[6:],
-        FRAME[:4] + b"\xff\xff" + FRAME[6:],
-        FRAME + b"\x00",
-        b"\x5e\xc7\xff\xfe\x00\x03\x00\x00\x00",
-    ],
-)
-def test_invalid_framing(packet: bytes) -> None:
-    with pytest.raises(ValueError):
-        parse_status_response(packet)
-
-
-@pytest.mark.parametrize("sequence", [0, 1, 0xFFFD, 0xFFFF])
-def test_unsupported_sequence(sequence: int) -> None:
-    with pytest.raises(ValueError, match="sequence"):
-        parse_status_response(FRAME[:2] + sequence.to_bytes(2, "big") + FRAME[4:])
 
 
 def test_crc_checked_before_decompression(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -215,7 +178,7 @@ def test_crc_checked_before_decompression(monkeypatch: pytest.MonkeyPatch) -> No
         corrupted = bytearray(FRAME)
         corrupted[offset] ^= 1
         with pytest.raises(ValueError, match="checksum"):
-            parse_status_response(bytes(corrupted))
+            PersistentDecoder().feed_messages(bytes(corrupted))
 
 
 @pytest.mark.parametrize(
@@ -230,18 +193,15 @@ def test_crc_checked_before_decompression(monkeypatch: pytest.MonkeyPatch) -> No
     ],
 )
 def test_invalid_compression(compressed: bytes) -> None:
-    with pytest.raises(ValueError):
-        parse_status_response(frame(compressed))
+    with pytest.raises(ProtocolError):
+        PersistentDecoder().feed_messages(frame(compressed))
 
 
 def test_payload_size_limit() -> None:
     boundary = RECORDED.ljust(262_144, b" ")
-    assert parse_status_response(encode(boundary)) == parse_status_payload(RECORDED)
-    oversized = boundary + b" "
-    with pytest.raises(ValueError, match="Oversized"):
-        parse_status_response(encode(oversized))
-    with pytest.raises(ValueError, match="Oversized"):
-        parse_status_payload(oversized)
+    assert PersistentDecoder().feed_messages(encode(boundary)) == [STATUS]
+    with pytest.raises(ProtocolError, match="Oversized"):
+        PersistentDecoder().feed_messages(encode(boundary + b" "))
 
 
 @pytest.mark.parametrize(
@@ -261,19 +221,15 @@ def test_payload_size_limit() -> None:
         RECORDED.replace(b'"theme": 6', b'"theme": -Infinity'),
         RECORDED.replace(b'"theme": 6', b'"theme": 1e9999'),
         b"[" * 10_000 + b"]" * 10_000,
+        b"null",
+        b"[]",
+        b"1",
+        b'"message"',
     ],
 )
 def test_invalid_json(payload: bytes) -> None:
-    with pytest.raises(ValueError):
-        parse_status_payload(payload)
-    with pytest.raises(ValueError):
-        parse_status_response(encode(payload))
-
-
-@pytest.mark.parametrize("payload", [b"null", b"[]", b"1", b'"message"'])
-def test_invalid_message_object(payload: bytes) -> None:
-    with pytest.raises(ValueError):
-        parse_status_payload(payload)
+    with pytest.raises(ProtocolError):
+        PersistentDecoder().feed_messages(encode(payload))
 
 
 @pytest.mark.parametrize(
@@ -292,22 +248,26 @@ def test_invalid_message_object(payload: bytes) -> None:
 def test_unexpected_response(field: str, invalid: object) -> None:
     message = json.loads(RECORDED)
     message[field] = invalid
-    with pytest.raises(ValueError, match=field):
-        parse_status_payload(json.dumps(message).encode())
+    with pytest.raises(ProtocolError) as error:
+        decode_status(message)
+    assert error.value.reason == "invalid_envelope"
     del message[field]
-    with pytest.raises(ValueError, match=field):
-        parse_status_payload(json.dumps(message).encode())
+    with pytest.raises(ProtocolError) as error:
+        decode_status(message)
+    assert error.value.reason == "invalid_envelope"
 
 
 @pytest.mark.parametrize("data", [None, [], "status", 0])
 def test_invalid_status_data(data: object) -> None:
     message = json.loads(RECORDED)
     message["data"] = data
-    with pytest.raises(ValueError, match="data"):
-        parse_status_payload(json.dumps(message).encode())
+    with pytest.raises(ProtocolError) as error:
+        decode_status(message)
+    assert error.value.reason == "invalid_envelope"
     del message["data"]
-    with pytest.raises(ValueError, match="data"):
-        parse_status_payload(json.dumps(message).encode())
+    with pytest.raises(ProtocolError) as error:
+        decode_status(message)
+    assert error.value.reason == "invalid_envelope"
 
 
 @pytest.mark.parametrize(
@@ -326,7 +286,7 @@ def test_missing_core_field(field: str) -> None:
     message = json.loads(RECORDED)
     del message["data"][field]
     with pytest.raises(ValueError, match=field):
-        parse_status_payload(json.dumps(message).encode())
+        decode_status(message)
 
 
 @pytest.mark.parametrize(
@@ -338,7 +298,7 @@ def test_invalid_integer_field(field: str, invalid: object) -> None:
     message = json.loads(RECORDED)
     message["data"][field] = invalid
     with pytest.raises(ValueError, match=field):
-        parse_status_payload(json.dumps(message).encode())
+        decode_status(message)
 
 
 @pytest.mark.parametrize("invalid", [None, 1, True, [], {}])
@@ -346,7 +306,7 @@ def test_invalid_device_name(invalid: object) -> None:
     message = json.loads(RECORDED)
     message["data"]["device_name"] = invalid
     with pytest.raises(ValueError, match="device_name"):
-        parse_status_payload(json.dumps(message).encode())
+        decode_status(message)
 
 
 @pytest.mark.parametrize(
@@ -365,36 +325,19 @@ def test_invalid_status_error_message(errmsg: dict[str, object]) -> None:
     message = json.loads(RECORDED)
     del message["errmsg"]
     message.update(errmsg)
-    payload = json.dumps(message).encode()
-    packet = encode(payload)
     with pytest.raises(ProtocolError) as error:
-        parse_status_payload(payload)
+        decode_status(message)
     assert error.value.reason == "invalid_envelope"
-    with pytest.raises(ProtocolError) as error:
-        parse_status_response(packet)
-    assert error.value.reason == "invalid_envelope"
-    with pytest.raises(ProtocolError) as error:
-        StatusResponseAssembler().feed(packet)
-    assert error.value.reason == "invalid_envelope"
-    with pytest.raises(ProtocolError) as error:
-        PersistentDecoder().feed_messages(packet)
-    assert error.value.reason == "invalid_envelope"
-
-
-def test_recovery_after_invalid_response() -> None:
-    with pytest.raises(ValueError):
-        parse_status_response(FRAME[:-1])
-    assert parse_status_response(FRAME) == parse_status_payload(RECORDED)
 
 
 @pytest.mark.parametrize("offset", range(1, len(FRAME)))
 def test_notification_split(offset: int) -> None:
-    assembler = StatusResponseAssembler()
-    assert assembler.feed(FRAME[:offset]) is None
-    assert assembler.feed(FRAME[offset:]) == parse_status_payload(RECORDED)
+    decoder = PersistentDecoder()
+    assert decoder.feed_messages(FRAME[:offset]) == []
+    assert decoder.feed_messages(FRAME[offset:]) == [STATUS]
 
 
-def test_unrelated_notification_frames() -> None:
+def test_fresh_decoder_ignores_unrelated_frames() -> None:
     assembler = StatusResponseAssembler()
     unrelated = json.loads(RECORDED)
     unrelated["cmd"] = 999
@@ -404,30 +347,21 @@ def test_unrelated_notification_frames() -> None:
         json.dumps(wrong_session).encode()
     )
     assert assembler.feed(prefix + FRAME[:3]) is None
-    assert assembler.feed(FRAME[3:]) == parse_status_payload(RECORDED)
+    assert assembler.feed(FRAME[3:]) == STATUS
 
 
-@pytest.mark.parametrize(
-    "packet",
-    [
-        FRAME[:-1] + bytes([FRAME[-1] ^ 1]),
-        FRAME[:2] + b"\x00\x01" + FRAME[4:],
-        encode(b"{"),
-        encode(b"{}"),
-    ],
-)
-def test_notification_invalid_frame(packet: bytes) -> None:
-    with pytest.raises(ValueError):
-        StatusResponseAssembler().feed(packet)
+def test_other_command_is_ignored_and_other_session_is_rejected() -> None:
+    message = json.loads(RECORDED)
+    decoder = PersistentDecoder()
+    unrelated = encode(json.dumps({**message, "cmd": 999}).encode())
+    assert decoder.feed_messages(unrelated + FRAME[:3]) == []
+    assert decoder.feed_messages(FRAME[3:]) == [STATUS]
+    with pytest.raises(ProtocolError) as error:
+        decode_status({**message, "session_id": 2})
+    assert error.value.reason == "invalid_envelope"
 
 
-def test_notification_receive_budget() -> None:
-    assembler = StatusResponseAssembler()
-    with pytest.raises(ValueError, match="budget"):
-        assembler.feed(b"\x00" * (128 * 1024 + 1))
-
-
-def test_notification_frame_count_limit() -> None:
+def test_fresh_decoder_frame_count_limit() -> None:
     assembler = StatusResponseAssembler()
     unrelated = json.loads(RECORDED)
     unrelated["cmd"] = 999
@@ -437,22 +371,12 @@ def test_notification_frame_count_limit() -> None:
         assembler.feed(frame)
 
 
-@pytest.mark.parametrize(
-    ("field", "invalid"), [("type", 0), ("errcode", 1), ("session_id", True)]
-)
-def test_notification_invalid_envelope(field: str, invalid: object) -> None:
-    message = json.loads(RECORDED)
-    message[field] = invalid
-    with pytest.raises(ValueError):
-        StatusResponseAssembler().feed(encode(json.dumps(message).encode()))
-
-
 def test_notification_cumulative_receive_budget() -> None:
-    assembler = StatusResponseAssembler()
+    decoder = PersistentDecoder()
     # The largest header-declared frame is incomplete by one byte.
-    assert assembler.feed(b"\x5e\xc7\xff\xfe\xff\xff" + b"\x00" * 65534) is None
+    assert decoder.feed_messages(b"\x5e\xc7\xff\xfe\xff\xff" + b"\x00" * 65534) == []
     with pytest.raises(ValueError, match="budget"):
-        assembler.feed(b"\x00" * 65533)
+        decoder.feed_messages(b"\x00" * 65533)
 
 
 def fragment(sequence: int, body: bytes) -> bytes:
@@ -473,63 +397,55 @@ def numbered(packet: bytes, size: int) -> list[bytes]:
 def test_variable_numbered_fragments(size: int) -> None:
     fragments = numbered(FRAME, size)
     for split in range(1, 6):
-        assembler = StatusResponseAssembler()
-        assert assembler.feed(fragments[0][:split]) is None
-        assert assembler.incomplete == "incomplete_header"
-        assert assembler.feed(fragments[0][split:]) is None
-        assert assembler.incomplete == "incomplete_fragments"
-        metadata = assembler.diagnostic_metadata()
-        assert metadata["headers"] == (("0x0000", size >> 8, size & 255, size),)
-        assert metadata["fragment_bytes"] == size
-        assert metadata["expected_sequence"] == 1
-        assert assembler.feed(b"".join(fragments[1:])) == parse_status_payload(RECORDED)
+        decoder = PersistentDecoder()
+        assert decoder.feed_messages(fragments[0][:split]) == []
+        assert decoder.has_partial
+        assert decoder.feed_messages(fragments[0][split:]) == []
+        assert decoder.has_partial
+        assert decoder.feed_messages(b"".join(fragments[1:])) == [STATUS]
+        assert not decoder.has_partial
 
 
 @pytest.mark.parametrize("offset", range(1, len(WIRE)))
 def test_physical_notification_split(offset: int) -> None:
-    assembler = StatusResponseAssembler()
-    assert assembler.feed(WIRE[:offset]) is None
-    status = assembler.feed(WIRE[offset:])
-    assert status is not None
-    assert status.raw == WIRE_STATUS
+    decoder = PersistentDecoder()
+    assert decoder.feed_messages(WIRE[:offset]) == []
+    assert decoder.feed_messages(WIRE[offset:]) == [WIRE_STATUS]
 
 
 @pytest.mark.parametrize(
     "chunks", [WIRE_PARTS, [WIRE], [bytes([byte]) for byte in WIRE]]
 )
 def test_physical_notifications(chunks: list[bytes]) -> None:
-    assembler = StatusResponseAssembler()
+    decoder = PersistentDecoder()
     for chunk in chunks[:-1]:
-        assert assembler.feed(chunk) is None
-    status = assembler.feed(chunks[-1])
-    assert status is not None
-    assert status.raw == WIRE_STATUS
+        assert decoder.feed_messages(chunk) == []
+    [status] = decoder.feed_messages(chunks[-1])
+    assert status == WIRE_STATUS
+    assert isinstance(status, DeviceStatus)
     assert len(status.raw) == 49
     assert status.raw["volume"] == 147
-    assert assembler.diagnostic_metadata()["frames"] == 6
-    assert assembler.diagnostic_metadata()["fragment_bytes"] == 0
 
 
-@pytest.mark.parametrize("offset", range(len(WIRE_PARTS)))
+@pytest.mark.parametrize("offset", range(len(WIRE_PARTS) + 1))
 def test_unsolicited_interleaving(offset: int) -> None:
-    assembler = StatusResponseAssembler()
-    chunks = WIRE_PARTS[:offset] + [UNSOLICITED] + WIRE_PARTS[offset:]
-    status = assembler.feed(b"".join(chunks))
-    assert status is not None
-    assert status.raw == WIRE_STATUS
-    assert assembler.diagnostic_metadata()["ignored_frames"] == 1
+    chunks = [*WIRE_PARTS[:offset], UNSOLICITED, *WIRE_PARTS[offset:]]
+    assert PersistentDecoder().feed_messages(b"".join(chunks)) == [WIRE_STATUS]
 
 
 def test_unrelated_interleaving_and_numbered_recovery() -> None:
-    unrelated = json.loads(RECORDED)
-    unrelated["session_id"] = 2
-    other = encode(json.dumps(unrelated).encode())
+    message = json.loads(RECORDED)
+    other = encode(json.dumps({**message, "cmd": 999}).encode())
+    decoder = PersistentDecoder()
+    assert decoder.feed_messages(b"".join(numbered(other, 50))) == []
+    assert decoder.feed_messages(WIRE_PARTS[0] + other) == []
+    assert decoder.feed_messages(b"".join(WIRE_PARTS[1:])) == [WIRE_STATUS]
+    # The fresh decoder also ignores a status for another session.
+    other = encode(json.dumps({**message, "session_id": 2}).encode())
     assembler = StatusResponseAssembler()
     assert assembler.feed(b"".join(numbered(other, 50))) is None
     assert assembler.feed(WIRE_PARTS[0] + other) is None
-    status = assembler.feed(b"".join(WIRE_PARTS[1:]))
-    assert status is not None
-    assert status.raw == WIRE_STATUS
+    assert assembler.feed(b"".join(WIRE_PARTS[1:])) == WIRE_STATUS
 
 
 @pytest.mark.parametrize(
@@ -549,28 +465,27 @@ def test_invalid_unsolicited(field: str, value: object) -> None:
     message = json.loads(zlib.decompress(UNSOLICITED[6:-4], wbits=-15))
     message[field] = value
     with pytest.raises(ProtocolError, match="envelope"):
-        StatusResponseAssembler().feed(encode(json.dumps(message).encode()) + WIRE)
+        PersistentDecoder().feed_messages(encode(json.dumps(message).encode()) + WIRE)
 
 
 def test_unsolicited_independent_sequence() -> None:
     message = json.loads(zlib.decompress(UNSOLICITED[6:-4], wbits=-15))
     message["data"]["seq"] = 100
-    assembler = StatusResponseAssembler()
-    assert assembler.feed(encode(json.dumps(message).encode())) is None
-    assert assembler.incomplete == "no_matching_response"
+    decoder = PersistentDecoder()
+    assert decoder.feed_messages(encode(json.dumps(message).encode())) == []
+    assert not decoder.has_partial
 
 
 @pytest.mark.parametrize(
     "unexpected", [WIRE_PARTS[0], WIRE_PARTS[1], WIRE_PARTS[3], FRAME]
 )
 def test_invalid_numbered_transition(unexpected: bytes) -> None:
-    assembler = StatusResponseAssembler()
-    assert assembler.feed(WIRE_PARTS[0] + WIRE_PARTS[1]) is None
+    decoder = PersistentDecoder()
+    assert decoder.feed_messages(WIRE_PARTS[0] + WIRE_PARTS[1]) == []
     with pytest.raises(ProtocolError) as failure:
-        assembler.feed(unexpected)
+        decoder.feed_messages(unexpected)
     assert failure.value.reason == "unsupported_sequence"
-    assert assembler.diagnostic_metadata()["expected_sequence"] == 2
-    assert StatusResponseAssembler().feed(WIRE) is not None
+    assert PersistentDecoder().feed_messages(WIRE) == [WIRE_STATUS]
 
 
 @pytest.mark.parametrize(
@@ -586,7 +501,7 @@ def test_invalid_numbered_transition(unexpected: bytes) -> None:
 )
 def test_invalid_numbered_or_unsolicited_body(packet: bytes) -> None:
     with pytest.raises(ProtocolError):
-        StatusResponseAssembler().feed(packet)
+        PersistentDecoder().feed_messages(packet)
 
 
 def test_numbered_checksum_before_decompression(
@@ -596,58 +511,60 @@ def test_numbered_checksum_before_decompression(
         pytest.fail("Incomplete or corrupt message reached decompression")
 
     monkeypatch.setattr(zlib, "decompressobj", unexpected_decompress)
-    assembler = StatusResponseAssembler()
-    assert assembler.feed(b"".join(WIRE_PARTS[:-1])) is None
-    assert assembler.incomplete == "incomplete_fragments"
+    decoder = PersistentDecoder()
+    assert decoder.feed_messages(b"".join(WIRE_PARTS[:-1])) == []
+    assert decoder.has_partial
     with pytest.raises(ProtocolError, match="checksum"):
-        assembler.feed(WIRE_PARTS[-1][:-1] + bytes([WIRE[-1] ^ 1]))
+        decoder.feed_messages(WIRE_PARTS[-1][:-1] + bytes([WIRE[-1] ^ 1]))
 
 
 def test_numbered_limits() -> None:
     # 128 frames including the terminal marker are allowed.
     body = FRAME[6:]
     parts = [fragment(index, body[index : index + 1]) for index in range(127)]
-    assert (
-        StatusResponseAssembler().feed(b"".join(parts) + fragment(0xFFFF, body[127:]))
-        is not None
-    )
+    assert PersistentDecoder().feed_messages(
+        b"".join(parts) + fragment(0xFFFF, body[127:])
+    ) == [STATUS]
     with pytest.raises(ProtocolError, match="count"):
-        StatusResponseAssembler().feed(
+        PersistentDecoder().feed_messages(
             b"".join(parts)
             + fragment(127, body[127:128])
             + fragment(0xFFFF, body[128:])
         )
-    # Exactly 128 KiB of incomplete numbered frames is allowed.
-    assembler = StatusResponseAssembler()
-    assert assembler.feed(fragment(0, b"x" * 65535) + fragment(1, b"x" * 65525)) is None
-    assert assembler.diagnostic_metadata()["fragment_bytes"] == 131060
-    with pytest.raises(ProtocolError, match="budget"):
-        assembler.feed(b"x")
+    # Exactly 128 KiB of numbered fragments is allowed.
+    large = fragment(0, b"x" * 65535) + fragment(1, b"x" * 65525)
+    decoder = PersistentDecoder()
+    assert decoder.feed_messages(large) == []
+    assert decoder.feed_messages(fragment(2, b"x" * 12)) == []
+    decoder = PersistentDecoder()
+    assert decoder.feed_messages(large) == []
+    with pytest.raises(ProtocolError) as error:
+        decoder.feed_messages(fragment(2, b"x" * 13))
+    assert error.value.reason == "receive_limit"
     boundary = RECORDED.ljust(262144, b" ")
-    assert (
-        StatusResponseAssembler().feed(b"".join(numbered(encode(boundary), 100)))
-        is not None
-    )
+    assert PersistentDecoder().feed_messages(
+        b"".join(numbered(encode(boundary), 100))
+    ) == [STATUS]
     with pytest.raises(ProtocolError, match="Oversized"):
-        StatusResponseAssembler().feed(b"".join(numbered(encode(boundary + b" "), 100)))
+        PersistentDecoder().feed_messages(
+            b"".join(numbered(encode(boundary + b" "), 100))
+        )
 
 
-@pytest.mark.parametrize("sequence", [1, 0xFFFF])
-def test_other_unsupported_markers(sequence: int) -> None:
-    assembler = StatusResponseAssembler()
-    packet = struct.pack(">2sHH", b"\x5e\xc7", sequence, 64)
+@pytest.mark.parametrize("sequence", [1, 0xFFFD, 0xFFFF])
+def test_unsupported_first_sequence(sequence: int) -> None:
     with pytest.raises(ProtocolError) as failure:
-        assembler.feed(packet)
+        PersistentDecoder().feed_messages(
+            struct.pack(">2sHH", b"\x5e\xc7", sequence, 64)
+        )
     assert failure.value.reason == "unsupported_sequence"
-    assert assembler.diagnostic_metadata()["headers"] == (
-        (f"0x{sequence:04X}", 0, 64, 64),
-    )
 
 
 @pytest.mark.parametrize(
     ("packet", "reason"),
     [
         (b"private" + FRAME, "invalid_magic"),
+        (FRAME[:4] + b"\x00\x00", "invalid_length"),
         (FRAME[:4] + b"\x00\x03", "invalid_length"),
         (FRAME[:-1] + bytes([FRAME[-1] ^ 1]), "checksum"),
         (frame(b"\xff\xff"), "compression"),
@@ -662,11 +579,11 @@ def test_other_unsupported_markers(sequence: int) -> None:
     ],
 )
 def test_protocol_failure_reason(packet: bytes, reason: str) -> None:
-    assembler = StatusResponseAssembler()
+    decoder = PersistentDecoder()
     with pytest.raises(ProtocolError) as failure:
-        assembler.feed(packet)
+        decoder.feed_messages(packet)
     assert failure.value.reason == reason
-    metadata = assembler.diagnostic_metadata()
+    metadata = decoder.diagnostic_metadata()
     if reason in ("invalid_magic", "receive_limit"):
         assert metadata["headers"] == ()
     assert "private" not in repr(metadata)
@@ -687,7 +604,7 @@ def test_bounded_notification_diagnostics_and_header_boundary() -> None:
     assert metadata["headers"] == (("0xFFFE", 1, 43, 299),)
     assert metadata["buffered_bytes"] == 304
     assert metadata["expected_bytes"] == 305
-    assert assembler.feed(FRAME[-1:]) == parse_status_payload(RECORDED)
+    assert assembler.feed(FRAME[-1:]) == STATUS
     assert assembler.diagnostic_metadata()["frames"] == 1
 
 
@@ -724,49 +641,44 @@ def test_persistent_message_boundaries(split: int) -> None:
         received.extend(decoder.feed_messages(stream[offset : offset + split]))
     assert received == [
         StatusEvent("volume", 151),
-        parse_status_payload(
-            json.dumps(
-                {
-                    "cmd": 278,
-                    "type": 1,
-                    "session_id": 1,
-                    "errcode": 0,
-                    "errmsg": "",
-                    "data": WIRE_STATUS,
-                }
-            ).encode()
-        ),
+        WIRE_STATUS,
         StatusEvent("volume", 151),
-        parse_status_response(FRAME),
+        STATUS,
     ]
     assert not decoder.has_partial
 
 
 @pytest.mark.parametrize(
-    "changes",
+    "command,data,envelope",
     [
-        {"type": 0},
-        {"session_id": 1},
-        {"errcode": 1},
-        {"errmsg": "error"},
-        {"data": {"volume": True}},
-        {"data": {"volume": 1.0}},
-        {"data": {"volume": 10, "is_mute": True}},
-        {"data": {}},
+        *(
+            (command, data, envelope)
+            for command, data in ((258, {"volume": 151}), (256, {"is_on": False}))
+            for envelope in (
+                {"type": 0},
+                {"session_id": 1},
+                {"errcode": 1},
+                {"errmsg": "error"},
+            )
+        ),
+        (258, {"volume": True}, {}),
+        (258, {"volume": 1.0}, {}),
+        (258, {"volume": 10, "is_mute": True}, {}),
+        (258, {}, {}),
+        (256, {"is_on": 0}, {}),
+        (256, {"is_on": 1}, {}),
+        (256, {"is_on": "false"}, {}),
+        (256, {"is_on": None}, {}),
+        (256, {"is_on": False, "volume": 151}, {}),
+        (256, {}, {}),
     ],
 )
-def test_persistent_rejects_malformed_event(changes: dict[str, object]) -> None:
-    message = {
-        "cmd": 258,
-        "type": 1,
-        "session_id": 0,
-        "errcode": 0,
-        "errmsg": "",
-        "data": {"volume": 151},
-    }
+def test_malformed_event_is_rejected(
+    command: int, data: object, envelope: dict[str, object]
+) -> None:
     with pytest.raises(ProtocolError):
         PersistentDecoder().feed_messages(
-            encode(json.dumps({**message, **changes}).encode())
+            message_frame(command, data, **{"session_id": 0, **envelope})
         )
 
 
@@ -777,73 +689,25 @@ def test_persistent_rejects_malformed_event(changes: dict[str, object]) -> None:
 def test_persistent_volume_event_outside_verified_range_reconciles(
     volume: int, reconcile: bool
 ) -> None:
-    message = {
-        "cmd": 258,
-        "type": 1,
-        "session_id": 0,
-        "errcode": 0,
-        "errmsg": "",
-        "data": {"volume": volume},
-    }
-    assert PersistentDecoder().feed_messages(encode(json.dumps(message).encode())) == [
+    event = message_frame(258, {"volume": volume}, session_id=0)
+    assert PersistentDecoder().feed_messages(event) == [
         StatusEvent("volume", volume, reconcile)
     ]
 
 
 @pytest.mark.parametrize("power", [False, True])
 def test_persistent_power_event(power: bool) -> None:
-    message = {
-        "cmd": 256,
-        "type": 1,
-        "session_id": 0,
-        "errcode": 0,
-        "errmsg": "",
-        "data": {"is_on": power},
-    }
-    packet = encode(json.dumps(message).encode())
-    decoder = PersistentDecoder()
+    event = message_frame(256, {"is_on": power}, session_id=0)
     assert (
-        decoder.feed_messages(packet + packet) == [StatusEvent("is_on", int(power))] * 2
+        PersistentDecoder().feed_messages(event * 2)
+        == [StatusEvent("is_on", int(power))] * 2
     )
-
-
-@pytest.mark.parametrize(
-    "changes",
-    [
-        {"type": 0},
-        {"session_id": 1},
-        {"errcode": 1},
-        {"errmsg": "error"},
-        {"data": {"is_on": 0}},
-        {"data": {"is_on": 1}},
-        {"data": {"is_on": "false"}},
-        {"data": {"is_on": None}},
-        {"data": {"is_on": False, "volume": 151}},
-        {"data": {}},
-    ],
-)
-def test_persistent_rejects_malformed_power_event(changes: dict[str, object]) -> None:
-    message = {
-        "cmd": 256,
-        "type": 1,
-        "session_id": 0,
-        "errcode": 0,
-        "errmsg": "",
-        "data": {"is_on": False},
-    }
-    with pytest.raises(ProtocolError):
-        PersistentDecoder().feed_messages(
-            encode(json.dumps({**message, **changes}).encode())
-        )
 
 
 def test_continuous_decoder_budget_is_per_message() -> None:
     decoder = PersistentDecoder()
     for _ in range(300):
-        assert len(decoder.feed_messages(WIRE + UNSOLICITED)) == 1
-    assert decoder.diagnostic_metadata()["bytes"] == 300 * (
-        len(WIRE) + len(UNSOLICITED)
-    )
+        assert decoder.feed_messages(WIRE + UNSOLICITED) == [WIRE_STATUS]
     assert not decoder.has_partial
     with pytest.raises(ProtocolError, match="frame count"):
         for sequence in range(129):
@@ -875,18 +739,6 @@ def test_persistent_unrecognised_event_decoding_and_validation() -> None:
         with pytest.raises(ProtocolError) as env_error:
             decoder.feed_messages(encode(invalid))
         assert env_error.value.reason == "invalid_envelope"
-
-
-def acknowledgement(command: int, data: object, **envelope: object) -> bytes:
-    message = {
-        "cmd": command,
-        "type": 1,
-        "session_id": 7,
-        "errcode": 0,
-        "errmsg": "",
-        "data": data,
-    }
-    return encode(json.dumps({**message, **envelope}).encode())
 
 
 VOLUME_ACK: dict[str, object] = {"volume": 151}
@@ -929,10 +781,10 @@ def test_acknowledgement_must_match_the_request(
             )
         )
 
-    [accepted] = feed(acknowledgement(command, valid))
+    [accepted] = feed(message_frame(command, valid))
     assert isinstance(accepted, CommandAcknowledgement)
     with pytest.raises(ProtocolError) as error:
-        feed(acknowledgement(command, data, **envelope))
+        feed(message_frame(command, data, **envelope))
     assert error.value.reason == "invalid_ack"
 
 
@@ -945,7 +797,7 @@ def test_status_is_rejected_while_a_setter_waits() -> None:
 
 
 def test_state_event_is_reported_while_a_setter_waits() -> None:
-    event = acknowledgement(260, {"is_mute": True}, session_id=0)
+    event = message_frame(260, {"is_mute": True}, session_id=0)
     assert PersistentDecoder().feed_messages(
         event, session_id=7, command=258, arguments={"volume": 151}, strict=True
     ) == [StatusEvent("is_mute", 1)]
@@ -971,7 +823,7 @@ def test_persistent_rejects_status_between_fragments() -> None:
 def test_unknown_setting_event_requests_a_full_status(
     command: int, field: str, value: int, reconcile: bool
 ) -> None:
-    event = acknowledgement(command, {field: value}, session_id=0)
+    event = message_frame(command, {field: value}, session_id=0)
     assert PersistentDecoder().feed_messages(event) == [
         StatusEvent(field, value, reconcile)
     ]

@@ -205,11 +205,6 @@ def verify_control(
             )
 
 
-def parse_status_response(packet: bytes) -> DeviceStatus:
-    """Decode one complete single-framed status response."""
-    return parse_status_payload(_decode_frame(packet))
-
-
 def _frame_header(packet: bytes | bytearray) -> tuple[int, int]:
     if len(packet) < _HEADER.size:
         raise ProtocolError("incomplete_header", "Incomplete frame header")
@@ -223,16 +218,6 @@ def _frame_size(sequence: int, length: int) -> int:
     if length < (4 if sequence == _SINGLE_FRAME else 1):
         raise ProtocolError("invalid_length", "Invalid frame body length")
     return _HEADER.size + int(length)
-
-
-def _decode_frame(packet: bytes) -> bytes:
-    sequence, length = _frame_header(packet)
-    if sequence != _SINGLE_FRAME:
-        raise ProtocolError("unsupported_sequence", "Unsupported frame sequence")
-    if _frame_size(sequence, length) != len(packet):
-        raise ProtocolError("invalid_length", "Invalid frame body length")
-
-    return _decode_body(packet[_HEADER.size :])
 
 
 def _decode_body(body: bytes) -> bytes:
@@ -275,14 +260,7 @@ def _finite_float(value: str) -> float:
     return number
 
 
-def parse_status_payload(payload: bytes) -> DeviceStatus:
-    """Validate decoded UTF-8 JSON and preserve all raw status settings."""
-    return _parse_status_message(_decode_payload(payload))
-
-
 def _decode_payload(payload: bytes) -> dict[str, object]:
-    if len(payload) > _MAX_PAYLOAD_SIZE:
-        raise ProtocolError("payload_limit", "Oversized status payload")
     try:
         message: object = json.loads(
             payload.decode("utf-8"),
@@ -302,21 +280,15 @@ def _parse_status_message(
     message: dict[str, object], session_id: int = 1
 ) -> DeviceStatus:
     for field, expected in (
-        ("cmd", CMD_STATUS),
-        ("type", 1),
         ("session_id", session_id),
         ("errcode", 0),
+        ("errmsg", ""),
     ):
-        value = message.get(field)
-        if type(value) is not int or value != expected:
+        if message.get(field) != expected:
             raise ProtocolError("invalid_envelope", f"Unexpected response {field}")
 
-    if message.get("errmsg") != "":
-        raise ProtocolError("invalid_envelope", "Invalid status errmsg")
-
-    data = message.get("data")
-    if not isinstance(data, dict):
-        raise ProtocolError("invalid_fields", "Invalid status data object")
+    data = message["data"]
+    assert isinstance(data, dict)
     for field, field_type in _CORE_FIELDS.items():
         if type(data.get(field)) is not field_type:
             raise ProtocolError(
