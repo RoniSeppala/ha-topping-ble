@@ -14,6 +14,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import entity_registry
 
 from custom_components.topping_ble import coordinator, persistent, transport
 from custom_components.topping_ble.const import (
@@ -72,6 +73,14 @@ SETTING_FIELDS = {
     "multifunction_double_key": 3,
     "remote_a_key_function": 6,
     "remote_b_key_function": 4,
+}
+# Command and full mask of each range, whose bits have their own switch.
+RANGES = {
+    "input_options": (364, 15),
+    "output_options": (366, 127),
+    "peq_options": (409, 2047),
+    "pcm_options": (410, 255),
+    "crossfeed_options": (411, 127),
 }
 SETTING_CASES = [
     ("brightness_type", 274, "Low", 0),
@@ -287,6 +296,7 @@ class ControlDevice:
                     "crossfeed_type",
                     "convolution",
                     "simple",
+                    *RANGES,
                 )
                 step = self.settings["step"]
                 if self.fault != "ignored_setting":
@@ -2277,6 +2287,112 @@ async def test_remote_control_switch(
         simulation.clients[-1].expected_setters.append((270, value))
         assert device.settings["remote_enable"] == value
         assert hass.states.is_state(entity, state)
+
+
+async def enable_ranges(
+    hass: HomeAssistant, entry: ConfigEntry, *keys: str
+) -> list[str]:
+    """Turn on range switches, which are disabled in the registry by default."""
+    entities = entity_ids(hass, entry)
+    for key in keys:
+        assert hass.states.get(entities[key]) is None
+        entity_registry.async_get(hass).async_update_entity(
+            entities[key], disabled_by=None
+        )
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    return [entities[key] for key in keys]
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_ranges_change_one_choice_and_keep_the_others(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.settings |= {field: mask for field, (_, mask) in RANGES.items()}
+    entry = await setup_control(device.configure, mode)
+    # The simulated device uses USB, HPA BAL, F-1 and no crossfeed.
+    choices = [
+        ("input_options", 3),
+        ("output_options", 0),
+        ("pcm_options", 7),
+        ("crossfeed_options", 6),
+    ]
+    switches = await enable_ranges(
+        hass, entry, *(f"{field}_{bit}_control" for field, bit in choices)
+    )
+    for switch, (field, bit) in zip(switches, choices, strict=True):
+        command, mask = RANGES[field]
+        assert hass.states.is_state(switch, "on")
+        for value, state in ((0, "off"), (1, "on")):
+            await turn(hass, switch, value)
+            expected = mask if value else mask - (1 << bit)
+            simulation.clients[-1].expected_setters.append((command, expected))
+            assert device.settings[field] == expected
+            assert hass.states.is_state(switch, state)
+            # Repeating the shown state writes nothing.
+            await turn(hass, switch, value)
+    assert (device.settings["volume"], device.mute) == (151, 0)
+    with pytest.raises(HomeAssistantError):
+        await entry.runtime_data.async_set_range(362, 0, True)
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_ranges_never_disable_the_choice_in_use(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.settings |= {field: mask for field, (_, mask) in RANGES.items()}
+    entry = await setup_control(device.configure, mode)
+    used = await enable_ranges(
+        hass,
+        entry,
+        "input_options_0_control",
+        "output_options_4_control",
+        "pcm_options_0_control",
+    )
+    for switch in used:
+        with pytest.raises(HomeAssistantError, match="in use cannot be disabled"):
+            await turn(hass, switch, 0)
+        assert hass.states.is_state(switch, "on")
+    # The status does not hold the slot, so it is unknown after connecting.
+    (slot,) = await enable_ranges(hass, entry, "peq_options_7_control")
+    with pytest.raises(HomeAssistantError, match="in use is unknown"):
+        await turn(hass, slot, 0)
+    assert set(simulation.clients[-1].commands) == {278}
+    assert entry.runtime_data.control_available
+
+
+async def test_peq_range_uses_the_reported_slot(
+    hass: HomeAssistant, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    entry = await setup_control(device.configure, "persistent")
+    first, last = await enable_ranges(
+        hass, entry, "peq_options_1_control", "peq_options_10_control"
+    )
+    gatt = simulation.clients[-1]
+    gatt.emit(event_frame(330, peq_index=1))
+    with pytest.raises(HomeAssistantError, match="in use cannot be disabled"):
+        await turn(hass, first, 0)
+    await turn(hass, last, 0)
+    gatt.expected_setters.append((409, 1023))
+    assert device.settings["peq_options"] == 1023
+    assert hass.states.is_state(last, "off")
+
+
+async def test_range_change_is_refused_if_the_mask_changed_meanwhile(
+    hass: HomeAssistant, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.settings["pcm_options"] = 255
+    entry = await setup_control(device.configure)
+    (switch,) = await enable_ranges(hass, entry, "pcm_options_7_control")
+    # Changed on the device since the last status, which the old mask would undo.
+    device.settings["pcm_options"] = 253
+    with pytest.raises(HomeAssistantError):
+        await turn(hass, switch, 0)
+    assert set(simulation.clients[-1].commands) == {278}
+    assert device.settings["pcm_options"] == 253
 
 
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])

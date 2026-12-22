@@ -16,6 +16,7 @@ from .protocol import (
     CMD_PEQ_ENABLE,
     CMD_POWER,
     CONTROL_ARGUMENTS,
+    RANGE_OPTIONS,
     SETTING_SWITCHES,
 )
 
@@ -51,6 +52,11 @@ async def async_setup_entry(
                 )
                 for command, field in SETTING_SWITCHES.items()
             ),
+            *(
+                RangeSwitch(coordinator, command, field, bit, label)
+                for command, (field, labels) in RANGE_OPTIONS.items()
+                for bit, label in labels.items()
+            ),
         ]
     )
 
@@ -85,3 +91,40 @@ class ToppingSwitch(ToppingEntity, SwitchEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         await self._setter(0)
+
+
+class RangeSwitch(ToppingEntity, SwitchEntity):
+    """Enable or disable one input, output, filter, PEQ slot or crossfeed preset."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(
+        self,
+        coordinator: ToppingCoordinator,
+        command: int,
+        field: str,
+        bit: int,
+        label: str,
+    ) -> None:
+        super().__init__(coordinator, f"{field}_{bit}_control")
+        self._attr_translation_key = f"{field}_control"
+        self._attr_translation_placeholders = {"choice": label}
+        self._command = command
+        self._field = field
+        self._bit = bit
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.available_for(self._command)
+
+    @property
+    def is_on(self) -> bool | None:
+        mask = self.coordinator.reported(self._field)
+        return bool(mask & (1 << self._bit)) if type(mask) is int else None
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.coordinator.async_set_range(self._command, self._bit, True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self.coordinator.async_set_range(self._command, self._bit, False)

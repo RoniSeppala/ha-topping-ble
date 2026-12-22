@@ -52,11 +52,16 @@ CMD_PEQ_ENABLE = 336
 CMD_BALANCE = 350
 CMD_GAIN = 354
 CMD_INPUT_SWITCHING = 362
+CMD_INPUT_RANGE = 364
+CMD_OUTPUT_RANGE = 366
 CMD_STEP = 370
 CMD_CROSSFEED = 396
 CMD_CROSSFEED_CONVOLUTION = 398
 CMD_CROSSFEED_SIMPLE = 400
 CMD_REMOTE_MUTE = 408
+CMD_PEQ_RANGE = 409
+CMD_FILTER_RANGE = 410
+CMD_CROSSFEED_RANGE = 411
 CMD_KEEPALIVE = 413
 ROUTING_COMMANDS = (CMD_INPUT, CMD_OUTPUT)
 # A change to one of these settings can also change the active volume or gain.
@@ -176,6 +181,18 @@ EFFECT_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
         },
     ),
 }
+# Enabled choices, as a bit mask whose bit number is given for each label. The
+# app never clears bit 0 of the PEQ and crossfeed masks, which stands for off.
+RANGE_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
+    CMD_INPUT_RANGE: ("input_options", INPUT_NAMES),
+    CMD_OUTPUT_RANGE: ("output_options", OUTPUT_NAMES),
+    CMD_PEQ_RANGE: ("peq_options", {slot: f"EQ{slot}" for slot in range(1, 11)}),
+    CMD_FILTER_RANGE: ("pcm_options", {code: f"F-{code + 1}" for code in range(8)}),
+    CMD_CROSSFEED_RANGE: (
+        "crossfeed_options",
+        {1: "C1", 2: "C2", 3: "S1", 4: "S2", 5: "S3", 6: "S4"},
+    ),
+}
 # Labels of the official app for settings without a selector.
 _MEMORY_MODES = {0: "Follow input", 1: "Follow output", 2: "Disabled"}
 MONITORED_OPTIONS: dict[str, dict[int, str]] = {
@@ -205,6 +222,11 @@ CONTROL_ARGUMENTS: dict[int, tuple[str, Collection[int]]] = {
         ).items()
     },
     **{command: (field, (0, 1)) for command, field in SETTING_SWITCHES.items()},
+    **{
+        # At least one choice; where bit 0 stands for off, it must be set.
+        command: (field, range(1, 2 << max(labels), 1 if 0 in labels else 2))
+        for command, (field, labels) in RANGE_OPTIONS.items()
+    },
     CMD_BALANCE: ("balance", BALANCE_VALUES),
     CMD_PEQ_ENABLE: ("enable", (0, 1)),
 }

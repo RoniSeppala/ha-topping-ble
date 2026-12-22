@@ -15,6 +15,7 @@ from custom_components.topping_ble.protocol import (
     EFFECT_OPTIONS,
     LEVEL_OPTIONS,
     MONITORED_OPTIONS,
+    RANGE_OPTIONS,
     SETTING_OPTIONS,
     SETTING_SWITCHES,
     CommandAcknowledgement,
@@ -242,6 +243,8 @@ SELECTORS = {266, 272, 274, 284, 344, 346, 348, 358, 362, 368, 372, 374, 390} | 
 # Sent directly in the later session, and not yet under mute.
 LATER = {266, 272, 348, 358, 362, 390, 405, 408} | KEYS | SWITCHES
 IMPLEMENTED = SELECTORS | SWITCHES | LEVEL | EFFECTS
+# Bit masks of the enabled choices, captured with each choice turned off once.
+RANGES = {364, 366, 409, 410, 411}
 
 
 LANGUAGES = {
@@ -311,7 +314,7 @@ def test_other_labels_come_from_the_app() -> None:
         captured.setdefault(field, {})[value] = memory.get(label, label)
     assert captured == MONITORED_OPTIONS
     assert set(MONITORED_OPTIONS) <= set(STATUS)
-    assert set(CONTROL_ARGUMENTS) == IMPLEMENTED | {256, 258, 260, 262, 264}
+    assert set(CONTROL_ARGUMENTS) == IMPLEMENTED | RANGES | {*(256, 258, 260, 262, 264)}
 
 
 def test_requests_and_replies_match_the_captured_frames() -> None:
@@ -357,6 +360,82 @@ def test_uncaptured_values_and_settings_cannot_be_encoded() -> None:
         build_request(268, 1, {"enable": 1})
     for command in set(VALUES) - IMPLEMENTED:
         assert command not in CONTROL_ARGUMENTS
+
+
+def test_range_masks_match_the_captured_labels_and_frames() -> None:
+    assert set(RANGE_OPTIONS) == RANGES
+    turned_off: dict[int, set[str]] = {command: set() for command in RANGES}
+    for record in REMAINING["app_setters"]:
+        command = record["cmd"]
+        if command not in RANGES:
+            continue
+        field, labels = RANGE_OPTIONS[command]
+        ((sent, mask),) = record["data"].items()
+        assert sent == field
+        # The app shows, for example, "off: HPA SE, LO SE" or "off: S1: Improved".
+        shown = record["app_label"].removeprefix("off: ")
+        disabled = {
+            choice.split(":")[0].replace("All", "ALL") for choice in shown.split(", ")
+        } - {"none"}
+        full = max(CONTROL_ARGUMENTS[command][1])
+        assert mask == full - sum(
+            1 << bit for bit, label in labels.items() if label in disabled
+        )
+        assert disabled <= set(labels.values())
+        turned_off[command] |= disabled
+        captured = decode_frame(record["request"])
+        request = build_request(command, 1, {field: mask})
+        assert decode_frame(request.hex()) == {**captured, "session_id": 1}
+        assert PersistentDecoder().feed_messages(
+            bytes.fromhex(record["reply"]),
+            session_id=captured["session_id"],
+            command=command,
+            arguments={field: mask},
+            strict=True,
+        ) == [CommandAcknowledgement(command, captured["session_id"])]
+    # The input and output in use were never turned off during the capture.
+    assert {
+        command: set(RANGE_OPTIONS[command][1].values()) - labels
+        for command, labels in turned_off.items()
+    } == {364: {"USB"}, 366: {"HPA BAL"}, 409: set(), 410: set(), 411: set()}
+
+
+def test_empty_ranges_and_ranges_without_off_cannot_be_encoded() -> None:
+    for command, field, values in (
+        (364, "input_options", (0, 16)),
+        (366, "output_options", (0, 128)),
+        (409, "peq_options", (0, 2046, 2048)),
+        (410, "pcm_options", (0, 256)),
+        (411, "crossfeed_options", (0, 126, 128)),
+    ):
+        for value in (-1, True, 1.0, None, *values):
+            with pytest.raises(ProtocolError):
+                build_request(command, 1, {field: value})
+
+
+def test_policy_refuses_exactly_the_recorded_range_changes_with_side_effects() -> None:
+    slot = 1
+    refused = set()
+    for step in REMAINING["direct"]:
+        if step["group"] != "ranges":
+            continue
+        if step["cmd"] in RANGES:
+            ((field, value),) = step["data"].items()
+            before = {name: change[0] for name, change in step["changed"].items()}
+            after = {name: change[1] for name, change in step["changed"].items()}
+            old = DeviceStatus({**STATUS, "input_type": 0, **before})
+            if step["events"]:
+                with pytest.raises(ProtocolError, match="in use cannot be disabled"):
+                    validate_policy(old, step["cmd"], value, {}, peq_index=slot)
+                refused.add((step["cmd"], value))
+            else:
+                assert after == {field: value}
+                validate_policy(old, step["cmd"], value, {}, peq_index=slot)
+                new = DeviceStatus({**old.raw, **after})
+                verify_control(old, new, step["cmd"], value)
+        for command, data in step["events"]:
+            slot = data["peq_index"] if command == 330 else slot
+    assert refused == {(410, 254), (409, 2045)}
 
 
 def level_changes() -> list[tuple[dict[str, Any], dict[str, Any], dict[str, Any]]]:

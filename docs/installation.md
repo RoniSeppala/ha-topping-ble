@@ -155,6 +155,15 @@ With all outputs and both triggers disconnected and the quiet baseline above, re
 3. Turn **aptX** off. Confirm that the controls become unavailable, return without action after a new connection, and show the new state. Turn it on again.
 4. Change **Display language** on the device and confirm that the selector follows.
 
+### Range acceptance test (preview)
+
+With all physical outputs disconnected and the quiet baseline above, enable one switch of each range and the switches of the choices in use. Work in each connection mode.
+
+1. Turn a choice that is not in use off and on again. Confirm the device menu, the offered choices of **Input control** or **Output control**, and unchanged volume, mute, gain, input and output.
+2. Turn the choice in use off and confirm that it is rejected without a setter.
+3. In fresh mode, confirm that a PEQ range cannot be disabled while **PEQ slot** is unknown.
+4. Reload the entry and confirm that no setter is sent and all ranges are unchanged.
+
 ### Headphone gain, volume step and balance acceptance test (preview)
 
 With all physical outputs disconnected, use −90 dB, PRE, low gain, USB and HPA BAL. Set the HPA BAL limit to −82 dB for both gains. Work in each connection mode.

@@ -21,7 +21,7 @@ What the integration provides:
 - Recurring status retrieval at a selectable 15, 30 or 60 second interval, with automatic retry and recovery. Fresh connections are the default.
 - Opt-in persistent monitoring that holds a BLE connection, publishes validated state-change notifications immediately and reconnects with bounded backoff.
 - Twelve read-only monitoring entities and 42 disabled-by-default diagnostic sensors for the remaining status fields, 28 of them with readable labels, plus **Retrieve status** and **Reconnect** buttons. Monitoring can be paused to release the connection.
-- Opt-in **Mute control** and **Power control** switches, **Volume control** in decibels, and **Input control** and **Output control** selectors. Further controls set the display, VU meter, PCM filter, polarity, headphone gain, volume step, balance, PEQ, crossfeed and the device setup, such as language, triggers, key functions, aptX and USB mode. Device control is disabled by default.
+- Opt-in **Mute control** and **Power control** switches, **Volume control** in decibels, and **Input control** and **Output control** selectors. Further controls set the display, VU meter, PCM filter, polarity, headphone gain, volume step, balance, PEQ, crossfeed and the device setup, such as language, triggers, key functions, aptX, USB mode and the enabled inputs and outputs. Device control is disabled by default.
 
 Verification status of each feature (the safety-relevant column is the last one):
 
@@ -40,6 +40,7 @@ Verification status of each feature (the safety-relevant column is the last one)
 | PEQ and crossfeed control (preview) | All offered values captured using the official app; representative values replayed | Done | Done (bridge, PR 87) | [Bluetooth](docs/bluetooth.md#control-acceptance-session-pr-87) |
 | Display, VU meter, PCM filter and polarity control (preview) | All values captured using the official app; representative values replayed | Done | Done (bridge, PR 87; ESPHome proxy, v0.4.0: display brightness only) | [Bluetooth](docs/bluetooth.md#control-acceptance-session-pr-87) |
 | Device setup control: language, inputs, remote, keys, triggers, Bluetooth audio, aptX, USB mode (preview) | All offered values captured using the official app and sent directly | Done | No | [Bluetooth](docs/bluetooth.md#device-control) |
+| Enabled inputs, outputs and switching ranges (preview) | Each choice captured using the official app and sent directly | Done | No | [Bluetooth](docs/bluetooth.md#device-control) |
 
 "Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter has not been tested.
 

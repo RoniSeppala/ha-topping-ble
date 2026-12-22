@@ -59,7 +59,12 @@
             "power_control": {"name": "Power control"},
             "peq_control": {"name": "PEQ"},
             "aptx_enable_control": {"name": "aptX"},
-            "remote_enable_control": {"name": "Remote control"}
+            "remote_enable_control": {"name": "Remote control"},
+            "input_options_control": {"name": "Enabled input {choice}"},
+            "output_options_control": {"name": "Enabled output {choice}"},
+            "pcm_options_control": {"name": "PCM filter range {choice}"},
+            "peq_options_control": {"name": "PEQ range {choice}"},
+            "crossfeed_options_control": {"name": "Crossfeed range {choice}"}
         },
         "number": {
             "volume_control": {"name": "Volume control"},

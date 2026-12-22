@@ -351,6 +351,8 @@ class SimulatedGatt:
                     356: ("multifunction_key", KEY_FUNCTIONS),
                     358: ("language", range(4)),
                     362: ("input_option", range(2)),
+                    364: ("input_options", range(1, 16)),
+                    366: ("output_options", range(1, 128)),
                     368: ("polarity", range(2)),
                     372: ("vu_meter_level", range(2)),
                     374: ("vu_display_mode", range(4)),
@@ -360,6 +362,9 @@ class SimulatedGatt:
                     405: ("trigger_out", range(2)),
                     406: ("multifunction_double_key", KEY_FUNCTIONS),
                     408: ("remote_mute", range(2)),
+                    409: ("peq_options", range(1, 2048, 2)),
+                    410: ("pcm_options", range(1, 256)),
+                    411: ("crossfeed_options", range(1, 128, 2)),
                     403: ("dim_screen_timeout", (0, 10, 30, 60)),
                     404: ("dim_screen_type", range(2)),
                 }[request["cmd"]]

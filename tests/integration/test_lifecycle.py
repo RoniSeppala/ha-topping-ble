@@ -171,6 +171,18 @@ DISABLED_SENSOR_KEYS = {
     "vu_meter_level_raw",
     "xmos_version_raw",
 }
+# One switch for each choice of a range, disabled by default.
+RANGE_KEYS = {
+    f"{field}_{bit}_control"
+    for field, bits in {
+        "input_options": range(4),
+        "output_options": range(7),
+        "peq_options": range(1, 11),
+        "pcm_options": range(8),
+        "crossfeed_options": range(1, 7),
+    }.items()
+    for bit in bits
+}
 SETTING_CONTROLS = (
     "brightness_type_control",
     "filter_control",
@@ -225,13 +237,14 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
                 for key in values
             ),
             *(("sensor", key) for key in DISABLED_SENSOR_KEYS),
+            *(("switch", key) for key in RANGE_KEYS),
         ]
     )
     assert {
         entity.unique_id.removeprefix(f"{entry.unique_id}_")
         for entity in entities
         if entity.disabled_by is not None
-    } == DISABLED_SENSOR_KEYS
+    } == DISABLED_SENSOR_KEYS | RANGE_KEYS
     assert {
         entity.unique_id.removeprefix(f"{entry.unique_id}_")
         for entity in entities
@@ -240,6 +253,7 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
         "balance_control",
         "aptx_enable_control",
         "remote_enable_control",
+        *RANGE_KEYS,
         *SETTING_CONTROLS,
     } - {
         "peq_index_control",
