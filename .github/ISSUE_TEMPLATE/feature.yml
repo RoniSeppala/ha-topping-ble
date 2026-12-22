@@ -1,0 +1,25 @@
+name: Feature request
+description: Suggest a new capability or an improvement
+labels: [enhancement]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              The [roadmap](https://github.com/RoniSeppala/ha-topping-ble/blob/main/docs/roadmap.md) lists what is already planned. This issue is public, so remove identifiers from everything you attach.
+    - type: textarea
+      id: use-case
+      attributes:
+          label: Use case and desired behaviour
+          description: What do you want to do, and what should the integration do?
+      validations:
+          required: true
+    - type: input
+      id: device
+      attributes:
+          label: Device model and firmware, if relevant
+          placeholder: "DX5 II, V2.63"
+    - type: textarea
+      id: evidence
+      attributes:
+          label: Protocol evidence
+          description: For a new device, setting or command, describe what shows how it works, such as a sanitised capture of the official app. The integration only sends commands whose meaning and valid values are established. Do not send experimental commands to your device to find out.

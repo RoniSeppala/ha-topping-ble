@@ -4,14 +4,7 @@ Thank you for your interest in HA TOPPING BLE. Bug reports, feature requests, do
 
 ## Reporting bugs and requesting features
 
-When reporting a bug, describe the problem, provide steps to reproduce it, and explain the expected and observed behaviour. Include the following information where relevant:
-
-- TOPPING device model, device firmware version and Bluetooth firmware version.
-- Home Assistant and integration versions.
-- Bluetooth adapter or proxy type.
-- Sanitised diagnostic logs that help explain the problem.
-
-When requesting a feature, describe the use case and desired behaviour, including the relevant device or setup where applicable.
+Open an issue with the [bug report or feature request form](https://github.com/RoniSeppala/ha-topping-ble/issues/new/choose). The forms ask for the versions, connection details and evidence that a report needs.
 
 Before sharing logs, Bluetooth captures or other diagnostic material, remove credentials, personal identifiers and any sensitive information about your infrastructure.
 
