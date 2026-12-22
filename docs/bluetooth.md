@@ -38,7 +38,9 @@ The integration creates one device for each configured Bluetooth address. Its en
 | Volume memory | Follow output | `volume_memory_mode`: Follow input, Follow output or Disabled |
 | Output mode | PRE | `mode`: PRE (adjustable volume) or DAC (fixed level), as observed on the line outputs |
 
-Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. Input and output labels use the [verified code mappings](protocol.md#status-interpretation). Unknown codes remain visible in the corresponding raw sensor. Raw values have no assigned unit or conversion. Volume step, volume memory and output mode use the read semantics recorded in [additional supervised status observations](control-protocol.md#additional-supervised-status-observations) on firmware V2.63; other codes, missing fields and invalid values are shown as unknown. Two buttons manage communication with the device: **Retrieve status** in fresh mode and **Reconnect** in persistent mode (see [connection lifecycle](#connection-lifecycle-and-polling)).
+Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. Input and output labels use the [verified code mappings](protocol.md#status-interpretation). Unknown codes remain visible in the corresponding raw sensor. Raw values have no assigned unit or conversion. Volume step, volume memory and output mode use the read semantics recorded in [additional supervised status observations](control-protocol.md#additional-supervised-status-observations) on firmware V2.63; other codes, missing fields and invalid values are shown as unknown.
+
+Two buttons manage communication with the device: **Retrieve status** in fresh mode and **Reconnect** in persistent mode (see [connection lifecycle](#connection-lifecycle-and-polling)).
 
 Every other integer field of the recorded 49-field status has a diagnostic raw sensor named after the protocol field, for example **Filter (raw)** or **XMOS version (raw)**. These 42 sensors are disabled by default; enable them individually in the entity settings. Their values are reported without interpretation: their meanings, units and valid ranges are not established, and the firmware fields are not converted to version strings. A field missing from the device status, or carrying a non-integer value, is shown as unknown. The device name field is not exposed. These sensors are read-only and send no setters.
 
@@ -76,45 +78,99 @@ In the TOPPING BLE configuration entry options under **Settings > Devices & serv
 | Fresh connection (default) | Establish, subscribe, retrieve, unsubscribe and disconnect for every poll. Schedule the next poll approximately one selected interval after cleanup, with Home Assistant's normal scheduling stagger. | Retrieve status |
 | Persistent connection (opt-in) | Establish and subscribe once, obtain a validated full status, then publish verified unsolicited events and periodically reconcile full status on the same connection. | Reconnect |
 
-Persistent mode occupies an active Bluetooth connection slot throughout monitoring. Other BLE devices or TOPPING control applications may contend for connection slots or access to the DAC. The 42-minute direct Windows session and the recorded notifications support this design. Physical compatibility through Home Assistant remains to be verified. See the [persistent BLE investigation](persistent-ble.md).
+Persistent mode occupies an active Bluetooth connection slot throughout monitoring. Other BLE devices or TOPPING control applications may contend for connection slots or access to the DAC. The 42-minute direct Windows session and the recorded notifications support this design (see the [persistent BLE investigation](persistent-ble.md)). Persistent monitoring and recovery after a proxy power cycle worked in the [v0.3.0 acceptance sessions](#v030-control-acceptance-pr-53) of up to 30 minutes; longer Home Assistant sessions are unverified.
 
 ### Persistent updates and recovery
 
-Validated power, volume, mute, known input and known gain events update monitoring entities immediately. Duplicate values do not produce another publication. Power changes also schedule full status reconciliation, since associated settings can change without separate notifications. The [standby and wake investigation](persistent-ble.md#standby-and-wake-investigation-pr-15) confirmed power events and successful status retrieval on retained connections throughout standby. Output changes schedule a full status refresh because the output selection can also change volume without a separate notification. While output reconciliation is pending, the previous coherent output/volume pair is retained, including when a volume notification arrives. Sampling and PEQ-index events and unrecognised input or gain codes also cause reconciliation. Independent events arriving during a request are retained when a response could otherwise overwrite them, with a follow-up refresh for ambiguous ordering. The full response remains the source for unreported changes.
+Validated power, volume, mute, known input and known gain events update monitoring entities immediately. Duplicate values do not produce another publication.
 
-Refresh triggers are coalesced with a 500 ms debounce and a maximum two-second debounce window, with at least two seconds between a completed request and the next request. Periodic status reconciliation uses the selected interval after completion and continues independently of ordinary unsolicited events. Communication and partial assembly deadlines are bounded. The direct Windows experiment measured status response latency around 1-2 seconds. Home Assistant notification delivery and refresh latency depend on the adapter or proxy and require measurement.
+Power changes also schedule full status reconciliation, since associated settings can change without separate notifications. The [standby and wake investigation](persistent-ble.md#standby-and-wake-investigation-pr-15) confirmed power events and successful status retrieval on retained connections throughout standby. Output changes schedule a full status refresh because the output selection can also change volume without a separate notification. While output reconciliation is pending, the previous coherent output/volume pair is retained, including when a volume notification arrives.
 
-A lost, timed-out or invalid session makes monitoring entities unavailable promptly. The last validated snapshot is retained internally. The integration retries with delays of 5, 15, 30, 60, 120 and 300 seconds, capped at 300 seconds until a connection succeeds. A full valid status restores availability; 60 seconds of stable operation resets the backoff. Each new session resolves the current connection path and validates the device again. If notification delivery or the link silently fails, periodic status retrieval detects failed communication. Home Assistant's system polling preference suppresses periodic retrieval in both modes. Persistent notifications, event-triggered reconciliation, manual requests and reconnects continue, but silent failure detection may be delayed while periodic requests are disabled.
+Sampling and PEQ-index events and unrecognised input or gain codes also cause reconciliation. Independent events arriving during a request are retained when a response could otherwise overwrite them, with a follow-up refresh for ambiguous ordering. The full response remains the source for unreported changes.
+
+Refresh triggers are coalesced with a 500 ms debounce and a maximum two-second debounce window, with at least two seconds between a completed request and the next request.
+
+Periodic status reconciliation uses the selected interval after completion and continues independently of ordinary unsolicited events.
+
+Communication and partial assembly deadlines are bounded. The direct Windows experiment measured status response latency around 1-2 seconds. Home Assistant notification delivery and refresh latency depend on the adapter or proxy and require measurement.
+
+A lost, timed-out or invalid session makes monitoring entities unavailable promptly. The last validated snapshot is retained internally. The integration retries with delays of 5, 15, 30, 60, 120 and 300 seconds, capped at 300 seconds until a connection succeeds.
+
+A full valid status restores availability; 60 seconds of stable operation resets the backoff. Each new session resolves the current connection path and validates the device again.
+
+If notification delivery or the link silently fails, periodic status retrieval detects failed communication. Home Assistant's system polling preference suppresses periodic retrieval in both modes. Persistent notifications, event-triggered reconciliation, manual requests and reconnects continue, but silent failure detection may be delayed while periodic requests are disabled.
 
 ### Manual refresh and connection release
 
-**Retrieve status** starts one immediate read-only fresh transaction when idle. **Reconnect** releases the persistent session and establishes a new one, including full initial status validation. Both buttons retain their identifiers. Only the button for the selected mode is available, even if the corresponding monitoring entities are unavailable. Repeated presses and native update requests are coalesced or discarded while communication is in progress. A reconnect press during the automatic retry delay can expedite one attempt per recovery episode without resetting the automatic backoff. Home Assistant's native `homeassistant.update_entity` and `homeassistant.reload_config_entry` actions remain available.
+**Retrieve status** starts one immediate read-only fresh transaction when idle. **Reconnect** releases the persistent session and establishes a new one, including full initial status validation. Both buttons retain their identifiers.
 
-Enabled entry setup requires a successful status retrieval and uses Home Assistant's configuration entry retry handling on temporary errors. Option changes reload the entry. Pause, unload, reload, shutdown, connection-mode changes and manual reconnect all stop new requests and fence old callbacks before waiting for pending operations, unsubscribing and disconnecting. Pausing retains the device, eight monitoring entities, both buttons and five control entities as unavailable. Resuming establishes communication in the selected mode. If an operation exceeds its deadline, the integration cancels it and waits within the cleanup budget for the backend to settle. If the operation or disconnection remains unresolved, cleanup-only retries continue with bounded backoff, even while monitoring is paused or the entry has been unloaded. The previous owner must resolve before another connection can start. At Home Assistant shutdown the integration makes a bounded final cleanup attempt.
+Only the button for the selected mode is available, even if the corresponding monitoring entities are unavailable. Repeated presses and native update requests are coalesced or discarded while communication is in progress.
+
+A reconnect press during the automatic retry delay can expedite one attempt per recovery episode without resetting the automatic backoff. Home Assistant's native `homeassistant.update_entity` and `homeassistant.reload_config_entry` actions remain available.
+
+Enabled entry setup requires a successful status retrieval and uses Home Assistant's configuration entry retry handling on temporary errors. Option changes reload the entry.
+
+Pause, unload, reload, shutdown, connection-mode changes and manual reconnect all stop new requests and fence old callbacks before waiting for pending operations, unsubscribing and disconnecting. Pausing retains the device, every entity as unavailable. Resuming establishes communication in the selected mode.
+
+If an operation exceeds its deadline, the integration cancels it and waits within the cleanup budget for the backend to settle. If the operation or disconnection remains unresolved, cleanup-only retries continue with bounded backoff, even while monitoring is paused or the entry has been unloaded. The previous owner must resolve before another connection can start. At Home Assistant shutdown the integration makes a bounded final cleanup attempt.
 
 The integration communicates only with the selected address. It uses a status query with an empty data object and a distinct positive session identifier for each request on a retained connection. There is no automatic pairing, request splitting or fallback to a different write method. Neither button changes device settings.
 
 ## Device control
 
-Enable **Enable device control** in the integration options to activate the preview control entities. Control is disabled by default on new and existing entries. **Mute control** explicitly mutes when turned on and unmutes when turned off. **Power control** represents awake and standby, **Volume control** uses decibels, shows a pending request's target until it completes or fails, and offers no level louder than the effective configured maximum (or the reported level, when it is louder or the limit is unset), and **Input control** and **Output control** expose the confirmed device-enabled choices. Existing read-only sensors retain their identifiers. Setup, reload, restart, pause, recovery and entity restoration send no setters.
+Enable **Enable device control** in the integration options to activate the preview control entities. Control is disabled by default on new and existing entries. **Mute control** explicitly mutes when turned on and unmutes when turned off. **Power control** represents awake and standby, **Volume control** uses decibels, shows a pending request's target until it completes or fails, and offers no level louder than the effective configured maximum (or the reported level, when it is louder or the limit is unset), and **Input control** and **Output control** expose the confirmed device-enabled choices.
 
-The preview requires DX5 II firmware with raw versions 611, 611 and 260, known input/output, gain, volume step and memory codes, balance, power trigger, trigger output and remote mute code 0, and output-based PEQ and crossfeed memory (code 1). Mute, volume and routing require awake status. Volume adjustment under mute is rejected because the verified BLE behaviour cancels mute. PRE volume uses −99 to 0 dB at the active 0.5 or 1 dB step, with exact validation and no rounding toward a louder output. Fixed DAC line-level operation is supported for the measured USB/OPT and LO BAL/LO ALL configuration, with volume control unavailable. These constraints reflect the supervised [direct BLE and official-app control evidence](control-protocol.md).
+Existing read-only sensors retain their identifiers. Setup, reload, restart, pause, recovery and entity restoration send no setters.
+
+The preview requires DX5 II firmware with raw versions 611, 611 and 260, known input/output, gain, volume step and memory codes, balance, power trigger, trigger output and remote mute code 0, and output-based PEQ and crossfeed memory (code 1). Mute, volume and routing require awake status. Volume adjustment under mute is rejected because the verified BLE behaviour cancels mute.
+
+PRE volume uses −99 to 0 dB at the active 0.5 or 1 dB step, with exact validation and no rounding toward a louder output.
+
+Fixed DAC line-level operation is supported for the measured USB/OPT and LO BAL/LO ALL configuration, with volume control unavailable. These constraints reflect the supervised [direct BLE and official-app control evidence](control-protocol.md).
 
 ### Maximum volume limits
 
-Enter maximum attenuation settings in dB for each physical output in the integration options. New entries start with a −50 dB limit on every output; existing entries keep their stored limits. The form shows the stored limits, and clearing a field unsets that limit. Accepted limits range from −99 to 0 dB in half-decibel steps. Separate high-gain headphone limits apply when the reported gain is high. For combined outputs the strictest applicable limit applies. In 1 dB mode a half-decibel ceiling remains binding, so a −75.5 dB limit permits −76 dB and quieter. A fixed-level DAC operation requires explicit 0 dB limits for all affected physical line outputs.
+Enter maximum attenuation settings in dB for each physical output in the integration options. New entries start with a −50 dB limit on every output; existing entries keep their stored limits.
 
-A limit is required for wake, unmute, routing and volume increases; a quieting adjustment can be made without a complete set of limits if it respects every configured limit on the active outputs. With a configured limit, a volume setter must request a value at or below it, even if the device currently exceeds it. Mute-on and standby remain possible in the verified configuration. The volume entity reports its effective maximum as an attribute. Limits are enforced on integration actions, including automations. They do not change the device automatically or constrain another controller or the physical knob.
+The form shows the stored limits, and clearing a field unsets that limit. Accepted limits range from −99 to 0 dB in half-decibel steps. Separate high-gain headphone limits apply when the reported gain is high.
 
-Volume memory following an output or input can restore a different volume and headphone gain. Input changes are rejected with Follow Input, and output changes are rejected with Follow Output. High-gain routing requires disabled volume memory. Disabled memory permits both directions in PRE mode, subject to the live safety settings, enabled choices and applicable caps. Output changes require configured limits on both the present and destination physical outputs. Muted routing is available in both directions for the measured low-gain, 0.5 dB, disabled-memory USB/OPT and HPA BAL/LO BAL route pairs; all four directions were physically observed. Wake while muted is rejected: the device unmutes when woken from muted standby (see [control protocol](control-protocol.md#home-assistant-acceptance-observations-pr-53)). The fixed DAC operations additionally require disabled memory, low gain and the 0.5 dB setting as measured. Unexpected volume, step or gain changes in the acknowledgement or full status invalidate the connection for read-only recovery. Routing never introduces an automatic mute, unmute, gain or volume adjustment.
+For combined outputs the strictest applicable limit applies. In 1 dB mode a half-decibel ceiling remains binding, so a −75.5 dB limit permits −76 dB and quieter. A fixed-level DAC operation requires explicit 0 dB limits for all affected physical line outputs.
+
+A limit is required for wake, unmute, routing and volume increases; a quieting adjustment can be made without a complete set of limits if it respects every configured limit on the active outputs. With a configured limit, a volume setter must request a value at or below it, even if the device currently exceeds it. Mute-on and standby remain possible in the verified configuration.
+
+The volume entity reports its effective maximum as an attribute. Limits are enforced on integration actions, including automations. They do not change the device automatically or constrain another controller or the physical knob.
+
+Volume memory following an output or input can restore a different volume and headphone gain. Input changes are rejected with Follow Input, and output changes are rejected with Follow Output. High-gain routing requires disabled volume memory. Disabled memory permits both directions in PRE mode, subject to the live safety settings, enabled choices and applicable caps.
+
+Output changes require configured limits on both the present and destination physical outputs. Muted routing is available in both directions for the measured low-gain, 0.5 dB, disabled-memory USB/OPT and HPA BAL/LO BAL route pairs; all four directions were physically observed.
+
+Wake while muted is rejected: the device unmutes when woken from muted standby (see [control protocol](control-protocol.md#home-assistant-acceptance-observations-pr-53)).
+
+The fixed DAC operations additionally require disabled memory, low gain and the 0.5 dB setting as measured.
+
+Unexpected volume, step or gain changes in the acknowledgement or full status invalidate the connection for read-only recovery. Routing never introduces an automatic mute, unmute, gain or volume adjustment.
 
 ### Command execution and recovery
 
-An unsent control request expires 10 seconds after admission. In persistent mode, a clean session whose last complete status retrieval remains within its monotonic freshness bound (`interval + 12 s`) can send both mute-on and unmute promptly (still enforcing the active output's volume limit on unmute) and publish the result on a matching acknowledgement, followed by a debounced background status reconciliation. Dirty or expired baselines and an unmute following an unconfirmed mute require a full status read before sending. Volume, routing and power obtain full current status for safety before sending, and reject a prepared safety snapshot older than two seconds at transmission. Fresh mode opens one temporary connection and reads full status before and after each changed setter; mute publishes the acknowledged change immediately while that same connection confirms full status, and a pre-write rejection publishes the freshly read status without disconnecting monitoring. Power may need repeated read-only queries for up to 15 seconds after acknowledgement to confirm a deferred transition.
+An unsent control request expires 10 seconds after admission. In persistent mode, a clean session whose last complete status retrieval remains within its monotonic freshness bound (`interval + 12 s`) can send both mute-on and unmute promptly (still enforcing the active output's volume limit on unmute) and publish the result on a matching acknowledgement, followed by a debounced background status reconciliation.
 
-Rapid absolute volume requests coalesce for 150 ms, retaining at most one submitted request and the newest unsent request. A pending volume request can reuse the preceding confirmed full status for up to 500 ms on the same clean persistent session. A newer invalid request reaching the integration invalidates earlier unsent volume requests. A volume request replaced by a newer volume request before its setter was written finishes without an error, and the newest request reports the outcome. Invalidation for any other reason is reported as an error. Conflicting requests, external changes, invalidated sessions, option changes and lifecycle interruption discard pending volume. The deadline and authorisation are checked immediately before handing a setter to the Bluetooth backend. Power, mute and routing actions do not accumulate a queue.
+Dirty or expired baselines and an unmute following an unconfirmed mute require a full status read before sending.
 
-Uncertain submitted writes invalidate the session. A backend may complete a previously submitted write after cancellation; the existing cleanup fence prevents replacement communication until that operation settles. A deferred power command remains fenced across entry reload within the Home Assistant process until fresh full status confirms the requested power and unchanged safety settings, or until a full status read is taken more than 30 seconds after the command was submitted. The 30-second window is a design bound (twice the 15-second transition wait), not a measured device limit; a wake completing later than this is unverified. After the window, every further command validates against that fresh status and the configured limits. Until then, keep equipment isolated and reconcile the physical settings before attempting further control. Restarting Home Assistant alone cannot establish that an operation submitted to the device completed. Commands are never automatically retransmitted.
+Volume, routing and power obtain full current status for safety before sending, and reject a prepared safety snapshot older than two seconds at transmission.
+
+Fresh mode opens one temporary connection and reads full status before and after each changed setter; mute publishes the acknowledged change immediately while that same connection confirms full status, and a pre-write rejection publishes the freshly read status without disconnecting monitoring. Power may need repeated read-only queries for up to 15 seconds after acknowledgement to confirm a deferred transition.
+
+Rapid absolute volume requests coalesce for 150 ms, retaining at most one submitted request and the newest unsent request. A pending volume request can reuse the preceding confirmed full status for up to 500 ms on the same clean persistent session.
+
+A newer invalid request reaching the integration invalidates earlier unsent volume requests. A volume request replaced by a newer volume request before its setter was written finishes without an error, and the newest request reports the outcome. Invalidation for any other reason is reported as an error.
+
+Conflicting requests, external changes, invalidated sessions, option changes and lifecycle interruption discard pending volume. The deadline and authorisation are checked immediately before handing a setter to the Bluetooth backend. Power, mute and routing actions do not accumulate a queue.
+
+Uncertain submitted writes invalidate the session. A backend may complete a previously submitted write after cancellation; the existing cleanup fence prevents replacement communication until that operation settles.
+
+A deferred power command remains fenced across entry reload within the Home Assistant process until fresh full status confirms the requested power and unchanged safety settings, or until a full status read is taken more than 30 seconds after the command was submitted. The 30-second window is a design bound (twice the 15-second transition wait), not a measured device limit; a wake completing later than this is unverified.
+
+After the window, every further command validates against that fresh status and the configured limits. Until then, keep equipment isolated and reconcile the physical settings before attempting further control. Restarting Home Assistant alone cannot establish that an operation submitted to the device completed. Commands are never automatically retransmitted.
 
 Follow the [supervised mute acceptance procedure](installation.md#mute-control-acceptance-test-preview) before using this preview with physical hardware.
 
@@ -145,7 +201,11 @@ logger:
 
 For runtime logging, use **Developer tools > Actions**, select `logger.set_level` and set `custom_components.topping_ble` to `debug`. For a test involving restart, use the YAML configuration to retain the level across startup. Read Home Assistant Core logs under **Settings > System > Logs**. Restore the previous level after the test. See the [logger documentation](https://www.home-assistant.io/integrations/logger/).
 
-Transaction numbers identify a connection and its cleanup retries within one running process. Debug messages identify resolution, connection, GATT checks, initial and final reported write capacity, subscription, request transmission, response parsing, cleanup and elapsed times. A completed write is a backend operation outcome; a validated status is the protocol outcome. The fresh-transaction response summary reports accepted notification count, total bytes, the first 32 notification lengths and last length, plus the first 16 recognised headers and last header. Truncation flags indicate omitted samples. Header tuples use `(sequence, high length octet, low length octet, declared body length)`. Frame count, ignored frames, buffered bytes and expected frame size help interpret incomplete responses. Header and length observations are untrusted metadata.
+Transaction numbers identify a connection and its cleanup retries within one running process.
+
+Debug messages identify resolution, connection, GATT checks, initial and final reported write capacity, subscription, request transmission, response parsing, cleanup and elapsed times. A completed write is a backend operation outcome; a validated status is the protocol outcome.
+
+The fresh-transaction response summary reports accepted notification count, total bytes, the first 32 notification lengths and last length, plus the first 16 recognised headers and last header. Truncation flags indicate omitted samples. Header tuples use `(sequence, high length octet, low length octet, declared body length)`. Frame count, ignored frames, buffered bytes and expected frame size help interpret incomplete responses. Header and length observations are untrusted metadata.
 
 For example, the following synthetic excerpts describe an unexpected numbered sequence followed by a failed disconnect:
 
@@ -156,7 +216,11 @@ Transaction 12: cleanup success=False resolved=False ...
 Transaction 12: Bluetooth connection cleanup remains unresolved
 ```
 
-The configuration flow reports cleanup failure when retrieval and cleanup both fail. The debug output preserves both causes. A failed unsubscribe followed by successful disconnection is reported as unsuccessful cleanup with resolved resources. A retained unresolved transaction blocks new connections and subsequent attempts retry cleanup first. Successful normal transactions and persistent status validation produce debug messages. Persistent failures record the sanitised reason and retry delay. Unresolved cleanup generates a warning once per retained transaction.
+The configuration flow reports cleanup failure when retrieval and cleanup both fail. The debug output preserves both causes.
+
+A failed unsubscribe followed by successful disconnection is reported as unsuccessful cleanup with resolved resources. A retained unresolved transaction blocks new connections and subsequent attempts retry cleanup first.
+
+Successful normal transactions and persistent status validation produce debug messages. Persistent failures record the sanitised reason and retry delay. Unresolved cleanup generates a warning once per retained transaction.
 
 Integration messages exclude device addresses, names, private backend exception text and raw payloads. Keep logging scoped to the integration. Broader Home Assistant, Bluetooth and dependency logs may contain private identifiers or payloads. Review and sanitise all excerpts before sharing, and keep original material in ignored local directories. See [the contribution and hardware safety guidance](../CONTRIBUTING.md) before physical verification.
 
@@ -187,7 +251,7 @@ The maintainer reported successful physical testing of [PR 11](https://github.co
 
 Automatic discovery, BLE connection and protocol communication succeeded. All seven entities present in PR 11 functioned and synchronised with the DX5 II. Monitoring worked during device sleep, recovered after Bluetooth obstruction and automatically resumed following a Home Assistant restart. Polling stopped after integration removal. No unexpected physical device state changes were observed.
 
-The exact tested commit and active Bluetooth connection route remain unconfirmed. See [the recorded transaction measurements](protocol.md#home-assistant-transaction-evidence). The configurable polling intervals, pause behaviour, output entity, persistent connection mode and manual buttons require separate supervised physical verification.
+The exact tested commit and active Bluetooth connection route remain unconfirmed. See [the recorded transaction measurements](protocol.md#home-assistant-transaction-evidence). PR 11 did not include the configurable polling intervals, pausing, the output entity, persistent mode or the manual buttons. The PR 53 sessions below covered part of persistent mode, the output entity with HPA BAL and LO BAL, and **Retrieve status** as recovery in fresh mode. The polling intervals, pausing, **Reconnect** and changes made on the device itself (apart from two front-panel wakes) still need supervised physical verification.
 
 #### v0.3.0 control acceptance (PR 53)
 
@@ -210,4 +274,12 @@ On 21 December 2026 the maintainer supervised and performed the [acceptance proc
 | Rapid volume changes | **Defect:** error popups; entities once became unavailable until Retrieve status | **Defect:** error popups; the final value applied |
 | ESPHome proxy power-cycle | Not tested | Pass; an unresolved disconnect stayed fenced until released, then monitoring resumed |
 
-Control latency was about 0.3–0.5 s to the device, with about 1 s (persistent) and 3–5 s (fresh) until Home Assistant showed the confirmed state, which the maintainer judged acceptable. No unrequested change to volume, mute, gain, input or output was observed; level changes on volume-memory and DAC-to-PRE transitions were device restorations of stored levels. A Developer tools action on the unavailable Volume entity showed no error because Home Assistant drops unavailable entities from entity actions. The defects fail safely. PR 55 (v0.3.1) fixes clearing a limit in the options form (the previous value was restored), adds −50 dB default limits for new entries, shows the pending volume target, caps the slider at the active limit and removes the error popups for superseded volume requests. These fixes are verified only in simulated Home Assistant tests. The wake defect, the fresh-mode unavailability during rapid changes and wake while muted need supervised device testing and are tracked in [issue 56](https://github.com/RoniSeppala/ha-topping-ble/issues/56).
+Control latency was about 0.3–0.5 s to the device, with about 1 s (persistent) and 3–5 s (fresh) until Home Assistant showed the confirmed state, which the maintainer judged acceptable.
+
+No unrequested change to volume, mute, gain, input or output was observed; level changes on volume-memory and DAC-to-PRE transitions were device restorations of stored levels.
+
+A Developer tools action on the unavailable Volume entity showed no error because Home Assistant drops unavailable entities from entity actions.
+
+The defects fail safely. PR 55 (v0.3.1) fixes clearing a limit in the options form (the previous value was restored), adds −50 dB default limits for new entries, shows the pending volume target, caps the slider at the active limit and removes the error popups for superseded volume requests. These fixes are verified only in simulated Home Assistant tests.
+
+The wake defect, the fresh-mode unavailability during rapid changes and wake while muted need supervised device testing and are tracked in [issue 56](https://github.com/RoniSeppala/ha-topping-ble/issues/56).

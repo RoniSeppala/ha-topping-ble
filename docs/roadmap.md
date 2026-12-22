@@ -31,7 +31,7 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 | # | Task | Status | Hardware | Depends on |
 | --- | --- | --- | --- | --- |
 | 1.1 | Deferred v0.3.x control findings | planned ([#56](https://github.com/RoniSeppala/ha-topping-ble/issues/56)) | yes | none |
-| 1.2 | orjson dependency advisories | planned ([#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22)) | no | none |
+| 1.2 | orjson dependency advisories | blocked (no fixed upstream release, [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22)) | no | none |
 | 1.3 | Outstanding physical Home Assistant verification | planned | yes | 1.1 or after it (one hardware slot) |
 | 1.5 | Capability inventory confirmation | planned | no BLE writes | none |
 | 1.10 | Card toolchain, skeleton and CI | planned | no | none |
@@ -46,11 +46,11 @@ Goal: diagnose and fix the findings in [#56](https://github.com/RoniSeppala/ha-t
 
 ### 1.2 orjson dependency advisories
 
-Goal: resolve [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22) as a dedicated dependency PR, or document the Home Assistant compatibility constraint and the maintainer's decision. Acceptance as in the issue.
+Goal: resolve [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22) as a dedicated dependency PR once a compatible fixed release exists. The assessment in the issue found none and confirmed that Home Assistant already imports a patched fork instead. Support for that fork currently ends on 31 May 2027, so check the issue again before then and with each Home Assistant update.
 
 ### 1.3 Outstanding physical Home Assistant verification
 
-Goal: close the "Pending" cells in the [README](../README.md) verification table: configurable polling and pause, persistent monitoring, standby and wake notifications. Record the connection route (local adapter or ESPHome proxy) and firmware. Acceptance: results recorded in [Bluetooth verification](bluetooth.md#verification-status) and the README table, following [installation](installation.md#supervised-acceptance-test). Can share a supervised session with 1.1 only if a single PR holds the hardware slot.
+Goal: close the "Pending" and "Partial" monitoring cells in the [README](../README.md) verification table: configurable polling and pause, the rest of persistent monitoring (long sessions and Reconnect), standby and wake notifications, and the remaining status fields. Record the connection route (local adapter or ESPHome proxy) and firmware. Acceptance: results recorded in [Bluetooth verification](bluetooth.md#verification-status) and the README table, following [installation](installation.md#supervised-acceptance-test). Can share a supervised session with 1.1 only if a single PR holds the hardware slot.
 
 ### 1.5 Capability inventory confirmation
 
@@ -79,7 +79,7 @@ Goal: a minimal card that registers its custom element and card-picker metadata 
 
 ### 1.11 Serve and register the card from the integration
 
-Goal: the integration serves the bundle once per Home Assistant process and adds it as an extra frontend module, without making `frontend` a hard dependency. Use `async_setup` with `StaticPathConfig` and `async_register_static_paths`, a guard against duplicate registration, `after_dependencies` for `frontend` and `http` in `manifest.json`, and `async_when_setup` for `frontend.add_extra_js_url`. Touches `__init__.py` (shared-data) and `manifest.json` (reserved), so no other PR may hold either. Acceptance: simulated Home Assistant tests show the bundle is served with a JavaScript content type, the versioned module URL is registered when `frontend` is set up, reloads and multiple entries register once, the headless BLE tests still pass without the frontend package, and the distribution test confirms the bundle ships in the source archive. Can run in parallel with 1.12, because it does not edit the bundle.
+Goal: the integration serves the bundle once per Home Assistant process and adds it as an extra frontend module, without making `frontend` a hard dependency. Use `async_setup` with `StaticPathConfig` and `async_register_static_paths`, a guard against duplicate registration, `after_dependencies` for `frontend` and `http` in `manifest.json`, and `async_when_setup` for `frontend.add_extra_js_url`. Touches `__init__.py` (shared) and `manifest.json` (reserved), so no other PR may hold either. Acceptance: simulated Home Assistant tests show the bundle is served with a JavaScript content type, the versioned module URL is registered when `frontend` is set up, reloads and multiple entries register once, the headless BLE tests still pass without the frontend package, and the distribution test confirms the bundle ships in the source archive. Can run in parallel with 1.12, because it does not edit the bundle.
 
 ### 1.12 Card MVP and visual editor
 
@@ -97,6 +97,8 @@ Goal: installation and usage documentation for the card in [installation](instal
 
 - **Evidence-gated setters**, one issue each. Pipeline: supervised capture with the official app, then document schema and values in [control-protocol.md](control-protocol.md), then protocol encoding and validation with tests, then the entity, then simulated Home Assistant tests, then supervised Home Assistant acceptance, then the README row. Suggested order, by safety and value, to be revised after 1.5: headphone gain (treat a gain increase like a volume increase, with limits), volume step, balance, PCM filter, polarity, PEQ enable and preset, crossfeed enable and type, display mode, brightness and theme.
 - **Sampling rate and signal sensors**: decode `sampling` (command 298 events) once the codes are evidenced.
+- **Say why control is unavailable**: control is tied to exact firmware codes and settings, so a device firmware update would disable every control entity with no explanation in Home Assistant. Show the reason, for example as a repair issue or an entity attribute.
+- **Recover from an unexpected internal error in persistent mode**: an unhandled exception ends the monitoring task, and the entities stay unavailable and Reconnect does nothing until the integration is reloaded. No trigger is known.
 - **Preview releases** per [releases](releases.md) as features land.
 
 ## Phase 3: later
@@ -106,8 +108,10 @@ Coarse and expected to change.
 - Remaining settings: remote control, trigger, auto standby, knob and remote key assignments, Bluetooth audio and aptX, USB mode, language, screen dimming, DC protection.
 - PEQ band editing and crossfeed presets (commands unknown).
 - Card v2: PEQ and crossfeed panels; VU or FFT display if a BLE source exists (unknown).
+- Translatable text: connection modes, sensor states and error messages are hard-coded in English.
 - Repair issues, reconfigure flow, integration quality-scale review.
 - Firmware compatibility beyond V2.63; characterisation of the ESPHome proxy route.
+- Settle overlapping entities before 1.0: the power and mute sensors duplicate the control switches, and some raw sensors duplicate labelled ones. Removing entities after 1.0 would break automations.
 - 1.0 readiness: all features physically verified, card stable, decision on HACS default-repository submission (maintainer).
 
 ## Done
@@ -120,4 +124,5 @@ Coarse and expected to change.
 - Device control section renamed in bluetooth.md (former 1.8, done, [PR 63](https://github.com/RoniSeppala/ha-topping-ble/pull/63)).
 - Home Assistant diagnostics download with identifier redaction (former 1.9, done, [PR 66](https://github.com/RoniSeppala/ha-topping-ble/pull/66)).
 - Custom card architecture decision (former 1.7): the card is bundled in the integration, as recorded in [#67](https://github.com/RoniSeppala/ha-topping-ble/issues/67); the MVP is planned as 1.10 to 1.14 (done, [PR 68](https://github.com/RoniSeppala/ha-topping-ble/pull/68)).
+- Repository review: agent rules trimmed to what is used, outdated documentation corrected and issue forms added (done, [PR 72](https://github.com/RoniSeppala/ha-topping-ble/pull/72)). The code and test part is [#70](https://github.com/RoniSeppala/ha-topping-ble/issues/70).
 - Preview releases up to v0.3.1 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).

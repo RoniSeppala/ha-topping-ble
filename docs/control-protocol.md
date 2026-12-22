@@ -22,8 +22,6 @@ Hard constraints for any control code:
 - Never retransmit automatically. Never submit stale or superseded commands after reconnection. A backend can complete a previously submitted write after cancellation, so unresolved cleanup prevents replacement connections and an unconfirmed power transition remains fenced until verified target status or a full status read taken after a 30-second design window (twice the transition wait; a later delayed wake is unverified).
 - Never raise volume, unmute or change gain, input or output without an explicit request. Waking or switching output can reveal a different remembered volume.
 
-## Evidence record
-
 ## Evidence and scope
 
 On 20 December 2026 the maintainer verified mute, volume, standby and wake commands using direct Windows BLE communication with the DX5 II. The [earlier protocol evidence](protocol.md) and [persistent experiments](persistent-ble.md) establish read-only requests and physical state-change notifications on firmware V2.63, Bluetooth firmware 1.04. The control experiment reported the same raw version fields (`xmos_version = 611`, `mcu_version = 611`, `bt_version = 260`). The displayed firmware versions come from the earlier physical verification. The results apply to the tested device and settings. Home Assistant was read-only during this experiment. The subsequent mute-control preview uses the verified command and requires separate supervised Home Assistant validation.
