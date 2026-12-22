@@ -4,10 +4,13 @@ from collections.abc import Mapping
 from decimal import Decimal, InvalidOperation
 
 from .protocol import (
+    CMD_BALANCE,
+    CMD_GAIN,
     CMD_INPUT,
     CMD_MUTE,
     CMD_OUTPUT,
     CMD_POWER,
+    CMD_STEP,
     CMD_VOLUME,
     CONTROL_ARGUMENTS,
     OUTPUT_NAMES,
@@ -15,6 +18,7 @@ from .protocol import (
     SETTING_OPTIONS,
     DeviceStatus,
     ProtocolError,
+    project_control,
     validate_control_status,
 )
 
@@ -102,6 +106,42 @@ def _output_limit(
     return max(limits, default=None), complete
 
 
+def balance_offset(status: DeviceStatus) -> int:
+    """Return the balance offset in half-decibel units.
+
+    It is unknown whether the device boosts one channel or attenuates the other,
+    so every limit check treats the offset as a possible boost.
+    """
+    balance = status.raw["balance"]
+    assert type(balance) is int
+    return abs(balance) // 5
+
+
+def validate_setting_context(status: DeviceStatus, command: int) -> None:
+    """Allow the additional settings only in the context they were measured in."""
+    if command in (CMD_POWER, CMD_VOLUME, CMD_MUTE, *ROUTING_COMMANDS):
+        return
+    if type(status.raw.get(CONTROL_ARGUMENTS[command][0])) is not int:
+        raise ProtocolError("policy_rejected", "Unknown current setting")
+    if status.raw["is_mute"] != 0:
+        # A volume setter clears mute; these setters were only measured unmuted.
+        raise ProtocolError(
+            "policy_rejected", "Changing this setting under mute is unverified"
+        )
+    if command in SETTING_OPTIONS:
+        return
+    if status.raw["mode"] != 0:
+        raise ProtocolError(
+            "policy_rejected", "Changing this setting in fixed DAC mode is unverified"
+        )
+    if command == CMD_GAIN and not any(
+        port.startswith("hpa_") for port in _OUTPUT_PORTS[status.output_name or ""]
+    ):
+        raise ProtocolError(
+            "policy_rejected", "Headphone gain needs an active headphone output"
+        )
+
+
 def validate_request(command: int, value: int) -> None:
     """Reject every setter or value without independent outgoing evidence."""
     if (
@@ -119,19 +159,21 @@ def validate_policy(
     """Check the live, verified configuration and applicable volume ceiling."""
     validate_request(command, value)
     validate_control_status(status, power=command == CMD_POWER)
-    if command in SETTING_OPTIONS:
-        if type(status.raw.get(SETTING_OPTIONS[command][0])) is not int:
-            raise ProtocolError("policy_rejected", "Unknown current setting")
-        if status.raw["is_mute"] != 0:
-            # A volume setter clears mute; these setters were only measured unmuted.
-            raise ProtocolError(
-                "policy_rejected", "Changing this setting under mute is unverified"
-            )
+    validate_setting_context(status, command)
+    if command == CMD_STEP:
+        # Rejects a level that the new step cannot represent exactly.
+        project_control(status, command, value)
+    if command in SETTING_OPTIONS or command == CMD_STEP:
+        return
+    if command == CMD_GAIN and value == 0:
         return
     step = status.raw["step"]
     current = volume_in_half_db(status.raw["volume"], step)
     gain = status.raw["headphone_gain"]
     assert type(gain) is int
+    if command == CMD_GAIN:
+        gain = value
+    offset = abs(value) // 5 if command == CMD_BALANCE else balance_offset(status)
     fixed_dac = status.raw["mode"] == 1
     if command == CMD_VOLUME and fixed_dac:
         raise ProtocolError("policy_rejected", "Fixed DAC output has no volume control")
@@ -182,6 +224,7 @@ def validate_policy(
                 or memory != 2
                 or gain != 0
                 or step != 0
+                or offset != 0
                 or status.input_name not in ("USB", "OPT")
                 or status.output_name not in ("HPA BAL", "LO BAL")
                 or (
@@ -214,7 +257,7 @@ def validate_policy(
     if command == CMD_VOLUME:
         target = volume_in_half_db(value, step)
         if limit is None and target > current:
-            if known_limit is not None and target < known_limit:
+            if known_limit is not None and target - offset < known_limit:
                 raise ProtocolError(
                     "policy_rejected", "Requested volume exceeds the configured maximum"
                 )
@@ -223,9 +266,12 @@ def validate_policy(
         target = current
     if limit is None:
         raise ProtocolError(
-            "policy_rejected", "Configure the active output's volume limit"
+            "policy_rejected",
+            "Configure the active output's high-gain volume limit"
+            if gain == 1
+            else "Configure the active output's volume limit",
         )
-    if target < limit:
+    if target - offset < limit:
         raise ProtocolError(
             "policy_rejected", "Requested volume exceeds the configured maximum"
         )
@@ -233,10 +279,10 @@ def validate_policy(
         command == CMD_POWER
         and value == 1
         and status.raw["is_mute"] == 1
-        and (fixed_dac or gain != 0)
+        and (fixed_dac or gain != 0 or offset != 0)
     ):
         # Waking clears mute, so the ceiling above must hold. Only low-gain
-        # preamplifier operation has been measured.
+        # preamplifier operation with centred balance has been measured.
         raise ProtocolError(
             "policy_rejected", "Wake while muted is unverified for this configuration"
         )

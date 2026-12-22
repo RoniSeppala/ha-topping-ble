@@ -1,4 +1,4 @@
-"""Opt-in input, output and display or filter setting selection."""
+"""Opt-in input, output and setting selection."""
 
 from homeassistant.components.select import SelectEntity
 from homeassistant.const import EntityCategory
@@ -13,6 +13,7 @@ from .protocol import (
     CMD_INPUT,
     CMD_OUTPUT,
     INPUT_NAMES,
+    LEVEL_OPTIONS,
     OUTPUT_NAMES,
     SETTING_OPTIONS,
 )
@@ -29,8 +30,8 @@ async def async_setup_entry(
             RouteControl(entry.runtime_data, "input_control", CMD_INPUT),
             RouteControl(entry.runtime_data, "output_control", CMD_OUTPUT),
             *(
-                SettingControl(entry.runtime_data, command)
-                for command in SETTING_OPTIONS
+                SettingControl(entry.runtime_data, command, *setting)
+                for command, setting in (SETTING_OPTIONS | LEVEL_OPTIONS).items()
             ),
         ]
     )
@@ -94,10 +95,17 @@ class SettingControl(ToppingEntity, SelectEntity):
 
     _attr_entity_category = EntityCategory.CONFIG
 
-    def __init__(self, coordinator: ToppingCoordinator, command: int) -> None:
-        self._field, self._labels = SETTING_OPTIONS[command]
-        super().__init__(coordinator, f"{self._field}_control")
+    def __init__(
+        self,
+        coordinator: ToppingCoordinator,
+        command: int,
+        field: str,
+        labels: dict[int, str],
+    ) -> None:
+        super().__init__(coordinator, f"{field}_control")
         self._command = command
+        self._field = field
+        self._labels = labels
         self._attr_options = list(self._labels.values())
 
     @property

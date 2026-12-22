@@ -190,9 +190,18 @@ class ControlDevice:
                 return
             if request["cmd"] != 260:
                 ((field, value),) = request["data"].items()
-                assert field in SETTING_FIELDS
+                assert field in (*SETTING_FIELDS, "headphone_gain", "step", "balance")
+                step = self.settings["step"]
                 if self.fault != "ignored_setting":
                     self.settings[field] = value
+                if field == "step" and step != value and self.fault != "step_keeps_raw":
+                    # Recorded: the level is kept, so the raw volume changes.
+                    volume = self.settings["volume"]
+                    assert isinstance(volume, int)
+                    self.settings["volume"] = volume // 2 if value else volume * 2
+                if self.fault == "unsolicited_status":
+                    raw = {"is_mute": self.mute, **self.settings}
+                    gatt.emit(event_frame(278, **raw))
                 if self.fault == "setting_changes_volume":
                     self.settings["volume"] = 60
                 if self.fault == "setting_unmutes_or_mutes":
@@ -2070,7 +2079,7 @@ async def test_settings_are_confirmed_and_repeats_write_nothing(
     assert entry.runtime_data.control_available
     with pytest.raises(HomeAssistantError):
         await select(hass, entities["theme_control"], "Green")
-    for command, value in ((346, 9), (260, 1), (354, 1), (370, 1)):
+    for command, value in ((346, 9), (260, 1), (376, 1), (330, 1)):
         with pytest.raises(HomeAssistantError):
             await entry.runtime_data.async_set_setting(command, value)
     assert await hass.config_entries.async_reload(entry.entry_id)
@@ -2140,3 +2149,156 @@ async def test_front_panel_display_changes_update_the_controls(
     gatt.emit(event_frame(344, display_mode=7))
     assert hass.states.is_state(entities["display_mode_control"], "unknown")
     assert gatt.commands == [278]
+
+
+async def set_balance(hass: HomeAssistant, entity_id: str, value: float) -> None:
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": entity_id, "value": value}, blocking=True
+    )
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_gain_step_and_balance_are_confirmed(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.settings["volume"] = 180
+    entry = await setup_control(
+        device.configure, mode, max_volume_hpa_bal=160, max_volume_hpa_bal_high=170
+    )
+    entities = entity_ids(hass, entry)
+    gain, step, balance, volume = (
+        entities[f"{name}_control"]
+        for name in ("headphone_gain", "step", "balance", "volume")
+    )
+    sent: list[tuple[int, int]] = []
+
+    async def expect(command: int, value: int, **settings: int) -> None:
+        sent.append((command, value))
+        simulation.clients[-1].expected_setters.append((command, value))
+        assert device.mute == 0
+        assert device.settings.items() >= settings.items()
+
+    await select(hass, step, "1 dB")
+    await expect(370, 1, volume=90)
+    assert hass.states.is_state(volume, "-90.0")
+    await select(hass, step, "0.5 dB")
+    await expect(370, 0, volume=180)
+    await set_balance(hass, balance, -5)
+    await expect(350, -50, volume=180)
+    assert hass.states.is_state(balance, "-5.0")
+    state = hass.states.get(volume)
+    assert state is not None
+    # The offered maximum leaves room for a 5 dB boost of one channel.
+    assert state.attributes["max"] == -85
+    await select(hass, gain, "High")
+    await expect(354, 1, volume=180, balance=-50)
+    # The high-gain limit is -85 dB: at -90 dB it leaves room for 5 dB, not 5.5 dB.
+    with pytest.raises(HomeAssistantError, match="maximum"):
+        await set_balance(hass, balance, 5.5)
+    await select(hass, gain, "Low")
+    await expect(354, 0, volume=180)
+    await set_balance(hass, balance, 0)
+    await expect(350, 0, volume=180)
+    # Repeating the current values writes nothing.
+    await select(hass, gain, "Low")
+    await select(hass, step, "0.5 dB")
+    await set_balance(hass, balance, 0)
+    assert entry.runtime_data.control_available
+    assert [
+        command
+        for client in simulation.clients
+        for command in client.commands
+        if command != 278
+    ] == [command for command, _ in sent]
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert set(simulation.clients[-1].commands) == {278}
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_gain_and_balance_without_a_limit_write_nothing(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.settings["volume"] = 180
+    entry = await setup_control(device.configure, mode)
+    entities = entity_ids(hass, entry)
+    with pytest.raises(HomeAssistantError, match="high-gain volume limit"):
+        await select(hass, entities["headphone_gain_control"], "High")
+    with pytest.raises(HomeAssistantError, match="volume limit"):
+        await set_balance(hass, entities["balance_control"], 0.5)
+    for client in simulation.clients:
+        assert set(client.commands) == {278}
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+@pytest.mark.parametrize(
+    "fault,entity,option,setter",
+    [
+        ("step_keeps_raw", "step_control", "1 dB", (370, 1)),
+        ("ignored_setting", "step_control", "1 dB", (370, 1)),
+        ("setting_changes_volume", "headphone_gain_control", "High", (354, 1)),
+        ("setting_unmutes_or_mutes", "headphone_gain_control", "High", (354, 1)),
+        # Only a step change is known to cause an unsolicited status.
+        ("unsolicited_status", "headphone_gain_control", "High", (354, 1)),
+    ],
+)
+async def test_unexpected_level_setting_result_stops_control(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    fault: str,
+    entity: str,
+    option: str,
+    setter: tuple[int, int],
+    setup_control: SetupControl,
+) -> None:
+    device = ControlDevice()
+    # Raw 98 is valid at both steps, so only the level check can notice.
+    device.settings["volume"] = 98
+    device.fault = fault
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal_high=0)
+    with pytest.raises(HomeAssistantError):
+        await select(hass, entity_ids(hass, entry)[entity], option)
+    simulation.clients[-1].expected_setters.append(setter)
+    assert not entry.runtime_data.control_available
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_step_change_accepts_the_recorded_unsolicited_status(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.settings["volume"] = 180
+    device.fault = "unsolicited_status"
+    entry = await setup_control(device.configure, mode)
+    await select(hass, entity_ids(hass, entry)["step_control"], "1 dB")
+    simulation.clients[-1].expected_setters.append((370, 1))
+    # The unsolicited contents are not published; the correlated status is.
+    assert entry.runtime_data.data.raw["volume"] == 90
+    assert entry.runtime_data.control_available
+
+
+async def test_level_settings_are_unavailable_outside_their_measured_context(
+    hass: HomeAssistant, setup_control: SetupControl
+) -> None:
+    for changes, unavailable in (
+        ({}, set()),
+        ({"output_type": 6}, {"headphone_gain"}),
+        (
+            {"mode": 1, "output_type": 6, "volume": 0},
+            {"headphone_gain", "step", "balance"},
+        ),
+        ({"is_on": 0}, {"headphone_gain", "step", "balance"}),
+        ({"balance": 7}, {"headphone_gain", "step", "balance"}),
+    ):
+        device = ControlDevice()
+        device.settings.update(changes)
+        entry = await setup_control(device.configure)
+        entities = entity_ids(hass, entry)
+        assert {
+            name
+            for name in ("headphone_gain", "step", "balance")
+            if hass.states.is_state(entities[f"{name}_control"], "unavailable")
+        } == unavailable
+        assert await hass.config_entries.async_remove(entry.entry_id)

@@ -9,7 +9,9 @@ from typing import Any
 import pytest
 
 from custom_components.topping_ble.protocol import (
+    BALANCE_VALUES,
     CONTROL_ARGUMENTS,
+    LEVEL_OPTIONS,
     SETTING_OPTIONS,
     CommandAcknowledgement,
     PersistentDecoder,
@@ -207,22 +209,28 @@ def test_fixture_holds_no_free_text_or_addresses() -> None:
                 assert all(isinstance(value, int) for value in values)
 
 
-# Settings offered as controls. None of them may reach a loudness setting.
-IMPLEMENTED = {274, 284, 344, 346, 368, 372, 374, 403, 404}
+# Settings offered as controls, split by whether they can affect loudness.
+LEVEL = {350, 354, 370}
+IMPLEMENTED = {274, 284, 344, 346, 368, 372, 374, 403, 404} | LEVEL
 
 
 def test_offered_settings_have_complete_evidence() -> None:
-    assert set(SETTING_OPTIONS) == IMPLEMENTED
+    assert set(SETTING_OPTIONS) == IMPLEMENTED - LEVEL
+    assert set(LEVEL_OPTIONS) == LEVEL - {350}
+    assert CONTROL_ARGUMENTS[350] == ("balance", BALANCE_VALUES)
     replayed = {record["cmd"] for record in EVIDENCE["direct_replay"]}
     assert replayed >= IMPLEMENTED
     assert not NOT_IN_STATUS & IMPLEMENTED
-    for command, (field, labels) in SETTING_OPTIONS.items():
+    for command, (field, labels) in (SETTING_OPTIONS | LEVEL_OPTIONS).items():
         captured = {
             record["data"][field]: record["app_label"]
             for record in EVIDENCE["app_setters"]
             if record["cmd"] == command
         }
-        assert labels == captured
+        # The app writes "0.5dB"; the existing volume step sensor uses "0.5 dB".
+        assert {
+            value: label.replace(" dB", "dB") for value, label in labels.items()
+        } == captured
         assert len(set(labels.values())) == len(labels)
 
 

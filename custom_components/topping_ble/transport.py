@@ -5,7 +5,6 @@ import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from itertools import count
-from types import MappingProxyType
 from typing import Any, Literal
 
 import bleak
@@ -24,6 +23,7 @@ from .protocol import (
     CMD_OUTPUT,
     CMD_POWER,
     CMD_STATUS,
+    CMD_STEP,
     CONTROL_ARGUMENTS,
     ROUTING_COMMANDS,
     ROUTING_FIELDS,
@@ -34,6 +34,7 @@ from .protocol import (
     StatusEvent,
     UnrecognisedEvent,
     build_request,
+    project_control,
     verify_control,
 )
 
@@ -842,7 +843,7 @@ class PersistentSession(_Transaction):
                 command, arguments, check_before_write, mark_submitted
             )
             assert isinstance(result, CommandAcknowledgement)
-            expected = DeviceStatus(MappingProxyType({**before.raw, field: value}))
+            expected = project_control(before, command, value)
             if command in ROUTING_COMMANDS and (
                 result.volume != before.raw["volume"]
                 or result.step != before.raw["step"]
@@ -908,6 +909,10 @@ class PersistentSession(_Transaction):
         changed = None if command is None else CONTROL_ARGUMENTS[command][0]
         for event in self._control_events:
             if isinstance(event, UnrecognisedEvent):
+                if event.command == CMD_STATUS and command == CMD_STEP:
+                    # The device sends its full status after a step change. The
+                    # contents are not used: a correlated status follows.
+                    continue
                 raise ProtocolError(
                     "state_mismatch",
                     f"Unrecognised state event during control: command {event.command}",

@@ -67,7 +67,8 @@
             "power_control": {"name": "Power control"}
         },
         "number": {
-            "volume_control": {"name": "Volume control"}
+            "volume_control": {"name": "Volume control"},
+            "balance_control": {"name": "Balance"}
         },
         "select": {
             "input_control": {"name": "Input control"},
@@ -80,7 +81,9 @@
             "vu_meter_level_control": {"name": "VU meter reference level"},
             "vu_display_mode_control": {"name": "VU meter display"},
             "dim_screen_timeout_control": {"name": "Dim screen delay"},
-            "dim_screen_type_control": {"name": "Dim screen style"}
+            "dim_screen_type_control": {"name": "Dim screen style"},
+            "headphone_gain_control": {"name": "Headphone gain"},
+            "step_control": {"name": "Volume step control"}
         },
         "button": {
             "retrieve_status": {"name": "Retrieve status"},

@@ -31,18 +31,25 @@ from .const import (
     POLLING_INTERVALS,
 )
 from .control import (
+    balance_offset,
     effective_limit,
     validate_policy,
     validate_request,
+    validate_setting_context,
     volume_in_half_db,
     volume_to_raw,
 )
 from .persistent import PersistentMonitor
 from .protocol import (
+    BALANCE_VALUES,
+    CMD_BALANCE,
+    CMD_GAIN,
     CMD_MUTE,
     CMD_POWER,
+    CMD_STEP,
     CMD_VOLUME,
     CONTROL_ARGUMENTS,
+    LEVEL_OPTIONS,
     ROUTING_COMMANDS,
     SETTING_OPTIONS,
     DeviceStatus,
@@ -178,24 +185,27 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             return False
         try:
             validate_control_status(self.data, power=command == CMD_POWER)
+            validate_setting_context(self.data, command)
         except ProtocolError:
             return False
-        if command in SETTING_OPTIONS:
-            return self.data.raw["is_mute"] == 0
         return command != CMD_VOLUME or (
             self.data.raw["is_mute"] == 0 and self.data.raw["mode"] == 0
         )
 
     @property
     def effective_volume_limit(self) -> float | None:
-        """Current output's configured maximum in displayed decibels."""
+        """Current output's maximum in displayed decibels, less any balance offset."""
         if self.data is None:
             return None
         gain = self.data.raw["headphone_gain"]
         if type(gain) is not int:
             return None
         limit = effective_limit(self._options, self.data.output_name, gain)
-        return None if limit is None else -limit / 2
+        if limit is None:
+            return None
+        if self.data.raw.get("balance") in BALANCE_VALUES:
+            limit = min(198, limit + balance_offset(self.data))
+        return -limit / 2
 
     @property
     def volume_target(self) -> float | None:
@@ -244,8 +254,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         await self._set_non_volume(command, value)
 
     async def async_set_setting(self, command: int, value: int) -> None:
-        """Issue an explicit change of a setting that cannot raise the volume."""
-        if command not in SETTING_OPTIONS:
+        """Issue an explicit change of one of the additional settings."""
+        if command not in (*SETTING_OPTIONS, *LEVEL_OPTIONS, CMD_BALANCE):
             raise HomeAssistantError("Unsupported setting command")
         await self._set_non_volume(command, value)
 
@@ -492,9 +502,15 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
         def policy(status: DeviceStatus) -> None:
             validate_policy(status, request.command, request.value, self._options)
-            if request.command in (CMD_VOLUME, *ROUTING_COMMANDS) or (
+            if request.command in (
+                CMD_VOLUME,
+                CMD_STEP,
+                CMD_BALANCE,
+                *ROUTING_COMMANDS,
+            ) or (
                 (request.command == CMD_POWER and request.value == 1)
                 or (request.command == CMD_MUTE and request.value == 0)
+                or (request.command == CMD_GAIN and request.value == 1)
             ):
                 # Never apply an intent capable of raising output to a changed context.
                 field = CONTROL_ARGUMENTS[request.command][0]
