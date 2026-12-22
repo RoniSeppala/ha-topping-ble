@@ -205,12 +205,12 @@ Transaction numbers identify a connection and its cleanup retries within one run
 
 Debug messages identify resolution, connection, GATT checks, initial and final reported write capacity, subscription, request transmission, response parsing, cleanup and elapsed times. A completed write is a backend operation outcome; a validated status is the protocol outcome.
 
-The fresh-transaction response summary reports accepted notification count, total bytes, the first 32 notification lengths and last length, plus the first 16 recognised headers and last header. Truncation flags indicate omitted samples. Header tuples use `(sequence, high length octet, low length octet, declared body length)`. Frame count, ignored frames, buffered bytes and expected frame size help interpret incomplete responses. Header and length observations are untrusted metadata.
+A failed connection reports its stage and reason with the number of notifications and bytes received and the first frame header, as sequence and declared body length. These are untrusted metadata.
 
 For example, the following synthetic excerpts describe an unexpected numbered sequence followed by a failed disconnect:
 
 ```text
-Transaction 12: reception outcome=unsupported_sequence ... metadata={... 'headers': (('0x0001', 0, 64, 64),), ...}
+Transaction 12: failed stage=response reason=unsupported_sequence notifications=1 bytes=70 first_header=0x0001/64
 Transaction 12: disconnect outcome=backend_failure ...
 Transaction 12: cleanup success=False resolved=False ...
 Transaction 12: Bluetooth connection cleanup remains unresolved

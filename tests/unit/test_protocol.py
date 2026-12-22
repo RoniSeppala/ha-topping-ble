@@ -14,9 +14,8 @@ from custom_components.topping_ble.protocol import (
     PersistentDecoder,
     ProtocolError,
     StatusEvent,
-    StatusResponseAssembler,
     UnrecognisedEvent,
-    build_status_request,
+    build_request,
 )
 
 FIXTURES = Path(__file__).with_name("fixtures")
@@ -78,7 +77,7 @@ def decode_status(message: object) -> DeviceStatus:
 
 
 def test_status_request() -> None:
-    assert build_status_request() == REQUEST
+    assert build_request(278, 1, {}) == REQUEST
     assert len(REQUEST) == 74
     magic, sequence, length = struct.unpack(">2sHH", REQUEST[:6])
     assert (magic, sequence, length) == (b"\x5e\xc7", 65534, 68)
@@ -337,19 +336,6 @@ def test_notification_split(offset: int) -> None:
     assert decoder.feed_messages(FRAME[offset:]) == [STATUS]
 
 
-def test_fresh_decoder_ignores_unrelated_frames() -> None:
-    assembler = StatusResponseAssembler()
-    unrelated = json.loads(RECORDED)
-    unrelated["cmd"] = 999
-    wrong_session = json.loads(RECORDED)
-    wrong_session["session_id"] = 2
-    prefix = encode(json.dumps(unrelated).encode()) + encode(
-        json.dumps(wrong_session).encode()
-    )
-    assert assembler.feed(prefix + FRAME[:3]) is None
-    assert assembler.feed(FRAME[3:]) == STATUS
-
-
 def test_other_command_is_ignored_and_other_session_is_rejected() -> None:
     message = json.loads(RECORDED)
     decoder = PersistentDecoder()
@@ -361,19 +347,9 @@ def test_other_command_is_ignored_and_other_session_is_rejected() -> None:
     assert error.value.reason == "invalid_envelope"
 
 
-def test_fresh_decoder_rejects_overlapping_status() -> None:
+def test_overlapping_status_is_rejected() -> None:
     with pytest.raises(ProtocolError, match="Overlapping"):
-        StatusResponseAssembler().feed(WIRE_PARTS[0] + FRAME)
-
-
-def test_fresh_decoder_frame_count_limit() -> None:
-    assembler = StatusResponseAssembler()
-    unrelated = json.loads(RECORDED)
-    unrelated["cmd"] = 999
-    frame = encode(json.dumps(unrelated).encode())
-    assert assembler.feed(frame * 128) is None
-    with pytest.raises(ValueError, match="count"):
-        assembler.feed(frame)
+        PersistentDecoder().feed_messages(WIRE_PARTS[0] + FRAME)
 
 
 def test_notification_cumulative_receive_budget() -> None:
@@ -445,12 +421,6 @@ def test_unrelated_interleaving_and_numbered_recovery() -> None:
     assert decoder.feed_messages(b"".join(numbered(other, 50))) == []
     assert decoder.feed_messages(WIRE_PARTS[0] + other) == []
     assert decoder.feed_messages(b"".join(WIRE_PARTS[1:])) == [WIRE_STATUS]
-    # The fresh decoder also ignores a status for another session.
-    other = encode(json.dumps({**message, "session_id": 2}).encode())
-    assembler = StatusResponseAssembler()
-    assert assembler.feed(b"".join(numbered(other, 50))) is None
-    assert assembler.feed(WIRE_PARTS[0] + other) is None
-    assert assembler.feed(b"".join(WIRE_PARTS[1:])) == WIRE_STATUS
 
 
 @pytest.mark.parametrize(
@@ -588,47 +558,31 @@ def test_protocol_failure_reason(packet: bytes, reason: str) -> None:
     with pytest.raises(ProtocolError) as failure:
         decoder.feed_messages(packet)
     assert failure.value.reason == reason
-    metadata = decoder.diagnostic_metadata()
+    assert f"notifications=1 bytes={len(packet)} " in decoder.reception
     if reason in ("invalid_magic", "receive_limit"):
-        assert metadata["headers"] == ()
-    assert "private" not in repr(metadata)
+        assert decoder.reception.endswith("first_header=none")
+    assert "private" not in decoder.reception
 
 
-def test_bounded_notification_diagnostics_and_header_boundary() -> None:
-    assembler = StatusResponseAssembler()
-    for _ in range(1000):
-        assert assembler.feed(b"") is None
-    for byte in FRAME[:-1]:
-        assert assembler.feed(bytes([byte])) is None
-    assert assembler.incomplete == "incomplete_body"
-    metadata = assembler.diagnostic_metadata()
-    assert metadata["notifications"] == 1304
-    assert metadata["lengths"] == (0,) * 32
-    assert metadata["lengths_truncated"] is True
-    assert metadata["last_length"] == 1
-    assert metadata["headers"] == (("0xFFFE", 1, 43, 299),)
-    assert metadata["buffered_bytes"] == 304
-    assert metadata["expected_bytes"] == 305
-    assert assembler.feed(FRAME[-1:]) == STATUS
-    assert assembler.diagnostic_metadata()["frames"] == 1
-
-
-def test_bounded_frame_diagnostics() -> None:
-    unrelated = json.loads(RECORDED)
-    unrelated["cmd"] = 999
-    packet = encode(json.dumps(unrelated).encode())
-    assembler = StatusResponseAssembler()
-    assert assembler.feed(packet * 128) is None
-    assert assembler.incomplete == "no_matching_response"
-    with pytest.raises(ProtocolError) as failure:
-        assembler.feed(FRAME)
-    assert failure.value.reason == "frame_limit"
-    metadata = assembler.diagnostic_metadata()
-    assert metadata["ignored_frames"] == 128
-    assert metadata["header_count"] == 129
-    assert metadata["headers_truncated"] is True
-    assert isinstance(metadata["headers"], tuple) and len(metadata["headers"]) == 16
-    assert metadata["last_header"] == ("0xFFFE", 1, 43, 299)
+def test_pending_data_is_described() -> None:
+    for end, incomplete in (
+        (0, "no_response"),
+        (5, "incomplete_header"),
+        (6, "incomplete_body"),
+        (len(FRAME) - 1, "incomplete_body"),
+        (len(FRAME), "no_matching_response"),
+    ):
+        decoder = PersistentDecoder()
+        for byte in FRAME[:end]:
+            decoder.feed_messages(bytes([byte]))
+        assert decoder.incomplete() == incomplete
+        assert decoder.reception == (
+            f"notifications={end} bytes={end} "
+            f"first_header={'0xFFFE/299' if end >= 6 else 'none'}"
+        )
+    assert decoder.incomplete(since=decoder.assembly_generation) == "no_response"
+    decoder.feed_messages(WIRE_PARTS[0])
+    assert decoder.incomplete() == "incomplete_fragments"
 
 
 @pytest.mark.parametrize("split", [1, 2, 5, 6, 9, 64, 128, 300, 1024])

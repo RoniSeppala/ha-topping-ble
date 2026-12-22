@@ -33,10 +33,8 @@ from .protocol import (
     PersistentDecoder,
     ProtocolError,
     StatusEvent,
-    StatusResponseAssembler,
     UnrecognisedEvent,
     build_request,
-    build_status_request,
     verify_control,
 )
 
@@ -312,7 +310,7 @@ class _Transaction:
                     stage,
                     "characteristic_properties",
                 )
-            request = build_status_request()
+            request = build_request(CMD_STATUS, 1, {})
 
             stage = "capacity"
             initial_capacity: int | None = None
@@ -368,130 +366,6 @@ class _Transaction:
             raise CommunicationError(
                 "Bluetooth transaction failed", stage, "backend_failure"
             ) from None
-
-    async def retrieve(self, hass: HomeAssistant, address: str) -> DeviceStatus:
-        loop = asyncio.get_running_loop()
-        disconnected: asyncio.Future[None] = loop.create_future()
-        response: asyncio.Future[DeviceStatus | CommunicationError] = (
-            loop.create_future()
-        )
-        assembler = StatusResponseAssembler()
-        accepting = False
-        stage = "resolution"
-        observed = "no_response"
-        request_start: float | None = None
-        first_notification: float | None = None
-        started = loop.time()
-        _LOGGER.debug("Transaction %d [%s]: started", self.number, self.purpose)
-
-        def on_disconnect(_: BleakClient) -> None:
-            if self.connected and not disconnected.done():
-                disconnected.set_result(None)
-
-        def on_notification(_: BleakGATTCharacteristic, data: bytearray) -> None:
-            nonlocal observed, first_notification
-            if not accepting or response.done() or disconnected.done():
-                return
-            if first_notification is None and request_start is not None:
-                first_notification = loop.time() - request_start
-            try:
-                status = assembler.feed(data)
-                if status is not None:
-                    if status.raw["device_name"] != "DX5 II":
-                        raise IncompatibleDevice(
-                            "Unexpected device model", "response", "model_mismatch"
-                        )
-                    observed = "validated"
-                    response.set_result(status)
-            except ProtocolError as error:
-                observed = error.reason
-                response.set_result(
-                    CommunicationError(
-                        "Invalid status response", "response", error.reason
-                    )
-                )
-            except IncompatibleDevice as error:
-                observed = error.reason
-                response.set_result(error)
-            except ValueError:
-                observed = "invalid_response"
-                response.set_result(
-                    CommunicationError("Invalid status response", "response", observed)
-                )
-
-        try:
-            client, write = await self.open(
-                hass, address, on_disconnect, on_notification, disconnected
-            )
-            request = build_status_request()
-
-            async def transmit() -> None:
-                nonlocal accepting, request_start
-                request_start = loop.time()
-                accepting = True
-                await client.write_gatt_char(write, request, response=False)
-
-            stage = "write_status"
-            await self._step(stage, transmit(), WRITE_TIMEOUT, disconnected)
-            stage = "response"
-            try:
-                result = await self._step(
-                    stage, response, RESPONSE_TIMEOUT, disconnected
-                )
-            except CommunicationError as error:
-                if error.reason == "deadline":
-                    raise CommunicationError(
-                        "Status response timeout", stage, assembler.incomplete
-                    ) from None
-                raise
-            if isinstance(result, CommunicationError):
-                raise result
-            _LOGGER.debug("Transaction %d: correlated status validated", self.number)
-            return result
-        except CommunicationError as error:
-            _LOGGER.debug(
-                "Transaction %d: retrieval failed stage=%s reason=%s",
-                self.number,
-                error.stage,
-                error.reason,
-            )
-            raise
-        except asyncio.CancelledError:
-            _LOGGER.debug(
-                "Transaction %d: retrieval cancelled stage=%s", self.number, stage
-            )
-            raise
-        except Exception:
-            _LOGGER.debug(
-                "Transaction %d: retrieval failed stage=%s reason=backend_failure",
-                self.number,
-                stage,
-            )
-            raise CommunicationError(
-                "Bluetooth transaction failed", stage, "backend_failure"
-            ) from None
-        finally:
-            accepting = self.connected = False
-            response.cancel()
-            disconnected.cancel()
-            if request_start is not None and _LOGGER.isEnabledFor(logging.DEBUG):
-                if observed == "no_response":
-                    observed = assembler.incomplete
-                _LOGGER.debug(
-                    "Transaction %d: reception outcome=%s first_notification_seconds=%s metadata=%s",
-                    self.number,
-                    observed,
-                    round(first_notification, 3)
-                    if first_notification is not None
-                    else None,
-                    assembler.diagnostic_metadata(),
-                )
-            _LOGGER.debug(
-                "Transaction %d: retrieval elapsed=%.3fs",
-                self.number,
-                loop.time() - started,
-            )
-            assembler = StatusResponseAssembler()
 
     async def cleanup(self) -> bool:
         """Report cleanup independently of retrieval and caller cancellation."""
@@ -684,40 +558,6 @@ async def _claim(hass: HomeAssistant, address: str, transaction: _Transaction) -
     transactions[address] = transaction
 
 
-async def async_get_status(
-    hass: HomeAssistant, address: str, *, purpose: Purpose = "status"
-) -> DeviceStatus:
-    """Retrieve one validated status, with one active transaction per address."""
-    address = address.upper()
-    transaction = _Transaction(purpose)
-    await _claim(hass, address, transaction)
-    transactions = hass.data[_TRANSACTIONS]
-    primary: CommunicationError | None = None
-    try:
-        status = await transaction.retrieve(hass, address)
-    except CommunicationError as retrieval_error:
-        primary = retrieval_error
-        raise
-    finally:
-        try:
-            cleaned = await _finish(transaction)
-            if primary is not None and not cleaned:
-                primary.cleanup_failed = True
-                primary.cleanup_resolved = transaction.resolved
-        finally:
-            transaction.active = False
-            if transaction.resolved:
-                _forget(transactions, address)
-    if not cleaned:
-        error = CommunicationError(
-            "Connection cleanup failed", "cleanup", "cleanup_failed"
-        )
-        error.cleanup_failed = True
-        error.cleanup_resolved = transaction.resolved
-        raise error
-    return status
-
-
 async def async_retry_cleanup(hass: HomeAssistant, address: str) -> bool:
     """Retry unresolved cleanup during unload without creating a connection."""
     transactions = hass.data.get(_TRANSACTIONS, {})
@@ -777,10 +617,17 @@ class PersistentSession(_Transaction):
         self._arguments: Mapping[str, object] | None = None
         self._control_events: list[StatusEvent | UnrecognisedEvent] | None = None
         self._request_active = False
+        self._request_generation = 0
+        # Ignore everything except the reply to an outstanding request.
+        self.single_read = False
         self._write: BleakGATTCharacteristic | None = None
         self._accepting = True
 
     def invalidate(self, reason: str) -> None:
+        """End the session for a reason outside the current operation."""
+        self._fail(CommunicationError("Bluetooth session ended", "session", reason))
+
+    def _fail(self, failure: CommunicationError) -> None:
         """Fence callbacks and pending requests before starting cleanup."""
         if not self._accepting:
             return
@@ -792,9 +639,14 @@ class PersistentSession(_Transaction):
         if self._partial_done is not None:
             self._partial_done.cancel()
             self._partial_done = None
-        self.failure = CommunicationError("Persistent session ended", "session", reason)
+        self.failure = failure
         self.lost.set_result(None)
         self._on_lost()
+
+    @property
+    def reception(self) -> str:
+        """Summarise the received framing without payload contents."""
+        return self._decoder.reception
 
     @property
     def awaiting_response(self) -> bool:
@@ -814,8 +666,15 @@ class PersistentSession(_Transaction):
         if self.connected:
             self.invalidate("disconnected")
 
+    def _response_timeout(self) -> CommunicationError:
+        return CommunicationError(
+            "Device response timeout",
+            "response",
+            self._decoder.incomplete(self._request_generation),
+        )
+
     def _on_notification(self, _: BleakGATTCharacteristic, data: bytearray) -> None:
-        if not self._accepting:
+        if not self._accepting or (self.single_read and not self.awaiting_response):
             return
         try:
             generation = self._decoder.assembly_generation
@@ -839,7 +698,9 @@ class PersistentSession(_Transaction):
                 and isinstance(statuses[0], DeviceStatus)
                 and statuses[0].raw["device_name"] != "DX5 II"
             ):
-                raise ProtocolError("model_mismatch", "Unexpected device model")
+                raise IncompatibleDevice(
+                    "Unexpected device model", "response", "model_mismatch"
+                )
             if self._partial_timer is not None and (
                 not self._decoder.has_partial
                 or generation != self._decoder.assembly_generation
@@ -852,7 +713,7 @@ class PersistentSession(_Transaction):
             if self._decoder.has_partial and self._partial_timer is None:
                 self._partial_done = self._loop.create_future()
                 self._partial_timer = self._loop.call_later(
-                    RESPONSE_TIMEOUT, self.invalidate, "incomplete_message"
+                    RESPONSE_TIMEOUT, lambda: self._fail(self._response_timeout())
                 )
             if self._control_events is not None:
                 self._control_events.extend(
@@ -884,7 +745,11 @@ class PersistentSession(_Transaction):
                     assert response is not None
                     response.set_result(message)
         except ProtocolError as error:
-            self.invalidate(error.reason)
+            self._fail(
+                CommunicationError("Invalid device response", "response", error.reason)
+            )
+        except IncompatibleDevice as error:
+            self._fail(error)
 
     async def connect(self, hass: HomeAssistant, address: str) -> None:
         """Validate the GATT route before any application request."""
@@ -1134,6 +999,7 @@ class PersistentSession(_Transaction):
             self._command = command
             self._arguments = arguments
             self._response = response
+            self._request_generation = self._decoder.assembly_generation
             if on_submit is not None:
                 on_submit()
             await client.write_gatt_char(write, request, response=False)
@@ -1152,7 +1018,8 @@ class PersistentSession(_Transaction):
         except ControlRejected:
             raise
         except CommunicationError as error:
-            self.invalidate(error.reason)
+            timed_out = (error.stage, error.reason) == ("response", "deadline")
+            self._fail(self._response_timeout() if timed_out else error)
             assert self.failure is not None
             raise self.failure from None
         except asyncio.CancelledError:
@@ -1174,9 +1041,10 @@ async def async_persistent_session(
     *,
     strict_cleanup: bool = False,
 ) -> AsyncIterator[PersistentSession]:
-    """Hold the same exclusion and cleanup guarantees as fresh retrieval."""
+    """Hold the only connection to an address and release it afterwards."""
     address = address.upper()
     await _claim(hass, address, session)
+    _LOGGER.debug("Transaction %d [%s]: started", session.number, session.purpose)
     primary: CommunicationError | None = None
     completed = False
     try:
@@ -1185,6 +1053,13 @@ async def async_persistent_session(
         completed = True
     except CommunicationError as error:
         primary = error
+        _LOGGER.debug(
+            "Transaction %d: failed stage=%s reason=%s %s",
+            session.number,
+            error.stage,
+            error.reason,
+            session.reception,
+        )
         raise
     finally:
         session.invalidate("closed")
@@ -1204,6 +1079,17 @@ async def async_persistent_session(
             session.active = False
             if session.resolved:
                 _forget(hass.data[_TRANSACTIONS], address)
+
+
+async def async_get_status(
+    hass: HomeAssistant, address: str, *, purpose: Purpose = "status"
+) -> DeviceStatus:
+    """Retrieve one validated status on a single temporary connection."""
+    session = PersistentSession(lambda _: None, lambda: None)
+    session.purpose = purpose
+    session.single_read = True
+    async with async_persistent_session(hass, address, session, strict_cleanup=True):
+        return await session.read_status()
 
 
 async def async_set_control(

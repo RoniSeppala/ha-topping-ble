@@ -27,7 +27,7 @@ Verification status of each feature (the safety-relevant column is the last one)
 
 | Feature | Direct BLE experiments (Windows) | Simulated Home Assistant tests | Physical Home Assistant test | Details |
 | --- | --- | --- | --- | --- |
-| Discovery and read-only status | Done | Done | Done (PR 11, firmware V2.63, exact route and commit unconfirmed) | [Bluetooth](docs/bluetooth.md#physical-home-assistant-verification) |
+| Discovery and read-only status | Done | Done | Done (PR 11, firmware V2.63, exact route and commit unconfirmed); fresh polling changed after v0.3.1, retest pending | [Bluetooth](docs/bluetooth.md#physical-home-assistant-verification) |
 | Configurable polling and pause | Not applicable | Done | Pending | [Bluetooth](docs/bluetooth.md#connection-lifecycle-and-polling) |
 | Persistent monitoring | Done (including a 25-minute idle period) | Done | Partial (v0.3.0: monitoring and recovery after a proxy power cycle; long sessions and Reconnect pending) | [Bluetooth](docs/bluetooth.md#v030-control-acceptance-pr-53), [Persistent BLE](docs/persistent-ble.md) |
 | Standby and wake notifications | Done | Done | Pending | [Standby investigation](docs/persistent-ble.md#standby-and-wake-investigation-pr-15) |

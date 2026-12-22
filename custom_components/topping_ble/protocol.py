@@ -15,10 +15,6 @@ _HEADER = struct.Struct(">2sHH")
 _MAX_PAYLOAD_SIZE = 262_144
 _RECEIVE_BUDGET = 128 * 1024
 _MAX_RESPONSE_FRAMES = 128
-_STATUS_REQUEST = bytes.fromhex(
-    "5ec7fffe0044ab564ace4d51b23232b7d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca"
-    "18ea28a5161525e7a740a480ecdce274252b25251da594c4924425abeada5a00336b2895"
-)
 _CORE_FIELDS = {
     "device_name": str,
     "is_on": int,
@@ -125,13 +121,6 @@ def build_request(cmd: int, session_id: int, data: Mapping[str, object]) -> byte
     if len(body) > 255:
         raise ProtocolError("invalid_length", "Unsupported outgoing frame length")
     return _HEADER.pack(_MAGIC, _SINGLE_FRAME, len(body)) + body
-
-
-def build_status_request(session_id: int = 1) -> bytes:
-    """Encode a status query with its connection-local identifier."""
-    if type(session_id) is int and session_id == 1:
-        return _STATUS_REQUEST
-    return build_request(CMD_STATUS, session_id, {})
 
 
 # Control is restricted to the firmware and setting codes established during
@@ -298,180 +287,6 @@ def _parse_status_message(
     return DeviceStatus(MappingProxyType(data))
 
 
-class StatusResponseAssembler:
-    """Assemble complete messages from notifications for one status transaction."""
-
-    def __init__(self, *, continuous: bool = False) -> None:
-        self._continuous = continuous
-        self._fragment_count = 0
-        self._generation = 0
-        self._buffer = bytearray()
-        self._fragments = bytearray()
-        self._next_sequence: int | None = None
-        self._received = 0
-        self._frames = 0
-        self._ignored = 0
-        self._notifications = 0
-        self._lengths: list[int] = []
-        self._last_length: int | None = None
-        self._headers: list[tuple[int, int]] = []
-        self._last_header: tuple[int, int] | None = None
-        self._header_count = 0
-        self._header_observed = False
-        self._expected: int | None = None
-
-    @property
-    def assembly_generation(self) -> int:
-        """Change when the oldest pending message completes."""
-        return self._generation
-
-    @property
-    def has_partial(self) -> bool:
-        """Whether a frame or numbered message is still incomplete."""
-        return bool(self._buffer or self._next_sequence is not None)
-
-    @property
-    def incomplete(self) -> str:
-        """Describe pending data at the response deadline."""
-        if self._next_sequence is not None:
-            return "incomplete_fragments"
-        if not self._buffer:
-            return "no_matching_response" if self._ignored else "no_response"
-        if len(self._buffer) < _HEADER.size:
-            return "incomplete_header"
-        return "incomplete_body"
-
-    def diagnostic_metadata(self) -> dict[str, object]:
-        """Return bounded observations, without retaining or exposing body bytes."""
-
-        def header_metadata(header: tuple[int, int]) -> tuple[str, int, int, int]:
-            sequence, length = header
-            return f"0x{sequence:04X}", length >> 8, length & 0xFF, length
-
-        return {
-            "notifications": self._notifications,
-            "bytes": self._received,
-            "lengths": tuple(self._lengths),
-            "last_length": self._last_length,
-            "lengths_truncated": self._notifications > len(self._lengths),
-            "headers": tuple(header_metadata(header) for header in self._headers),
-            "last_header": header_metadata(self._last_header)
-            if self._last_header is not None
-            else None,
-            "header_count": self._header_count,
-            "headers_truncated": self._header_count > len(self._headers),
-            "frames": self._frames,
-            "ignored_frames": self._ignored,
-            "buffered_bytes": len(self._buffer),
-            "expected_bytes": self._expected,
-            "fragment_bytes": len(self._fragments),
-            "expected_sequence": self._next_sequence,
-        }
-
-    def _validate_sequence(self, sequence: int) -> None:
-        if sequence == _SINGLE_FRAME:
-            return
-        if self._next_sequence is None:
-            valid = sequence == 0
-        else:
-            valid = sequence == _FINAL_FRAGMENT or sequence == self._next_sequence
-        if not valid:
-            raise ProtocolError("unsupported_sequence", "Unexpected frame sequence")
-
-    def _assemble_body(self, sequence: int, body: bytes) -> bytes | None:
-        if sequence == _SINGLE_FRAME:
-            return body
-        self._fragment_count += 1
-        if self._fragment_count > _MAX_RESPONSE_FRAMES:
-            raise ProtocolError("frame_limit", "Message frame count exceeded")
-        if len(self._fragments) + len(body) > _RECEIVE_BUDGET:
-            raise ProtocolError("receive_limit", "Message receive budget exceeded")
-        self._fragments.extend(body)
-        if sequence != _FINAL_FRAGMENT:
-            self._next_sequence = sequence + 1
-            return None
-        complete = bytes(self._fragments)
-        self._fragments.clear()
-        self._fragment_count = 0
-        self._next_sequence = None
-        return complete
-
-    def _messages(self, notification: bytes | bytearray) -> Iterator[dict[str, object]]:
-        """Decode complete envelopes, preserving any partial assembly."""
-        length = len(notification)
-        self._notifications = min(self._notifications + 1, 2**31 - 1)
-        if len(self._lengths) < 32:
-            self._lengths.append(length)
-        self._last_length = length
-        self._received = min(self._received + length, 2**31 - 1)
-        if (
-            len(self._buffer) + length if self._continuous else self._received
-        ) > _RECEIVE_BUDGET:
-            raise ProtocolError("receive_limit", "Response receive budget exceeded")
-        self._buffer.extend(notification)
-        while len(self._buffer) >= _HEADER.size:
-            header = _frame_header(self._buffer)
-            if not self._header_observed:
-                self._header_count = min(self._header_count + 1, 2**31 - 1)
-                if len(self._headers) < 16:
-                    self._headers.append(header)
-                self._last_header = header
-                self._header_observed = True
-            sequence, body_length = header
-            self._validate_sequence(sequence)
-            size = _frame_size(sequence, body_length)
-            self._expected = size
-            if len(self._buffer) < size:
-                break
-            self._frames = min(self._frames + 1, 2**31 - 1)
-            if not self._continuous and self._frames > _MAX_RESPONSE_FRAMES:
-                raise ProtocolError("frame_limit", "Response frame count exceeded")
-            body = bytes(self._buffer[_HEADER.size : size])
-            del self._buffer[:size]
-            self._header_observed = False
-            self._expected = None
-            complete = self._assemble_body(sequence, body)
-            if complete is None:
-                continue
-            if self._next_sequence is None:
-                self._generation = (self._generation + 1) % (2**31)
-            message = _decode_payload(_decode_body(complete))
-            for field in ("cmd", "type", "session_id", "errcode"):
-                if type(message.get(field)) is not int:
-                    raise ProtocolError("invalid_envelope", "Invalid response envelope")
-            data = message.get("data")
-            if message["cmd"] == CMD_KEEPALIVE:
-                if (
-                    message["type"] != 0
-                    or message["errcode"] != 0
-                    or message.get("errmsg") != ""
-                    or not isinstance(data, dict)
-                    or data.keys() != {"seq"}
-                    or type(data["seq"]) is not int
-                ):
-                    raise ProtocolError(
-                        "invalid_envelope", "Invalid unsolicited envelope"
-                    )
-                self._ignored = min(self._ignored + 1, 2**31 - 1)
-                continue
-            if message["type"] != 1 or not isinstance(data, dict):
-                raise ProtocolError("invalid_envelope", "Invalid response envelope")
-            yield message
-
-    def feed(self, notification: bytes | bytearray) -> DeviceStatus | None:
-        """Return a correlated status once complete, or raise on invalid data."""
-        for message in self._messages(notification):
-            if message["cmd"] != CMD_STATUS or message["session_id"] != 1:
-                self._ignored += 1
-                continue
-            if self._next_sequence is not None:
-                raise ProtocolError(
-                    "unsupported_sequence", "Overlapping status response"
-                )
-            return _parse_status_message(message)
-        return None
-
-
 @dataclass(frozen=True)
 class StatusEvent:
     """An independently observed state event or reconciliation trigger."""
@@ -513,11 +328,125 @@ class UnrecognisedEvent:
     command: int
 
 
-class PersistentDecoder(StatusResponseAssembler):
-    """Decode a continuous stream with per-message resource limits."""
+class PersistentDecoder:
+    """Decode a stream of notifications with per-message resource limits."""
 
     def __init__(self) -> None:
-        super().__init__(continuous=True)
+        self._fragment_count = 0
+        self._generation = 0
+        self._buffer = bytearray()
+        self._fragments = bytearray()
+        self._next_sequence: int | None = None
+        self._received = 0
+        self._notifications = 0
+        self._first_header: tuple[int, int] | None = None
+
+    @property
+    def assembly_generation(self) -> int:
+        """Change when the oldest pending message completes."""
+        return self._generation
+
+    @property
+    def has_partial(self) -> bool:
+        """Whether a frame or numbered message is still incomplete."""
+        return bool(self._buffer or self._next_sequence is not None)
+
+    def incomplete(self, since: int = 0) -> str:
+        """Describe pending data, or whether a message completed after a generation."""
+        if self._next_sequence is not None:
+            return "incomplete_fragments"
+        if not self._buffer:
+            return (
+                "no_response" if self._generation == since else "no_matching_response"
+            )
+        if len(self._buffer) < _HEADER.size:
+            return "incomplete_header"
+        return "incomplete_body"
+
+    @property
+    def reception(self) -> str:
+        """Summarise the received framing without payload contents."""
+        header = "none"
+        if self._first_header is not None:
+            sequence, length = self._first_header
+            header = f"0x{sequence:04X}/{length}"
+        return (
+            f"notifications={self._notifications} bytes={self._received} "
+            f"first_header={header}"
+        )
+
+    def _validate_sequence(self, sequence: int) -> None:
+        if sequence == _SINGLE_FRAME:
+            return
+        if self._next_sequence is None:
+            valid = sequence == 0
+        else:
+            valid = sequence == _FINAL_FRAGMENT or sequence == self._next_sequence
+        if not valid:
+            raise ProtocolError("unsupported_sequence", "Unexpected frame sequence")
+
+    def _assemble_body(self, sequence: int, body: bytes) -> bytes | None:
+        if sequence == _SINGLE_FRAME:
+            return body
+        self._fragment_count += 1
+        if self._fragment_count > _MAX_RESPONSE_FRAMES:
+            raise ProtocolError("frame_limit", "Message frame count exceeded")
+        if len(self._fragments) + len(body) > _RECEIVE_BUDGET:
+            raise ProtocolError("receive_limit", "Message receive budget exceeded")
+        self._fragments.extend(body)
+        if sequence != _FINAL_FRAGMENT:
+            self._next_sequence = sequence + 1
+            return None
+        complete = bytes(self._fragments)
+        self._fragments.clear()
+        self._fragment_count = 0
+        self._next_sequence = None
+        return complete
+
+    def _messages(self, notification: bytes | bytearray) -> Iterator[dict[str, object]]:
+        """Decode complete envelopes, preserving any partial assembly."""
+        self._notifications += 1
+        self._received += len(notification)
+        if len(self._buffer) + len(notification) > _RECEIVE_BUDGET:
+            raise ProtocolError("receive_limit", "Response receive budget exceeded")
+        self._buffer.extend(notification)
+        while len(self._buffer) >= _HEADER.size:
+            header = _frame_header(self._buffer)
+            if self._first_header is None:
+                self._first_header = header
+            sequence, body_length = header
+            self._validate_sequence(sequence)
+            size = _frame_size(sequence, body_length)
+            if len(self._buffer) < size:
+                break
+            body = bytes(self._buffer[_HEADER.size : size])
+            del self._buffer[:size]
+            complete = self._assemble_body(sequence, body)
+            if complete is None:
+                continue
+            if self._next_sequence is None:
+                self._generation += 1
+            message = _decode_payload(_decode_body(complete))
+            for field in ("cmd", "type", "session_id", "errcode"):
+                if type(message.get(field)) is not int:
+                    raise ProtocolError("invalid_envelope", "Invalid response envelope")
+            data = message.get("data")
+            if message["cmd"] == CMD_KEEPALIVE:
+                if (
+                    message["type"] != 0
+                    or message["errcode"] != 0
+                    or message.get("errmsg") != ""
+                    or not isinstance(data, dict)
+                    or data.keys() != {"seq"}
+                    or type(data["seq"]) is not int
+                ):
+                    raise ProtocolError(
+                        "invalid_envelope", "Invalid unsolicited envelope"
+                    )
+                continue
+            if message["type"] != 1 or not isinstance(data, dict):
+                raise ProtocolError("invalid_envelope", "Invalid response envelope")
+            yield message
 
     def feed_messages(
         self,
