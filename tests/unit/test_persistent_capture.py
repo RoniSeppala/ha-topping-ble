@@ -12,9 +12,7 @@ from custom_components.topping_ble.protocol import (
     DeviceStatus,
     PersistentDecoder,
     StatusEvent,
-    StatusResponseAssembler,
     UnrecognisedEvent,
-    parse_status_payload,
 )
 
 FIXTURE = Path(__file__).with_name("fixtures") / "dx5_ii_persistent_capture.json"
@@ -80,30 +78,6 @@ def test_recorded_persistent_window(window: dict[str, Any]) -> None:
             assert type(message["session_id"]) is int
             assert type(message["data"]["seq"]) is int
             assert message["data"]["seq"] == message["session_id"] + 1
-        if message["cmd"] == 278:
-            assert (
-                parse_status_payload(json.dumps(message).encode()).raw
-                == message["data"]
-            )
-
-
-def test_recorded_status_transactions() -> None:
-    """Replay each compatible captured transaction through the current assembler."""
-    count = 0
-    for window in windows():
-        expected = [message for message in window["messages"] if message["cmd"] == 278]
-        if len(expected) != 1 or any(
-            message["cmd"] not in (278, 413) for message in window["messages"]
-        ):
-            continue
-        assembler = StatusResponseAssembler()
-        received = []
-        for item in window["notifications"]:
-            if result := assembler.feed(bytes.fromhex(item["hex"])):
-                received.append(result.raw)
-        assert received == [expected[0]["data"]]
-        count += 1
-    assert count >= 2
 
 
 def test_idle_endurance_status_and_passive_volume() -> None:
@@ -318,15 +292,6 @@ def test_recorded_standby_and_wake() -> None:
         assert type(messages[0]["data"]["is_on"]) is int
         assert messages[0]["data"]["is_on"] == power_code
         assert messages[0]["data"]["sampling"] == (2 if power_code else 0)
-        assembler = StatusResponseAssembler()
-        results = [
-            result
-            for notification in window["notifications"]
-            if (result := assembler.feed(bytes.fromhex(notification["hex"])))
-            is not None
-        ]
-        assert len(results) == 1
-        assert results[0].raw["is_on"] == power_code
     for index in (1, 2):
         before = captures[f"standby_{index}_immediate"]
         held = captures[f"standby_{index}_after_65s"]

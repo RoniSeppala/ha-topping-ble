@@ -47,7 +47,7 @@ def _address_tokens(candidates: list[object]) -> tuple[str, ...]:
 
 
 def _scrub_strings(value: Any, tokens: tuple[str, ...]) -> Any:
-    """Redact any string value still containing a configured identifier token."""
+    """Redact any string or field name still containing a configured identifier."""
     if isinstance(value, str):
         if value != REDACTED and tokens:
             lowered = value.lower()
@@ -55,7 +55,10 @@ def _scrub_strings(value: Any, tokens: tuple[str, ...]) -> Any:
                 return REDACTED
         return value
     if isinstance(value, dict):
-        return {key: _scrub_strings(item, tokens) for key, item in value.items()}
+        return {
+            _scrub_strings(key, tokens): _scrub_strings(item, tokens)
+            for key, item in value.items()
+        }
     if isinstance(value, list):
         return [_scrub_strings(item, tokens) for item in value]
     return value

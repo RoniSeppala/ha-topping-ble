@@ -1,6 +1,5 @@
 """Independently verify the supervised outgoing control capture."""
 
-import copy
 import json
 import struct
 import zlib
@@ -20,7 +19,7 @@ from custom_components.topping_ble.protocol import (
     build_request,
     build_status_request,
     validate_control_status,
-    verify_mute,
+    verify_control,
 )
 from tests.unit.test_persistent_capture import decode_notifications
 
@@ -82,9 +81,7 @@ def status(session: dict[str, Any], phase: str) -> dict[str, Any]:
     return data
 
 
-def audit_session(
-    session: dict[str, Any], *, require_all_acknowledgements: bool = True
-) -> None:
+def audit_session(session: dict[str, Any]) -> None:
     """Audit recorded ordering, authority, transport completion and correlation."""
     events = session["events"]
     offsets = [event["offset_s"] for event in events]
@@ -183,8 +180,7 @@ def audit_session(
     assert all(
         key in responses for key, r in requests.items() if r["message"]["cmd"] == 278
     )
-    if require_all_acknowledgements:
-        assert len(requests) == len(responses)
+    assert len(requests) == len(responses)
     # The two observed safety stops deliberately end before settled status.
     if session["label"] == "wake":
         assert unresolved == "wake_1"
@@ -325,128 +321,6 @@ def test_read_only_range_restoration_and_no_authentication() -> None:
     assert {w["cmd"] for w in writes} == {256, 258, 260, 278}
 
 
-def synthetic_frame(cmd: int, value: object, sid: object = 1) -> bytes:
-    """Generate synthetic negative-case bytes independently from the diagnostic writer."""
-    field = COMMANDS.get(cmd, ("unknown", ()))[0]
-    message = {
-        "cmd": cmd,
-        "type": 0,
-        "session_id": sid,
-        "errcode": 0,
-        "errmsg": "",
-        "data": {field: value},
-    }
-    compressor = zlib.compressobj(9, wbits=-15)
-    body = compressor.compress(json.dumps(message).encode()) + compressor.flush()
-    body += zlib.crc32(body).to_bytes(4, "big")
-    return struct.pack(">2sHH", b"\x5e\xc7", 0xFFFE, len(body)) + body
-
-
-@pytest.mark.parametrize(
-    ("cmd", "value", "sid"),
-    [
-        (260, True, 1),
-        (256, 2, 1),
-        (258, 0, 1),
-        (258, 198, 1),
-        (258, 199, 1),
-        (258, 150, 1),
-        (258, 152.0, 1),
-        (258, "152", 1),
-        (260, 1, True),
-        (260, 1, 0),
-        (262, 1, 1),
-    ],
-)
-def test_synthetic_invalid_experiment_request(
-    cmd: int, value: object, sid: object
-) -> None:
-    with pytest.raises((AssertionError, KeyError)):
-        decode_request(synthetic_frame(cmd, value, sid))
-
-
-def test_synthetic_malformed_or_incomplete_request() -> None:
-    raw = synthetic_frame(260, 1)
-    for damaged in (
-        raw[:-1],
-        raw + b"\x00",
-        b"\x00" + raw[1:],
-        raw[:-1] + bytes([raw[-1] ^ 1]),
-        raw[:2] + b"\xff\xff" + raw[4:],
-    ):
-        with pytest.raises(AssertionError):
-            decode_request(damaged)
-
-
-@pytest.mark.parametrize(
-    "fault",
-    [
-        "missing_approval",
-        "duplicate_write",
-        "mismatch",
-        "missing_status_response",
-        "duplicate_response",
-        "uncertain_outcome",
-    ],
-)
-def test_synthetic_capture_audit_rejects_unsafe_sequence(fault: str) -> None:
-    session = copy.deepcopy(SESSIONS["mute"])
-    events = session["events"]
-    control_index = next(
-        i
-        for i, e in enumerate(events)
-        if e["event"] == "write_intent" and e["phase"] == "mute_1"
-    )
-    response_index = next(
-        i
-        for i, e in enumerate(events)
-        if e["event"] == "message" and e["message"]["cmd"] == 260
-    )
-    if fault == "missing_approval":
-        events[:] = [e for e in events if e.get("label") != "mute_1_approve"]
-    elif fault == "duplicate_write":
-        events.insert(control_index, copy.deepcopy(events[control_index]))
-    elif fault == "mismatch":
-        events[response_index]["message"]["session_id"] = 999
-    elif fault == "missing_status_response":
-        immediate_index = next(
-            i
-            for i, e in enumerate(events)
-            if e["event"] == "message"
-            and e["phase"] == "mute_1_immediate"
-            and e["message"]["cmd"] == 278
-        )
-        del events[immediate_index]
-    elif fault == "duplicate_response":
-        events.insert(response_index, copy.deepcopy(events[response_index]))
-    elif fault == "uncertain_outcome":
-        events[:] = [e for e in events if e.get("phase") != "mute_1_settled"]
-    with pytest.raises(AssertionError):
-        audit_session(session, require_all_acknowledgements=False)
-
-
-@pytest.mark.parametrize("delayed", [False, True])
-def test_synthetic_missing_or_delayed_ack_can_be_reconciled(delayed: bool) -> None:
-    """The commanded state can be verified without a prompt setter acknowledgement."""
-    session = copy.deepcopy(SESSIONS["mute"])
-    events = session["events"]
-    index = next(
-        i
-        for i, e in enumerate(events)
-        if e["event"] == "message" and e["message"]["cmd"] == 260
-    )
-    ack = events.pop(index)
-    if delayed:
-        index = next(
-            i
-            for i, e in enumerate(events)
-            if e["event"] == "write_intent" and e["phase"] == "mute_1_settled"
-        )
-        ack["offset_s"] = events[index - 1]["offset_s"]
-        events.insert(index, ack)
-    audit_session(session, require_all_acknowledgements=delayed)
-
-
 def test_production_encodes_all_recorded_control_and_status_requests() -> None:
     for session in SESSIONS.values():
         for event in session["events"]:
@@ -458,13 +332,8 @@ def test_production_encodes_all_recorded_control_and_status_requests() -> None:
             ) == bytes.fromhex(event["hex"])
 
 
-@pytest.mark.parametrize("value", [True, False, -1, 2, 1.0, "1", None])
-def test_production_rejects_invalid_mute_values(value: object) -> None:
-    with pytest.raises(ProtocolError):
-        build_request(260, 1, {"is_mute": value})
-
-
-def test_production_correlates_recorded_mute_notifications() -> None:
+@pytest.mark.parametrize("session", SESSIONS.values(), ids=SESSIONS.keys())
+def test_production_correlates_recorded_notifications(session: dict[str, Any]) -> None:
     decoder = PersistentDecoder()
     # The diagnostic sent the immediate query before the setter acknowledgement
     # arrived. Its responses still arrived in request order. Replay those
@@ -474,7 +343,7 @@ def test_production_correlates_recorded_mute_notifications() -> None:
         DeviceStatus | StatusEvent | CommandAcknowledgement | UnrecognisedEvent
     ] = []
     expected: list[DeviceStatus | CommandAcknowledgement] = []
-    for event in SESSIONS["mute"]["events"]:
+    for event in session["events"]:
         if event["event"] == "write_intent":
             pending.append(event["message"])
         elif event["event"] == "notify":
@@ -496,10 +365,12 @@ def test_production_correlates_recorded_mute_notifications() -> None:
             message = event["message"]
             if message["cmd"] == 278:
                 status = DeviceStatus(message["data"])
-                validate_control_status(status)
+                validate_control_status(status, power=True)
                 expected.append(status)
-            elif message["cmd"] == 260 and message["session_id"] != 0:
-                expected.append(CommandAcknowledgement(260, message["session_id"]))
+            elif message["cmd"] in COMMANDS and message["session_id"] != 0:
+                expected.append(
+                    CommandAcknowledgement(message["cmd"], message["session_id"])
+                )
     assert [
         message
         for message in received
@@ -525,6 +396,7 @@ def test_production_rejects_invalid_session_id(sid: Any) -> None:
         (256, {"is_on": True}),
         (262, {"input_type": 4}),
         (264, {"output_type": 7}),
+        *((260, {"is_mute": value}) for value in (True, False, -1, 2, 1.0, "1", None)),
         (260, {}),
         (260, {"is_mute": 1, "volume": 151}),
         (278, []),
@@ -544,6 +416,8 @@ def test_production_verifies_recorded_mute_transitions() -> None:
         phase = f"mute_{index}"
         before = DeviceStatus(status(session, phase + "_before"))
         after = DeviceStatus(status(session, phase + "_immediate"))
-        verify_mute(before, after, value)
+        verify_control(before, after, 260, value)
         with pytest.raises(ProtocolError, match="volume"):
-            verify_mute(before, DeviceStatus({**after.raw, "volume": 198}), value)
+            verify_control(
+                before, DeviceStatus({**after.raw, "volume": 198}), 260, value
+            )

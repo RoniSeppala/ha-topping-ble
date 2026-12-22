@@ -29,8 +29,4 @@ class ToppingBinarySensor(ToppingEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool | None:
-        status = self.coordinator.data_or_none
-        if status is None:
-            return None
-        value = status.raw[self._field]
-        return bool(value) if value in (0, 1) else None
+        return self._flag(self._field)

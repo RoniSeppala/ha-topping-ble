@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -11,14 +12,19 @@ from typing import TYPE_CHECKING
 
 from .control import BENIGN_UNSOLICITED_COMMANDS, is_baseline_fresh
 from .protocol import (
+    CMD_MUTE,
+    CMD_STATUS,
+    CMD_VOLUME,
+    ROUTING_FIELDS,
     DeviceStatus,
     ProtocolError,
     StatusEvent,
     UnrecognisedEvent,
     validate_control_status,
-    verify_mute,
+    verify_control,
 )
 from .transport import (
+    BACKOFF,
     CONTROL_WAIT_TIMEOUT,
     RESPONSE_TIMEOUT,
     CommunicationError,
@@ -31,7 +37,6 @@ if TYPE_CHECKING:
     from .coordinator import ToppingCoordinator
 
 _LOGGER = logging.getLogger(__name__)
-BACKOFF = (5, 15, 30, 60, 120, 300)
 STABLE_SECONDS = 60
 INITIAL_TIMEOUT = 60
 MIN_REQUEST_INTERVAL = 2
@@ -65,6 +70,7 @@ class PersistentMonitor:
         self._requesting = False
         self._operation = asyncio.Lock()
         self._controlling = False
+        self._control_reconciling = False
         self._request_events: dict[str, int] = {}
         self._routing_dirty = False
         self._routing_during_request = False
@@ -76,6 +82,15 @@ class PersistentMonitor:
     @property
     def _baseline_max_age(self) -> float:
         return self.interval + RESPONSE_TIMEOUT + MIN_REQUEST_INTERVAL
+
+    def _baseline_fresh(self) -> bool:
+        """Whether the last full status is clean and recent enough to act on."""
+        return is_baseline_fresh(
+            now=self._loop.time(),
+            full_status_at=self._full_status_at,
+            dirty=self._control_dirty,
+            max_age=self._baseline_max_age,
+        )
 
     async def start(self) -> DeviceStatus:
         """Require initial validation before entry setup can succeed."""
@@ -181,6 +196,16 @@ class PersistentMonitor:
     def _on_unrecognised(self, event: UnrecognisedEvent) -> None:
         if self._stopping or event.command in BENIGN_UNSOLICITED_COMMANDS:
             return
+        if (
+            event.command == CMD_STATUS
+            and not self._controlling
+            and not self._control_reconciling
+            and self._session is not None
+            and self._session.awaiting_response
+        ):
+            # The outstanding reply follows this unsolicited status and settles it.
+            # Another request could otherwise repeat the exchange indefinitely.
+            return
         if not self._controlling:
             self.coordinator.invalidate_pending_volume()
         self._control_dirty = True
@@ -196,34 +221,29 @@ class PersistentMonitor:
             return
         status = self.coordinator.data
         input_options = status.raw.get("input_options") if status is not None else None
-        coupled_route = event.field in (
-            "output_type",
-            "step",
-            "mode",
-            "volume_memory_mode",
-        ) or (
-            event.field == "input_type"
-            and (
-                status is None
-                or status.raw.get("volume_memory_mode") not in (1, 2)
-                or type(input_options) is not int
-                or event.value not in range(4)
-                or not input_options & (1 << event.value)
-            )
+        coupled_route = event.field in ROUTING_FIELDS and (
+            event.field != "input_type"
+            or status is None
+            or status.raw.get("volume_memory_mode") not in (1, 2)
+            or type(input_options) is not int
+            or event.value not in range(4)
+            or not input_options & (1 << event.value)
         )
         if not self._controlling and (
             coupled_route
-            or event.field
-            in (
-                "is_on",
-                "is_mute",
-                "volume",
-                "input_type",
-                "headphone_gain",
-                "peq_index",
+            or (
+                event.field
+                in (
+                    "is_on",
+                    "is_mute",
+                    "volume",
+                    "input_type",
+                    "headphone_gain",
+                    "peq_index",
+                )
+                and self.coordinator.data is not None
+                and self.coordinator.data.raw.get(event.field) != event.value
             )
-            and self.coordinator.data is not None
-            and self.coordinator.data.raw.get(event.field) != event.value
         ):
             self.coordinator.invalidate_pending_volume()
         if coupled_route:
@@ -298,24 +318,16 @@ class PersistentMonitor:
                 raise ControlRejected(
                     "Control authorisation ended", "control", "not_ready"
                 )
-            max_age = self._baseline_max_age
             reconciled = False
             if (
                 self._control_dirty
                 or (
-                    (command != 260 or value == 0)
+                    (command != CMD_MUTE or value == 0)
                     and self._pending_control_baseline is not None
                 )
-                or (
-                    command == 260
-                    and not is_baseline_fresh(
-                        now=self._loop.time(),
-                        full_status_at=self._full_status_at,
-                        dirty=self._control_dirty,
-                        max_age=max_age,
-                    )
-                )
+                or (command == CMD_MUTE and not self._baseline_fresh())
             ):
+                self._control_reconciling = True
                 await self._retrieve_locked(session)
                 reconciled = True
                 if self._stopping or self._session is not session or not self._ready:
@@ -328,14 +340,9 @@ class PersistentMonitor:
                     )
             # Mute and unmute share the fast cached path while the full-status
             # baseline remains clean and within its monotonic freshness bound.
-            reuse_mute = command == 260 and is_baseline_fresh(
-                now=self._loop.time(),
-                full_status_at=self._full_status_at,
-                dirty=self._control_dirty,
-                max_age=max_age,
-            )
+            reuse_mute = command == CMD_MUTE and self._baseline_fresh()
             reuse_volume = (
-                command == 258
+                command == CMD_VOLUME
                 and self._loop.time() < reuse_until
                 and self.coordinator.data == context
             )
@@ -347,19 +354,11 @@ class PersistentMonitor:
             baseline_verified = reconciled or self._pending_control_baseline is None
 
             def authorised_at_submission() -> bool:
-                now = self._loop.time()
-                return (
-                    authorised()
-                    and (not reuse_volume or reconciled or now < reuse_until)
-                    and (
-                        command != 260
-                        or reconciled
-                        or is_baseline_fresh(
-                            now=now,
-                            full_status_at=self._full_status_at,
-                            dirty=self._control_dirty,
-                            max_age=max_age,
-                        )
+                return authorised() and (
+                    reconciled
+                    or (
+                        (not reuse_volume or self._loop.time() < reuse_until)
+                        and (command != CMD_MUTE or self._baseline_fresh())
                     )
                 )
 
@@ -380,16 +379,16 @@ class PersistentMonitor:
                 baseline=baseline,
                 baseline_verified=baseline_verified,
             )
-            if command == 260 and was_submitted:
+            if command == CMD_MUTE and was_submitted:
                 self._pending_control_baseline = after
                 self._schedule_post_control_refresh()
-            elif command != 260:
+            elif command != CMD_MUTE:
                 self._pending_control_baseline = None
                 self._control_dirty = False
                 self._routing_dirty = False
             return after
         finally:
-            self._controlling = False
+            self._controlling = self._control_reconciling = False
             self._operation.release()
 
     async def _retrieve(self, session: PersistentSession) -> None:
@@ -411,15 +410,7 @@ class PersistentMonitor:
                 self._schedule_event_refresh()
                 if not self._ready:
                     return
-                for field in (
-                    "input_type",
-                    "output_type",
-                    "volume",
-                    "headphone_gain",
-                    "step",
-                    "mode",
-                    "volume_memory_mode",
-                ):
+                for field in (*ROUTING_FIELDS, "volume", "headphone_gain"):
                     if field in self.coordinator.data.raw:
                         raw[field] = self.coordinator.data.raw[field]
                     else:
@@ -444,7 +435,7 @@ class PersistentMonitor:
                 expected_mute = expected.raw["is_mute"]
                 assert type(expected_mute) is int
                 try:
-                    verify_mute(expected, result, expected_mute)
+                    verify_control(expected, result, CMD_MUTE, expected_mute)
                 except ProtocolError as error:
                     _LOGGER.debug(
                         "Mute reconciliation verification failed (%s): %s",
@@ -481,10 +472,8 @@ class PersistentMonitor:
 
     async def _wait(self, delay: float) -> None:
         """Wake early on a notification, manual request or session loss."""
-        try:
+        with contextlib.suppress(TimeoutError):
             await asyncio.wait_for(self._wake.wait(), timeout=delay)
-        except TimeoutError:
-            pass
         self._wake.clear()
 
     async def _monitor(self, session: PersistentSession) -> None:

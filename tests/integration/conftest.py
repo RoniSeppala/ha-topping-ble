@@ -1,5 +1,6 @@
 """Fixtures using Home Assistant's synthetic Bluetooth infrastructure."""
 
+import asyncio
 import json
 import struct
 import zlib
@@ -7,26 +8,32 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import DEFAULT, AsyncMock, MagicMock, patch
 
 import pytest
 from bleak import BleakClient
 from homeassistant.components import bluetooth
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry, entity_registry
 from homeassistant.setup import async_setup_component
+from pytest_homeassistant.common import MockConfigEntry  # type: ignore[import-untyped]
 from pytest_homeassistant.components.bluetooth import (  # type: ignore[import-untyped]
     FakeRemoteScanner,
     generate_advertisement_data,
     generate_ble_device,
 )
 
-from custom_components.topping_ble import transport
+from custom_components.topping_ble import coordinator, transport
 from custom_components.topping_ble.const import DOMAIN
 
 ADDRESS = "AA:BB:CC:DD:EE:01"
 SECOND = "AA:BB:CC:DD:EE:02"
+# Literals from docs/protocol.md, deliberately independent of production code.
+SERVICE_UUID = "000090fb-0000-1000-8000-00805f9b34fb"
+WRITE_UUID = "00008efa-0000-1000-8000-00805f9b34fb"
+NOTIFY_UUID = "00009cf1-0000-1000-8000-00805f9b34fb"
 SCANNERS = {
     "local": "AA:BB:CC:DD:00:01",
     "proxy": "AA:BB:CC:DD:00:02",
@@ -75,6 +82,80 @@ def response_frame(message: dict[str, Any]) -> bytes:
     )
 
 
+def event_frame(cmd: int, **data: object) -> bytes:
+    return response_frame(
+        {
+            "cmd": cmd,
+            "type": 1,
+            "session_id": 0,
+            "errcode": 0,
+            "errmsg": "",
+            "data": data,
+        }
+    )
+
+
+def status_frame(**settings: object) -> bytes:
+    message = json.loads(zlib.decompress(FRAME[6:-4], wbits=-15))
+    message["data"].update(settings)
+    return response_frame(message)
+
+
+def invalid_errmsg_frame(errmsg: dict[str, object]) -> bytes:
+    message = json.loads(zlib.decompress(FRAME[6:-4], wbits=-15))
+    del message["errmsg"]
+    message.update(errmsg)
+    return response_frame(message)
+
+
+async def wait_until(predicate: Callable[[], object]) -> None:
+    """Allow the integration's background task to complete mocked operations."""
+    async with asyncio.timeout(3):
+        while not predicate():  # noqa: ASYNC110 - any observable state can end it.
+            await asyncio.sleep(0.001)
+
+
+async def reached(event: asyncio.Event) -> None:
+    """Wait for a simulated operation without hanging the suite if it is lost."""
+    async with asyncio.timeout(3):
+        await event.wait()
+
+
+async def settle() -> None:
+    """Let mocked backend futures and the monitor task advance without wall-clock delay."""
+    for _ in range(50):
+        await asyncio.sleep(0)
+
+
+def create_entry(
+    hass: HomeAssistant,
+    address: str = ADDRESS,
+    *,
+    disable_polling: bool = False,
+    options: dict[str, object] | None = None,
+) -> ConfigEntry:
+    mock_entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=address,
+        data={CONF_ADDRESS: address},
+        pref_disable_polling=disable_polling,
+        options=options or {},
+    )
+    mock_entry.add_to_hass(hass)
+    entry: ConfigEntry = mock_entry
+    return entry
+
+
+def entity_ids(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
+    """Map the entity key, the unique ID without its address, to the entity ID."""
+    return {
+        entity.unique_id.removeprefix(f"{entry.unique_id}_"): entity.entity_id
+        for entity in entity_registry.async_entries_for_config_entry(
+            entity_registry.async_get(hass), entry.entry_id
+        )
+    }
+
+
 def advertise(
     hass: HomeAssistant,
     address: str = ADDRESS,
@@ -103,18 +184,20 @@ class SimulatedGatt:
         self.client = MagicMock(spec=BleakClient)
         self.client.is_connected = True
         self.write = MagicMock(
-            uuid=transport.WRITE_UUID,
+            uuid=WRITE_UUID,
             properties=["write-without-response"],
             max_write_without_response_size=260,
         )
-        self.notify = MagicMock(uuid=transport.NOTIFY_UUID, properties=["notify"])
+        self.notify = MagicMock(uuid=NOTIFY_UUID, properties=["notify"])
         self.service = MagicMock(characteristics=[self.write, self.notify])
         self.client.services.get_service.return_value = self.service
+        self.client.services.get_service.side_effect = lambda uuid: (
+            DEFAULT if uuid == SERVICE_UUID else None
+        )
         self.callback: Callable[[Any, bytearray], None] | None = None
         self.disconnected: Callable[[Any], None] | None = None
         self.persistent = False
-        self.expected_setters: list[int] = []
-        self.expected_new_setters: list[tuple[int, int]] = []
+        self.expected_setters: list[tuple[int, int]] = []
         self.control = False
         self.pre_request = FRAME
         self.response = FRAME
@@ -122,6 +205,14 @@ class SimulatedGatt:
         self.client.start_notify.side_effect = self.subscribe
         self.client.write_gatt_char.side_effect = self.transmit
         self.client.disconnect.side_effect = self.disconnect
+
+    @property
+    def commands(self) -> list[int]:
+        """List the application commands written on this connection."""
+        return [
+            decode_request(call.args[1])["cmd"]
+            for call in self.client.write_gatt_char.call_args_list
+        ]
 
     async def subscribe(
         self, characteristic: Any, callback: Callable[[Any, bytearray], None]
@@ -212,29 +303,24 @@ class SimulatedGatt:
         if not self.persistent and not self.control:
             assert len(writes) <= 1
         setters = []
-        new_setters = []
         sessions = []
         for write in writes:
             assert write.args[0] is self.write
             request = decode_request(write.args[1])
             sessions.append(request["session_id"])
-            if request["cmd"] == 260:
-                assert self.control and request["data"].keys() == {"is_mute"}
-                value = request["data"]["is_mute"]
-                assert type(value) is int and value in (0, 1)
-                setters.append(value)
-            elif request["cmd"] in (256, 258, 262, 264):
+            if request["cmd"] in (256, 258, 260, 262, 264):
                 assert self.control
                 field, allowed = {
                     256: ("is_on", range(2)),
                     258: ("volume", range(199)),
+                    260: ("is_mute", range(2)),
                     262: ("input_type", range(4)),
                     264: ("output_type", range(7)),
                 }[request["cmd"]]
                 assert request["data"].keys() == {field}
                 value = request["data"][field]
                 assert type(value) is int and value in allowed
-                new_setters.append((request["cmd"], value))
+                setters.append((request["cmd"], value))
             else:
                 assert request["cmd"] == 278 and request["data"] == {}
                 if request["session_id"] == 1:
@@ -247,7 +333,6 @@ class SimulatedGatt:
             )
         assert sessions == list(range(1, len(sessions) + 1))
         assert setters == self.expected_setters
-        assert new_setters == self.expected_new_setters
 
 
 class Simulation:
@@ -260,6 +345,10 @@ class Simulation:
         self.unregister: dict[str, Callable[[], None]] = {}
         self.configure: Callable[[SimulatedGatt], None] = lambda _: None
         self.connect = AsyncMock(side_effect=self.establish)
+
+    @property
+    def commands(self) -> list[list[int]]:
+        return [gatt.commands for gatt in self.clients]
 
     async def establish(
         self, client_class: Any, device: Any, name: str, **kwargs: Any
@@ -290,7 +379,7 @@ async def verify_isolation(hass: HomeAssistant) -> AsyncIterator[None]:
     assert not device_registry.async_get(hass).devices
     assert not entity_registry.async_get(hass).entities
     assert not hass.states.async_all()
-    assert DOMAIN not in hass.data
+    assert not hass.data.get(coordinator._POWER_PENDING)
     assert not hass.data.get(transport._TRANSACTIONS)
 
 

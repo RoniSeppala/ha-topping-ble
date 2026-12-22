@@ -11,11 +11,13 @@ if TYPE_CHECKING:
     from .coordinator import ToppingConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
+# Plain names: this module must import without Home Assistant.
+PLATFORMS = ("sensor", "binary_sensor", "button", "switch", "number", "select")
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> bool:
     """Require a successful status update and start entry-owned polling."""
-    from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_STOP, Platform
+    from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_STOP
     from homeassistant.exceptions import ConfigEntryError
 
     from .coordinator import ToppingCoordinator
@@ -36,17 +38,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> b
             await coordinator.async_config_entry_first_refresh()
             _LOGGER.debug("Initial entry refresh succeeded")
         entry.runtime_data = coordinator
-        await hass.config_entries.async_forward_entry_setups(
-            entry,
-            [
-                Platform.SENSOR,
-                Platform.BINARY_SENSOR,
-                Platform.BUTTON,
-                Platform.SWITCH,
-                Platform.NUMBER,
-                Platform.SELECT,
-            ],
-        )
+        await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     except BaseException:
         # A concurrent shutdown can be awaiting cancellation of this setup task.
         if not coordinator.stopping:
@@ -58,20 +50,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> b
 
 async def async_unload_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> bool:
     """Release the entry's active transaction and scheduled updates."""
-    from homeassistant.const import Platform
-
     await entry.runtime_data.async_shutdown()
-    if not await hass.config_entries.async_unload_platforms(
-        entry,
-        [
-            Platform.SENSOR,
-            Platform.BINARY_SENSOR,
-            Platform.BUTTON,
-            Platform.SWITCH,
-            Platform.NUMBER,
-            Platform.SELECT,
-        ],
-    ):
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
     _LOGGER.debug("Entry unloaded")
     return True

@@ -45,9 +45,10 @@ from .conftest import (
     SimulatedGatt,
     Simulation,
     advertise,
+    reached,
+    status_frame,
+    wait_until,
 )
-from .test_persistent import wait_until
-from .test_transport import status_frame
 
 CUSTOM_TITLE = "Desk Amplifier Private Title Canary"
 
@@ -393,6 +394,26 @@ async def test_diagnostics_persistent_disconnected_and_control_disabled(
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_diagnostics_redacts_identifiers_in_status_field_names(
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, simulation: Simulation
+) -> None:
+    """Device-supplied field names are as untrusted as their values."""
+    advertise(hass)
+    simulation.configure = lambda gatt: setattr(
+        gatt, "response", status_frame(**{f"peer_{ADDRESS.replace(':', '')}": 1})
+    )
+    entry = _create_diagnostics_entry(hass, options={})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    diagnostics, raw_http = await _fetch_diagnostics_and_raw_http(
+        hass, hass_client, entry
+    )
+    assert diagnostics["status"][REDACTED] == 1
+    assert diagnostics["status"]["volume"] == 100
+    _assert_no_identifiers_in_json(json.dumps(diagnostics), entry)
+    _assert_no_identifiers_in_json(raw_http, entry, include_static_model_names=False)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_diagnostics_does_not_wait_on_active_transaction_lock(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
@@ -428,7 +449,7 @@ async def test_diagnostics_does_not_wait_on_active_transaction_lock(
 
     simulation.configure = hold_transaction
     refresh_task = asyncio.create_task(entry.runtime_data.async_refresh())
-    await entered.wait()
+    await reached(entered)
     assert entry.runtime_data._operation.locked()
 
     connect_count_before = simulation.connect.await_count

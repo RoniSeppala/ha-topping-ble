@@ -11,9 +11,7 @@ from homeassistant.helpers import entity_registry
 
 from custom_components.topping_ble.sensor import RAW_FIELDS
 
-from .conftest import WIRE, Simulation, advertise
-from .test_lifecycle import create_entry
-from .test_transport import status_frame
+from .conftest import WIRE, Simulation, advertise, create_entry, status_frame
 
 RECORDED = json.loads(
     (Path(__file__).parents[1] / "unit/fixtures/dx5_ii_status_wire.json").read_text()

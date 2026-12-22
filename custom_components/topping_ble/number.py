@@ -2,18 +2,18 @@
 
 from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .control import volume_in_half_db
 from .coordinator import ToppingConfigEntry
 from .entity import ToppingEntity
-from .protocol import ProtocolError
+from .protocol import CMD_VOLUME, ProtocolError
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ToppingConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Register the volume control with stable identity."""
     async_add_entities([VolumeControl(entry.runtime_data, "volume_control")])
@@ -28,7 +28,7 @@ class VolumeControl(ToppingEntity, NumberEntity):
 
     @property
     def available(self) -> bool:
-        return super().available and self.coordinator.available_for(258)
+        return super().available and self.coordinator.available_for(CMD_VOLUME)
 
     @property
     def native_step(self) -> float:

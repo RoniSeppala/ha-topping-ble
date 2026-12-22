@@ -24,3 +24,9 @@ class ToppingEntity(CoordinatorEntity[ToppingCoordinator]):
             model="DX5 II",
             name="TOPPING DX5 II",
         )
+
+    def _flag(self, field: str) -> bool | None:
+        """Read a 0 or 1 setting; any other value is unknown."""
+        status = self.coordinator.data_or_none
+        value = None if status is None else status.raw[field]
+        return bool(value) if value in (0, 1) else None

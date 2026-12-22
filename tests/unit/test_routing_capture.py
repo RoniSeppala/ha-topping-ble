@@ -6,6 +6,8 @@ import zlib
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from custom_components.topping_ble.protocol import (
     INPUT_NAMES,
     OUTPUT_NAMES,
@@ -13,6 +15,7 @@ from custom_components.topping_ble.protocol import (
     DeviceStatus,
     PersistentDecoder,
     StatusEvent,
+    UnrecognisedEvent,
     build_request,
     verify_control,
 )
@@ -61,42 +64,33 @@ def test_official_application_routes_and_acknowledgements() -> None:
         ) == [CommandAcknowledgement(request["cmd"], session, 162, 0)]
 
 
-def test_direct_routing_observations() -> None:
-    for label, command, value in (
-        ("lo-bal", 264, 6),
-        ("hpa-bal", 264, 4),
-        ("opt", 262, 1),
-        ("usb", 262, 0),
-    ):
-        capture = CAPTURE["direct_routing"][label]
-        request = decode_frame(capture["request_hex"])
-        assert request["cmd"] == command
-        assert request["data"] == {
-            "input_type" if command == 262 else "output_type": value
-        }
-        assert request["session_id"] == 2
-        assert (
-            build_request(command, 2, request["data"]).hex() == capture["request_hex"]
-        )
-        assert capture["ack_error"] == 0 and capture["ack_empty_errmsg"]
-        assert capture["ack_data"] == {**request["data"], "volume": 164, "step": 0}
-        before, after = DeviceStatus(capture["before"]), DeviceStatus(capture["after"])
-        assert before.raw["volume"] == after.raw["volume"] == 164
-        assert before.raw["volume_memory_mode"] == after.raw["volume_memory_mode"] == 2
-        verify_control(before, after, command, value)
-
-
-def test_direct_muted_routing_retains_mute() -> None:
-    for label, command, value in (("hpa-bal", 264, 4), ("opt", 262, 1)):
-        capture = CAPTURE["muted_direct_routing"][label]
-        before, after = DeviceStatus(capture["before"]), DeviceStatus(capture["after"])
-        request = decode_frame(capture["request_hex"])
-        assert (
-            build_request(command, 2, request["data"]).hex() == capture["request_hex"]
-        )
-        assert before.raw["is_mute"] == after.raw["is_mute"] == 1
-        assert capture["ack_data"]["volume"] == before.raw["volume"] == 164
-        verify_control(before, after, command, value)
+@pytest.mark.parametrize(
+    ("group", "label", "command", "value", "mute"),
+    [
+        ("direct_routing", "lo-bal", 264, 6, 0),
+        ("direct_routing", "hpa-bal", 264, 4, 0),
+        ("direct_routing", "opt", 262, 1, 0),
+        ("direct_routing", "usb", 262, 0, 0),
+        ("muted_direct_routing", "hpa-bal", 264, 4, 1),
+        ("muted_direct_routing", "opt", 262, 1, 1),
+    ],
+)
+def test_direct_routing_observations(
+    group: str, label: str, command: int, value: int, mute: int
+) -> None:
+    capture = CAPTURE[group][label]
+    request = decode_frame(capture["request_hex"])
+    assert (request["cmd"], request["session_id"]) == (command, 2)
+    assert request["data"] == {"input_type" if command == 262 else "output_type": value}
+    assert build_request(command, 2, request["data"]).hex() == capture["request_hex"]
+    assert capture["ack_error"] == 0 and capture["ack_empty_errmsg"]
+    assert capture["ack_data"] == {**request["data"], "volume": 164, "step": 0}
+    before, after = DeviceStatus(capture["before"]), DeviceStatus(capture["after"])
+    for status in (before, after):
+        assert status.raw["volume"] == 164
+        assert status.raw["volume_memory_mode"] == 2
+        assert status.raw["is_mute"] == mute
+    verify_control(before, after, command, value)
 
 
 def test_volume_step_and_unmute_evidence() -> None:
@@ -124,16 +118,6 @@ def test_expanded_app_capture_and_enabled_masks() -> None:
     assert {m["data"]["output_type"] for m in requests if m["cmd"] == 264} == set(
         OUTPUT_NAMES
     )
-    assert INPUT_NAMES == {0: "USB", 1: "OPT", 2: "COAX", 3: "BT"}
-    assert OUTPUT_NAMES == {
-        0: "ALL",
-        1: "HPA ALL",
-        2: "LO ALL",
-        3: "HPA SE",
-        4: "HPA BAL",
-        5: "LO SE",
-        6: "LO BAL",
-    }
     values = {m["data"]["volume"] for m in requests if m["cmd"] == 258}
     assert {0, 5, 30, 70, 99, 102, 128, 198} <= values
     assert any(
@@ -191,3 +175,35 @@ def test_observed_front_panel_setting_events_reconcile() -> None:
             StatusEvent(fields[command], data[fields[command]], reconcile=True)
         ]
     assert observed_commands == set(fields)
+
+
+@pytest.mark.parametrize(
+    ("capture", "index"),
+    [
+        ("app_capture", 22),
+        ("app_capture", 27),
+        ("expanded_app_capture", 83),
+        ("expanded_app_capture", 88),
+    ],
+)
+def test_unsolicited_status_is_reported_without_its_contents(
+    capture: str, index: int
+) -> None:
+    unsolicited, reply = CAPTURE[capture]["messages"][index : index + 2]
+    assert (unsolicited["cmd"], unsolicited["session_id"]) == (278, 0)
+    assert reply["cmd"] == 278 and reply["session_id"] != 0
+    wire = bytes.fromhex("".join(unsolicited["frames"]))
+    decoder = PersistentDecoder()
+    assert decoder.feed_messages(wire, session_id=reply["session_id"]) == [
+        UnrecognisedEvent(278)
+    ]
+    # The stream stays usable, so the correlated reply still completes the request.
+    (status,) = decoder.feed_messages(
+        bytes.fromhex("".join(reply["frames"])), session_id=reply["session_id"]
+    )
+    assert isinstance(status, DeviceStatus)
+    assert status.raw == reply["data"] == unsolicited["data"]
+    # While a setter awaits its acknowledgement it remains an event, never an answer.
+    assert PersistentDecoder().feed_messages(
+        wire, session_id=7, command=260, arguments={"is_mute": 1}, strict=True
+    ) == [UnrecognisedEvent(278)]

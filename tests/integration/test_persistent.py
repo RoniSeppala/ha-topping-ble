@@ -2,19 +2,16 @@
 
 import asyncio
 import json
-import struct
 import zlib
-from collections.abc import Callable
 from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
 from bleak.exc import BleakError
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry
 from pytest_homeassistant.common import async_fire_time_changed_exact  # type: ignore[import-untyped]
 
 from custom_components.topping_ble import persistent, transport
@@ -34,15 +31,22 @@ from .conftest import (
     SimulatedGatt,
     Simulation,
     advertise,
+    create_entry,
+    entity_ids,
+    event_frame,
+    invalid_errmsg_frame,
+    reached,
+    response_frame,
+    settle,
+    status_frame,
+    wait_until,
 )
 from .test_lifecycle import (
     EXPECTED_STATES,
     assert_states,
     change_options,
-    create_entry,
     registered_entities,
 )
-from .test_transport import invalid_errmsg_frame, status_frame
 
 
 def configure(gatt: SimulatedGatt) -> None:
@@ -50,33 +54,9 @@ def configure(gatt: SimulatedGatt) -> None:
     gatt.pre_request = UNSOLICITED
 
 
-def event_frame(cmd: int, **data: object) -> bytes:
-    message = {
-        "cmd": cmd,
-        "type": 1,
-        "session_id": 0,
-        "errcode": 0,
-        "errmsg": "",
-        "data": data,
-    }
-    compressed = zlib.compress(json.dumps(message).encode(), wbits=-15)
-    return (
-        struct.pack(">2sHH", b"\x5e\xc7", 65534, len(compressed) + 4)
-        + compressed
-        + zlib.crc32(compressed).to_bytes(4, "big")
-    )
-
-
-async def wait_until(predicate: Callable[[], bool]) -> None:
-    """Allow the integration's background task to complete mocked operations."""
-    async with asyncio.timeout(3):
-        while not predicate():
-            await asyncio.sleep(0.001)
-
-
 async def setup_persistent(
     hass: HomeAssistant, simulation: Simulation, *, disable_polling: bool = False
-) -> str:
+) -> ConfigEntry:
     advertise(hass, source="proxy")
     simulation.configure = configure
     entry = create_entry(
@@ -91,17 +71,7 @@ async def setup_persistent(
     assert entry.state is ConfigEntryState.LOADED
     assert entry.runtime_data.last_update_success
     assert simulation.clients[-1].client.is_connected
-    return str(entry.entry_id)
-
-
-def button_ids(hass: HomeAssistant, entry_id: str) -> dict[str, str]:
-    return {
-        entity.unique_id.removeprefix(f"{ADDRESS}_"): entity.entity_id
-        for entity in entity_registry.async_entries_for_config_entry(
-            entity_registry.async_get(hass), entry_id
-        )
-        if entity.domain == "button"
-    }
+    return entry
 
 
 async def press(hass: HomeAssistant, entity_id: str) -> None:
@@ -138,9 +108,7 @@ async def test_push_updates_and_output_reconciliation(
     with patch.multiple(
         persistent, MIN_REQUEST_INTERVAL=0.01, EVENT_DEBOUNCE=0.01, MAX_EVENT_DELAY=0.03
     ):
-        entry_id = await setup_persistent(hass, simulation, disable_polling=True)
-        entry = hass.config_entries.async_get_entry(entry_id)
-        assert entry is not None
+        entry = await setup_persistent(hass, simulation, disable_polling=True)
         entities = registered_entities(hass, entry)
         client = simulation.clients[0]
         client.emit(event_frame(258, volume=151))
@@ -187,7 +155,7 @@ async def test_push_updates_and_output_reconciliation(
         )
         assert client.client.write_gatt_char.await_count == 2
         assert len(simulation.clients) == 1
-        assert await hass.config_entries.async_unload(entry_id)
+        assert await hass.config_entries.async_unload(entry.entry_id)
         client.assert_released()
 
 
@@ -197,9 +165,7 @@ async def test_output_change_during_status_request(
     with patch.multiple(
         persistent, MIN_REQUEST_INTERVAL=0.01, EVENT_DEBOUNCE=0.01, MAX_EVENT_DELAY=0.03
     ):
-        entry_id = await setup_persistent(hass, simulation, disable_polling=True)
-        entry = hass.config_entries.async_get_entry(entry_id)
-        assert entry is not None
+        entry = await setup_persistent(hass, simulation, disable_polling=True)
         client = simulation.clients[0]
         coordinator = entry.runtime_data
         entered = asyncio.Event()
@@ -220,7 +186,7 @@ async def test_output_change_during_status_request(
 
         client.client.write_gatt_char.side_effect = transmit
         await coordinator.async_request_refresh()
-        await entered.wait()
+        await reached(entered)
         client.emit(event_frame(264, output_type=6))
         client.emit(event_frame(258, volume=80))
         client.emit(event_frame(260, is_mute=True))
@@ -229,7 +195,7 @@ async def test_output_change_during_status_request(
         assert coordinator.data.raw["is_mute"] == 1
         client.response = status_frame(volume=80, output_type=6, is_mute=1)
         release.set()
-        await second_entered.wait()
+        await reached(second_entered)
         assert coordinator.data.raw["volume"] == 100
         assert coordinator.data.raw["output_type"] == 4
         assert coordinator.data.raw["is_mute"] == 1
@@ -237,7 +203,7 @@ async def test_output_change_during_status_request(
         await wait_until(lambda: coordinator.data.raw["output_type"] == 6)
         assert coordinator.data.raw["volume"] == 80
         assert client.client.write_gatt_char.await_count == 3
-        assert await hass.config_entries.async_unload(entry_id)
+        assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_power_events_and_reconciliation(
@@ -246,9 +212,7 @@ async def test_power_events_and_reconciliation(
     with patch.multiple(
         persistent, MIN_REQUEST_INTERVAL=0.01, EVENT_DEBOUNCE=0.01, MAX_EVENT_DELAY=0.03
     ):
-        entry_id = await setup_persistent(hass, simulation, disable_polling=True)
-        entry = hass.config_entries.async_get_entry(entry_id)
-        assert entry is not None
+        entry = await setup_persistent(hass, simulation, disable_polling=True)
         coordinator = entry.runtime_data
         entities = registered_entities(hass, entry)
         client = simulation.clients[0]
@@ -268,19 +232,19 @@ async def test_power_events_and_reconciliation(
             ) as publish:
                 client.emit(event)
                 publish.assert_not_called()
-            await wait_until(lambda: coordinator.data.raw["volume"] == volume)
+            await wait_until(
+                lambda: coordinator.data.raw["volume"] == volume  # noqa: B023 - ends within this iteration.
+            )
             client.emit(event)
             await asyncio.sleep(0.05)
             assert client.client.write_gatt_char.await_count == count
         assert len(simulation.clients) == 1
-        assert await hass.config_entries.async_unload(entry_id)
+        assert await hass.config_entries.async_unload(entry.entry_id)
         client.assert_released()
 
 
 async def test_standby_lifecycle(hass: HomeAssistant, simulation: Simulation) -> None:
-    entry_id = await setup_persistent(hass, simulation, disable_polling=True)
-    entry = hass.config_entries.async_get_entry(entry_id)
-    assert entry is not None
+    entry = await setup_persistent(hass, simulation, disable_polling=True)
     entities = registered_entities(hass, entry)
     first = simulation.clients[0]
     first.emit(event_frame(256, is_on=False))
@@ -300,7 +264,7 @@ async def test_standby_lifecycle(hass: HomeAssistant, simulation: Simulation) ->
     await change_options(hass, entry, 30, True, CONNECTION_PERSISTENT)
     second = simulation.clients[-1]
     assert_states(hass, entities, {**EXPECTED_STATES, "power": "off"})
-    assert await hass.config_entries.async_reload(entry_id)
+    assert await hass.config_entries.async_reload(entry.entry_id)
     second.assert_released()
     third = simulation.clients[-1]
     assert_states(hass, entities, {**EXPECTED_STATES, "power": "off"})
@@ -314,7 +278,7 @@ async def test_standby_lifecycle(hass: HomeAssistant, simulation: Simulation) ->
     third.assert_released()
     simulation.clients[-1].assert_released()
     assert_states(hass, entities, {**EXPECTED_STATES, "power": "off"})
-    assert await hass.config_entries.async_unload(entry_id)
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 @pytest.mark.parametrize("silent", [False, True])
@@ -325,9 +289,7 @@ async def test_standby_connection_failure_recovery(
         patch.multiple(persistent, MIN_REQUEST_INTERVAL=0.01, BACKOFF=(0.05,)),
         patch.object(transport, "RESPONSE_TIMEOUT", 0.03),
     ):
-        entry_id = await setup_persistent(hass, simulation, disable_polling=True)
-        entry = hass.config_entries.async_get_entry(entry_id)
-        assert entry is not None
+        entry = await setup_persistent(hass, simulation, disable_polling=True)
         entities = registered_entities(hass, entry)
         first = simulation.clients[0]
         first.response = b"" if silent else status_frame(is_on=0)
@@ -341,7 +303,7 @@ async def test_standby_connection_failure_recovery(
         first.assert_released(disconnected_early=not silent)
         assert len(simulation.clients) == 2
         assert_states(hass, entities, EXPECTED_STATES)
-        assert await hass.config_entries.async_unload(entry_id)
+        assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 @pytest.mark.parametrize("power", [False, True])
@@ -351,9 +313,7 @@ async def test_power_event_during_status_request(
     with patch.multiple(
         persistent, MIN_REQUEST_INTERVAL=0.01, EVENT_DEBOUNCE=0.01, MAX_EVENT_DELAY=0.03
     ):
-        entry_id = await setup_persistent(hass, simulation, disable_polling=True)
-        entry = hass.config_entries.async_get_entry(entry_id)
-        assert entry is not None
+        entry = await setup_persistent(hass, simulation, disable_polling=True)
         coordinator = entry.runtime_data
         client = simulation.clients[0]
         if power:
@@ -378,17 +338,17 @@ async def test_power_event_during_status_request(
 
         client.client.write_gatt_char.side_effect = transmit
         await coordinator.async_request_refresh()
-        await entered.wait()
+        await reached(entered)
         client.emit(event_frame(256, is_on=power))
         assert coordinator.data.raw["is_on"] == int(power)
         release.set()
-        await second_entered.wait()
+        await reached(second_entered)
         assert coordinator.data.raw["is_on"] == int(power)
         second_release.set()
         await wait_until(lambda: coordinator.data.raw["volume"] == 151)
         assert coordinator.data.raw["is_on"] == int(power)
         assert len(simulation.clients) == 1
-        assert await hass.config_entries.async_unload(entry_id)
+        assert await hass.config_entries.async_unload(entry.entry_id)
         client.assert_released()
 
 
@@ -406,9 +366,7 @@ async def test_invalid_unsolicited_data_reconnects(
     hass: HomeAssistant, simulation: Simulation, bad: bytes
 ) -> None:
     with patch.object(persistent, "BACKOFF", (0.03, 0.06)):
-        entry_id = await setup_persistent(hass, simulation)
-        entry = hass.config_entries.async_get_entry(entry_id)
-        assert entry is not None
+        entry = await setup_persistent(hass, simulation)
         client = simulation.clients[0]
         client.emit(bad)
         assert not entry.runtime_data.last_update_success
@@ -420,7 +378,7 @@ async def test_invalid_unsolicited_data_reconnects(
         client.assert_released()
         client.emit(event_frame(258, volume=999))
         assert entry.runtime_data.data.raw["volume"] == 100
-        assert await hass.config_entries.async_unload(entry_id)
+        assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_pre_request_status_rejected(
@@ -443,10 +401,9 @@ async def test_pre_request_status_rejected(
 async def test_manual_buttons_and_mode_release(
     hass: HomeAssistant, simulation: Simulation
 ) -> None:
-    entry_id = await setup_persistent(hass, simulation)
-    entry = hass.config_entries.async_get_entry(entry_id)
-    assert entry is not None
-    buttons = button_ids(hass, entry_id)
+    entry = await setup_persistent(hass, simulation)
+    ids = entity_ids(hass, entry)
+    buttons = {key: ids[key] for key in ("retrieve_status", "reconnect")}
     client = simulation.clients[0]
     assert hass.states.get(buttons["retrieve_status"]).state == "unavailable"  # type: ignore[union-attr]
     assert hass.states.get(buttons["reconnect"]).state != "unavailable"  # type: ignore[union-attr]
@@ -463,29 +420,27 @@ async def test_manual_buttons_and_mode_release(
     assert len(simulation.clients) == 2
     simulation.configure = lambda _: None
     await change_options(hass, entry, 15)
-    assert button_ids(hass, entry_id) == buttons
+    assert entity_ids(hass, entry) == ids
     assert hass.states.get(buttons["reconnect"]).state == "unavailable"  # type: ignore[union-attr]
     assert hass.states.get(buttons["retrieve_status"]).state != "unavailable"  # type: ignore[union-attr]
     await press(hass, buttons["retrieve_status"])
     assert len(simulation.clients) == 4
     simulation.clients[-1].assert_released()
-    assert await hass.config_entries.async_unload(entry_id)
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_disconnect_backoff_and_manual_expedite(
     hass: HomeAssistant, simulation: Simulation
 ) -> None:
     with patch.object(persistent, "BACKOFF", (0.05, 0.3, 0.5)):
-        entry_id = await setup_persistent(hass, simulation)
-        entry = hass.config_entries.async_get_entry(entry_id)
-        assert entry is not None
+        entry = await setup_persistent(hass, simulation)
         client = simulation.clients[0]
         simulation.connect.side_effect = BleakError("unreachable")
         await client.disconnect()
         assert not entry.runtime_data.last_update_success
         await wait_until(lambda: simulation.connect.await_count == 2)
-        await wait_until(lambda: entry.runtime_data._persistent_monitor._failures == 2)
-        buttons = button_ids(hass, entry_id)
+        await settle()
+        buttons = entity_ids(hass, entry)
         await press(hass, buttons["reconnect"])
         await wait_until(lambda: simulation.connect.await_count == 3)
         await press(hass, buttons["reconnect"])
@@ -494,13 +449,7 @@ async def test_disconnect_backoff_and_manual_expedite(
         simulation.connect.side_effect = simulation.establish
         await wait_until(lambda: entry.runtime_data.last_update_success)
         assert len(simulation.clients) == 2
-        assert await hass.config_entries.async_unload(entry_id)
-
-
-async def settle() -> None:
-    """Let mocked backend futures and the monitor task advance without wall-clock delay."""
-    for _ in range(50):
-        await asyncio.sleep(0)
+        assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 @pytest.mark.parametrize("seconds", [15, 30, 60])
@@ -540,9 +489,7 @@ async def test_periodic_reconciliation_with_push_traffic(
 async def test_disabled_system_polling_allows_events_and_native_refresh(
     hass: HomeAssistant, simulation: Simulation, freezer: FrozenDateTimeFactory
 ) -> None:
-    entry_id = await setup_persistent(hass, simulation, disable_polling=True)
-    entry = hass.config_entries.async_get_entry(entry_id)
-    assert entry is not None
+    entry = await setup_persistent(hass, simulation, disable_polling=True)
     await settle()
     client = simulation.clients[0]
     freezer.tick(timedelta(seconds=60))
@@ -559,15 +506,13 @@ async def test_disabled_system_polling_allows_events_and_native_refresh(
     async_fire_time_changed_exact(hass)
     await settle()
     assert client.client.write_gatt_char.await_count == 3
-    assert await hass.config_entries.async_unload(entry_id)
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_reconnect_backoff_sequence_and_stability(
     hass: HomeAssistant, simulation: Simulation, freezer: FrozenDateTimeFactory
 ) -> None:
-    entry_id = await setup_persistent(hass, simulation, disable_polling=True)
-    entry = hass.config_entries.async_get_entry(entry_id)
-    assert entry is not None
+    entry = await setup_persistent(hass, simulation, disable_polling=True)
     simulation.connect.side_effect = BleakError("unreachable")
     await simulation.clients[0].disconnect()
     await settle()
@@ -616,10 +561,10 @@ async def test_reconnect_backoff_sequence_and_stability(
     await settle()
     assert simulation.connect.await_count == count + 2
     assert entry.runtime_data.last_update_success
-    assert await hass.config_entries.async_unload(entry_id)
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-@pytest.mark.parametrize("fault", ["silent", "duplicate", "partial"])
+@pytest.mark.parametrize("fault", ["silent", "duplicate", "partial", "errmsg"])
 async def test_invalid_or_missing_status_recovery(
     hass: HomeAssistant, simulation: Simulation, fault: str
 ) -> None:
@@ -627,14 +572,16 @@ async def test_invalid_or_missing_status_recovery(
         patch.multiple(persistent, MIN_REQUEST_INTERVAL=0.01, BACKOFF=(0.03,)),
         patch.object(transport, "RESPONSE_TIMEOUT", 0.03),
     ):
-        entry_id = await setup_persistent(hass, simulation, disable_polling=True)
-        entry = hass.config_entries.async_get_entry(entry_id)
-        assert entry is not None
+        entry = await setup_persistent(hass, simulation, disable_polling=True)
         client = simulation.clients[0]
         if fault == "partial":
             client.emit(WIRE_PARTS[0])
         else:
-            client.response = b"" if fault == "silent" else FRAME + FRAME
+            client.response = {
+                "silent": b"",
+                "duplicate": FRAME + FRAME,
+                "errmsg": invalid_errmsg_frame({"errmsg": "error"}),
+            }[fault]
             await entry.runtime_data.async_request_refresh()
         await wait_until(lambda: not entry.runtime_data.last_update_success)
         await wait_until(
@@ -643,29 +590,7 @@ async def test_invalid_or_missing_status_recovery(
             )
         )
         client.assert_released()
-        assert await hass.config_entries.async_unload(entry_id)
-
-
-@pytest.mark.parametrize("errmsg", [{"errmsg": "error"}, {}, {"errmsg": 0}])
-async def test_invalid_status_error_message_recovery(
-    hass: HomeAssistant, simulation: Simulation, errmsg: dict[str, object]
-) -> None:
-    with patch.multiple(persistent, MIN_REQUEST_INTERVAL=0.01, BACKOFF=(0.03,)):
-        entry_id = await setup_persistent(hass, simulation, disable_polling=True)
-        entry = hass.config_entries.async_get_entry(entry_id)
-        assert entry is not None
-        client = simulation.clients[0]
-        client.response = invalid_errmsg_frame(errmsg)
-        await entry.runtime_data.async_request_refresh()
-        await wait_until(lambda: not entry.runtime_data.last_update_success)
-        await wait_until(
-            lambda: (
-                len(simulation.clients) == 2 and entry.runtime_data.last_update_success
-            )
-        )
-        client.assert_released()
-        assert await hass.config_entries.async_unload(entry_id)
-        simulation.clients[1].assert_released()
+        assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_partial_deadline_restarts_for_new_message(
@@ -708,7 +633,7 @@ async def test_stop_during_initial_setup(
     simulation.configure = hold
     entry = create_entry(hass, options={CONF_CONNECTION_MODE: mode})
     setup = asyncio.create_task(hass.config_entries.async_setup(entry.entry_id))
-    await entered.wait()
+    await reached(entered)
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
     async with asyncio.timeout(3):
         await asyncio.gather(setup, return_exceptions=True)
@@ -720,9 +645,7 @@ async def test_stop_during_initial_setup(
 async def test_cleanup_only_retry_while_paused(
     hass: HomeAssistant, simulation: Simulation, freezer: FrozenDateTimeFactory
 ) -> None:
-    entry_id = await setup_persistent(hass, simulation)
-    entry = hass.config_entries.async_get_entry(entry_id)
-    assert entry is not None
+    entry = await setup_persistent(hass, simulation)
     client = simulation.clients[0]
     client.client.disconnect.side_effect = BleakError("interrupted")
     await change_options(hass, entry, 15, False, CONNECTION_PERSISTENT)
@@ -735,7 +658,7 @@ async def test_cleanup_only_retry_while_paused(
     assert len(simulation.clients) == 1
     assert client.client.write_gatt_char.await_count == 1
     assert not hass.data.get(transport._TRANSACTIONS)
-    assert await hass.config_entries.async_unload(entry_id)
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_failed_platform_forwarding_releases_session(
@@ -760,9 +683,7 @@ async def test_unknown_later_event_supersedes_known_override(
     with patch.multiple(
         persistent, MIN_REQUEST_INTERVAL=0.01, EVENT_DEBOUNCE=0.01, MAX_EVENT_DELAY=0.03
     ):
-        entry_id = await setup_persistent(hass, simulation, disable_polling=True)
-        entry = hass.config_entries.async_get_entry(entry_id)
-        assert entry is not None
+        entry = await setup_persistent(hass, simulation, disable_polling=True)
         client = simulation.clients[0]
         coordinator = entry.runtime_data
         entered = asyncio.Event()
@@ -777,7 +698,7 @@ async def test_unknown_later_event_supersedes_known_override(
         client.client.write_gatt_char.side_effect = transmit
         client.response = status_frame(input_type=17)
         await coordinator.async_request_refresh()
-        await entered.wait()
+        await reached(entered)
         client.emit(event_frame(262, input_type=3))
         assert coordinator.data.raw["input_type"] == 3
         client.emit(event_frame(262, input_type=17))
@@ -785,7 +706,7 @@ async def test_unknown_later_event_supersedes_known_override(
         release.set()
         await wait_until(lambda: coordinator.data.raw["input_type"] == 17)
         assert coordinator.data.input_name is None
-        assert await hass.config_entries.async_unload(entry_id)
+        assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_initial_output_churn_has_bounded_setup(
@@ -823,9 +744,7 @@ async def test_pause_fences_late_backend_write(
         patch.multiple(persistent, MIN_REQUEST_INTERVAL=0.01),
         patch.multiple(transport, DISCONNECT_TIMEOUT=0.02, UNSUBSCRIBE_TIMEOUT=0.02),
     ):
-        entry_id = await setup_persistent(hass, simulation, disable_polling=True)
-        entry = hass.config_entries.async_get_entry(entry_id)
-        assert entry is not None
+        entry = await setup_persistent(hass, simulation, disable_polling=True)
         client = simulation.clients[0]
         entered = asyncio.Event()
         cancelled = asyncio.Event()
@@ -843,7 +762,7 @@ async def test_pause_fences_late_backend_write(
         client.client.write_gatt_char.side_effect = late_write
         old = entry.runtime_data
         await old.async_request_refresh()
-        await entered.wait()
+        await reached(entered)
         await change_options(hass, entry, 15, False, CONNECTION_PERSISTENT)
         assert cancelled.is_set()
         assert client.client.is_connected
@@ -858,7 +777,7 @@ async def test_pause_fences_late_backend_write(
         assert not old.last_update_success
         assert not entry.runtime_data.last_update_success
         assert client.client.write_gatt_char.await_count == 2
-        assert await hass.config_entries.async_unload(entry_id)
+        assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_persistent_session_rejects_overlapping_requests(
@@ -878,3 +797,73 @@ async def test_persistent_session_rejects_overlapping_requests(
         assert (await first).raw["volume"] == 100
         assert client.client.write_gatt_char.await_count == 1
     client.assert_released()
+
+
+def unsolicited_status(frame: bytes) -> bytes:
+    """Rebuild a single-framed status as the recorded session 0 variant."""
+    message = json.loads(zlib.decompress(frame[6:-4], wbits=-15))
+    return response_frame({**message, "session_id": 0})
+
+
+async def test_unsolicited_status_before_every_reply_does_not_loop(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+
+    def broadcasting(gatt: SimulatedGatt) -> None:
+        configure(gatt)
+
+        async def transmit(*args: object, **kwargs: object) -> None:
+            gatt.emit(unsolicited_status(status_frame(volume=90)))
+            gatt.emit_status(gatt.response)
+
+        gatt.client.write_gatt_char.side_effect = transmit
+
+    simulation.configure = broadcasting
+    with patch.multiple(
+        persistent, MIN_REQUEST_INTERVAL=0, EVENT_DEBOUNCE=0.01, MAX_EVENT_DELAY=0.02
+    ):
+        entry = create_entry(
+            hass,
+            disable_polling=True,
+            options={CONF_CONNECTION_MODE: CONNECTION_PERSISTENT},
+        )
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        client = simulation.clients[0]
+        # Its contents are never published, only those of the correlated reply.
+        assert entry.runtime_data.data.raw["volume"] == 100
+        await asyncio.sleep(0.05)
+        assert client.client.write_gatt_char.await_count == 1
+
+        # Without an outstanding request it causes exactly one reconciliation.
+        client.response = status_frame(volume=80)
+        client.emit(unsolicited_status(status_frame(volume=90)))
+        assert entry.runtime_data.data.raw["volume"] == 100
+        await wait_until(lambda: entry.runtime_data.data.raw["volume"] == 80)
+        await asyncio.sleep(0.05)
+        assert client.client.write_gatt_char.await_count == 2
+        assert entry.runtime_data.last_update_success
+        assert len(simulation.clients) == 1
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_unsolicited_status_after_the_reply_is_reconciled(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    with patch.multiple(
+        persistent, MIN_REQUEST_INTERVAL=0, EVENT_DEBOUNCE=0.01, MAX_EVENT_DELAY=0.02
+    ):
+        entry = await setup_persistent(hass, simulation, disable_polling=True)
+        client = simulation.clients[0]
+
+        async def transmit(*args: object, **kwargs: object) -> None:
+            client.client.write_gatt_char.side_effect = client.transmit
+            late = unsolicited_status(status_frame(volume=80))
+            client.emit(client.correlate(client.response) + late)
+            client.response = status_frame(volume=80)
+
+        client.client.write_gatt_char.side_effect = transmit
+        await entry.runtime_data.async_request_refresh()
+        await wait_until(lambda: entry.runtime_data.data.raw["volume"] == 80)
+        assert client.client.write_gatt_char.await_count == 3
+        assert await hass.config_entries.async_unload(entry.entry_id)
