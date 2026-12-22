@@ -96,8 +96,6 @@ class RouteControl(ToppingEntity, SelectEntity):
 class SettingControl(ToppingEntity, SelectEntity):
     """Present the verified values of one setting and submit explicit selections."""
 
-    _attr_entity_category = EntityCategory.CONFIG
-
     def __init__(
         self,
         coordinator: ToppingCoordinator,
@@ -110,6 +108,9 @@ class SettingControl(ToppingEntity, SelectEntity):
         self._field = field
         self._labels = labels
         self._attr_options = list(self._labels.values())
+        # PEQ and crossfeed are listening controls; the rest is device setup.
+        if command not in EFFECT_OPTIONS:
+            self._attr_entity_category = EntityCategory.CONFIG
 
     @property
     def current_option(self) -> str | None:
