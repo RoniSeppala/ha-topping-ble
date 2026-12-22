@@ -29,20 +29,20 @@ Verification status of each feature (the safety-relevant column is the last one)
 | --- | --- | --- | --- | --- |
 | Discovery and read-only status | Done | Done | Done (PR 11, firmware V2.63, exact route and commit unconfirmed); fresh polling retested after its v0.3.1 changes (bridge, PR 75) | [Bluetooth](docs/bluetooth.md#physical-home-assistant-verification) |
 | Configurable polling and pause | Not applicable | Done | Done (bridge, PR 75) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75) |
-| Persistent monitoring | Done (including a 25-minute idle period) | Done | Done (v0.3.0: monitoring and recovery after a proxy power cycle; bridge, PR 75: 45-minute session and Reconnect; long session through a proxy pending) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75), [Persistent BLE](docs/persistent-ble.md) |
+| Persistent monitoring | Done (including a 25-minute idle period) | Done | Done (v0.3.0: monitoring and recovery after a proxy power cycle; bridge, PR 75: 45-minute session and Reconnect; ESPHome proxy, v0.4.0: 45-minute session) | [Bluetooth](docs/bluetooth.md#esphome-proxy-session-v040), [Persistent BLE](docs/persistent-ble.md) |
 | Standby and wake notifications | Done | Done | Done (bridge, PR 75) | [Standby investigation](docs/persistent-ble.md#standby-and-wake-investigation-pr-15) |
 | Remaining status fields (read-only) | Recorded full status and supervised front-panel observations | Done | Partial (bridge, PR 75: stable values and front-panel changes; comparison with the device menus pending) | [Bluetooth](docs/bluetooth.md#entities) |
-| Mute control (preview) | Done | Done | Done (v0.3.0, both modes) | [Control protocol](docs/control-protocol.md) |
+| Mute control (preview) | Done | Done | Done (v0.3.0, both modes; ESPHome proxy, v0.4.0, persistent mode) | [Control protocol](docs/control-protocol.md) |
 | Power control (preview) | Done | Done | Done (v0.3.0; early wake and wake while muted fixed and retested, bridge, PR 75) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75) |
-| Volume control (preview) | Direct BLE and official-app endpoint and step tests | Done | Done (v0.3.0; rapid changes and limit handling fixed and retested, bridge, PR 75) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75) |
+| Volume control (preview) | Direct BLE and official-app endpoint and step tests | Done | Done (v0.3.0; rapid changes and limit handling fixed and retested, bridge, PR 75; ESPHome proxy, v0.4.0, persistent mode) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75) |
 | Input and output control (preview) | Direct USB/OPT and HPA BAL/LO BAL round trips; all choices captured using the official app | Done | Done (v0.3.0, including muted routing, memory rules and fixed DAC) | [Bluetooth](docs/bluetooth.md#v030-control-acceptance-pr-53) |
 | Headphone gain, volume step and balance control (preview) | All offered values sent directly, with full status after each | Done | Done (bridge, PR 87) | [Bluetooth](docs/bluetooth.md#control-acceptance-session-pr-87) |
 | PEQ and crossfeed control (preview) | All offered values captured using the official app; representative values replayed | Done | Done (bridge, PR 87) | [Bluetooth](docs/bluetooth.md#control-acceptance-session-pr-87) |
-| Display, VU meter, PCM filter and polarity control (preview) | All values captured using the official app; representative values replayed | Done | Done (bridge, PR 87) | [Bluetooth](docs/bluetooth.md#control-acceptance-session-pr-87) |
+| Display, VU meter, PCM filter and polarity control (preview) | All values captured using the official app; representative values replayed | Done | Done (bridge, PR 87; ESPHome proxy, v0.4.0: display brightness only) | [Bluetooth](docs/bluetooth.md#control-acceptance-session-pr-87) |
 
-"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route.
+"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter has not been tested.
 
-Control is restricted to the verified DX5 II firmware and safety settings. Volume accepts −99 to 0 dB at the active device step. Explicit output volume limits are required for volume increases, wake, unmute, routing, high headphone gain, balance, PEQ and crossfeed changes. A PEQ slot can boost the sound beyond the volume limit, and the device does not report that boost. Routing that may restore unknown volume or gain is rejected. Fixed DAC mode supports the measured LO BAL/LO ALL and USB/OPT configuration with explicit 0 dB limits. See [Bluetooth control](docs/bluetooth.md#device-control) for safeguards and limitations.
+Control is restricted to the verified DX5 II firmware and safety settings. Volume accepts −99 to 0 dB at the active device step. Explicit output volume limits are required for volume increases, wake, unmute, routing, high headphone gain, balance, PEQ and crossfeed changes. A PEQ slot can boost the sound beyond the volume limit, and the status does not show that boost. Routing that may restore unknown volume or gain is rejected. Fixed DAC mode supports the measured LO BAL/LO ALL and USB/OPT configuration with explicit 0 dB limits. See [Bluetooth control](docs/bluetooth.md#device-control) for safeguards and limitations.
 
 ## Installation and testing
 
@@ -56,7 +56,7 @@ The initial target device is the TOPPING DX5 II DAC and headphone amplifier.
 
 The integration is intended to work with Home Assistant Bluetooth adapters that support active BLE connections.
 
-For installations without a suitable local Bluetooth adapter, a compatible ESPHome Bluetooth proxy with active connection support can provide remote Bluetooth connectivity. The adapter or proxy route used in the physical Home Assistant test remains unconfirmed. See the verification table above.
+For installations without a suitable local Bluetooth adapter, a compatible ESPHome Bluetooth proxy with active connection support can provide remote Bluetooth connectivity. Persistent monitoring for 45 minutes and three controls were tested through such a proxy. See the verification table above.
 
 Additional TOPPING devices may be supported as their compatibility is established.
 

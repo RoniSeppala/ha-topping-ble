@@ -44,7 +44,7 @@ Goal: resolve [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22) as 
 
 ### 1.3 Outstanding physical Home Assistant verification
 
-Goal: close the "Pending" and "Partial" monitoring cells in the [README](../README.md) verification table: a long persistent session through an ESPHome proxy, and comparison of the remaining status fields with the device menus. The [Windows bridge session](bluetooth.md#windows-bridge-session-pr-75) covered the rest. Record the connection route (local adapter or ESPHome proxy) and firmware. Acceptance: results recorded in [Bluetooth verification](bluetooth.md#verification-status) and the README table, following [installation](installation.md#supervised-acceptance-test).
+Goal: close the last "Partial" monitoring cell in the [README](../README.md) verification table by comparing the remaining status fields with the device menus. The [Windows bridge session](bluetooth.md#windows-bridge-session-pr-75) and the [ESPHome proxy session](bluetooth.md#esphome-proxy-session-v040) covered the rest. Record the connection route (local adapter or ESPHome proxy) and firmware. Acceptance: results recorded in [Bluetooth verification](bluetooth.md#verification-status) and the README table, following [installation](installation.md#supervised-acceptance-test).
 
 ### Custom card MVP (1.10 to 1.14)
 
@@ -119,7 +119,7 @@ Coarse and expected to change.
 - Card v2: PEQ and crossfeed panels; VU or FFT display from the [live meter stream](protocol.md#live-meter-stream), if a way to start it is found.
 - Translatable text: connection modes, sensor states and error messages are hard-coded in English.
 - Repair issues, reconfigure flow, integration quality-scale review.
-- Firmware compatibility beyond V2.63; characterisation of the ESPHome proxy route.
+- Firmware compatibility beyond V2.63; the controls, fresh mode and recovery not yet tested through an ESPHome proxy, and a local adapter.
 - Settle overlapping entities before 1.0: the power and mute sensors duplicate the control switches, and some raw sensors duplicate labelled ones. Removing entities after 1.0 would break automations.
 - 1.0 readiness: all features physically verified, card stable, decision on HACS default-repository submission (maintainer).
 
@@ -138,4 +138,4 @@ Coarse and expected to change.
 - Live meter stream tolerated in both connection modes (former 1.15, simulated, [PR 79](https://github.com/RoniSeppala/ha-topping-ble/pull/79)).
 - Sampling rate sensor from the [verified codes](protocol.md#sampling-codes) ([PR 81](https://github.com/RoniSeppala/ha-topping-ble/pull/81)).
 - Repository review: agent rules trimmed to what is used, outdated documentation corrected and issue forms added ([PR 72](https://github.com/RoniSeppala/ha-topping-ble/pull/72)), control safety tests strengthened and the integration simplified ([PR 73](https://github.com/RoniSeppala/ha-topping-ble/pull/73)), and one status-read path for both connection modes ([PR 74](https://github.com/RoniSeppala/ha-topping-ble/pull/74)).
-- Preview releases up to v0.3.1 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
+- Preview releases up to v0.4.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
