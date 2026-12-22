@@ -6,6 +6,8 @@ import zlib
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from custom_components.topping_ble.protocol import (
     INPUT_NAMES,
     OUTPUT_NAMES,
@@ -13,6 +15,7 @@ from custom_components.topping_ble.protocol import (
     DeviceStatus,
     PersistentDecoder,
     StatusEvent,
+    UnrecognisedEvent,
     build_request,
     verify_control,
 )
@@ -191,3 +194,35 @@ def test_observed_front_panel_setting_events_reconcile() -> None:
             StatusEvent(fields[command], data[fields[command]], reconcile=True)
         ]
     assert observed_commands == set(fields)
+
+
+@pytest.mark.parametrize(
+    ("capture", "index"),
+    [
+        ("app_capture", 22),
+        ("app_capture", 27),
+        ("expanded_app_capture", 83),
+        ("expanded_app_capture", 88),
+    ],
+)
+def test_unsolicited_status_is_reported_without_its_contents(
+    capture: str, index: int
+) -> None:
+    unsolicited, reply = CAPTURE[capture]["messages"][index : index + 2]
+    assert (unsolicited["cmd"], unsolicited["session_id"]) == (278, 0)
+    assert reply["cmd"] == 278 and reply["session_id"] != 0
+    wire = bytes.fromhex("".join(unsolicited["frames"]))
+    decoder = PersistentDecoder()
+    assert decoder.feed_messages(wire, session_id=reply["session_id"]) == [
+        UnrecognisedEvent(278)
+    ]
+    # The stream stays usable, so the correlated reply still completes the request.
+    (status,) = decoder.feed_messages(
+        bytes.fromhex("".join(reply["frames"])), session_id=reply["session_id"]
+    )
+    assert isinstance(status, DeviceStatus)
+    assert status.raw == reply["data"] == unsolicited["data"]
+    # While a setter awaits its acknowledgement it remains an event, never an answer.
+    assert PersistentDecoder().feed_messages(
+        wire, session_id=7, command=260, arguments={"is_mute": 1}, strict=True
+    ) == [UnrecognisedEvent(278)]

@@ -855,6 +855,8 @@ async def test_volume_superseded_while_waiting_for_poll_finishes_silently(
     [
         (event_frame(330, peq_index=1), "peq_index event 1"),
         (event_frame(394, dc_detection_sensitivity=1), "command 394"),
+        # An unsolicited full status is never trusted as the preliminary read.
+        (event_frame(278, volume=0), "command 278"),
     ],
 )
 async def test_unreconcilable_event_during_volume_preflight_fences_control(

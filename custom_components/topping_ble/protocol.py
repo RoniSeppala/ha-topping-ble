@@ -558,7 +558,7 @@ class PersistentDecoder(StatusResponseAssembler):
         for message in self._messages(notification):
             cmd = message["cmd"]
             assert isinstance(cmd, int)
-            if cmd == 278:
+            if cmd == 278 and message["session_id"] != 0:
                 if self._next_sequence is not None:
                     raise ProtocolError(
                         "unsupported_sequence", "Overlapping status response"

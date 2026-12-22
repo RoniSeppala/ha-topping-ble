@@ -789,6 +789,11 @@ class PersistentSession(_Transaction):
         self.lost.set_result(None)
         self._on_lost()
 
+    @property
+    def awaiting_response(self) -> bool:
+        """Whether the outstanding request has not been answered yet."""
+        return self._response is not None and not self._response.done()
+
     def check_live(self) -> None:
         """Reject a request or result from an invalidated session."""
         if self.failure is not None:

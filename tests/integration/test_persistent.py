@@ -34,6 +34,7 @@ from .conftest import (
     SimulatedGatt,
     Simulation,
     advertise,
+    response_frame,
 )
 from .test_lifecycle import (
     EXPECTED_STATES,
@@ -878,3 +879,75 @@ async def test_persistent_session_rejects_overlapping_requests(
         assert (await first).raw["volume"] == 100
         assert client.client.write_gatt_char.await_count == 1
     client.assert_released()
+
+
+def unsolicited_status(frame: bytes) -> bytes:
+    """Rebuild a single-framed status as the recorded session 0 variant."""
+    message = json.loads(zlib.decompress(frame[6:-4], wbits=-15))
+    return response_frame({**message, "session_id": 0})
+
+
+async def test_unsolicited_status_before_every_reply_does_not_loop(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+
+    def broadcasting(gatt: SimulatedGatt) -> None:
+        configure(gatt)
+
+        async def transmit(*args: object, **kwargs: object) -> None:
+            gatt.emit(unsolicited_status(status_frame(volume=90)))
+            gatt.emit_status(gatt.response)
+
+        gatt.client.write_gatt_char.side_effect = transmit
+
+    simulation.configure = broadcasting
+    with patch.multiple(
+        persistent, MIN_REQUEST_INTERVAL=0, EVENT_DEBOUNCE=0.01, MAX_EVENT_DELAY=0.02
+    ):
+        entry = create_entry(
+            hass,
+            disable_polling=True,
+            options={CONF_CONNECTION_MODE: CONNECTION_PERSISTENT},
+        )
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        client = simulation.clients[0]
+        # Its contents are never published, only those of the correlated reply.
+        assert entry.runtime_data.data.raw["volume"] == 100
+        await asyncio.sleep(0.05)
+        assert client.client.write_gatt_char.await_count == 1
+
+        # Without an outstanding request it causes exactly one reconciliation.
+        client.response = status_frame(volume=80)
+        client.emit(unsolicited_status(status_frame(volume=90)))
+        assert entry.runtime_data.data.raw["volume"] == 100
+        await wait_until(lambda: entry.runtime_data.data.raw["volume"] == 80)
+        await asyncio.sleep(0.05)
+        assert client.client.write_gatt_char.await_count == 2
+        assert entry.runtime_data.last_update_success
+        assert len(simulation.clients) == 1
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_unsolicited_status_after_the_reply_is_reconciled(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    with patch.multiple(
+        persistent, MIN_REQUEST_INTERVAL=0, EVENT_DEBOUNCE=0.01, MAX_EVENT_DELAY=0.02
+    ):
+        entry_id = await setup_persistent(hass, simulation, disable_polling=True)
+        entry = hass.config_entries.async_get_entry(entry_id)
+        assert entry is not None
+        client = simulation.clients[0]
+
+        async def transmit(*args: object, **kwargs: object) -> None:
+            client.client.write_gatt_char.side_effect = client.transmit
+            late = unsolicited_status(status_frame(volume=80))
+            client.emit(client.correlate(client.response) + late)
+            client.response = status_frame(volume=80)
+
+        client.client.write_gatt_char.side_effect = transmit
+        await entry.runtime_data.async_request_refresh()
+        await wait_until(lambda: entry.runtime_data.data.raw["volume"] == 80)
+        assert client.client.write_gatt_char.await_count == 3
+        assert await hass.config_entries.async_unload(entry_id)

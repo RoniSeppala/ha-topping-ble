@@ -24,8 +24,6 @@ Use this when: parsing, framing or assembling DX5 II messages, or changing statu
 
 Rules for code changes: validate length, magic, sequence, CRC32 and decompressed size before parsing, and enforce the stated limits (128 frames, 128 KiB, 262,144 bytes decompressed, 10 s deadline). Reject malformed input without changing state. Do not infer new commands or values from this table.
 
-## Evidence record
-
 ## Evidence and scope
 
 The initial read-only experiment used the Python `dx5_probe.py` script with Bleak on Windows and a direct BLE connection to a TOPPING DX5 II. The script scanned for a single matching device, checked the control service and characteristic properties, subscribed to notifications, and sent command `278` after confirming the write size was sufficient. The reported request size was 74 bytes and the write limit was 260 bytes. The device was powered on and using USB input. The device returned a successful status message containing 31 settings.
@@ -123,7 +121,7 @@ The pattern suggests a keepalive mechanism. Its precise purpose remains unknown.
 
 With integration debug logging enabled, each request reports bounded metadata for notifications admitted to its assembler. Frame header tuples contain the sequence marker, high length octet, low length octet and big-endian declared body length. Headers are observed only at recognised frame boundaries with valid magic. The first 16 headers and the last observed header are retained for the summary, along with counts, buffered bytes, expected frame size, pending fragment body bytes and expected sequence number when available. An unsupported marker is recorded before rejection. Pre-request and stale notifications are excluded.
 
-An unsupported sequence is evidence that notifications reached the response parser. The captured frame sequence establishes the layout seen on Windows, and the assembler rejects invalid sequence transitions. An incomplete numbered assembly at the deadline is reported as `incomplete_fragments`. Compare sequence and length metadata with the recorded frames when diagnosing Home Assistant failures. The previous Home Assistant logs were unavailable for analysis, so the exact failure stage remains unresolved. Connection contention is another plausible failure mode. See [Bluetooth troubleshooting](bluetooth.md#troubleshooting).
+An unsupported sequence is evidence that notifications reached the response parser. The captured frame sequence establishes the layout seen on Windows, and the assembler rejects invalid sequence transitions. An incomplete numbered assembly at the deadline is reported as `incomplete_fragments`. Compare sequence and length metadata with the recorded frames when diagnosing Home Assistant failures. Connection contention is another plausible failure mode. The logs of the first failed Home Assistant attempt were unavailable, so its cause was never established; retrieval through Home Assistant has worked since [PR 11](bluetooth.md#physical-home-assistant-verification). See [Bluetooth troubleshooting](bluetooth.md#troubleshooting).
 
 ## Continuous notification decoding
 
@@ -147,7 +145,13 @@ The [PR 13 captures](persistent-ble.md#physical-state-change-notifications) and 
 
 Command `413` continues to be validated and consumed without an application reply. Other unsolicited `type = 1, session_id = 0` commands with zero error code and an empty error message are decoded as unrecognised events: recorded display-mode (`344`) and VU-meter (`372`) notifications are ignored for control freshness, while any other unrecognised command marks the persistent control baseline dirty and schedules full status reconciliation. Uncorrelated responses with a non-zero session ID remain ignored outside strict control windows. Invalid framing, malformed event envelopes, uncorrelated status responses and duplicate status responses invalidate the connection before further requests. Every complete message in a notification is decoded before dispatch, including messages following a valid status. Malformed input does not provide a partial status update.
 
-The request remains fixed at session ID 1. A delayed duplicate status that arrives during a subsequent request may be indistinguishable from that request's actual response. Serialised requests, request spacing and generation fencing mitigate observable ambiguity. Distinguishing such a duplicate conclusively would require separately verified protocol correlation beyond the current request evidence.
+Requests on a retained connection use increasing session identifiers, starting at 1, and only a status with the identifier of the outstanding request is accepted as its response. Each fresh connection starts again at session ID 1, so it relies on the connection boundary to exclude earlier responses.
+
+### Unsolicited full status
+
+The official app captures contain four complete status messages with session ID 0 (**recorded**, official app only, in [`dx5_ii_routing_capture.json`](../tests/unit/fixtures/dx5_ii_routing_capture.json)). Each arrived 1.1 to 1.3 seconds after a status request and 1.2 to 1.5 seconds before its correlated reply, held the same settings as that reply, and was the first status after a change of the volume step. No recorded direct connection contains one, so whether the device sends them on the integration's own connection, and what triggers them, is **unknown**.
+
+The decoder reports such a message as an unrecognised event and never uses its contents. If a status request is outstanding, its reply follows and no other action is needed. Otherwise persistent mode schedules a full status reconciliation. During a control operation the event fails the operation, like any other unrecognised event.
 
 ## Status interpretation
 

@@ -181,6 +181,15 @@ class PersistentMonitor:
     def _on_unrecognised(self, event: UnrecognisedEvent) -> None:
         if self._stopping or event.command in BENIGN_UNSOLICITED_COMMANDS:
             return
+        if (
+            event.command == 278
+            and not self._controlling
+            and self._session is not None
+            and self._session.awaiting_response
+        ):
+            # The outstanding reply follows this unsolicited status and settles it.
+            # Another request could otherwise repeat the exchange indefinitely.
+            return
         if not self._controlling:
             self.coordinator.invalidate_pending_volume()
         self._control_dirty = True
