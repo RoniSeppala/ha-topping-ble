@@ -42,6 +42,7 @@ from .control import (
 from .persistent import PersistentMonitor
 from .protocol import (
     BALANCE_VALUES,
+    CMD_APTX,
     CMD_BALANCE,
     CMD_GAIN,
     CMD_MUTE,
@@ -51,8 +52,8 @@ from .protocol import (
     CONTROL_ARGUMENTS,
     EFFECT_COMMANDS,
     LEVEL_OPTIONS,
+    PLAIN_COMMANDS,
     ROUTING_COMMANDS,
-    SETTING_OPTIONS,
     DeviceStatus,
     ProtocolError,
     validate_control_status,
@@ -73,15 +74,17 @@ _FAILURE_BACKOFF = (60, 120, 240, 300)
 CONTROL_DEADLINE = 10
 # Delay before one read-only status after a temporary control connection failed.
 CONTROL_RECOVERY_DELAY = 5
+# The device needed about 11 s before it answered again after an aptX change.
+APTX_RECOVERY_DELAY = 15
 VOLUME_COALESCE = 0.15
 VOLUME_BASELINE_REUSE = 0.5
-# An unconfirmed power command fences control until a full status read either
+# An unconfirmed power or aptX command fences control until a full status read either
 # confirms the target with unchanged settings or is taken after this window.
 # The window is a design bound (twice the transition wait), not a measured
 # device limit; a wake completing later than this remains unverified.
-POWER_FENCE_WINDOW = 2 * POWER_TRANSITION_TIMEOUT
-_POWER_PENDING: HassKey[dict[str, tuple[DeviceStatus, int, float]]] = HassKey(
-    "topping_ble_power_pending"
+CONFIRMATION_WINDOW = 2 * POWER_TRANSITION_TIMEOUT
+_PENDING: HassKey[dict[str, tuple[DeviceStatus, int, int, float]]] = HassKey(
+    "topping_ble_pending"
 )
 
 
@@ -183,7 +186,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             and self.last_update_success
             and self.last_success is not None
             and self.data is not None
-            and self.address not in self.hass.data.get(_POWER_PENDING, {})
+            and self.address not in self.hass.data.get(_PENDING, {})
         ):
             return False
         try:
@@ -259,7 +262,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     async def async_set_setting(self, command: int, value: int) -> None:
         """Issue an explicit change of one of the additional settings."""
         if command not in (
-            *SETTING_OPTIONS,
+            *PLAIN_COMMANDS,
             *LEVEL_OPTIONS,
             *EFFECT_COMMANDS,
             CMD_BALANCE,
@@ -322,7 +325,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 request.context = latest.context
         return request.value
 
-    def _schedule_recovery(self) -> None:
+    def _schedule_recovery(self, delay: float | None = None) -> None:
         """Confirm the device state once after an uncertain fresh control."""
         if self._persistent_monitor is not None or self._stopping:
             return
@@ -336,7 +339,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     self.hass, self.async_refresh(), "topping_ble control recovery"
                 )
 
-        self._recovery = self.hass.loop.call_later(CONTROL_RECOVERY_DELAY, recover)
+        self._recovery = self.hass.loop.call_later(
+            CONTROL_RECOVERY_DELAY if delay is None else delay, recover
+        )
 
     def _cancel_recovery(self) -> None:
         if self._recovery is not None:
@@ -456,22 +461,22 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             raise HomeAssistantError("Volume request invalidated")
         await self._execute(request)
 
-    def confirm_power_recovery(self, status: DeviceStatus) -> bool:
-        """Clear deferred-power uncertainty from a full status read.
+    def confirm_pending(self, status: DeviceStatus) -> bool:
+        """Settle an unconfirmed power or aptX command from a full status read.
 
         The fence clears on confirmed target status with unchanged settings, or
         on any full status read taken after the fence window, so a changed
         setting or a wake that never took effect cannot block control
         indefinitely. Later commands always validate against fresh status.
         """
-        pending = self.hass.data.get(_POWER_PENDING, {})
+        pending = self.hass.data.get(_PENDING, {})
         if self.address in pending:
-            before, value, expires = pending[self.address]
+            before, command, value, expires = pending[self.address]
             if self.hass.loop.time() < expires:
                 try:
-                    verify_control(before, status, CMD_POWER, value)
+                    verify_control(before, status, command, value)
                 except ProtocolError as error:
-                    _LOGGER.debug("Power fence retained: %s", error)
+                    _LOGGER.debug("Confirmation still pending: %s", error)
                     return False
             pending.pop(self.address)
             return True
@@ -483,7 +488,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         self._failures = 0
         self.last_success = datetime.now(UTC)
         self.reconcile_volume_context(status)
-        self.confirm_power_recovery(status)
+        self.confirm_pending(status)
 
     async def _execute(self, request: ControlIntent) -> None:
         """Run one control, reporting failure through the request that owns it."""
@@ -537,11 +542,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
         def submitted(before: DeviceStatus) -> None:
             request.submitted = True
-            if request.command == CMD_POWER:
-                self.hass.data.setdefault(_POWER_PENDING, {})[self.address] = (
+            if request.command in (CMD_POWER, CMD_APTX):
+                self.hass.data.setdefault(_PENDING, {})[self.address] = (
                     before,
+                    request.command,
                     request.value,
-                    asyncio.get_running_loop().time() + POWER_FENCE_WINDOW,
+                    asyncio.get_running_loop().time() + CONFIRMATION_WINDOW,
                 )
 
         def acknowledged(projected: DeviceStatus) -> None:
@@ -600,13 +606,18 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 )
             if self._stopping:
                 raise HomeAssistantError("Device entry is stopping")
+            if request.command == CMD_APTX and request.submitted:
+                # Acknowledged, and confirmed by the first status after the restart.
+                self._schedule_recovery(APTX_RECOVERY_DELAY)
+                self.async_update_listeners()
+                return
             if not (
                 self._persistent_monitor is not None and request.command == CMD_MUTE
             ):
                 # Only a full status read may advance success or clear the
                 # power fence; a persistent mute result is projected state.
                 self.last_success = datetime.now(UTC)
-                self.confirm_power_recovery(status)
+                self.confirm_pending(status)
             if request.command == CMD_VOLUME and self._pending_volume is not None:
                 pending = self._pending_volume
                 try:

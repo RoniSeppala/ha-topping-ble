@@ -57,7 +57,9 @@
         "switch": {
             "mute_control": {"name": "Mute control"},
             "power_control": {"name": "Power control"},
-            "peq_control": {"name": "PEQ"}
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Remote control"}
         },
         "number": {
             "volume_control": {"name": "Volume control"},
@@ -80,7 +82,19 @@
             "peq_index_control": {"name": "PEQ slot"},
             "crossfeed_type_control": {"name": "Crossfeed"},
             "convolution_control": {"name": "Crossfeed C preset"},
-            "simple_control": {"name": "Crossfeed S preset"}
+            "simple_control": {"name": "Crossfeed S preset"},
+            "audio_bt_enable_control": {"name": "Bluetooth audio"},
+            "usb_mode_control": {"name": "USB mode"},
+            "power_trigger_control": {"name": "Power trigger"},
+            "trigger_out_control": {"name": "Trigger output"},
+            "language_control": {"name": "Display language"},
+            "input_option_control": {"name": "Input switching"},
+            "spdif_select_control": {"name": "S/PDIF input"},
+            "remote_mute_control": {"name": "Remote mute"},
+            "multifunction_key_control": {"name": "Knob press function"},
+            "multifunction_double_key_control": {"name": "Knob double press function"},
+            "remote_a_key_function_control": {"name": "Remote button A function"},
+            "remote_b_key_function_control": {"name": "Remote button B function"}
         },
         "button": {
             "retrieve_status": {"name": "Retrieve status"},
@@ -138,7 +152,7 @@
             "step_raw": {"name": "Step (raw)"},
             "theme_raw": {"name": "Theme"},
             "trigger_out_raw": {"name": "Trigger out"},
-            "usb_mode_raw": {"name": "USB mode (raw)"},
+            "usb_mode_raw": {"name": "USB mode"},
             "volume_memory_mode_raw": {"name": "Volume memory mode (raw)"},
             "vu_display_mode_raw": {"name": "VU display mode"},
             "vu_meter_level_raw": {"name": "VU meter level"},

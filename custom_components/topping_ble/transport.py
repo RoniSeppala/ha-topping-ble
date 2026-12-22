@@ -18,6 +18,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.util.hass_dict import HassKey
 
 from .protocol import (
+    CMD_APTX,
     CMD_INPUT,
     CMD_MUTE,
     CMD_OUTPUT,
@@ -862,6 +863,11 @@ class PersistentSession(_Transaction):
                     "state_mismatch", "Routing acknowledgement changed volume or step"
                 )
             self._check_control_events(expected, command=command)
+            if command == CMD_APTX:
+                # The device restarts its Bluetooth without closing this link, so
+                # only a new connection can confirm the change.
+                self.invalidate("bluetooth_restart")
+                return expected
             if command == CMD_MUTE and not verify_on_session:
                 # Persistent mode reconciles full status in the background after ack.
                 return expected

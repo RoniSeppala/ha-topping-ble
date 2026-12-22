@@ -37,9 +37,9 @@ CONTROL_SETTINGS: dict[str, tuple[object, object]] = {
     "step": (0, 2),
     "mode": (0, 2),
     "balance": (0, 1),
-    "power_trigger": (0, 1),
-    "trigger_out": (0, 1),
-    "remote_mute": (0, 1),
+    "power_trigger": (0, 3),
+    "trigger_out": (0, 2),
+    "remote_mute": (0, 2),
     "volume_memory_mode": (2, 3),
     "peq_memory_mode": (1, 0),
     "crossfeed_memory_mode": (1, 0),
@@ -369,6 +369,8 @@ def test_high_gain_routing_requires_memory_to_follow_output(
         (264, 6, {"input_type": 1}),
         (264, 6, {"output_type": 3}),
         (264, 5, {}),
+        (262, 1, {"remote_mute": 1}),
+        (264, 6, {"remote_mute": 1}),
     ],
 )
 def test_muted_routing_rejects_every_unmeasured_change(

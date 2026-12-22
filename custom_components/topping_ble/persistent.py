@@ -478,7 +478,7 @@ class PersistentMonitor:
             recovered = (
                 not self._control_dirty
                 and self._event_due is None
-                and self.coordinator.confirm_power_recovery(result)
+                and self.coordinator.confirm_pending(result)
             )
             if recovered:
                 self.coordinator.async_set_updated_data(result)

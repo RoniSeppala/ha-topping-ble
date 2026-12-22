@@ -146,6 +146,15 @@ With all physical outputs disconnected and the quiet baseline above, record ever
 4. In persistent mode, change the display mode at the front panel and confirm that the selector follows.
 5. Reload the entry and confirm that no setter is sent and all settings are unchanged.
 
+### Device setup acceptance test (preview)
+
+With all outputs and both triggers disconnected and the quiet baseline above, record every original value first. Work in each connection mode.
+
+1. For each selector and for **Remote control**, choose one other value and then the original, first while muted and then unmuted. Confirm the entity and unchanged volume, mute, gain, input and output after each change.
+2. With the power trigger on 12V and on Off, the trigger output on Follow Line Out, and the remote mute on input-based, repeat mute, unmute, one volume step, standby and wake. Then restore the original values.
+3. Turn **aptX** off. Confirm that the controls become unavailable, return without action after a new connection, and show the new state. Turn it on again.
+4. Change **Display language** on the device and confirm that the selector follows.
+
 ### Headphone gain, volume step and balance acceptance test (preview)
 
 With all physical outputs disconnected, use −90 dB, PRE, low gain, USB and HPA BAL. Set the HPA BAL limit to −82 dB for both gains. Work in each connection mode.

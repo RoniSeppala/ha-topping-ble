@@ -34,6 +34,7 @@ SECOND = "AA:BB:CC:DD:EE:02"
 SERVICE_UUID = "000090fb-0000-1000-8000-00805f9b34fb"
 WRITE_UUID = "00008efa-0000-1000-8000-00805f9b34fb"
 NOTIFY_UUID = "00009cf1-0000-1000-8000-00805f9b34fb"
+KEY_FUNCTIONS = (*range(10), 11, 13, 14)
 SCANNERS = {
     "local": "AA:BB:CC:DD:00:01",
     "proxy": "AA:BB:CC:DD:00:02",
@@ -330,6 +331,10 @@ class SimulatedGatt:
                     260: ("is_mute", range(2)),
                     262: ("input_type", range(4)),
                     264: ("output_type", range(7)),
+                    266: ("audio_bt_enable", range(3)),
+                    268: ("enable", range(2)),
+                    270: ("enable", range(2)),
+                    272: ("usb_mode", range(2)),
                     274: ("brightness_type", range(3)),
                     284: ("filter", range(8)),
                     330: ("peq_index", range(1, 8)),
@@ -342,9 +347,19 @@ class SimulatedGatt:
                     354: ("headphone_gain", range(2)),
                     370: ("step", range(2)),
                     346: ("theme", range(9)),
+                    348: ("power_trigger", range(3)),
+                    356: ("multifunction_key", KEY_FUNCTIONS),
+                    358: ("language", range(4)),
+                    362: ("input_option", range(2)),
                     368: ("polarity", range(2)),
                     372: ("vu_meter_level", range(2)),
                     374: ("vu_display_mode", range(4)),
+                    380: ("remote_a_key_function", KEY_FUNCTIONS),
+                    382: ("remote_b_key_function", KEY_FUNCTIONS),
+                    390: ("spdif_select", range(2)),
+                    405: ("trigger_out", range(2)),
+                    406: ("multifunction_double_key", KEY_FUNCTIONS),
+                    408: ("remote_mute", range(2)),
                     403: ("dim_screen_timeout", (0, 10, 30, 60)),
                     404: ("dim_screen_type", range(2)),
                 }[request["cmd"]]
@@ -410,7 +425,7 @@ async def verify_isolation(hass: HomeAssistant) -> AsyncIterator[None]:
     assert not device_registry.async_get(hass).devices
     assert not entity_registry.async_get(hass).entities
     assert not hass.states.async_all()
-    assert not hass.data.get(coordinator._POWER_PENDING)
+    assert not hass.data.get(coordinator._PENDING)
     assert not hass.data.get(transport._TRANSACTIONS)
 
 

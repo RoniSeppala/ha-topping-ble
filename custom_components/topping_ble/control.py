@@ -17,8 +17,8 @@ from .protocol import (
     CONTROL_ARGUMENTS,
     OUTPUT_NAMES,
     PEQ_COMMANDS,
+    PLAIN_COMMANDS,
     ROUTING_COMMANDS,
-    SETTING_OPTIONS,
     DeviceStatus,
     ProtocolError,
     project_control,
@@ -129,7 +129,7 @@ def validate_setting_context(status: DeviceStatus, command: int) -> None:
         and type(status.raw.get(CONTROL_ARGUMENTS[command][0])) is not int
     ):
         raise ProtocolError("policy_rejected", "Unknown current setting")
-    if command in SETTING_OPTIONS:
+    if command in PLAIN_COMMANDS:
         return
     if status.raw["mode"] != 0:
         raise ProtocolError(
@@ -173,7 +173,7 @@ def validate_policy(
     if command == CMD_STEP:
         # Rejects a level that the new step cannot represent exactly.
         project_control(status, command, value)
-    if command in SETTING_OPTIONS or command == CMD_STEP:
+    if command in PLAIN_COMMANDS or command == CMD_STEP:
         return
     if command == CMD_GAIN and value == 0:
         return
@@ -235,6 +235,8 @@ def validate_policy(
                 or gain != 0
                 or step != 0
                 or offset != 0
+                # With input-based mute, another input may not be muted.
+                or status.raw["remote_mute"] != 0
                 or status.input_name not in ("USB", "OPT")
                 or status.output_name not in ("HPA BAL", "LO BAL")
                 or (

@@ -43,6 +43,8 @@ CMD_VOLUME = 258
 CMD_MUTE = 260
 CMD_INPUT = 262
 CMD_OUTPUT = 264
+CMD_APTX = 268
+CMD_REMOTE = 270
 CMD_STATUS = 278
 CMD_PEQ_SLOT = 330
 CMD_PEQ_STATE = 334
@@ -58,9 +60,29 @@ ROUTING_COMMANDS = (CMD_INPUT, CMD_OUTPUT)
 # A change to one of these settings can also change the active volume or gain.
 ROUTING_FIELDS = ("input_type", "output_type", "step", "mode", "volume_memory_mode")
 
+# Functions of the knob and of the two free remote control buttons. The device
+# also reports 15 after a change in its own menu; its label is unknown.
+_KEY_FUNCTIONS = {
+    0: "Input Select",
+    1: "Output Select",
+    2: "Home",
+    3: "Brightness",
+    4: "Dim screen",
+    5: "Mute",
+    6: "PEQ",
+    7: "Power Trigger",
+    8: "PCM Filter",
+    9: "Gain",
+    11: "Crossfeed",
+    13: "Play/Pause",
+    14: "Previous Track",
+}
+
 # Settings that cannot raise the volume, with every value and label of the
 # official app (docs/control-protocol.md, "Setters for the remaining settings").
 SETTING_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
+    266: ("audio_bt_enable", {0: "Off", 1: "On", 2: "Bluetooth Input Only"}),
+    272: ("usb_mode", {0: "UAC 1.0", 1: "UAC 2.0"}),
     274: ("brightness_type", {0: "Low", 1: "Medium", 2: "High"}),
     284: (
         "filter",
@@ -90,18 +112,41 @@ SETTING_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
             8: "White",
         },
     ),
+    348: ("power_trigger", {0: "Signal", 1: "12V", 2: "Off"}),
+    356: ("multifunction_key", _KEY_FUNCTIONS),
+    358: (
+        "language",
+        {
+            0: "English",
+            1: "Simplified Chinese",
+            2: "Japanese",
+            3: "Traditional Chinese",
+        },
+    ),
+    362: ("input_option", {0: "Auto Detect", 1: "Manual Selection"}),
     368: ("polarity", {0: "Normal", 1: "Inverted"}),
     372: ("vu_meter_level", {0: "+4dBu", 1: "+10dBu"}),
     374: (
         "vu_display_mode",
         {0: "All on", 1: "Normal page", 2: "FFT page", 3: "All off"},
     ),
+    380: ("remote_a_key_function", _KEY_FUNCTIONS),
+    382: ("remote_b_key_function", _KEY_FUNCTIONS),
+    390: ("spdif_select", {0: "1", 1: "2"}),
     403: (
         "dim_screen_timeout",
         {0: "Never", 10: "10 Seconds", 30: "30 Seconds", 60: "60 Seconds"},
     ),
     404: ("dim_screen_type", {0: "Show Input Only", 1: "Completely Off"}),
+    405: ("trigger_out", {0: "Follow Power", 1: "Follow Line Out"}),
+    406: ("multifunction_double_key", _KEY_FUNCTIONS),
+    408: ("remote_mute", {0: "Device Mute", 1: "Input-based"}),
 }
+# The same kind of setting with only off and on.
+SETTING_SWITCHES = {CMD_APTX: "aptx_enable", CMD_REMOTE: "remote_enable"}
+PLAIN_COMMANDS = (*SETTING_OPTIONS, *SETTING_SWITCHES)
+# Only the request of these commands calls its value "enable".
+_REQUEST_KEYS = dict.fromkeys(SETTING_SWITCHES, "enable")
 
 # Settings that affect loudness and therefore have their own policy.
 LEVEL_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
@@ -129,36 +174,13 @@ EFFECT_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
         },
     ),
 }
-# Labels of the official app for settings that are shown but cannot be sent.
+# Labels of the official app for settings without a selector.
 _MEMORY_MODES = {0: "Follow input", 1: "Follow output", 2: "Disabled"}
-_KEY_FUNCTIONS = {
-    1: "Output Select",
-    2: "Home",
-    3: "Brightness",
-    4: "Dim screen",
-    6: "PEQ",
-}
 MONITORED_OPTIONS: dict[str, dict[int, str]] = {
     "aptx_enable": {0: "Off", 1: "On"},
-    "audio_bt_enable": {0: "Off", 1: "On", 2: "Bluetooth Input Only"},
     "crossfeed_memory_mode": _MEMORY_MODES,
-    "input_option": {0: "Auto Detect", 1: "Manual Selection"},
-    "language": {
-        0: "English",
-        1: "Simplified Chinese",
-        2: "Japanese",
-        3: "Traditional Chinese",
-    },
-    "multifunction_double_key": _KEY_FUNCTIONS,
-    "multifunction_key": _KEY_FUNCTIONS,
     "peq_memory_mode": _MEMORY_MODES,
-    "power_trigger": {0: "Signal", 1: "12V", 2: "Off"},
-    "remote_a_key_function": _KEY_FUNCTIONS,
-    "remote_b_key_function": _KEY_FUNCTIONS,
     "remote_enable": {0: "Off", 1: "On"},
-    "remote_mute": {0: "Device Mute", 1: "Input-based"},
-    "spdif_select": {0: "1", 1: "2"},
-    "trigger_out": {0: "Follow Power", 1: "Follow Line Out"},
 }
 EFFECT_COMMANDS = (*EFFECT_OPTIONS, CMD_PEQ_ENABLE)
 # Reported only by replies and events, never by the full status.
@@ -180,6 +202,7 @@ CONTROL_ARGUMENTS: dict[int, tuple[str, Collection[int]]] = {
             SETTING_OPTIONS | LEVEL_OPTIONS | EFFECT_OPTIONS
         ).items()
     },
+    **{command: (field, (0, 1)) for command, field in SETTING_SWITCHES.items()},
     CMD_BALANCE: ("balance", BALANCE_VALUES),
     CMD_PEQ_ENABLE: ("enable", (0, 1)),
 }
@@ -215,7 +238,7 @@ class DeviceStatus:
 
 
 def build_request(cmd: int, session_id: int, data: Mapping[str, object]) -> bytes:
-    """Encode only established outgoing request schemas."""
+    """Encode only established requests, given by the reported field name."""
     if type(session_id) is not int or not 1 <= session_id <= 65535:
         raise ProtocolError("invalid_session", "Invalid request session identifier")
     if (
@@ -238,7 +261,7 @@ def build_request(cmd: int, session_id: int, data: Mapping[str, object]) -> byte
         "session_id": session_id,
         "errcode": 0,
         "errmsg": "",
-        "data": dict(data),
+        "data": {_REQUEST_KEYS.get(cmd, field): data[field] for field in data},
     }
     compressed = zlib.compress(
         json.dumps(message, separators=(",", ":")).encode(), level=9, wbits=-15
@@ -265,9 +288,9 @@ _CONTROL_SETTINGS = {
     "step": (0, 1),
     "mode": (0, 1),
     "balance": BALANCE_VALUES,
-    "power_trigger": (0,),
-    "trigger_out": (0,),
-    "remote_mute": (0,),
+    "power_trigger": (0, 1, 2),
+    "trigger_out": (0, 1),
+    "remote_mute": (0, 1),
     "volume_memory_mode": (0, 1, 2),
     "peq_memory_mode": (1,),
     "crossfeed_memory_mode": (1,),

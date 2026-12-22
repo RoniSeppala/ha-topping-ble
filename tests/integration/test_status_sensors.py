@@ -43,6 +43,7 @@ RECORDED_LABELS = {
     "spdif_select": "1",
     "theme": "Blue",
     "trigger_out": "Follow Power",
+    "usb_mode": "UAC 2.0",
     "vu_display_mode": "All on",
     "vu_meter_level": "+4dBu",
 }

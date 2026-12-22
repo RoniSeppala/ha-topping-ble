@@ -31,12 +31,11 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 | # | Task | Status | Hardware | Depends on |
 | --- | --- | --- | --- | --- |
 | 1.2 | orjson dependency advisories | blocked (no fixed upstream release, [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22)) | no | none |
-| 1.18 | Controls for the remaining plain settings | planned | yes | none |
-| 1.19 | Enabled inputs, outputs and switching ranges | planned | yes | 1.18 |
+| 1.19 | Enabled inputs, outputs and switching ranges | planned | yes | none |
 | 1.20 | Loud settings and scenes | planned | yes | 1.19 |
 | 1.21 | PEQ state, filters and boost in the volume limits | planned | yes | 1.20 |
 | 1.22 | Card readiness: pending values and the reason control is unavailable | planned | yes | 1.21 |
-| 1.23 | v0.5.0 acceptance | planned | yes | 1.18 to 1.22; the hardware slot |
+| 1.23 | v0.5.0 acceptance | planned | yes | 1.19 to 1.22; the hardware slot |
 | 1.24 | v0.5.0 preview release | planned | no | 1.23 |
 | 1.10 | Card toolchain, skeleton and CI | planned | no | 1.24 |
 | 1.11 | Serve and register the card from the integration | planned | no | 1.10 |
@@ -48,16 +47,15 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 
 Goal: resolve [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22) as a dedicated dependency PR once a compatible fixed release exists. The assessment in the issue found none and confirmed that Home Assistant already imports a patched fork instead. Support for that fork currently ends on 31 May 2027, so check the issue again before then and with each Home Assistant update.
 
-### v0.5.0: complete sensors and controls (1.18 to 1.24)
+### v0.5.0: complete sensors and controls (1.19 to 1.24)
 
 Goal: every setting that the official app offers over BLE is readable in Home Assistant, and controllable where the evidence allows it, so that the card starts on a complete and stable set of entities. The [app parity](#app-parity) table lists the settings. Not included, by maintainer decision: PEQ band editing and profile import and export (moved to [Phase 3](#phase-3-later)), cloud presets and Auto EQ.
 
-- **1.18 Plain settings**: language, S/PDIF input, input switching mode, remote control, remote mute, key assignments, triggers, Bluetooth audio, aptX and USB mode. Includes confirming a change that drops the connection.
 - **1.19 Ranges**: switches for the enabled inputs, outputs and switching ranges. The active route and the last remaining choice cannot be turned off.
 - **1.20 Loud settings**: volume memory, line out mode, scenes, custom buttons, and input or output changes that recall a stored level. A new option decides when they are allowed: only while muted (default), at any time within the limits, or at any time. None of these changes [cancels mute](control-protocol.md#remaining-settings-pr-96). PEQ and crossfeed memory are included.
 - **1.21 PEQ**: read the slot, gain and filters after connecting, and include the largest possible boost in the limit checks. Preset names are never logged or stored.
 - **1.22 Card readiness**: show the requested value while a change is pending and keep the newest request, which removes the [known limitation](bluetooth.md#command-execution-and-recovery) on quick repeated changes. Say why control is unavailable. Document the entities and attributes that the card may rely on.
-- **1.23 Acceptance**: every new control in both connection modes, plus a short check through an ESPHome proxy.
+- **1.23 Acceptance**: every new control in both connection modes, including the plain settings under mute, which were only tested unmuted, plus a short check through an ESPHome proxy.
 
 ### Custom card MVP (1.10 to 1.14)
 
@@ -107,10 +105,6 @@ Everything the official app offers that the integration does not control yet. Th
 
 | Group | Evidence | Needed before a control | Task |
 | --- | --- | --- | --- |
-| Language, S/PDIF input choice, input switching mode, remote control on or off | Direct | Nothing | 1.18 |
-| Remote mute behaviour, power trigger, trigger output | Direct | The integration currently requires one setting of each, so review that check | 1.18 |
-| Knob and remote key assignments | Direct | Nothing | 1.18 |
-| Bluetooth audio, aptX, USB mode | Direct | Recovery, because the device stops answering after an aptX change | 1.18 |
 | Enabled inputs and outputs, switching ranges | Direct | Rules for the active choice, because removing it switches to another one | 1.19 |
 | Volume, PEQ and crossfeed memory modes | Direct | Safety rules first: a change can recall a much louder level | 1.20 |
 | Line out mode (PRE or fixed DAC) | Direct | Safety rules first: fixed DAC is full level | 1.20 |
@@ -147,6 +141,7 @@ Coarse and expected to change.
 - Sampling rate sensor from the [verified codes](protocol.md#sampling-codes) ([PR 81](https://github.com/RoniSeppala/ha-topping-ble/pull/81)).
 - Display, VU meter, dimming, PCM filter and polarity controls ([PR 81](https://github.com/RoniSeppala/ha-topping-ble/pull/81)), headphone gain, volume step and balance controls ([PR 83](https://github.com/RoniSeppala/ha-topping-ble/pull/83)), PEQ and crossfeed controls ([PR 85](https://github.com/RoniSeppala/ha-topping-ble/pull/85)), and their physical acceptance through a Windows bridge ([PR 87](https://github.com/RoniSeppala/ha-topping-ble/pull/87)).
 - Evidence for every remaining setting, the PEQ filter units and the start of the meter stream (former 1.16), and the comparison of the status fields that closed the monitoring verification (former 1.3, [PR 96](https://github.com/RoniSeppala/ha-topping-ble/pull/96)).
+- Controls for language, inputs, remote, key functions, triggers, Bluetooth audio, aptX and USB mode (former 1.18, simulated, [PR 99](https://github.com/RoniSeppala/ha-topping-ble/pull/99)); physical acceptance follows in 1.23.
 - Labels in the diagnostic status sensors, and a fixed list of entity identifiers (former 1.17, [PR 97](https://github.com/RoniSeppala/ha-topping-ble/pull/97)).
 - Options dialog and entity grouping tidied ([PR 89](https://github.com/RoniSeppala/ha-topping-ble/pull/89)), and monitoring and three controls checked through an ESPHome proxy ([PR 91](https://github.com/RoniSeppala/ha-topping-ble/pull/91)).
 - Repository review: agent rules trimmed to what is used, outdated documentation corrected and issue forms added ([PR 72](https://github.com/RoniSeppala/ha-topping-ble/pull/72)), control safety tests strengthened and the integration simplified ([PR 73](https://github.com/RoniSeppala/ha-topping-ble/pull/73)), and one status-read path for both connection modes ([PR 74](https://github.com/RoniSeppala/ha-topping-ble/pull/74)).
