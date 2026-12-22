@@ -118,6 +118,7 @@ async def async_setup_entry(
             ),
             ToppingSamplingRateSensor(coordinator, "sampling_rate"),
             ToppingPeqBoostSensor(coordinator, "peq_boost"),
+            ToppingControlStateSensor(coordinator, "control_state"),
             *(ToppingRawSensor(coordinator, field) for field in RAW_FIELDS),
         ]
     )
@@ -224,6 +225,38 @@ def _channel_attributes(channel: PeqChannel) -> dict[str, object]:
             for item in channel.filters
         ],
     }
+
+
+class ToppingControlStateSensor(ToppingEntity, SensorEntity):
+    """Whether the device can be controlled, and why not."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, coordinator: ToppingCoordinator, key: str) -> None:
+        super().__init__(coordinator, key)
+        self._attr_options = [
+            "available",
+            "disabled",
+            "no_connection",
+            "confirming",
+            "standby",
+            "unsupported_firmware",
+            "unsupported_setting",
+        ]
+
+    @property
+    def available(self) -> bool:
+        # Unlike the measurements, it also has a value without a connection.
+        return self.coordinator.manual_available
+
+    @property
+    def native_value(self) -> str:
+        return self.coordinator.control_state[0]
+
+    @property
+    def extra_state_attributes(self) -> dict[str, str | None]:
+        return {"detail": self.coordinator.control_state[1]}
 
 
 class ToppingRawSensor(ToppingEntity, SensorEntity):

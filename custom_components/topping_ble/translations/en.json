@@ -133,6 +133,18 @@
             "output_mode": {"name": "Output mode"},
             "sampling_rate": {"name": "Sampling rate"},
             "peq_boost": {"name": "PEQ maximum boost"},
+            "control_state": {
+                "name": "Control state",
+                "state": {
+                    "available": "Available",
+                    "disabled": "Turned off in the options",
+                    "no_connection": "No connection",
+                    "confirming": "Waiting for confirmation",
+                    "standby": "Standby",
+                    "unsupported_firmware": "Unsupported firmware",
+                    "unsupported_setting": "Unsupported setting"
+                }
+            },
             "aptx_enable_raw": {"name": "aptX enable"},
             "audio_bt_enable_raw": {"name": "Bluetooth audio enable"},
             "balance_raw": {"name": "Balance (raw)"},

@@ -70,6 +70,7 @@ from .protocol import (
     DeviceStatus,
     ProtocolError,
     button_function,
+    known_firmware,
     validate_control_status,
     verify_control,
 )
@@ -116,6 +117,8 @@ class ControlIntent:
     # setter was written: the newer request reports the outcome instead.
     superseded: bool = False
     submitted: bool = False
+    # The bit of a range which this request changes; the value is the whole mask.
+    choice: int | None = None
     # Mute was requested meanwhile, so a temporary mute must not end.
     keep_muted: bool = False
     reuse_until: float = 0.0
@@ -126,6 +129,14 @@ class ControlIntent:
     # The request whose fresh connection writes this one, and how that ended.
     carrier: ControlIntent | None = None
     error: str | None = None
+
+
+@dataclass
+class WaitingRequest:
+    """The newest value for a setting whose previous change is still running."""
+
+    value: int
+    superseded: bool = False
 
 
 class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
@@ -169,6 +180,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         self._control_finished.set()
         self._intent: ControlIntent | None = None
         self._pending_volume: ControlIntent | None = None
+        # By command and, for a range, its bit.
+        self._waiting: dict[tuple[int, int | None], WaitingRequest] = {}
         self._volume_due = 0.0
         self._shutdown_lock = asyncio.Lock()
         self._shutdown_complete = False
@@ -221,6 +234,26 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         )
 
     @property
+    def control_state(self) -> tuple[str, str | None]:
+        """Why device control is unavailable, with the unsupported setting if any."""
+        if not self.control_enabled:
+            return "disabled", None
+        status = self.data_or_none
+        if status is None or not self.last_update_success:
+            return "no_connection", None
+        if self.address in self.hass.data.get(_PENDING, {}):
+            return "confirming", None
+        try:
+            validate_control_status(status)
+        except ProtocolError as error:
+            if not known_firmware(status):
+                return "unsupported_firmware", None
+            if status.raw.get("is_on") == 0:
+                return "standby", None
+            return "unsupported_setting", str(error)
+        return "available", None
+
+    @property
     def effective_volume_limit(self) -> float | None:
         """Current output's maximum in decibels, less the balance and PEQ boost."""
         if self.data is None:
@@ -254,6 +287,16 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 except ProtocolError:
                     return None
         return None
+
+    def requested(self, command: int, choice: int | None = None) -> int | None:
+        """Newest unconfirmed value of a setting, or of one choice of a range."""
+        waiting = self._waiting.get((command, choice))
+        if waiting is not None:
+            return waiting.value
+        intent = self._intent
+        if intent is None or (intent.command, intent.choice) != (command, choice):
+            return None
+        return intent.value if choice is None else intent.value >> choice & 1
 
     def _control_authorised(self, *, require_loaded: bool = True) -> bool:
         entry = self.config_entry
@@ -303,12 +346,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         """Enable or disable one choice of a range, keeping the others."""
         if command not in RANGE_OPTIONS:
             raise HomeAssistantError("Unsupported range command")
-        mask = self.reported(RANGE_OPTIONS[command][0])
-        if type(mask) is not int:
-            raise HomeAssistantError("Unknown enabled choices")
-        await self._set_non_volume(
-            command, mask | (1 << bit) if enabled else mask & ~(1 << bit)
-        )
+        await self._set_non_volume(command, int(enabled), bit)
 
     def reported(self, field: str) -> object:
         """Return the last reported setting, or None while it is unknown."""
@@ -427,33 +465,77 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     def _recalls(request: ControlIntent) -> bool:
         return is_recall(request.context, request.command, request.value)
 
-    async def _set_non_volume(self, command: int, value: int) -> None:
+    async def _set_non_volume(
+        self, command: int, value: int, choice: int | None = None
+    ) -> None:
+        """Change one setting, or one choice of a range, after an earlier change of it."""
         self.invalidate_pending_volume()
-        if command == CMD_MUTE and value == 1:
-            # Mute reduces output, so let a volume request or a recall in progress
-            # settle instead of rejecting the mute. Unsent volume requests are revoked.
-            try:
-                async with asyncio.timeout(RECALL_DEADLINE):
-                    while (
-                        self._control_task is not None
-                        and self._intent is not None
-                        and (
-                            self._intent.command == CMD_VOLUME
-                            or self._recalls(self._intent)
-                        )
-                    ):
-                        self._intent.keep_muted = True
-                        # Do not let it wait for a PEQ query that is not answered.
-                        with self.peq.let_pass(True):
-                            await self._control_finished.wait()
-                        self.invalidate_pending_volume()
-            except TimeoutError:
-                raise HomeAssistantError(
-                    "Another device control request is in progress"
-                ) from None
-        if self._control_task is not None:
+        try:
+            if self._intent is not None and not await self._await_turn(
+                self._intent, command, value, choice
+            ):
+                return
+            if choice is not None:
+                # The mask is written as a whole, so it must be the present one.
+                mask = self.reported(RANGE_OPTIONS[command][0])
+                if type(mask) is not int:
+                    raise HomeAssistantError("Unknown enabled choices")
+                value = mask | (1 << choice) if value else mask & ~(1 << choice)
+            request = self._new_intent(command, value)
+            request.choice = choice
+            await self._execute(request)
+        finally:
+            if not self._stopping:
+                # A failed request returns to the reported value.
+                self.async_update_listeners()
+
+    async def _await_turn(
+        self,
+        running: ControlIntent,
+        command: int,
+        value: int,
+        choice: int | None,
+    ) -> bool:
+        """Wait for the running control, and return whether a request is still needed.
+
+        Only the newest value of the same setting is kept. Mute reduces output, so it
+        waits for any control instead of being rejected, and revokes a waiting unmute.
+        """
+        mute = (command, value) == (CMD_MUTE, 1)
+        if not mute and (running.command != command or command in ACTION_COMMANDS):
             raise HomeAssistantError("Another device control request is in progress")
-        await self._execute(self._new_intent(command, value))
+        try:
+            validate_request(command, value if choice is None else 1 << choice)
+        except ProtocolError as error:
+            raise HomeAssistantError(str(error)) from None
+        key = (command, choice)
+        if (earlier := self._waiting.get(key)) is not None:
+            earlier.superseded = True
+        waiting = self._waiting[key] = WaitingRequest(value)
+        self.async_update_listeners()
+        try:
+            async with asyncio.timeout(RECALL_DEADLINE):
+                while self._intent is not None:
+                    running = self._intent
+                    if mute:
+                        running.keep_muted = True
+                    await self._control_finished.wait()
+                    if waiting.superseded:
+                        return False
+                    if mute:
+                        self.invalidate_pending_volume()
+        except TimeoutError:
+            raise HomeAssistantError("Device control request expired") from None
+        finally:
+            if self._waiting.get(key) is waiting:
+                del self._waiting[key]
+        target = running.value if choice is None else running.value >> choice & 1
+        if (running.command, running.choice, target) == (command, choice, value):
+            # The same change has just been made, so it is not sent again.
+            if running.error is not None:
+                raise HomeAssistantError(running.error)
+            return False
+        return True
 
     async def async_set_volume(self, value: float) -> None:
         """Keep only the latest unsubmitted absolute volume request."""
@@ -570,6 +652,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         self._intent = request
         self._control_task = asyncio.current_task()
         self._control_finished.clear()
+        self.async_update_listeners()
         acquired = False
 
         def authorised() -> bool:

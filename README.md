@@ -20,7 +20,7 @@ What the integration provides:
 - Bluetooth discovery, or manual selection, of a connectable DX5 II, with validation of the expected GATT layout and device model.
 - Recurring status retrieval at a selectable 15, 30 or 60 second interval, with automatic retry and recovery. Fresh connections are the default.
 - Opt-in persistent monitoring that holds a BLE connection, publishes validated state-change notifications immediately and reconnects with bounded backoff.
-- Thirteen read-only monitoring entities, including the largest possible boost of the active PEQ slot with its filters, and 42 disabled-by-default diagnostic sensors for the remaining status fields, 28 of them with readable labels, plus **Retrieve status** and **Reconnect** buttons. Monitoring can be paused to release the connection.
+- Fourteen read-only monitoring entities, including the largest possible boost of the active PEQ slot with its filters and the reason why control is unavailable, and 42 disabled-by-default diagnostic sensors for the remaining status fields, 28 of them with readable labels, plus **Retrieve status** and **Reconnect** buttons. Monitoring can be paused to release the connection.
 - Opt-in **Mute control** and **Power control** switches, **Volume control** in decibels, and **Input control** and **Output control** selectors. Further controls set the display, VU meter, PCM filter, polarity, headphone gain, volume step, balance, PEQ, crossfeed and the device setup, such as language, triggers, key functions, aptX, USB mode and the enabled inputs and outputs. Device control is disabled by default.
 
 Verification status of each feature (the safety-relevant column is the last one):
@@ -42,6 +42,7 @@ Verification status of each feature (the safety-relevant column is the last one)
 | Device setup control: language, inputs, remote, keys, triggers, Bluetooth audio, aptX, USB mode (preview) | All offered values captured using the official app and sent directly | Done | No | [Bluetooth](docs/bluetooth.md#device-control) |
 | Enabled inputs, outputs and switching ranges (preview) | Each choice captured using the official app and sent directly | Done | No | [Bluetooth](docs/bluetooth.md#device-control) |
 | PEQ slot, filters and boost (read-only), and the boost in the volume limits | Query sent directly; units compared with the official app for one slot | Done | No | [Bluetooth](docs/bluetooth.md#peq-slot-and-filters) |
+| Pending values, waiting requests and control state | Not applicable | Done | No | [Bluetooth](docs/bluetooth.md#command-execution-and-recovery) |
 | Volume, PEQ and crossfeed memory, line out mode, scenes and remote buttons (preview) | Captured using the official app and sent directly, except button B | Done | No | [Bluetooth](docs/bluetooth.md#changes-that-can-recall-a-louder-level) |
 
 "Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter has not been tested.

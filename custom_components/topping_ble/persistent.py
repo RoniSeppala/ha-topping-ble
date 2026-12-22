@@ -87,6 +87,7 @@ class PersistentMonitor:
         self._full_status_at: float | None = None
         self._last_retrieve_at = 0.0
         self._last_peq_at = 0.0
+        self._event_during_control = False
 
     @property
     def _baseline_max_age(self) -> float:
@@ -295,6 +296,8 @@ class PersistentMonitor:
                 self._schedule_event_refresh()
             return
         if self._controlling:
+            # The status after a completed control is newer.
+            self._event_during_control = True
             return
         if self._requesting:
             self._request_events[event.field] = event.value
@@ -341,6 +344,7 @@ class PersistentMonitor:
             raise CommunicationError(
                 "Status retrieval still active", "control", "busy"
             ) from None
+        was_submitted = self._event_during_control = False
         try:
             if self._stopping or self._session is not session or not self._ready:
                 raise CommunicationError("Session changed", "control", "not_ready")
@@ -402,7 +406,6 @@ class PersistentMonitor:
                 )
 
             self._controlling = True
-            was_submitted = False
 
             def mark_submitted(before: DeviceStatus) -> None:
                 nonlocal was_submitted
@@ -444,6 +447,11 @@ class PersistentMonitor:
             return after
         finally:
             self._controlling = self._control_reconciling = False
+            if self._event_during_control and not was_submitted:
+                # Nothing was written, so no later status shows this event either.
+                self._control_dirty = True
+                self._pending_control_baseline = None
+                self._schedule_event_refresh()
             self._operation.release()
 
     def _settle_control(self) -> None:
