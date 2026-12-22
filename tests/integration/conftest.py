@@ -4,7 +4,7 @@ import asyncio
 import json
 import struct
 import zlib
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import ExitStack
 from pathlib import Path
 from typing import Any, Protocol
@@ -219,6 +219,8 @@ class SimulatedGatt:
         self.timers: list[asyncio.TimerHandle] = []
         self.expected_setters: list[tuple[int, int]] = []
         self.control = False
+        # PEQ queries that the test expects.
+        self.peq_queries = 0
         self.pre_request = FRAME
         self.response = FRAME
         self.chunks = [1, 3, 5, 15]
@@ -323,10 +325,16 @@ class SimulatedGatt:
             assert len(writes) <= 1
         setters = []
         sessions = []
+        queries = 0
         for write in writes:
             assert write.args[0] is self.write
             request = decode_request(write.args[1])
             sessions.append(request["session_id"])
+            if request["cmd"] == 334:
+                assert request["data"] == {}
+                assert write.kwargs == {"response": False}
+                queries += 1
+                continue
             if request["cmd"] != 278:
                 assert self.control
                 if request["cmd"] in (302, 304, 384, 386):
@@ -397,6 +405,7 @@ class SimulatedGatt:
             )
         assert sessions == list(range(1, len(sessions) + 1))
         assert setters == self.expected_setters
+        assert queries == self.peq_queries
 
 
 class Simulation:
@@ -432,6 +441,14 @@ class Simulation:
 @pytest.fixture
 def hass_config_dir(hass_tmp_config_dir: str) -> str:
     return hass_tmp_config_dir
+
+
+@pytest.fixture(autouse=True)
+def peq_queries(request: pytest.FixtureRequest) -> Iterator[None]:
+    """Leave the PEQ query to test_peq.py; other tests count every request."""
+    attempts = 3 if request.module.__name__.endswith("test_peq") else 0
+    with patch.object(transport, "PEQ_ATTEMPTS", attempts):
+        yield
 
 
 @pytest.fixture(autouse=True)

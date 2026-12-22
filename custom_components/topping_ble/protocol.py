@@ -8,6 +8,8 @@ from collections.abc import Collection, Iterator, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
+from .peq import PeqState, parse_peq
+
 _MAGIC = b"\x5e\xc7"
 _SINGLE_FRAME = 0xFFFE
 _FINAL_FRAGMENT = 0xFFFF
@@ -304,7 +306,7 @@ def build_request(cmd: int, session_id: int, data: Mapping[str, object]) -> byte
         not isinstance(data, Mapping)
         or type(cmd) is not int
         or not (
-            (cmd in (CMD_STATUS, *ACTION_COMMANDS) and not data)
+            (cmd in (CMD_STATUS, CMD_PEQ_STATE, *ACTION_COMMANDS) and not data)
             or (
                 cmd in CONTROL_ARGUMENTS
                 and data.keys() == {CONTROL_ARGUMENTS[cmd][0]}
@@ -404,6 +406,14 @@ def project_control(before: DeviceStatus, command: int, value: int) -> DeviceSta
             )
         raw["volume"] = volume // 2 if value == 1 else volume * 2
     return DeviceStatus(MappingProxyType(raw))
+
+
+def answers_peq(status: DeviceStatus) -> bool:
+    """Whether the PEQ query was recorded in this state: awake, known firmware."""
+    return all(
+        status.raw.get(field) in _CONTROL_SETTINGS[field]
+        for field in ("xmos_version", "mcu_version", "bt_version", "is_on")
+    )
 
 
 def verify_control(
@@ -641,6 +651,20 @@ class UnrecognisedEvent:
     """A well-framed unsolicited notification for an unmapped command."""
 
     command: int
+    # The content of a PEQ message, or None if it cannot be read.
+    peq: PeqState | None = None
+
+
+@dataclass(frozen=True)
+class PeqReply:
+    """The answer to a PEQ query, without content if it cannot be read."""
+
+    state: PeqState | None
+
+
+type Message = (
+    DeviceStatus | StatusEvent | CommandAcknowledgement | UnrecognisedEvent | PeqReply
+)
 
 
 class PersistentDecoder:
@@ -779,11 +803,9 @@ class PersistentDecoder:
         command: int = CMD_STATUS,
         arguments: Mapping[str, object] | None = None,
         strict: bool = False,
-    ) -> list[DeviceStatus | StatusEvent | CommandAcknowledgement | UnrecognisedEvent]:
+    ) -> list[Message]:
         """Validate the entire notification before dispatching its messages."""
-        results: list[
-            DeviceStatus | StatusEvent | CommandAcknowledgement | UnrecognisedEvent
-        ] = []
+        results: list[Message] = []
         for message in self._messages(notification):
             cmd = message["cmd"]
             assert isinstance(cmd, int)
@@ -797,6 +819,15 @@ class PersistentDecoder:
                         "unexpected_status", "Unexpected status response"
                     )
                 results.append(_parse_status_message(message, session_id))
+                continue
+            if cmd == command == CMD_PEQ_STATE and message["session_id"] != 0:
+                if (
+                    message["session_id"] != session_id
+                    or message["errcode"] != 0
+                    or message.get("errmsg") != ""
+                ):
+                    raise ProtocolError("invalid_ack", "Unexpected PEQ response")
+                results.append(PeqReply(parse_peq(message["data"])))
                 continue
             if message["session_id"] != 0 and (strict or command != CMD_STATUS):
                 data = message["data"]
@@ -845,7 +876,12 @@ class PersistentDecoder:
                     raise ProtocolError(
                         "invalid_envelope", "Invalid state event envelope"
                     )
-                results.append(UnrecognisedEvent(cmd))
+                results.append(
+                    UnrecognisedEvent(
+                        cmd,
+                        parse_peq(message["data"]) if cmd == CMD_PEQ_STATE else None,
+                    )
+                )
                 continue
             data = message["data"]
             if (

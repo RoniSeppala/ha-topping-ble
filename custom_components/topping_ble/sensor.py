@@ -7,6 +7,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingEntity
+from .peq import FILTER_TYPES, PeqChannel
 from .protocol import (
     EFFECT_OPTIONS,
     MEMORY_OPTIONS,
@@ -116,6 +117,7 @@ async def async_setup_entry(
                 for key, (field, labels) in LABELLED_FIELDS.items()
             ),
             ToppingSamplingRateSensor(coordinator, "sampling_rate"),
+            ToppingPeqBoostSensor(coordinator, "peq_boost"),
             *(ToppingRawSensor(coordinator, field) for field in RAW_FIELDS),
         ]
     )
@@ -177,6 +179,51 @@ class ToppingSamplingRateSensor(ToppingEntity, SensorEntity):
         status = self.coordinator.data_or_none
         value = None if status is None else status.raw.get("sampling")
         return SAMPLING_RATES.get(value) if type(value) is int else None
+
+
+class ToppingPeqBoostSensor(ToppingEntity, SensorEntity):
+    """The largest possible boost of the active PEQ slot, with its filters."""
+
+    _attr_native_unit_of_measurement = "dB"
+    _attr_suggested_display_precision = 1
+    # The filters rarely change, and would only fill the database.
+    _unrecorded_attributes = frozenset({"left", "right"})
+
+    @property
+    def native_value(self) -> float | None:
+        state = self.coordinator.peq.shown
+        boost = None if state is None else state.boost
+        return None if boost is None else round(boost, 1)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        state = self.coordinator.peq.shown
+        if state is None:
+            return {"slot": None, "left": None, "right": None}
+        return {
+            "slot": state.slot,
+            "left": _channel_attributes(state.left),
+            "right": _channel_attributes(state.right),
+        }
+
+
+def _channel_attributes(channel: PeqChannel) -> dict[str, object]:
+    gain = channel.gain_db
+    return {
+        "gain_enabled": channel.enabled,
+        "gain_db": None if gain is None else round(gain, 1),
+        "filters": [
+            {
+                "enabled": item.enabled,
+                "type": FILTER_TYPES.get(item.type),
+                "type_code": item.type,
+                "gain_db": item.gain_db,
+                "frequency_hz": item.frequency_hz,
+                "q": item.q,
+            }
+            for item in channel.filters
+        ],
+    }
 
 
 class ToppingRawSensor(ToppingEntity, SensorEntity):

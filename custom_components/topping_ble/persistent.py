@@ -10,18 +10,15 @@ from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from .control import is_baseline_fresh
+from .control import depends_on_peq, is_baseline_fresh
 from .protocol import (
-    CMD_INPUT,
     CMD_MUTE,
-    CMD_PEQ_MEMORY,
     CMD_STATUS,
     CMD_VOLUME,
     CONTROL_ARGUMENTS,
     PEQ_COMMANDS,
     PEQ_FIELDS,
     ROUTING_FIELDS,
-    SCENE_COMMANDS,
     DeviceStatus,
     ProtocolError,
     StatusEvent,
@@ -39,6 +36,7 @@ from .transport import (
     PersistentSession,
     Recall,
     async_persistent_session,
+    queries_peq,
 )
 
 if TYPE_CHECKING:
@@ -86,6 +84,7 @@ class PersistentMonitor:
         self._pending_control_baseline: DeviceStatus | None = None
         self._full_status_at: float | None = None
         self._last_retrieve_at = 0.0
+        self._last_peq_at = 0.0
 
     @property
     def _baseline_max_age(self) -> float:
@@ -152,7 +151,7 @@ class PersistentMonitor:
             )
             self._pending_control_baseline = None
         self._full_status_at = None
-        self.coordinator.peq_state.clear()
+        self.coordinator.peq.clear()
         if (
             self._ready
             and self._healthy_since is not None
@@ -210,7 +209,7 @@ class PersistentMonitor:
             and not self._controlling
             and not self._control_reconciling
             and self._session is not None
-            and self._session.awaiting_response
+            and self._session.awaiting_status
         ):
             # The outstanding reply follows this unsolicited status and settles it.
             # Another request could otherwise repeat the exchange indefinitely.
@@ -229,7 +228,7 @@ class PersistentMonitor:
         if self._stopping:
             return
         if event.field in PEQ_FIELDS:
-            self.coordinator.peq_state[event.field] = event.value
+            self.coordinator.peq.report(event.field, event.value)
             if self._ready:
                 self.coordinator.async_update_listeners()
             if event.field == "enable":
@@ -343,6 +342,11 @@ class PersistentMonitor:
                     and self._pending_control_baseline is not None
                 )
                 or (command == CMD_MUTE and not self._baseline_fresh())
+                or (
+                    depends_on_peq(command, value)
+                    and self.coordinator.peq.stale
+                    and queries_peq(self.coordinator.peq, self.coordinator.data)
+                )
             ):
                 self._control_reconciling = True
                 await self._retrieve_locked(session)
@@ -385,11 +389,6 @@ class PersistentMonitor:
             def mark_submitted(before: DeviceStatus) -> None:
                 nonlocal was_submitted
                 was_submitted = True
-                if command in (CMD_PEQ_MEMORY, *SCENE_COMMANDS) or (
-                    command == CMD_INPUT and before.raw.get("peq_memory_mode") == 0
-                ):
-                    # The recalled slot is not reported, unlike the on/off state.
-                    self.coordinator.peq_state.pop("peq_index", None)
                 submitted(before)
 
             if recall is not None:
@@ -418,7 +417,7 @@ class PersistentMonitor:
                     baseline_verified=baseline_verified,
                 )
             if command in PEQ_COMMANDS:
-                self.coordinator.peq_state[CONTROL_ARGUMENTS[command][0]] = value
+                self.coordinator.peq.report(CONTROL_ARGUMENTS[command][0], value)
             if command == CMD_MUTE and was_submitted:
                 self._pending_control_baseline = after
                 self._schedule_post_control_refresh()
@@ -437,7 +436,15 @@ class PersistentMonitor:
 
     async def _retrieve(self, session: PersistentSession) -> None:
         async with self._operation:
+            initial = not self._ready
             await self._retrieve_locked(session)
+            if initial and queries_peq(self.coordinator.peq, self.coordinator.data):
+                # After the status, so that monitoring does not depend on it.
+                await self._read_peq(session)
+
+    async def _read_peq(self, session: PersistentSession) -> None:
+        await session.read_peq()
+        self._last_peq_at = self._loop.time()
 
     async def _retrieve_locked(self, session: PersistentSession) -> None:
         """Preserve newer event values and reconcile the coupled routing and volume."""
@@ -446,7 +453,18 @@ class PersistentMonitor:
         self._routing_during_request = False
         self._manual_refresh = False
         self._event_first = self._event_due = None
+        peq, known = self.coordinator.peq, self.coordinator.data_or_none
         try:
+            if (
+                self._ready
+                and known is not None
+                and (
+                    peq.stale or self._loop.time() - self._last_peq_at >= self.interval
+                )
+                and queries_peq(peq, known)
+            ):
+                # The status must be the most recent of the two.
+                await self._read_peq(session)
             status = await session.read_status()
             raw = dict(status.raw)
             if self._routing_during_request:
@@ -475,7 +493,8 @@ class PersistentMonitor:
                 previous.raw.get("peq_memory_mode") != raw.get("peq_memory_mode")
             ):
                 # The recalled slot is not reported, unlike the on/off state.
-                self.coordinator.peq_state.pop("peq_index", None)
+                peq.forget_slot()
+                self._schedule_event_refresh()
             if (
                 self._pending_control_baseline is not None
                 and not self._routing_during_request
@@ -569,6 +588,7 @@ class PersistentMonitor:
                 self._on_lost,
                 on_unrecognised=self._on_unrecognised,
             )
+            session.peq = self.coordinator.peq
             try:
                 async with async_persistent_session(
                     self.coordinator.hass, self.coordinator.address, session

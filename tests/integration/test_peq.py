@@ -1,0 +1,423 @@
+"""Exercise the PEQ query, its sensor and the limits that include its boost."""
+
+import json
+import logging
+from typing import Any
+from unittest.mock import patch
+
+import pytest
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+
+from custom_components.topping_ble import coordinator, persistent, transport
+from custom_components.topping_ble.diagnostics import async_get_config_entry_diagnostics
+
+from .conftest import (
+    SetupControl,
+    SimulatedGatt,
+    Simulation,
+    decode_request,
+    entity_ids,
+    event_frame,
+    response_frame,
+    wait_until,
+)
+from .test_control import enable_ranges, select, turn
+from .test_recall import RecallDevice
+
+MODES = pytest.mark.parametrize("mode", ["fresh", "persistent"])
+PRESET = "Private preset name"
+UNITY = 2**25
+
+
+class PeqDevice(RecallDevice):
+    """Answer the PEQ query with one boosting filter for each slot."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.settings |= {"peq_options": 2047, "peq_memory_mode": 2}
+        # Tenths of a decibel for each slot.
+        self.boosts = dict.fromkeys(range(1, 11), 0)
+        self.queries = 0
+        self.answer = True
+        self.readable = True
+        # Whether the device follows a slot change with its filters.
+        self.follow_up = True
+        # The slot which a command recalls from memory.
+        self.recalled_slot: dict[int, int] = {}
+
+    @property
+    def slot(self) -> int:
+        slot = self.peq["peq_index"]
+        assert isinstance(slot, int)
+        return slot
+
+    def content(self) -> dict[str, object]:
+        quiet = {"enable": 1, "type": 1, "gain": 0, "frequency": 1000, "q_val": 7071}
+        filters = [{**quiet, "gain": self.boosts[self.slot]}, *[quiet] * 9]
+        gain = {"enable": 1, "gain": UNITY}
+        return {
+            "names": [PRESET] * 7,
+            "peq": {
+                "index": self.slot - 1 if self.readable else 99,
+                "channel": 0,
+                "name": PRESET,
+                "gain": {"left": gain, "right": gain},
+                "filters": {"left": filters, "right": filters},
+            },
+        }
+
+    def configure(self, gatt: SimulatedGatt) -> None:
+        super().configure(gatt)
+        base = gatt.client.write_gatt_char.side_effect
+
+        async def transmit(
+            characteristic: Any, payload: bytes, *, response: bool
+        ) -> None:
+            request = decode_request(payload)
+            command, data = request["cmd"], request["data"]
+            if command == 334:
+                assert data == {} and response is False
+                self.queries += 1
+                gatt.peq_queries += 1
+                if self.answer:
+                    reply = {**request, "type": 1, "data": self.content()}
+                    gatt.emit(response_frame(reply))
+                return
+            if command in (330, 336):
+                gatt.expected_setters.append((command, next(iter(data.values()))))
+                self.peq.update(data)
+                if command == 336:
+                    # Recorded: a Boolean answers the integer request.
+                    data = {"enable": bool(data["enable"])}
+                gatt.emit(response_frame({**request, "type": 1, "data": data}))
+                if command == 330:
+                    gatt.emit(event_frame(330, peq_index=self.slot))
+                    if self.follow_up:
+                        gatt.emit(event_frame(334, **self.content()))
+                return
+            if command in self.recalled_slot:
+                self.peq["peq_index"] = self.recalled_slot[command]
+            await base(characteristic, payload, response=response)
+
+        gatt.client.write_gatt_char.side_effect = transmit
+
+
+@pytest.fixture(autouse=True)
+def short_waits() -> Any:
+    with (
+        patch.object(transport, "SCENE_SETTLE", 0.1),
+        patch.object(transport, "RECALL_SETTLE", 0.01),
+        patch.object(transport, "RESPONSE_TIMEOUT", 0.3),
+        patch.object(transport, "FOLLOW_UP_TIMEOUT", 0.05),
+        patch.object(persistent, "BACKOFF", (0.05,)),
+        patch.object(persistent, "EVENT_DEBOUNCE", 0.01),
+        patch.object(persistent, "MIN_REQUEST_INTERVAL", 0.01),
+        patch.object(coordinator, "CONTROL_RECOVERY_DELAY", 0.05),
+    ):
+        yield
+
+
+async def known_slot(entry: ConfigEntry, slot: int) -> None:
+    def matches() -> bool:
+        shown = entry.runtime_data.peq.shown
+        return shown is not None and shown.slot == slot
+
+    await wait_until(matches)
+
+
+async def set_volume(hass: HomeAssistant, entity_id: str, value: float) -> None:
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": entity_id, "value": value}, blocking=True
+    )
+
+
+@MODES
+async def test_slot_boost_and_filters_are_read_without_any_setter(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    setup_control: SetupControl,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    device = PeqDevice()
+    device.peq["peq_index"] = 4
+    device.boosts[4] = 65
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=100)
+    entities = entity_ids(hass, entry)
+    await known_slot(entry, 4)
+    await hass.async_block_till_done()
+    state = hass.states.get(entities["peq_boost"])
+    assert state is not None
+    assert state.state == "6.5"
+    assert state.attributes["unit_of_measurement"] == "dB"
+    assert state.attributes["slot"] == 4
+    left = state.attributes["left"]
+    assert left == state.attributes["right"]
+    assert (left["gain_enabled"], left["gain_db"]) == (True, 0)
+    assert len(left["filters"]) == 10
+    assert left["filters"][0] == {
+        "enabled": True,
+        "type": "Peaking",
+        "type_code": 1,
+        "gain_db": 6.5,
+        "frequency_hz": 1000,
+        "q": 0.7071,
+    }
+    assert hass.states.is_state(entities["peq_index_control"], "EQ4")
+    # On/off is not part of the reply, and reading it would take a setter.
+    assert hass.states.is_state(entities["peq_control"], "unknown")
+    assert simulation.commands == [[278, 334]]
+    # The status limit is -50 dB and the boost 6.5 dB.
+    volume = hass.states.get(entities["volume_control"])
+    assert volume is not None and volume.attributes["max"] == -56.5
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await known_slot(entry, 4)
+    assert simulation.commands == [[278, 334]] * 2
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    states = [state.as_dict() for state in hass.states.async_all()]
+    for text in (caplog.text, json.dumps(diagnostics), json.dumps(states, default=str)):
+        assert PRESET not in text
+
+
+@MODES
+async def test_every_refresh_reads_the_slot_again(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    entry = await setup_control(device.configure, mode)
+    await known_slot(entry, 1)
+    device.peq["peq_index"] = 7
+    if mode == "persistent":
+        # The regular interval has passed.
+        entry.runtime_data._persistent_monitor.interval = 0
+    await entry.runtime_data.async_request_refresh()
+    await known_slot(entry, 7)
+    assert hass.states.is_state(entity_ids(hass, entry)["peq_index_control"], "EQ7")
+
+
+@MODES
+@pytest.mark.parametrize("change", [{"is_on": 0}, {"mcu_version": 612}])
+async def test_no_query_in_standby_or_on_other_firmware(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    change: dict[str, object],
+    setup_control: SetupControl,
+) -> None:
+    device = PeqDevice()
+    device.settings |= change
+    entry = await setup_control(device.configure, mode)
+    await wait_until(lambda: entry.runtime_data.last_success is not None)
+    await entry.runtime_data.async_request_refresh()
+    await hass.async_block_till_done()
+    assert device.queries == 0
+    assert hass.states.is_state(entity_ids(hass, entry)["peq_boost"], "unknown")
+
+
+@MODES
+async def test_a_device_that_never_answers_keeps_its_monitoring(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    setup_control: SetupControl,
+) -> None:
+    device = PeqDevice()
+    device.answer = False
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=100)
+    runtime = entry.runtime_data
+    entities = entity_ids(hass, entry)
+    if mode == "fresh":
+        for _ in range(4):
+            await runtime.async_refresh()
+            assert runtime.last_update_success
+    await wait_until(lambda: runtime.peq.failures == 3 and runtime.control_available)
+    connections = len(simulation.clients)
+    await runtime.async_set_mute(1)
+    assert device.mute == 1
+    assert device.queries == 3
+    if mode == "persistent":
+        assert len(simulation.clients) == connections
+    assert hass.states.is_state(entities["peq_boost"], "unknown")
+    assert hass.states.is_state(entities["volume_raw"], "151")
+
+
+@MODES
+async def test_an_unreadable_reply_shows_nothing(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    setup_control: SetupControl,
+) -> None:
+    device = PeqDevice()
+    device.readable = False
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=100)
+    await wait_until(lambda: device.queries == 1 and not entry.runtime_data.peq.stale)
+    entities = entity_ids(hass, entry)
+    assert hass.states.is_state(entities["peq_boost"], "unknown")
+    assert hass.states.is_state(entities["peq_index_control"], "unknown")
+    await set_volume(hass, entities["volume_control"], -60)
+    assert device.settings["volume"] == 120
+    assert device.queries <= 2
+
+
+@MODES
+async def test_volume_and_unmute_respect_the_boost(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    device.boosts[1] = 60
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=100)
+    entities = entity_ids(hass, entry)
+    await known_slot(entry, 1)
+    volume = entities["volume_control"]
+    with pytest.raises(HomeAssistantError):
+        await set_volume(hass, volume, -55.5)
+    await set_volume(hass, volume, -56)
+    assert device.settings["volume"] == 112
+    await entry.runtime_data.async_set_mute(1)
+    # Raised at the front panel, where no limit applies.
+    device.settings["volume"] = 111
+    await entry.runtime_data.async_request_refresh()
+    await wait_until(lambda: entry.runtime_data.data.raw["volume"] == 111)
+    with pytest.raises(HomeAssistantError, match="possible PEQ boost of 6 dB"):
+        await entry.runtime_data.async_set_mute(0)
+    assert device.mute == 1
+    await turn(hass, entities["peq_control"], 0)
+    if mode == "persistent":
+        # Without PEQ the same level is allowed.
+        await entry.runtime_data.async_set_mute(0)
+        assert device.mute == 0
+    else:
+        # It may have been turned on again since the last connection.
+        with pytest.raises(HomeAssistantError, match="possible PEQ boost"):
+            await entry.runtime_data.async_set_mute(0)
+
+
+@MODES
+async def test_a_slot_changed_at_the_device_counts_before_the_next_change(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    setup_control: SetupControl,
+) -> None:
+    device = PeqDevice()
+    device.boosts[2] = 100
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=140)
+    entities = entity_ids(hass, entry)
+    await known_slot(entry, 1)
+    # Reported without the filters, or not at all when there is no connection.
+    device.peq["peq_index"] = 2
+    if mode == "persistent":
+        simulation.clients[-1].emit(event_frame(330, peq_index=2))
+        assert hass.states.is_state(entities["peq_boost"], "unknown")
+        assert hass.states.is_state(entities["peq_index_control"], "EQ2")
+    with pytest.raises(HomeAssistantError, match="PEQ boost of 10 dB"):
+        await set_volume(hass, entities["volume_control"], -73)
+    assert device.settings["volume"] == 151
+    await known_slot(entry, 2)
+    assert hass.states.is_state(entities["peq_boost"], "10.0")
+
+
+async def test_front_panel_messages_update_the_filters(
+    hass: HomeAssistant, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    device.boosts[3] = 45
+    entry = await setup_control(device.configure, "persistent")
+    entities = entity_ids(hass, entry)
+    await known_slot(entry, 1)
+    device.peq["peq_index"] = 3
+    gatt = simulation.clients[-1]
+    gatt.emit(event_frame(330, peq_index=3))
+    gatt.emit(event_frame(336, enable=True))
+    gatt.emit(event_frame(334, **device.content()))
+    assert hass.states.is_state(entities["peq_boost"], "4.5")
+    assert hass.states.is_state(entities["peq_index_control"], "EQ3")
+    assert hass.states.is_state(entities["peq_control"], "on")
+    assert device.queries == 1
+    # A new connection forgets on/off and reads the slot again.
+    await gatt.disconnect()
+    await wait_until(lambda: device.queries == 2)
+    await known_slot(entry, 3)
+    assert hass.states.is_state(entities["peq_control"], "unknown")
+
+
+@MODES
+@pytest.mark.parametrize("follow_up", [True, False])
+async def test_a_selected_slot_is_confirmed_with_its_filters(
+    hass: HomeAssistant, mode: str, follow_up: bool, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    device.follow_up = follow_up
+    device.boosts |= {1: 100, 5: 20}
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=140)
+    entities = entity_ids(hass, entry)
+    await known_slot(entry, 1)
+    # The present boost already exceeds the limit, and must not trap the user.
+    await select(hass, entities["peq_index_control"], "EQ5")
+    assert device.slot == 5
+    assert entry.runtime_data.control_available
+    assert hass.states.is_state(entities["peq_index_control"], "EQ5")
+    assert hass.states.is_state(entities["peq_boost"], "2.0")
+
+
+@MODES
+@pytest.mark.parametrize(
+    "command,key,option",
+    [(378, "peq_memory_mode_control", "Follow input"), (302, "scene_c1", None)],
+)
+@pytest.mark.parametrize("boost", [0, 200])
+async def test_a_recalled_slot_is_read_before_unmuting(
+    hass: HomeAssistant,
+    mode: str,
+    command: int,
+    key: str,
+    option: str | None,
+    boost: int,
+    setup_control: SetupControl,
+) -> None:
+    device = PeqDevice()
+    device.recalled_slot[command] = 6
+    device.boosts[6] = boost
+    entry = await setup_control(
+        device.configure, mode, loud_changes="limits", max_volume_hpa_bal=140
+    )
+    entities = entity_ids(hass, entry)
+    await known_slot(entry, 1)
+    if option is None:
+        press = hass.services.async_call(
+            "button", "press", {"entity_id": entities[key]}, blocking=True
+        )
+        if boost:
+            with pytest.raises(HomeAssistantError, match=r"stays muted: .*PEQ boost"):
+                await press
+        else:
+            await press
+        assert device.mute == bool(boost)
+    else:
+        await select(hass, entities[key], option)
+    await known_slot(entry, 6)
+    assert entry.runtime_data.control_available
+    assert hass.states.is_state(entities["peq_index_control"], "EQ6")
+    assert hass.states.is_state(entities["peq_boost"], f"{boost / 10}")
+
+
+@MODES
+async def test_the_active_slot_cannot_leave_the_range(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    device.peq["peq_index"] = 2
+    entry = await setup_control(device.configure, mode)
+    slot, other = await enable_ranges(
+        hass, entry, "peq_options_2_control", "peq_options_3_control"
+    )
+    await known_slot(entry, 2)
+    with pytest.raises(HomeAssistantError, match="in use cannot be disabled"):
+        await turn(hass, slot, 0)
+    assert device.settings["peq_options"] == 2047
+    await turn(hass, other, 0)
+    assert device.settings["peq_options"] == 2047 - 2**3

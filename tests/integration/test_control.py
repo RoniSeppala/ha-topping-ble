@@ -2841,7 +2841,7 @@ async def test_unexpected_peq_result_stops_control(
         await entry.runtime_data.async_set_setting(command, value)
     simulation.clients[-1].expected_setters.append((command, value))
     assert not entry.runtime_data.control_available
-    assert not entry.runtime_data.peq_state
+    assert not entry.runtime_data.peq.reported
 
 
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])
@@ -2890,9 +2890,9 @@ async def test_peq_notifications_update_and_expire(
         gatt.emit(event_frame(336, enable=False))
         await entry.runtime_data.async_refresh()
         await wait_until(lambda: entry.runtime_data.data.raw["peq_memory_mode"] == 2)
-        assert entry.runtime_data.peq_state == {"enable": 0}
+        assert entry.runtime_data.peq.reported == {"enable": 0}
         await gatt.disconnect()
-        assert entry.runtime_data.peq_state == {}
+        assert entry.runtime_data.peq.reported == {}
 
 
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])

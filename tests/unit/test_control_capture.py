@@ -12,6 +12,7 @@ import pytest
 from custom_components.topping_ble.protocol import (
     CommandAcknowledgement,
     DeviceStatus,
+    Message,
     PersistentDecoder,
     ProtocolError,
     StatusEvent,
@@ -338,9 +339,7 @@ def test_production_correlates_recorded_notifications(session: dict[str, Any]) -
     # arrived. Its responses still arrived in request order. Replay those
     # boundaries with the oldest outstanding request as the expected response.
     pending: deque[dict[str, Any]] = deque()
-    received: list[
-        DeviceStatus | StatusEvent | CommandAcknowledgement | UnrecognisedEvent
-    ] = []
+    received: list[Message] = []
     expected: list[DeviceStatus | CommandAcknowledgement] = []
     for event in session["events"]:
         if event["event"] == "write_intent":

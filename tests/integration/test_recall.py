@@ -610,7 +610,7 @@ async def test_sound_memory_modes_follow_the_rules_of_sound_effects(
     entry = await setup_control(device.configure, mode, max_volume_hpa_bal=100)
     entity = entity_ids(hass, entry)[f"{field}_control"]
     if mode == "persistent":
-        entry.runtime_data.peq_state["peq_index"] = 3
+        entry.runtime_data.peq.reported["peq_index"] = 3
     # A recalled PEQ state is reported. A recalled crossfeed type only shows in the
     # next full status.
     if command == 378:
@@ -625,7 +625,7 @@ async def test_sound_memory_modes_follow_the_rules_of_sound_effects(
         assert entry.runtime_data.data.raw["crossfeed_type"] == 1
     if mode == "persistent" and command == 378:
         # On/off is reported, while the recalled slot is unknown.
-        assert entry.runtime_data.peq_state == {"enable": 0}
+        assert entry.runtime_data.peq.reported == {"enable": 0}
     device.settings["volume"] = 90
     await entry.runtime_data.async_request_refresh()
     await wait_until(lambda: entry.runtime_data.data.raw["volume"] == 90)
@@ -644,7 +644,7 @@ async def test_an_input_change_may_recall_peq_and_crossfeed(
     device.settings |= {"peq_memory_mode": 0, "volume_memory_mode": 2}
     device.fault = "input_peq_event"
     entry = await setup_control(device.configure, mode, max_volume_hpa_bal=100)
-    peq_state = entry.runtime_data.peq_state
+    peq_state = entry.runtime_data.peq.reported
     peq_state["peq_index"] = 3
     await select(hass, entity_ids(hass, entry)["input_control"], "OPT")
     simulation.clients[-1].expected_setters.append((262, 1))
