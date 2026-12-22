@@ -22,7 +22,7 @@ Establishing the concurrent BLE connection limit would require a separately auth
 
 ## Entities
 
-The integration creates one device for each configured Bluetooth address. Its entities share status retrieval and have stable identifiers across restarts and reloads. Eleven read-only monitoring entities report status:
+The integration creates one device for each configured Bluetooth address. Its entities share status retrieval and have stable identifiers across restarts and reloads. Twelve read-only monitoring entities report status:
 
 | Entity | Recorded example | Interpretation |
 | --- | --- | --- |
@@ -37,14 +37,15 @@ The integration creates one device for each configured Bluetooth address. Its en
 | Volume step | 0.5 dB | `step`: 0.5 dB or 1 dB |
 | Volume memory | Follow output | `volume_memory_mode`: Follow input, Follow output or Disabled |
 | Output mode | PRE | `mode`: PRE (adjustable volume) or DAC (fixed level), as observed on the line outputs |
+| Sampling rate | 48.0 kHz | `sampling`: the eight measured PCM rates from 44.1 to 384 kHz |
 
-Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. Input and output labels use the [verified code mappings](protocol.md#status-interpretation). Unknown codes remain visible in the corresponding raw sensor. Raw values have no assigned unit or conversion. Volume step, volume memory and output mode use the read semantics recorded in [additional supervised status observations](control-protocol.md#additional-supervised-status-observations) on firmware V2.63; other codes, missing fields and invalid values are shown as unknown.
+Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. Input and output labels use the [verified code mappings](protocol.md#status-interpretation). Unknown codes remain visible in the corresponding raw sensor. Raw values have no assigned unit or conversion. Volume step, volume memory and output mode use the read semantics recorded in [additional supervised status observations](control-protocol.md#additional-supervised-status-observations) on firmware V2.63; other codes, missing fields and invalid values are shown as unknown. Sampling rate uses the [measured codes](protocol.md#sampling-codes). It keeps the last rate after playback stops, so it does not show that audio is playing, and it is unknown in standby, without a signal and for DSD or rates above 384 kHz.
 
 Two buttons manage communication with the device: **Retrieve status** in fresh mode and **Reconnect** in persistent mode (see [connection lifecycle](#connection-lifecycle-and-polling)).
 
-Every other integer field of the recorded 49-field status has a diagnostic raw sensor named after the protocol field, for example **Filter (raw)** or **XMOS version (raw)**. These 42 sensors are disabled by default; enable them individually in the entity settings. Their values are reported without interpretation: their meanings, units and valid ranges are not established, and the firmware fields are not converted to version strings. A field missing from the device status, or carrying a non-integer value, is shown as unknown. The device name field is not exposed. These sensors are read-only and send no setters.
+Every other integer field of the recorded 49-field status has a diagnostic raw sensor named after the protocol field, for example **Filter (raw)** or **XMOS version (raw)**. These 42 sensors are disabled by default; enable them individually in the entity settings. Their values are reported without interpretation, and the firmware fields are not converted to version strings. The known codes are listed in the [control protocol](control-protocol.md#setters-for-the-remaining-settings-pr-77). A field missing from the device status, or carrying a non-integer value, is shown as unknown. The device name field is not exposed. These sensors are read-only and send no setters.
 
-Five preview control entities change the device. They are unavailable until **Enable device control** is turned on in the integration options, and remain unavailable whenever the current status does not meet the safety requirements in [device control](#device-control).
+Fourteen preview control entities change the device. They are unavailable until **Enable device control** is turned on in the integration options, and remain unavailable whenever the current status does not meet the safety requirements in [device control](#device-control).
 
 | Entity | Platform | Action |
 | --- | --- | --- |
@@ -53,6 +54,10 @@ Five preview control entities change the device. They are unavailable until **En
 | Volume control | Number (dB) | Sets an absolute level from −99 to 0 dB at the active 0.5 or 1 dB step, capped by the configured maximum |
 | Input control | Select | Selects a device-enabled input with a verified code |
 | Output control | Select | Selects a device-enabled output with a verified code |
+| Display mode, Display brightness, Display theme | Select | Set the page, brightness and colour theme of the display |
+| VU meter display, VU meter reference level | Select | Set where the VU meter is shown and its reference level |
+| Dim screen delay, Dim screen style | Select | Set when and how the display dims |
+| PCM filter, Polarity | Select | Set the digital filter and the output polarity |
 
 ## Connection lifecycle and polling
 
@@ -120,9 +125,11 @@ The integration communicates only with the selected address. It uses a status qu
 
 Enable **Enable device control** in the integration options to activate the preview control entities. Control is disabled by default on new and existing entries. **Mute control** explicitly mutes when turned on and unmutes when turned off. **Power control** represents awake and standby, **Volume control** uses decibels, shows a pending request's target until it completes or fails, and offers no level louder than the effective configured maximum (or the reported level, when it is louder or the limit is unset), and **Input control** and **Output control** expose the confirmed device-enabled choices.
 
+The nine display, PCM filter and polarity selectors offer exactly the values and labels of the official app. They need no volume limit, because they do not change the volume setting. They are unavailable in standby and while muted: a volume change is known to cancel mute, and these settings have not been tested under mute. Each change reads the status before and after, and fails if the setting is not confirmed or if volume, mute, gain, input, output or another safety setting changed. The front panel can also change these settings. In persistent mode the display mode and VU reference level follow at once from recorded notifications; the others follow at the next status read at the latest.
+
 Existing read-only sensors retain their identifiers. Setup, reload, restart, pause, recovery and entity restoration send no setters.
 
-The preview requires DX5 II firmware with raw versions 611, 611 and 260, known input/output, gain, volume step and memory codes, balance, power trigger, trigger output and remote mute code 0, and output-based PEQ and crossfeed memory (code 1). Mute, volume and routing require awake status. Volume adjustment under mute is rejected because the verified BLE behaviour cancels mute.
+The preview requires DX5 II firmware with raw versions 611, 611 and 260, known input/output, gain, volume step and memory codes, balance, power trigger, trigger output and remote mute code 0, and output-based PEQ and crossfeed memory (code 1). All controls except power require awake status. Volume adjustment under mute is rejected because the verified BLE behaviour cancels mute.
 
 PRE volume uses −99 to 0 dB at the active 0.5 or 1 dB step, with exact validation and no rounding toward a louder output.
 
@@ -156,7 +163,7 @@ An unsent control request expires 10 seconds after admission. In fresh mode this
 
 Dirty or expired baselines and an unmute following an unconfirmed mute require a full status read before sending.
 
-Volume, routing and power obtain full current status for safety before sending, and reject a prepared safety snapshot older than two seconds at transmission.
+Volume, routing, power and the display, filter and polarity settings obtain full current status for safety before sending, and reject a prepared safety snapshot older than two seconds at transmission.
 
 Fresh mode opens one temporary connection and reads full status before and after each changed setter; mute publishes the acknowledged change immediately while that same connection confirms full status, and a pre-write rejection publishes the freshly read status without disconnecting monitoring. Power may need repeated read-only queries for up to 15 seconds after acknowledgement to confirm a deferred transition.
 
@@ -164,7 +171,7 @@ Rapid absolute volume requests coalesce for 150 ms, retaining at most one submit
 
 A newer invalid request reaching the integration invalidates earlier unsent volume requests. In fresh mode, the connection already being opened for a volume request carries the newest requested value. A volume request replaced by a newer volume request before its setter was written finishes without an error, and the newest request reports the outcome. Invalidation for any other reason is reported as an error.
 
-Conflicting requests, external changes, invalidated sessions, option changes and lifecycle interruption discard pending volume. The deadline and authorisation are checked immediately before handing a setter to the Bluetooth backend. Power, mute and routing actions do not accumulate a queue.
+Conflicting requests, external changes, invalidated sessions, option changes and lifecycle interruption discard pending volume. The deadline and authorisation are checked immediately before handing a setter to the Bluetooth backend. Only volume requests are queued; any other request is rejected while another control is running.
 
 If a control request fails or is cancelled in fresh mode and leaves the entities unavailable, the integration reads the status once, 5 seconds later, instead of waiting for the next poll. This recovery read sends no setter and never repeats the failed request.
 

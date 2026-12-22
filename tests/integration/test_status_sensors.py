@@ -159,3 +159,39 @@ async def test_raw_sensors_missing_or_invalid_values_are_unknown(
     assert state(hass, entities["volume_memory"]) == "Follow output"
     assert state(hass, entities["output_mode"]) == "PRE"
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    [
+        (1, "44.1"),
+        (2, "48.0"),
+        (3, "88.2"),
+        (4, "96.0"),
+        (5, "176.4"),
+        (6, "192.0"),
+        (7, "352.8"),
+        (8, "384.0"),
+        # No signal, unmeasured codes and invalid types.
+        (0, "unknown"),
+        (9, "unknown"),
+        (True, "unknown"),
+        (1.0, "unknown"),
+        (None, "unknown"),
+    ],
+)
+async def test_sampling_rate_sensor(
+    hass: HomeAssistant, simulation: Simulation, code: object, expected: str
+) -> None:
+    advertise(hass)
+    simulation.configure = lambda gatt: setattr(
+        gatt, "response", status_frame(sampling=code)
+    )
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entity = sensor_entities(hass, entry)["sampling_rate"]
+    assert state(hass, entity) == expected
+    current = hass.states.get(entity.entity_id)
+    assert current is not None
+    assert current.attributes["unit_of_measurement"] == "kHz"
+    assert await hass.config_entries.async_unload(entry.entry_id)

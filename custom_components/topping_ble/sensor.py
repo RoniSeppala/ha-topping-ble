@@ -1,7 +1,7 @@
 """Read-only TOPPING DX5 II settings."""
 
-from homeassistant.components.sensor import SensorEntity
-from homeassistant.const import EntityCategory
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.const import EntityCategory, UnitOfFrequency
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -17,6 +17,18 @@ LABELLED_FIELDS: dict[str, tuple[str, dict[int, str]]] = {
         {0: "Follow input", 1: "Follow output", 2: "Disabled"},
     ),
     "output_mode": ("mode", {0: "PRE", 1: "DAC"}),
+}
+
+# Codes measured with PCM over USB; see docs/protocol.md, "Sampling codes".
+SAMPLING_RATES = {
+    1: 44.1,
+    2: 48.0,
+    3: 88.2,
+    4: 96.0,
+    5: 176.4,
+    6: 192.0,
+    7: 352.8,
+    8: 384.0,
 }
 
 # Remaining integer fields of the recorded 49-field status, exposed without
@@ -91,6 +103,7 @@ async def async_setup_entry(
                 ToppingLabelSensor(coordinator, key, field, labels)
                 for key, (field, labels) in LABELLED_FIELDS.items()
             ),
+            ToppingSamplingRateSensor(coordinator, "sampling_rate"),
             *(ToppingRawSensor(coordinator, field) for field in RAW_FIELDS),
         ]
     )
@@ -138,6 +151,20 @@ class ToppingLabelSensor(ToppingEntity, SensorEntity):
             return None
         value = status.raw.get(self._field)
         return self._labels.get(value) if type(value) is int else None
+
+
+class ToppingSamplingRateSensor(ToppingEntity, SensorEntity):
+    """The last reported sampling rate, which the device keeps after playback."""
+
+    _attr_device_class = SensorDeviceClass.FREQUENCY
+    _attr_native_unit_of_measurement = UnitOfFrequency.KILOHERTZ
+    _attr_suggested_display_precision = 1
+
+    @property
+    def native_value(self) -> float | None:
+        status = self.coordinator.data_or_none
+        value = None if status is None else status.raw.get("sampling")
+        return SAMPLING_RATES.get(value) if type(value) is int else None
 
 
 class ToppingRawSensor(ToppingEntity, SensorEntity):

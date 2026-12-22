@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from .control import BENIGN_UNSOLICITED_COMMANDS, is_baseline_fresh
+from .control import is_baseline_fresh
 from .protocol import (
     CMD_MUTE,
     CMD_STATUS,
@@ -194,7 +194,7 @@ class PersistentMonitor:
             self._pending_control_baseline = updated
 
     def _on_unrecognised(self, event: UnrecognisedEvent) -> None:
-        if self._stopping or event.command in BENIGN_UNSOLICITED_COMMANDS:
+        if self._stopping:
             return
         if (
             event.command == CMD_STATUS

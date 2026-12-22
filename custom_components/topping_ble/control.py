@@ -12,14 +12,12 @@ from .protocol import (
     CONTROL_ARGUMENTS,
     OUTPUT_NAMES,
     ROUTING_COMMANDS,
+    SETTING_OPTIONS,
     DeviceStatus,
     ProtocolError,
     validate_control_status,
 )
 
-# Recorded display-mode (344) and VU-meter (372) notifications do not alter
-# audio routing or safety-gating control fields.
-BENIGN_UNSOLICITED_COMMANDS = frozenset({344, 372})
 # Routes measured in fixed DAC mode: USB and OPT inputs, LO ALL and LO BAL outputs.
 FIXED_DAC_INPUTS = frozenset({0, 1})
 FIXED_DAC_OUTPUTS = frozenset({2, 6})
@@ -121,6 +119,15 @@ def validate_policy(
     """Check the live, verified configuration and applicable volume ceiling."""
     validate_request(command, value)
     validate_control_status(status, power=command == CMD_POWER)
+    if command in SETTING_OPTIONS:
+        if type(status.raw.get(SETTING_OPTIONS[command][0])) is not int:
+            raise ProtocolError("policy_rejected", "Unknown current setting")
+        if status.raw["is_mute"] != 0:
+            # A volume setter clears mute; these setters were only measured unmuted.
+            raise ProtocolError(
+                "policy_rejected", "Changing this setting under mute is unverified"
+            )
+        return
     step = status.raw["step"]
     current = volume_in_half_db(status.raw["volume"], step)
     gain = status.raw["headphone_gain"]

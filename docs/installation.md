@@ -63,7 +63,7 @@ Proceed in order, checking the physical settings and the transaction diagnostics
 | BLE connectivity | Confirm the intended address and inspect the validation transaction. | Connection succeeds, expected GATT layout and properties pass, reported write capacity is at least 74 bytes. |
 | Protocol communication | Check subscription, request and reception diagnostics. | Status response validates, framing is identifiable, settings unchanged. |
 | Cleanup | Check unsubscribe and disconnect outcomes before further testing. | Cleanup succeeds, resources resolve and the proxy connection slot is released. |
-| Initial integration operation | Open the registered DX5 II device after the initial refresh. | Initial refresh and cleanup succeed; eleven monitoring entities, two communication-management buttons and five unavailable control entities appear, and 42 raw sensors are registered but disabled, settings unchanged. |
+| Initial integration operation | Open the registered DX5 II device after the initial refresh. | Initial refresh and cleanup succeed; twelve monitoring entities, two communication-management buttons and fourteen unavailable control entities appear, and 42 raw sensors are registered but disabled, settings unchanged. |
 | Idle monitoring | Leave the isolated device untouched for ten successful polling cycles at the default interval. | Available states and baseline settings stay consistent. |
 | Polling intervals | In the entry's options select 15, 30 and 60 seconds in turn. Observe at least three completed transactions per interval. | One fresh retrieval after each change, then approximately the selected delay after each cleanup before the next connection. No overlapping transactions or unexpected state changes. |
 | Pause while idle | Clear Monitoring enabled in the entry options. Wait longer than the selected interval and invoke Home Assistant's update entity action. | The device and all its entities remain registered and unavailable. No new status retrieval occurs. |
@@ -135,6 +135,16 @@ With all physical outputs disconnected, use a quiet −82 dB baseline, USB/HPA B
 4. Mute through the integration at the quiet baseline. Select LO BAL, return to HPA BAL, select OPT and return to USB. Confirm after each change that mute, raw volume, gain and step are preserved by acknowledgement, full status and the physical display. Repeat this step for each new firmware or revision; all four directions passed at revision `78f484d`.
 5. With isolated LO BAL in fixed DAC mode, verify that volume control is unavailable. Set explicit 0 dB limits for LO BAL and LO SE before selecting LO ALL or waking the line outputs. With an unset or quieter limit, the corresponding action must be rejected. Confirm the verified line-only route, input and power transitions retain raw 0 and the fixed mode.
 6. Test rapid volume requests and expiry using the integration logs and physical display. Confirm a superseded or expired unsent command cannot execute after recovery, reload or reconnection, and that a request replaced by a newer one shows no error. Stop immediately on any unintended setting change.
+
+### Display, PCM filter and polarity acceptance test (preview)
+
+With all physical outputs disconnected and the quiet baseline above, record every original value first. Work in each connection mode.
+
+1. For each selector, choose one other value and then the original. Confirm the entity, the device display or menu, and unchanged volume, mute, gain, input and output after each change.
+2. Select the current value again and confirm in the debug log that no setter was sent.
+3. Mute through the integration and confirm that the selectors are unavailable. Unmute and confirm that they return.
+4. In persistent mode, change the display mode at the front panel and confirm that the selector follows.
+5. Reload the entry and confirm that no setter is sent and all settings are unchanged.
 
 Outstanding device tests are tracked in the [roadmap](roadmap.md).
 

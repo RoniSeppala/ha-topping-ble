@@ -60,7 +60,19 @@ EXPECTED_STATES = {
     "volume_step": "unknown",
     "volume_memory": "Follow output",
     "output_mode": "PRE",
+    "sampling_rate": "48.0",
 }
+SETTING_CONTROLS = (
+    "brightness_type_control",
+    "filter_control",
+    "display_mode_control",
+    "theme_control",
+    "polarity_control",
+    "vu_meter_level_control",
+    "vu_display_mode_control",
+    "dim_screen_timeout_control",
+    "dim_screen_type_control",
+)
 
 
 def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
@@ -74,7 +86,7 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
     assert device.manufacturer == "TOPPING"
     assert device.model == "DX5 II"
     entities = entity_registry.async_entries_for_config_entry(registry, entry.entry_id)
-    assert len(entities) == 15 + 3 + len(RAW_FIELDS)
+    assert len(entities) == 15 + 4 + len(SETTING_CONTROLS) + len(RAW_FIELDS)
     assert {
         entity.unique_id.removeprefix(f"{entry.unique_id}_")
         for entity in entities
@@ -90,6 +102,7 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
     assert {entity.unique_id for entity in entities if entity.domain == "select"} == {
         f"{entry.unique_id}_input_control",
         f"{entry.unique_id}_output_control",
+        *(f"{entry.unique_id}_{key}" for key in SETTING_CONTROLS),
     }
     assert {
         entity.unique_id.removeprefix(f"{entry.unique_id}_")
@@ -200,6 +213,7 @@ async def test_entity_states_availability_and_refresh(
             "volume_step": "unknown",
             "volume_memory": "Follow output",
             "output_mode": "PRE",
+            "sampling_rate": "48.0",
         },
     )
     simulation.configure = lambda gatt: setattr(

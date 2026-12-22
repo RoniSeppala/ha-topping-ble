@@ -1,6 +1,7 @@
-"""Opt-in input and output selection."""
+"""Opt-in input, output and display or filter setting selection."""
 
 from homeassistant.components.select import SelectEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -8,7 +9,13 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .control import FIXED_DAC_INPUTS, FIXED_DAC_OUTPUTS
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingEntity
-from .protocol import CMD_INPUT, CMD_OUTPUT, INPUT_NAMES, OUTPUT_NAMES
+from .protocol import (
+    CMD_INPUT,
+    CMD_OUTPUT,
+    INPUT_NAMES,
+    OUTPUT_NAMES,
+    SETTING_OPTIONS,
+)
 
 
 async def async_setup_entry(
@@ -16,11 +23,15 @@ async def async_setup_entry(
     entry: ToppingConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Register stable input and output control entities."""
+    """Register every selector regardless of the control option."""
     async_add_entities(
         [
             RouteControl(entry.runtime_data, "input_control", CMD_INPUT),
             RouteControl(entry.runtime_data, "output_control", CMD_OUTPUT),
+            *(
+                SettingControl(entry.runtime_data, command)
+                for command in SETTING_OPTIONS
+            ),
         ]
     )
 
@@ -76,3 +87,32 @@ class RouteControl(ToppingEntity, SelectEntity):
                 await self.coordinator.async_set_route(self._command, code)
                 return
         raise HomeAssistantError("Unknown input or output selection")
+
+
+class SettingControl(ToppingEntity, SelectEntity):
+    """Present the verified values of one setting and submit explicit selections."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, coordinator: ToppingCoordinator, command: int) -> None:
+        self._field, self._labels = SETTING_OPTIONS[command]
+        super().__init__(coordinator, f"{self._field}_control")
+        self._command = command
+        self._attr_options = list(self._labels.values())
+
+    @property
+    def current_option(self) -> str | None:
+        status = self.coordinator.data_or_none
+        code = None if status is None else status.raw.get(self._field)
+        return self._labels.get(code) if type(code) is int else None
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.available_for(self._command)
+
+    async def async_select_option(self, option: str) -> None:
+        for code, label in self._labels.items():
+            if label == option:
+                await self.coordinator.async_set_setting(self._command, code)
+                return
+        raise HomeAssistantError("Unknown setting selection")

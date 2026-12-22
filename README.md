@@ -20,8 +20,8 @@ What the integration provides:
 - Bluetooth discovery, or manual selection, of a connectable DX5 II, with validation of the expected GATT layout and device model.
 - Recurring status retrieval at a selectable 15, 30 or 60 second interval, with automatic retry and recovery. Fresh connections are the default.
 - Opt-in persistent monitoring that holds a BLE connection, publishes validated state-change notifications immediately and reconnects with bounded backoff.
-- Eleven read-only monitoring entities and 42 disabled-by-default diagnostic raw sensors for the remaining status fields, plus **Retrieve status** and **Reconnect** buttons. Monitoring can be paused to release the connection.
-- Opt-in **Mute control** and **Power control** switches, **Volume control** in decibels, and **Input control** and **Output control** selectors. Device control is disabled by default.
+- Twelve read-only monitoring entities and 42 disabled-by-default diagnostic raw sensors for the remaining status fields, plus **Retrieve status** and **Reconnect** buttons. Monitoring can be paused to release the connection.
+- Opt-in **Mute control** and **Power control** switches, **Volume control** in decibels, and **Input control** and **Output control** selectors. Further selectors set the display, VU meter, PCM filter and polarity. Device control is disabled by default.
 
 Verification status of each feature (the safety-relevant column is the last one):
 
@@ -36,6 +36,7 @@ Verification status of each feature (the safety-relevant column is the last one)
 | Power control (preview) | Done | Done | Done (v0.3.0; early wake and wake while muted fixed and retested, bridge, PR 75) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75) |
 | Volume control (preview) | Direct BLE and official-app endpoint and step tests | Done | Done (v0.3.0; rapid changes and limit handling fixed and retested, bridge, PR 75) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75) |
 | Input and output control (preview) | Direct USB/OPT and HPA BAL/LO BAL round trips; all choices captured using the official app | Done | Done (v0.3.0, including muted routing, memory rules and fixed DAC) | [Bluetooth](docs/bluetooth.md#v030-control-acceptance-pr-53) |
+| Display, VU meter, PCM filter and polarity control (preview) | All values captured using the official app; representative values replayed | Done | Pending | [Control protocol](docs/control-protocol.md#setters-for-the-remaining-settings-pr-77) |
 
 "Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route.
 

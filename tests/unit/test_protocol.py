@@ -735,7 +735,7 @@ def test_continuous_decoder_budget_is_per_message() -> None:
 
 def test_persistent_unrecognised_event_decoding_and_validation() -> None:
     decoder = PersistentDecoder()
-    benign = encode(
+    mapped = encode(
         b'{"cmd":372,"type":1,"session_id":0,"errcode":0,"errmsg":"","data":{"vu_meter_level":0}}'
     )
     unknown = encode(
@@ -744,8 +744,8 @@ def test_persistent_unrecognised_event_decoding_and_validation() -> None:
     uncorrelated = encode(
         b'{"cmd":390,"type":1,"session_id":2,"errcode":0,"errmsg":"","data":{"unknown_setting":1}}'
     )
-    assert decoder.feed_messages(benign + unknown + uncorrelated) == [
-        UnrecognisedEvent(372),
+    assert decoder.feed_messages(mapped + unknown + uncorrelated) == [
+        StatusEvent("vu_meter_level", 0),
         UnrecognisedEvent(390),
     ]
     with pytest.raises(ProtocolError) as ack_error:

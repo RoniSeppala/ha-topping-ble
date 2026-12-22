@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 
 from custom_components.topping_ble.control import (
-    BENIGN_UNSOLICITED_COMMANDS,
     LIMIT_KEYS,
     effective_limit,
     is_baseline_fresh,
@@ -467,5 +466,57 @@ def test_baseline_freshness_bounds(
     )
 
 
-def test_benign_unsolicited_commands_limited_to_display_and_meter() -> None:
-    assert set(BENIGN_UNSOLICITED_COMMANDS) == {344, 372}
+# Kept separate from the production table: command, field and one captured value.
+SETTINGS = [
+    (274, "brightness_type", 0),
+    (284, "filter", 3),
+    (344, "display_mode", 1),
+    (346, "theme", 8),
+    (368, "polarity", 1),
+    (372, "vu_meter_level", 1),
+    (374, "vu_display_mode", 3),
+    (403, "dim_screen_timeout", 60),
+    (404, "dim_screen_type", 1),
+]
+
+
+@pytest.mark.parametrize("command,field,value", SETTINGS)
+def test_settings_need_no_limit_but_a_supported_unmuted_status(
+    command: int, field: str, value: int
+) -> None:
+    validate_policy(supported(), command, value, {})
+    with pytest.raises(ProtocolError, match="under mute"):
+        validate_policy(supported(is_mute=1), command, value, {})
+    for changes in ({"is_on": 0}, {"bt_version": 261}, {"device_name": "DX5"}):
+        with pytest.raises(ProtocolError) as failure:
+            validate_policy(supported(**changes), command, value, {})
+        assert failure.value.reason == "unsafe_status"
+    for unknown in (None, True, "1", 1.0):
+        with pytest.raises(ProtocolError, match="Unknown current setting"):
+            validate_policy(supported(**{field: unknown}), command, value, {})
+
+
+@pytest.mark.parametrize("command,field,value", SETTINGS)
+def test_setting_change_is_verified_with_unchanged_safety_settings(
+    command: int, field: str, value: int
+) -> None:
+    before = supported(**{field: 2})
+    after = supported(**{field: value})
+    verify_control(before, after, command, value)
+    # The requested setting itself must be reported, with its exact type.
+    for reported in (2, None, float(value), str(value)):
+        with pytest.raises(ProtocolError, match=f"setting: {field} "):
+            verify_control(before, supported(**{field: reported}), command, value)
+    for safety, changed in (
+        ("volume", 150),
+        ("is_mute", 1),
+        ("headphone_gain", 1),
+        ("output_type", 6),
+    ):
+        with pytest.raises(ProtocolError, match=f"setting: {safety} "):
+            verify_control(
+                before,
+                supported(**{field: value, safety: changed}),
+                command,
+                value,
+            )
