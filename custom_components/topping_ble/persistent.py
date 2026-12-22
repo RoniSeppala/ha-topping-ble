@@ -318,10 +318,11 @@ class PersistentMonitor:
         if session is None or not self._ready:
             raise CommunicationError("No ready session", "control", "not_ready")
         try:
-            async with asyncio.timeout_at(
-                min(deadline, self._loop.time() + CONTROL_WAIT_TIMEOUT)
-            ):
-                await self._operation.acquire()
+            with self.coordinator.peq.let_pass(not depends_on_peq(command, value)):
+                async with asyncio.timeout_at(
+                    min(deadline, self._loop.time() + CONTROL_WAIT_TIMEOUT)
+                ):
+                    await self._operation.acquire()
         except TimeoutError:
             raise CommunicationError(
                 "Status retrieval still active", "control", "busy"
@@ -436,6 +437,11 @@ class PersistentMonitor:
         self._pending_control_baseline = None
         self._control_dirty = False
         self._routing_dirty = False
+        if queries_peq(self.coordinator.peq, self.coordinator.data) and (
+            self.coordinator.peq.stale
+        ):
+            # Another slot was reported after the filters were read.
+            self._schedule_event_refresh()
 
     async def _retrieve(self, session: PersistentSession) -> None:
         async with self._operation:
@@ -450,8 +456,8 @@ class PersistentMonitor:
                 await self._read_peq(session)
 
     async def _read_peq(self, session: PersistentSession) -> None:
-        await session.read_peq()
-        self._last_peq_at = self._loop.time()
+        if await session.read_peq():
+            self._last_peq_at = self._loop.time()
 
     async def _retrieve_locked(
         self, session: PersistentSession, *, read_peq: bool = True

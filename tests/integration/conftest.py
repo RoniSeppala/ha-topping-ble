@@ -73,6 +73,10 @@ REQUEST = bytes.fromhex(
 )
 
 
+# Must never be logged, stored or shown.
+PEQ_PRESET = "Private preset name"
+
+
 def decode_request(payload: bytes) -> dict[str, Any]:
     """Independently audit the framing and outgoing envelope."""
     assert payload[:4] == b"\x5e\xc7\xff\xfe"
@@ -105,6 +109,23 @@ def event_frame(cmd: int, **data: object) -> bytes:
             "data": data,
         }
     )
+
+
+def peq_content(slot: int, boost: int = 0) -> dict[str, object]:
+    """Return PEQ data with one filter that boosts by tenths of a decibel."""
+    quiet = {"enable": 1, "type": 1, "gain": 0, "frequency": 1000, "q_val": 7071}
+    filters = [{**quiet, "gain": boost}, *[quiet] * 9]
+    gain = {"enable": 1, "gain": 2**25}
+    return {
+        "names": [PEQ_PRESET] * 7,
+        "peq": {
+            "index": slot - 1,
+            "channel": 0,
+            "name": PEQ_PRESET,
+            "gain": {"left": gain, "right": gain},
+            "filters": {"left": filters, "right": filters},
+        },
+    }
 
 
 def status_frame(**settings: object) -> bytes:
@@ -445,9 +466,17 @@ def hass_config_dir(hass_tmp_config_dir: str) -> str:
 
 @pytest.fixture(autouse=True)
 def peq_queries(request: pytest.FixtureRequest) -> Iterator[None]:
-    """Leave the PEQ query to test_peq.py; other tests count every request."""
-    attempts = 3 if request.module.__name__.endswith("test_peq") else 0
+    """Query the PEQ only where the simulated device answers; others count requests."""
+    module = request.module.__name__.rpartition(".")[2]
+    attempts = 3 if module in ("test_peq", "test_recall") else 0
     with patch.object(transport, "PEQ_ATTEMPTS", attempts):
+        yield
+
+
+@pytest.fixture
+def without_peq_queries(peq_queries: None) -> Iterator[None]:
+    """For a simulated device that does not answer the PEQ query."""
+    with patch.object(transport, "PEQ_ATTEMPTS", 0):
         yield
 
 

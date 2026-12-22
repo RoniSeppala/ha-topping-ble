@@ -18,6 +18,7 @@ from .conftest import (
     decode_request,
     entity_ids,
     event_frame,
+    peq_content,
     reached,
     response_frame,
     wait_until,
@@ -87,6 +88,11 @@ class RecallDevice(ControlDevice):
                     self.balance_during_status = False
                     gatt.emit(event_frame(350, balance=40))
                 await base(characteristic, payload, response=response)
+                return
+            if command == 334:
+                gatt.peq_queries += 1
+                reply = {**request, "type": 1, "data": peq_content(1)}
+                gatt.emit(response_frame(reply))
                 return
             step = (command, next(iter(data.values()), 0))
             self.sent.append(step)
@@ -588,6 +594,7 @@ async def test_a_button_without_a_known_function_is_unavailable(
     assert device.sent == []
 
 
+@pytest.mark.usefixtures("without_peq_queries")
 @MODES
 @pytest.mark.parametrize(
     "command,field,recalled",
@@ -633,6 +640,7 @@ async def test_sound_memory_modes_follow_the_rules_of_sound_effects(
         await select(hass, entity, "Disabled")
 
 
+@pytest.mark.usefixtures("without_peq_queries")
 @MODES
 async def test_an_input_change_may_recall_peq_and_crossfeed(
     hass: HomeAssistant,

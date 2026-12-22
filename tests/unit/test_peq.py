@@ -470,3 +470,21 @@ def test_a_reply_overtaken_by_an_event_is_ignored() -> None:
     assert known.shown is first
     known.failed()
     assert known.shown is None and known.stale and known.failures == 1
+
+
+def test_filters_sent_by_the_device_need_a_matching_slot() -> None:
+    first, second = parse_peq(peq(1)), parse_peq(peq(2))
+    known = PeqTracker(lambda: None)
+    # Without a known slot they are shown, and still confirmed by a query.
+    known.notice(first)
+    assert known.shown is first and known.stale and not known.current
+    known.accept(first)
+    assert known.current
+    # They may be older than the reported slot, so they do not replace it.
+    known.report("peq_index", 2)
+    known.notice(first)
+    assert known.reported == {"peq_index": 2} and known.stale and not known.current
+    known.notice(second)
+    assert known.current and known.shown is second
+    known.notice(None)
+    assert not known.current

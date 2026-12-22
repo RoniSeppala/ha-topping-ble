@@ -1,7 +1,9 @@
 """PEQ slot, gain and filters, which the full status does not contain."""
 
+import asyncio
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 # Confirmed against the official app; see docs/control-protocol.md. Other filter
@@ -141,6 +143,8 @@ class PeqTracker:
         self.failures = 0
         # Slots reported while a query is outstanding.
         self._reported_meanwhile: list[int] = []
+        # Set while a control that does not need the PEQ waits for the connection.
+        self.control_waiting = asyncio.Event()
         self._on_change = on_change
 
     @property
@@ -150,6 +154,34 @@ class PeqTracker:
         if state is None or self.reported.get("peq_index") != state.slot:
             return None
         return state
+
+    @property
+    def current(self) -> bool:
+        """Whether the filters are certainly those of the active slot."""
+        return not self.stale and self.shown is not None
+
+    @contextmanager
+    def let_pass(self, control: bool) -> Iterator[None]:
+        """End queries early while a control that does not need them waits."""
+        if control:
+            self.control_waiting.set()
+        try:
+            yield
+        finally:
+            self.control_waiting.clear()
+
+    def notice(self, state: PeqState | None) -> None:
+        """Store filters that the device sent by itself."""
+        known = self.reported.get("peq_index")
+        if state is not None and known is not None and known != state.slot:
+            # Either of the two may be older, so only a query can tell.
+            self.stale = True
+            return
+        stale = self.stale
+        self.accept(state)
+        if state is not None and known is None:
+            # They may have been sent before the change which is still expected.
+            self.stale = stale
 
     def accept(self, state: PeqState | None) -> None:
         """Store a received message, where None is one that cannot be read."""

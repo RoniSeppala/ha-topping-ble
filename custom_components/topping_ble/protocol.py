@@ -679,6 +679,8 @@ class PersistentDecoder:
         self._received = 0
         self._notifications = 0
         self._first_header: tuple[int, int] | None = None
+        # PEQ queries that are no longer waited for, by session identifier.
+        self.abandoned: set[object] = set()
 
     @property
     def assembly_generation(self) -> int:
@@ -819,6 +821,9 @@ class PersistentDecoder:
                         "unexpected_status", "Unexpected status response"
                     )
                 results.append(_parse_status_message(message, session_id))
+                continue
+            if cmd == CMD_PEQ_STATE and message["session_id"] in self.abandoned:
+                self.abandoned.discard(message["session_id"])
                 continue
             if cmd == command == CMD_PEQ_STATE and message["session_id"] != 0:
                 if (

@@ -102,6 +102,9 @@ BACKOFF = (5, 15, 30, 60, 120, 300)
 # Consecutive unanswered PEQ queries after which they stop until a reload, because
 # each of them costs the connection.
 PEQ_ATTEMPTS = 3
+# How long a control waits for a PEQ reply which it does not need. Recorded replies
+# took up to 1.2 seconds.
+PEQ_HANDOVER = 2
 
 
 def queries_peq(peq: PeqTracker, status: DeviceStatus) -> bool:
@@ -645,7 +648,8 @@ async def async_retry_cleanup(hass: HomeAssistant, address: str) -> bool:
             _schedule_cleanup_retry(hass, address.upper(), transaction)
 
 
-type _Result = DeviceStatus | CommandAcknowledgement | PeqReply
+# None is the result of a PEQ query which was given up for a control.
+type _Result = DeviceStatus | CommandAcknowledgement | PeqReply | None
 
 
 class PersistentSession(_Transaction):
@@ -803,7 +807,7 @@ class PersistentSession(_Transaction):
                         self._on_event(message)
                 elif isinstance(message, UnrecognisedEvent):
                     if message.command == CMD_PEQ_STATE and self.peq is not None:
-                        self.peq.accept(message.peq)
+                        self.peq.notice(message.peq)
                     if self._on_unrecognised is not None:
                         self._on_unrecognised(message)
                 else:
@@ -829,22 +833,55 @@ class PersistentSession(_Transaction):
         assert isinstance(status, DeviceStatus)
         return status
 
-    async def read_peq(self) -> None:
-        """Query the PEQ slot, gain and filters, which the status does not hold."""
+    async def read_peq(self) -> bool:
+        """Query the PEQ slot, gain and filters, which the status does not hold.
+
+        Returns whether the device answered, or False if a control had to go first.
+        """
         assert self.peq is not None
+        if self.peq.control_waiting.is_set():
+            return False
         self.peq.query()
+        handover = self._loop.create_task(self._hand_over(self.peq.control_waiting))
         try:
             reply = await self._exchange(CMD_PEQ_STATE, {})
         except CommunicationError as error:
             if error.reason != "manual_reconnect":
                 self.peq.failed()
             raise
+        finally:
+            handover.cancel()
+        if reply is None:
+            return False
         assert isinstance(reply, PeqReply)
         self.peq.answer(reply.state)
+        return True
 
-    def _peq_outdated(self, status: DeviceStatus) -> bool:
-        """Whether a query would tell more about the active slot than is known."""
-        return self.peq is not None and self.peq.stale and queries_peq(self.peq, status)
+    async def _hand_over(self, control_waiting: asyncio.Event) -> None:
+        """Stop waiting for an unanswered PEQ query when a control needs the link."""
+        await control_waiting.wait()
+        await asyncio.sleep(PEQ_HANDOVER)
+        while self._partial_done is not None:
+            # The reply may be arriving. An incomplete one ends the session.
+            await asyncio.wait(
+                (self._partial_done, self.lost), return_when=asyncio.FIRST_COMPLETED
+            )
+        if self._command == CMD_PEQ_STATE and self.awaiting_response:
+            assert self._response is not None
+            self._decoder.abandoned.add(self._session_id)
+            self._response.set_result(None)
+
+    async def _read_recalled_peq(self, status: DeviceStatus, *, recalls: bool) -> None:
+        """Read the PEQ after a control, if its slot may have changed.
+
+        A recall is not reported, and an event may stem from the time before it.
+        """
+        if (
+            self.peq is not None
+            and (recalls or self.peq.stale)
+            and queries_peq(self.peq, status)
+        ):
+            await self.read_peq()
 
     async def set_control(
         self,
@@ -957,13 +994,12 @@ class PersistentSession(_Transaction):
                     # In fresh mode the device continues a message cut off by the
                     # disconnection on the next connection.
                     await self._await_follow_up(FOLLOW_UP_EVENTS[command])
-                recalls = recalls_peq(before, command)
-                if (recalls or command == CMD_PEQ_SLOT) and self._peq_outdated(before):
-                    if recalls:
-                        # Recorded: a recall takes effect some time after its reply.
-                        await asyncio.sleep(RECALL_SETTLE)
-                        self.check_live()
-                    await self.read_peq()
+                if recalls := recalls_peq(before, command):
+                    # Recorded: a recall takes effect some time after its reply.
+                    await asyncio.sleep(RECALL_SETTLE)
+                    self.check_live()
+                if recalls or command == CMD_PEQ_SLOT:
+                    await self._read_recalled_peq(before, recalls=recalls)
                 after = await self.read_status()
             verify_control(before, after, command, value)
             # The reply is the only confirmation of a PEQ setting.
@@ -1050,8 +1086,7 @@ class PersistentSession(_Transaction):
                 SCENE_SETTLE if command in SCENE_COMMANDS else RECALL_SETTLE
             )
             self.check_live()
-            if self._peq_outdated(current):
-                await self.read_peq()
+            await self._read_recalled_peq(current, recalls=recalls_peq(before, command))
             assert self._control_events is not None
             settled = len(self._control_events)
             after = await self.read_status()
@@ -1072,11 +1107,6 @@ class PersistentSession(_Transaction):
                 )
             self._check_recall_events(after)
             if unmute_policy is not None:
-                if self._peq_outdated(after):
-                    # Another slot was reported since its filters were read.
-                    raise ProtocolError(
-                        "state_mismatch", "The PEQ slot changed during control"
-                    )
                 after = await set_mute(0, after, unmute_policy)
             return after
 

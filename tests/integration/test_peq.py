@@ -16,12 +16,14 @@ from custom_components.topping_ble import coordinator, persistent, transport
 from custom_components.topping_ble.diagnostics import async_get_config_entry_diagnostics
 
 from .conftest import (
+    PEQ_PRESET,
     SetupControl,
     SimulatedGatt,
     Simulation,
     decode_request,
     entity_ids,
     event_frame,
+    peq_content,
     response_frame,
     wait_until,
 )
@@ -29,8 +31,6 @@ from .test_control import enable_ranges, select, turn
 from .test_recall import RecallDevice
 
 MODES = pytest.mark.parametrize("mode", ["fresh", "persistent"])
-PRESET = "Private preset name"
-UNITY = 2**25
 
 
 class PeqDevice(RecallDevice):
@@ -60,19 +60,8 @@ class PeqDevice(RecallDevice):
         return slot
 
     def content(self) -> dict[str, object]:
-        quiet = {"enable": 1, "type": 1, "gain": 0, "frequency": 1000, "q_val": 7071}
-        filters = [{**quiet, "gain": self.boosts[self.slot]}, *[quiet] * 9]
-        gain = {"enable": 1, "gain": UNITY}
-        return {
-            "names": [PRESET] * 7,
-            "peq": {
-                "index": self.slot - 1 if self.readable else 99,
-                "channel": 0,
-                "name": PRESET,
-                "gain": {"left": gain, "right": gain},
-                "filters": {"left": filters, "right": filters},
-            },
-        }
+        # An index outside the range cannot be read.
+        return peq_content(self.slot if self.readable else 100, self.boosts[self.slot])
 
     def configure(self, gatt: SimulatedGatt) -> None:
         super().configure(gatt)
@@ -190,7 +179,7 @@ async def test_slot_boost_and_filters_are_read_without_any_setter(
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     states = [state.as_dict() for state in hass.states.async_all()]
     for text in (caplog.text, json.dumps(diagnostics), json.dumps(states, default=str)):
-        assert PRESET not in text
+        assert PEQ_PRESET not in text
 
 
 @MODES
@@ -557,3 +546,164 @@ async def test_a_manual_reconnect_is_no_unanswered_query(
     await wait_until(lambda: device.queries >= 3)
     await known_slot(entry, 1)
     assert monitor.peq.failures == 0
+
+
+async def limited_scene(
+    device: PeqDevice, setup_control: SetupControl, mode: str
+) -> ConfigEntry:
+    """Allow a scene at any time within limits, which slot 5 exceeds."""
+    device.boosts[5] = 200
+    entry = await setup_control(
+        device.configure, mode, loud_changes="limits", max_volume_hpa_bal=140
+    )
+    await known_slot(entry, 1)
+    return entry
+
+
+async def scene_stays_muted(entry: ConfigEntry, device: PeqDevice) -> None:
+    with pytest.raises(HomeAssistantError, match="muted"):
+        await entry.runtime_data.async_run_action(302)
+    assert device.mute == 1
+    assert device.sent == [(260, 1), (302, 0)]
+
+
+def after_scene(
+    device: PeqDevice, command: int, action: Callable[[SimulatedGatt], None]
+) -> None:
+    """Interrupt one of the reads that follow the scene."""
+    device.interrupt[302] = lambda _: device.interrupt.update({command: action})
+
+
+@MODES
+async def test_a_scene_within_limits_unmutes_with_known_filters(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    entry = await limited_scene(device, setup_control, mode)
+    await entry.runtime_data.async_run_action(302)
+    assert device.sent == [(260, 1), (302, 0), (260, 0)]
+
+
+@MODES
+async def test_older_filters_do_not_hide_a_newer_slot(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    entry = await limited_scene(device, setup_control, mode)
+
+    def change(gatt: SimulatedGatt) -> None:
+        older = device.content()
+        change_slot(device, 5)(gatt)
+        gatt.emit(event_frame(334, **older))
+
+    after_scene(device, 278, change)
+    await scene_stays_muted(entry, device)
+    await known_slot(entry, 5)
+
+
+@MODES
+async def test_unreadable_filters_keep_the_device_muted(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    entry = await limited_scene(device, setup_control, mode)
+    device.recalled_slot[302] = 5
+    device.interrupt[302] = lambda _: setattr(device, "readable", False)
+    await scene_stays_muted(entry, device)
+
+
+@MODES
+async def test_filters_sent_before_the_recall_took_effect_are_read_again(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    entry = await limited_scene(device, setup_control, mode)
+    device.recalled_slot[302] = 5
+    device.recall_delay = 0.05
+
+    def older_filters(gatt: SimulatedGatt) -> None:
+        frame = event_frame(334, **device.content())
+        gatt.timers.append(
+            asyncio.get_running_loop().call_later(0.02, gatt.emit, frame)
+        )
+
+    device.interrupt[302] = older_filters
+    await scene_stays_muted(entry, device)
+    await known_slot(entry, 5)
+
+
+@MODES
+async def test_a_scene_is_refused_if_the_peq_is_never_reported(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    entry = await limited_scene(device, setup_control, mode)
+    entry.runtime_data.peq.failures = 3
+    with pytest.raises(HomeAssistantError, match="does not report its PEQ"):
+        await entry.runtime_data.async_run_action(302)
+    assert device.sent == [] and device.mute == 0
+
+
+@MODES
+@pytest.mark.parametrize("late", [True, False])
+@pytest.mark.parametrize("command,value", [(260, 1), (256, 0)])
+async def test_mute_and_standby_pass_an_unanswered_query(
+    simulation: Simulation,
+    mode: str,
+    late: bool,
+    command: int,
+    value: int,
+    setup_control: SetupControl,
+) -> None:
+    device = PeqDevice()
+    entry = await setup_control(device.configure, mode)
+    await known_slot(entry, 1)
+    runtime = entry.runtime_data
+    failures = runtime.peq.failures
+    device.answer = False
+    runtime.peq.stale = True
+    waiting: list[Callable[[], None]] = []
+
+    def hold(gatt: SimulatedGatt) -> None:
+        request = decode_request(gatt.client.write_gatt_char.call_args.args[1])
+        reply = response_frame({**request, "type": 1, "data": device.content()})
+        waiting.append(lambda: gatt.emit(reply))
+
+    device.interrupt[334] = hold
+    with (
+        patch.object(transport, "PEQ_HANDOVER", 0.05),
+        patch.object(transport, "RESPONSE_TIMEOUT", 1),
+    ):
+        refresh = asyncio.create_task(runtime.async_request_refresh())
+        await wait_until(lambda: waiting)
+        if late and mode == "persistent":
+            # The reply still comes, while the control is running.
+            device.interrupt[command] = lambda _: waiting[0]()
+        started = asyncio.get_running_loop().time()
+        if command == 260:
+            await runtime.async_set_mute(value)
+        else:
+            await runtime.async_set_power(value)
+        assert asyncio.get_running_loop().time() - started < 0.8
+        await refresh
+    assert device.sent == [(command, value)]
+    assert runtime.peq.failures == failures
+    assert runtime.last_update_success
+    if mode == "persistent":
+        assert len(simulation.clients) == 1
+    if command == 256:
+        assert device.settings["is_on"] == 0
+
+
+@MODES
+async def test_a_control_waiting_for_a_status_skips_the_query(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    entry = await setup_control(device.configure, mode)
+    await known_slot(entry, 1)
+    queries = device.queries
+    with entry.runtime_data.peq.let_pass(True):
+        await entry.runtime_data.async_refresh()
+        await asyncio.sleep(0.05)
+    assert device.queries == queries

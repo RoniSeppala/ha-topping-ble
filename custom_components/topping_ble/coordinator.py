@@ -580,6 +580,10 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         def unmute_policy(status: DeviceStatus) -> None:
             if request.keep_muted:
                 raise ProtocolError("policy_rejected", "Mute was requested")
+            if not self.peq.current:
+                raise ProtocolError(
+                    "policy_rejected", "The boost of the active PEQ slot is not known"
+                )
             validate_recalled(status, self._options, peq_boost=self.peq.boost())
 
         recall: Recall | None = None
@@ -597,6 +601,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 if function != button_function(request.context, request.command):
                     raise ProtocolError(
                         "state_mismatch", "The function of this button has changed"
+                    )
+                if muting and not queries_peq(self.peq, status):
+                    raise ProtocolError(
+                        "policy_rejected",
+                        "The device does not report its PEQ, so it would stay muted",
                     )
                 validate_recall(
                     status,
@@ -673,15 +682,20 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 )
             else:
                 try:
-                    async with asyncio.timeout(
-                        min(
-                            CONTROL_WAIT_TIMEOUT,
-                            max(
-                                0, request.deadline - asyncio.get_running_loop().time()
-                            ),
-                        )
+                    with self.peq.let_pass(
+                        not depends_on_peq(request.command, request.value)
                     ):
-                        await self._operation.acquire()
+                        async with asyncio.timeout(
+                            min(
+                                CONTROL_WAIT_TIMEOUT,
+                                max(
+                                    0,
+                                    request.deadline
+                                    - asyncio.get_running_loop().time(),
+                                ),
+                            )
+                        ):
+                            await self._operation.acquire()
                     acquired = True
                 except TimeoutError:
                     pass
@@ -782,6 +796,16 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         finally:
             if acquired:
                 self._operation.release()
+            known = self.data_or_none
+            if (
+                request.submitted
+                and self._recovery is None
+                and known is not None
+                and self.peq.stale
+                and queries_peq(self.peq, known)
+            ):
+                # Another slot was reported after the filters were read.
+                self._schedule_recovery()
             self._control_task = None
             self._intent = None
             self._control_finished.set()
