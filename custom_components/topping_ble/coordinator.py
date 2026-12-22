@@ -60,6 +60,7 @@ from .protocol import (
     verify_control,
 )
 from .transport import (
+    BLUETOOTH_RESTART_DELAY,
     CONTROL_WAIT_TIMEOUT,
     POWER_TRANSITION_TIMEOUT,
     CommunicationError,
@@ -74,8 +75,6 @@ _FAILURE_BACKOFF = (60, 120, 240, 300)
 CONTROL_DEADLINE = 10
 # Delay before one read-only status after a temporary control connection failed.
 CONTROL_RECOVERY_DELAY = 5
-# The device needed about 11 s before it answered again after an aptX change.
-APTX_RECOVERY_DELAY = 15
 VOLUME_COALESCE = 0.15
 VOLUME_BASELINE_REUSE = 0.5
 # An unconfirmed power or aptX command fences control until a full status read either
@@ -333,6 +332,10 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
         def recover() -> None:
             self._recovery = None
+            if self._active is not None:
+                # Read again if the poll in progress fails; its success cancels this.
+                self._schedule_recovery()
+                return
             entry = self.config_entry
             if entry is not None and not self._stopping:
                 entry.async_create_background_task(
@@ -608,7 +611,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 raise HomeAssistantError("Device entry is stopping")
             if request.command == CMD_APTX and request.submitted:
                 # Acknowledged, and confirmed by the first status after the restart.
-                self._schedule_recovery(APTX_RECOVERY_DELAY)
+                self._schedule_recovery(BLUETOOTH_RESTART_DELAY)
                 self.async_update_listeners()
                 return
             if not (

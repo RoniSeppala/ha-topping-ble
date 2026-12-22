@@ -142,13 +142,14 @@ Enable **Enable device control** in the integration options to activate the prev
 
 The nine display, PCM filter and polarity selectors offer exactly the values and labels of the official app. They need no volume limit, because they do not change the volume setting. They are unavailable in standby. They work while muted, and do not cancel mute. Each change reads the status before and after, and fails if the setting is not confirmed or if volume, mute, gain, input, output or another safety setting changed. The front panel can also change these settings. In persistent mode the display mode and VU reference level follow at once from recorded notifications; the others follow at the next status read at the latest.
 
-Twelve further selectors and two switches cover the device setup: **Display language**, **S/PDIF input**, **Input switching**, **Bluetooth audio**, **USB mode**, **Power trigger**, **Trigger output**, **Remote mute**, the functions of the knob press, the knob double press and the remote buttons A and B, **Remote control** and **aptX**. The same rules and checks apply. Some of them affect more than the DX5 II:
+Twelve further selectors and two switches cover the device setup: **Display language**, **S/PDIF input**, **Input switching**, **Bluetooth audio**, **USB mode**, **Power trigger**, **Trigger output**, **Remote mute**, the functions of the knob press, the knob double press and the remote buttons A and B, **Remote control** and **aptX**. The same rules and checks apply, except where noted. Some of them affect more than the DX5 II:
 
 - **Power trigger** and **Trigger output** can switch connected equipment on or off.
 - **USB mode** interrupts USB audio, and the computer detects the device again.
 - Turning **Remote control** off disables the infrared remote until it is turned on again here, in the app or on the device.
 - **aptX** restarts the device's Bluetooth. The device accepts the change and then stops answering, so the controls stay unavailable until a new connection confirms it, normally within half a minute. The change is never sent again. If the status does not confirm it, control stays closed for up to 30 seconds after the change, and the switch then shows the reported state.
-- With **Remote mute** set to input-based, changing the input or output while muted is rejected, because the other input may not be muted.
+- With **Remote mute** set to input-based, changing the input, changing the output while muted and waking while muted are rejected, because it is not known how mute then behaves. The setting itself cannot be changed while muted.
+- **Input switching** cannot be set to Auto Detect while muted, or while volume memory follows the input, because the device could then change to a louder stored volume by itself.
 - A knob function that was chosen on the device can have a code without a known label. The selector then shows unknown, and any listed function can still be selected.
 
 **Headphone gain**, **Volume step control** and **Balance** can affect loudness, so they have extra rules. They are unavailable in standby and in fixed DAC mode, and they also work while muted:

@@ -2252,6 +2252,11 @@ async def test_settings_work_under_mute_but_not_in_standby(
     entry = await setup_control(device.configure, mode)
     entities = entity_ids(hass, entry)
     for field, command, option, value in SETTING_CASES:
+        if command in (362, 408):
+            # Not measured under mute, so nothing is written.
+            with pytest.raises(HomeAssistantError, match="under mute"):
+                await select(hass, entities[f"{field}_control"], option)
+            continue
         await select(hass, entities[f"{field}_control"], option)
         simulation.clients[-1].expected_setters.append((command, value))
         assert device.settings[field] == value
@@ -2291,7 +2296,8 @@ async def test_aptx_is_confirmed_on_a_new_connection_and_never_resent(
     aptx = entities["aptx_enable_control"]
     assert hass.states.is_state(aptx, "on")
     with (
-        patch.object(coordinator, "APTX_RECOVERY_DELAY", 0.05),
+        patch.object(coordinator, "BLUETOOTH_RESTART_DELAY", 0.05),
+        patch.object(persistent, "BLUETOOTH_RESTART_DELAY", 0.05),
         patch.object(coordinator, "CONTROL_RECOVERY_DELAY", 0.05),
         patch.object(transport, "RESPONSE_TIMEOUT", 0.05),
         patch.object(persistent, "BACKOFF", (0.05,)),
@@ -2322,6 +2328,73 @@ async def test_aptx_is_confirmed_on_a_new_connection_and_never_resent(
     assert sent.count(268) == 1
     assert set(sent) == {268, 278}
     assert (device.settings["volume"], device.mute) == (151, 0)
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_aptx_restart_is_neither_a_failure_nor_unsubscribed(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+
+    def configure(gatt: SimulatedGatt) -> None:
+        device.configure(gatt)
+
+        async def stop_notify(_: object) -> None:
+            if gatt is device.silent:
+                await asyncio.Event().wait()
+
+        gatt.client.stop_notify.side_effect = stop_notify
+
+    entry = await setup_control(configure, mode)
+    runtime = entry.runtime_data
+    aptx = entity_ids(hass, entry)["aptx_enable_control"]
+    with (
+        patch.object(coordinator, "BLUETOOTH_RESTART_DELAY", 0.05),
+        patch.object(persistent, "BLUETOOTH_RESTART_DELAY", 0.05),
+        # An ordinary failure would wait longer than the test does.
+        patch.object(persistent, "BACKOFF", (300,)),
+    ):
+        for value, state in ((0, "off"), (1, "on")):
+            await turn(hass, aptx, value)
+            simulation.clients[-1].expected_setters.append((268, value))
+            await wait_until(lambda: runtime.control_available)
+            assert hass.states.is_state(aptx, state)
+
+
+async def test_aptx_recovery_read_outlasts_a_failing_poll(
+    hass: HomeAssistant, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    entry = await setup_control(device.configure)
+    runtime = entry.runtime_data
+    with (
+        patch.object(coordinator, "BLUETOOTH_RESTART_DELAY", 0.05),
+        patch.object(coordinator, "CONTROL_RECOVERY_DELAY", 0.05),
+        patch.object(transport, "RESPONSE_TIMEOUT", 0.15),
+    ):
+        await runtime.async_set_setting(268, 0)
+        simulation.clients[-1].expected_setters.append((268, 0))
+        # A poll overlaps the restart and is not answered.
+        device.silent = None
+        with patch.object(device, "hold", asyncio.Event()):
+            await runtime.async_refresh()
+        assert not runtime.last_update_success
+        await wait_until(lambda: runtime.control_available)
+    assert runtime.data.raw["aptx_enable"] == 0
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_aptx_confirmation_survives_a_reload(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    entry = await setup_control(device.configure, mode)
+    await entry.runtime_data.async_set_setting(268, 0)
+    simulation.clients[-1].expected_setters.append((268, 0))
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await wait_until(lambda: entry.runtime_data.control_available)
+    sent = [command for client in simulation.commands for command in client]
+    assert sent.count(268) == 1
 
 
 async def test_front_panel_display_changes_update_the_controls(

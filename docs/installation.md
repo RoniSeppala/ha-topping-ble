@@ -150,8 +150,8 @@ With all physical outputs disconnected and the quiet baseline above, record ever
 
 With all outputs and both triggers disconnected and the quiet baseline above, record every original value first. Work in each connection mode.
 
-1. For each selector and for **Remote control**, choose one other value and then the original, first while muted and then unmuted. Confirm the entity and unchanged volume, mute, gain, input and output after each change.
-2. With the power trigger on 12V and on Off, the trigger output on Follow Line Out, and the remote mute on input-based, repeat mute, unmute, one volume step, standby and wake. Then restore the original values.
+1. For each selector and for **Remote control**, choose one other value and then the original, first unmuted and then while muted. **Remote mute** and **Input switching** to Auto Detect must be rejected while muted. Confirm the entity and unchanged volume, mute, gain, input and output after each change.
+2. With the power trigger on 12V and on Off, the trigger output on Follow Line Out, and the remote mute on input-based, one at a time, repeat mute, unmute, one volume step, standby and wake. With input-based mute, an input change must be rejected. Then restore the original values.
 3. Turn **aptX** off. Confirm that the controls become unavailable, return without action after a new connection, and show the new state. Turn it on again.
 4. Change **Display language** on the device and confirm that the selector follows.
 

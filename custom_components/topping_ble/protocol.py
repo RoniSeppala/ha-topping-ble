@@ -51,10 +51,12 @@ CMD_PEQ_STATE = 334
 CMD_PEQ_ENABLE = 336
 CMD_BALANCE = 350
 CMD_GAIN = 354
+CMD_INPUT_SWITCHING = 362
 CMD_STEP = 370
 CMD_CROSSFEED = 396
 CMD_CROSSFEED_CONVOLUTION = 398
 CMD_CROSSFEED_SIMPLE = 400
+CMD_REMOTE_MUTE = 408
 CMD_KEEPALIVE = 413
 ROUTING_COMMANDS = (CMD_INPUT, CMD_OUTPUT)
 # A change to one of these settings can also change the active volume or gain.
@@ -123,7 +125,7 @@ SETTING_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
             3: "Traditional Chinese",
         },
     ),
-    362: ("input_option", {0: "Auto Detect", 1: "Manual Selection"}),
+    CMD_INPUT_SWITCHING: ("input_option", {0: "Auto Detect", 1: "Manual Selection"}),
     368: ("polarity", {0: "Normal", 1: "Inverted"}),
     372: ("vu_meter_level", {0: "+4dBu", 1: "+10dBu"}),
     374: (
@@ -140,7 +142,7 @@ SETTING_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
     404: ("dim_screen_type", {0: "Show Input Only", 1: "Completely Off"}),
     405: ("trigger_out", {0: "Follow Power", 1: "Follow Line Out"}),
     406: ("multifunction_double_key", _KEY_FUNCTIONS),
-    408: ("remote_mute", {0: "Device Mute", 1: "Input-based"}),
+    CMD_REMOTE_MUTE: ("remote_mute", {0: "Device Mute", 1: "Input-based"}),
 }
 # The same kind of setting with only off and on.
 SETTING_SWITCHES = {CMD_APTX: "aptx_enable", CMD_REMOTE: "remote_enable"}
