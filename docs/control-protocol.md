@@ -11,7 +11,7 @@ Use this when: sending or changing any command that alters the DX5 II, or testin
 | 256 power | `{"is_on": 0 or 1}` | 0 standby, 1 awake. Wake acknowledgement arrives before the device reports awake | Verified (hardware). Preview setter requires full-status completion |
 | 262 input | `{"input_type": code}` | 0 USB, 1 OPT, 2 COAX, 3 BT | Verified official-app setters and direct USB/OPT round trip |
 | 264 output | `{"output_type": code}` | 0 ALL, 1 HPA ALL, 2 LO ALL, 3 HPA SE, 4 HPA BAL, 5 LO SE, 6 LO BAL | Verified official-app setters and direct HPA BAL/LO BAL round trip |
-| Gain, balance, filter and other setters | | | Outside control scope |
+| Gain, step, balance, filter, display, PEQ, crossfeed and other settings | | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) | Captured from the official app, 17 of them replayed directly. Not implemented in production |
 | Authentication (commands 1 and 2) | Official app initiated an exchange; direct tests succeeded without initiating one | Reason unknown (existing pairing or device state may contribute) | No authentication material retained |
 
 Hard constraints for any control code:
@@ -103,6 +103,64 @@ Observed by the maintainer on 21 December 2026 through Home Assistant at revisio
 - Headphone gain and fixed line-output mode affected only their own ports; the other ports kept their own settings (maintainer observation, **recorded**).
 - An integration wake within about 25 seconds of an integration power-off failed verification in persistent mode (`state_mismatch`) at 2, 10 and 23 second gaps, while a wake after 65 seconds succeeded. The failure fenced control and recovered read-only within about a second. The maintainer later confirmed the device woke in both repeated attempts and Home Assistant recovered within about a second. The cause was command `394` (`dc_detection_sensitivity`), which the device sends after a wake and which the control path rejected as unrecognised when it arrived before verification finished. The value matched the full status (**verified (hardware)**, reproduced at 2, 10, 23 and 40 second gaps). The integration now accepts the event when its value agrees with the full status ([PR 75](bluetooth.md#windows-bridge-session-pr-75)).
 
+### Setters for the remaining settings (PR 77)
+
+On 22 December 2026 TOPPING Home 2.0.0 (Android 15) changed each setting below while the phone logged Bluetooth traffic, with all outputs and triggers disconnected, −90 dB and firmware fields 611/611/260. Every tap sent one setter with one integer argument and received one correlated successful reply, and each setting was restored. A direct Windows connection then replayed the commands marked **direct**: one or two other values and the original, with a full status after each write. No authentication was initiated, only the requested field changed unless noted, and the final 49-field status matched the first. The [fixture](../tests/unit/fixtures/dx5_ii_setter_evidence.json) holds one exact request and reply per value.
+
+All listed values are **verified (hardware)** as accepted by the device. The labels are those of the app. The audible or visible effect of each value was not checked independently.
+
+| Command | Field | Values | Direct |
+| --- | --- | --- | --- |
+| 274 | `brightness_type` | 0 Low, 1 Medium, 2 High | yes |
+| 284 | `filter` | 0–7: F-1 Minimum Phase (Default), F-2 Linear Phase Fast Roll-Off Apodizing, F-3 Linear Phase Fast Roll-Off, F-4 Linear Phase Fast Roll-Off Low Ripple, F-5 Linear Phase Slow Roll-Off, F-6 Minimum Phase Fast Roll-Off, F-7 Minimum Phase Slow Roll-Off, F-8 Minimum Phase Slow Roll-Off Low Dispersion | yes |
+| 344 | `display_mode` | 0 Normal, 1 VU, 2 FFT; a `372` event follows | yes |
+| 346 | `theme` | 0 Aurora, 1 Orange, 2 Peru, 3 Pea green, 4 Dark khaki, 5 Rosy brown, 6 Blue, 7 Purple magic, 8 White | yes |
+| 368 | `polarity` | 0 Normal, 1 Inverted | yes |
+| 372 | `vu_meter_level` | 0 +4 dBu, 1 +10 dBu | yes |
+| 374 | `vu_display_mode` | 0 All on, 1 Normal page, 2 FFT page, 3 All off | yes |
+| 403 | `dim_screen_timeout` | 0 Never, 10, 30, 60 seconds | yes |
+| 404 | `dim_screen_type` | 0 Show Input Only, 1 Completely Off | yes |
+| 350 | `balance` | Tenths of a decibel in steps of 5: negative left, positive right, 0 centre. The app stops at ±95 (9.5 dB) | yes |
+| 354 | `headphone_gain` | 0 Low, 1 High. Raw volume and mute were unchanged | yes |
+| 370 | `step` | 0 0.5 dB, 1 1 dB. The level was kept while the raw volume changed between 180 and 90 | yes |
+| 330 | `peq_index` | 1–7, the seven PEQ slots | yes |
+| 336 | `enable` | 0 off, 1 on; the reply holds a Boolean | yes |
+| 396 | `crossfeed_type` | 0 C presets, 1 S presets, 2 off | yes |
+| 398 | `convolution` | 0 C1 Small Room, 1 C2 Studio | no |
+| 400 | `simple` | 0 S1 Improved, 1 S2 bs2b-Default, 2 S3 bs2b-ChuMoy, 3 S4 bs2b-JanMeier | yes |
+| 376 | `volume_memory_mode` | 0 Input, 1 Output, 2 Disabled. Recalls a stored volume | no |
+| 378 | `peq_memory_mode` | 0 Input, 1 Output, 2 Disabled | current value only |
+| 392 | `crossfeed_memory_mode` | 0 Input, 1 Output, 2 Disabled | no |
+| 266 | `audio_bt_enable` | 0 Off, 1 On, 2 Bluetooth Input Only | no |
+| 268 | `enable`, reply `aptx_enable` | 0 off, 1 on. Restarts the device's Bluetooth | no |
+| 270 | `enable`, reply `remote_enable` | 0 off, 1 on | no |
+| 348 | `power_trigger` | 0 Signal, 1 12V, 2 Off | no |
+| 358 | `language` | 0 English, 1 Simplified Chinese, 2 Japanese, 3 Traditional Chinese | no |
+| 362 | `input_option` | 0 Auto Detect, 1 Manual Selection | no |
+| 390 | `spdif_select` | 0 "1", 1 "2" | no |
+| 405 | `trigger_out` | 0 Follow Power, 1 Follow Line Out | no |
+| 408 | `remote_mute` | 0 Device Mute, 1 Input-based | no |
+| 356, 406, 380, 382 | `multifunction_key`, `multifunction_double_key`, `remote_a_key_function`, `remote_b_key_function` | 1 Output Select, 2 Home, 3 Brightness, 4 Dim screen, 6 PEQ. Each code was seen on at least one key; other choices have unknown codes | no |
+
+- The app selects a crossfeed preset with two writes, `396` and then `398` or `400`. Changing `400` alone while an S preset is active also works.
+- Selecting a PEQ slot sends `330`, plus `336` if PEQ was off. The device then sends an unsolicited `334` with the new slot, whose `peq.index` is one lower than `peq_index`. That message contains the user's preset names and filter values, so it must not be logged or stored.
+- The full status holds neither the PEQ slot nor PEQ on/off. The app itself shows PEQ as off after every start, even when it is on. A `334` query returns the slot, while no query for on/off is known, so a client knows it only after a reply or event. A PEQ slot can also boost the signal beyond the volume setting, and the boost is not in the status.
+- With Bluetooth set to Off or Bluetooth Input Only, the control link stayed up and the app could connect again, and with Off the app still listed BT as an input. The effect on Bluetooth audio was not tested.
+- Changing aptX dropped the link. The app reconnected without help after about a minute.
+- The app put the device in standby and woke it. Volume, gain, routing, crossfeed and PEQ were kept.
+
+### Memory recall
+
+Volume, PEQ and crossfeed each have a memory mode. The device keeps a separate stored state per input, per output and for Disabled, and recalls it when the mode changes or when the followed input or output changes (**verified (hardware)**, −90 dB unless stated).
+
+| Setting | What was recalled | How the device reports it |
+| --- | --- | --- |
+| Volume | With Output, changing from HPA BAL at −90 dB recalled **−12.5 dB on HPA SE**, −30 dB on LO SE and −82 dB on LO BAL. With Input, USB recalled −82 dB and OPT −80 dB | Raw volume in the `262` or `264` reply, or a `258` event after `376` |
+| PEQ | On/off and slot per mode. Returning to Output restored the slot and on state it had before | `336` after every `378`, even when the mode does not change. The slot is **not** reported after `378`. After an output change, `330` and `336` arrive only if they differ from before |
+| Crossfeed | Type per mode, and per input or output while following | **Nothing** after `392`. After a routing change, `396` arrives only if the type differs from before |
+
+Consequences for control: a routing or memory change can raise the volume far above the previous level, so the existing guard against memory following the changed route must stay. PEQ and crossfeed values are stale after a memory change until the status is read again, and the PEQ slot until a `334` query.
+
 ### Authentication and response correlation
 
 Every control group opened a fresh GATT connection without initiating application authentication. The diagnostic used `pair=False`, preserving the existing operating-system pairing arrangements. Mute, volume, standby and wake all received successful acknowledgements without commands 1 or 2. Whether an existing pairing or previously established device authentication contributes to this result remains unverified. The upstream report describes a signed challenge-response on commands 1 and 2 and possible authentication for input selection. No local authentication exchange or input setter was attempted. Authentication traffic was unavailable for corroboration.
@@ -140,29 +198,23 @@ These observations support absolute mute, volume and power semantics. All tested
 
 ## Capability inventory for maintainer review
 
-Compare the phone app and Web controller against the following candidates. Record labels, available choices, current values, editability and firmware differences. On 20 December 2026 the maintainer performed a quick comparison and judged the inventory reasonably close. Further discoveries may expand it, with detailed review deferred until the current candidates are implemented. Exact app labels, option lists, editability and firmware differences remain to be verified.
+Compared with TOPPING Home 2.0.0 on 22 December 2026, on the settings pages shown for this device. All listed settings are editable in the app. The Web controller and other firmware were not compared.
 
-| Candidate | Existing BLE evidence |
-| --- | --- |
-| Standby/wake, mute, volume | 256, 260, 258 notifications and status |
-| Input selection (USB, OPT, COAX, BT) | 262; all four codes and setters captured |
-| Output selection (all, HPA ALL, HPA SE, HPA BAL, LO ALL, LO SE, LO BAL) | 264; all seven codes and setters captured |
-| Headphone gain | 354; low/high |
-| Balance, PCM filter, polarity, volume step, line output mode | `balance`, `filter`, `polarity`, `step`, `mode` |
-| PEQ enable, preset, available presets, individual band configuration, memory | 334 query hypothesis, 330, `peq_options`, `peq_memory_mode`; band commands unknown |
-| Crossfeed enable/type, convolution/simple presets, memory | `crossfeed_type`, `convolution`, `simple`, `crossfeed_memory_mode` |
-| Input selection method, enabled inputs/outputs | `input_option`, `input_options`, `output_options` |
-| USB class, S/PDIF compatibility, Bluetooth audio, aptX, volume memory | `usb_mode`, `spdif_select`, `audio_bt_enable`, `aptx_enable`, `volume_memory_mode` |
-| Theme, home display mode (normal/VU/FFT), brightness, dimming and timeout | `theme`, 344, `brightness_type`, `dim_screen_type`, `dim_screen_timeout` |
-| VU reference level, meter visibility, language | 372, `vu_display_mode`, `language` |
-| Auto standby/wake, trigger output, remote enable and mute behaviour | `power_trigger`, `trigger_out`, `remote_enable`, `remote_mute` |
-| Remote A/B and knob press/double press assignments | Corresponding status fields |
-| DC protection sensitivity | 394 notification after wake, `dc_detection_sensitivity` in status; read only |
-| Model, firmware, signal presence, sampling rate | Status and 298 |
-| Audio format, bit depth, Bluetooth codec | Unknown |
-| FFT and VU levels | Official app capability |
-| Available PCM, PEQ, crossfeed options | Status fields |
-| Firmware update, factory reset, profile import/export, cloud presets, Auto EQ | Official device/application capabilities; documentation only |
+| Setting | App choices | Setter evidence |
+| --- | --- | --- |
+| Standby/wake, mute, volume, input, output | As in the [quick reference](#quick-reference) | 256, 260, 258, 262, 264, implemented |
+| Display, PCM filter, polarity, balance, gain, volume step, PEQ slot and on/off, crossfeed | [Table above](#setters-for-the-remaining-settings-pr-77) | App and direct |
+| Memory modes, Bluetooth, aptX, remote, power trigger, trigger output, language, switching mode, S/PDIF input, key assignments | [Table above](#setters-for-the-remaining-settings-pr-77); key lists contain further choices with unknown codes: Input Select, Mute, Power Trigger, PCM Filter, Gain, Crossfeed, Play/Pause, Previous Track | App |
+| Line out mode | Preamp or fixed-level DAC, `mode` | 288, front-panel events only |
+| Output options, manual switching range, cycle switching range | Selection of enabled routes, `input_options` and `output_options` | 364 and 366, recorded from the app on 21 December 2026 without a preserved fixture; not implemented |
+| UAC | 1.0 or 2.0, `usb_mode` | Not captured, because changing it interrupts USB audio |
+| DC sensitivity | High shown, `dc_detection_sensitivity` | Read only by choice |
+| Scene recall C1 and C2, custom buttons A and B | Buttons on the device page | Not used |
+| PEQ band editing, profile import and export, cloud presets, Auto EQ | Separate pages | Not captured |
+| Clear Bluetooth pairings, factory reset, firmware update | Separate actions | Out of scope for safety |
+| Sampling rate, model, firmware | Read only | Status; see [sampling codes](protocol.md#sampling-codes) |
+| Live level and spectrum | Shown on the device page | [Meter stream](protocol.md#live-meter-stream) |
+| Bit depth, Bluetooth codec | Not found on these pages | Unknown |
 
 References: [TOPPING Home app](https://toppingaudio.com/download/topping-home-app), [Web controller](https://home.toppingaudio.com/), [firmware V2.63 notes](https://toppingaudio.com/download/dx5-ii-version-v2-63-firmware-update), [device manual](https://dl.topping.audio/um/dx5_ii.pdf). The firmware notes report app FFT/VU support and changes to command response, standby/wake and input behaviour.
 

@@ -147,6 +147,23 @@ Command `413` continues to be validated and consumed without an application repl
 
 Requests on a retained connection use increasing session identifiers, starting at 1, and only a status with the identifier of the outstanding request is accepted as its response. Each fresh connection starts again at session ID 1, so it relies on the connection boundary to exclude earlier responses.
 
+### Live meter stream
+
+While the official app was connected, the device sent about 11 extra frames per second with the sequence marker `0xFFFD` (**recorded**, 22 December 2026). The header and trailing CRC32 match other frames, but the 50-byte body is binary, not compressed JSON.
+
+| Body offset | Content | Label |
+| --- | --- | --- |
+| 0–3 | `9c 01 02 00` in every inspected frame | Recorded, meaning unknown |
+| 4–7 | Frame counter, unsigned 32-bit little-endian, continuing across connections | Recorded |
+| 8–11 | Left and right level as signed 16-bit little-endian decibels; −60 while the app showed −60 dB | Inferred |
+| 12–41 | 30 bytes, all `c4` (−60) without a signal, probably the spectrum | Inferred |
+| 42–45 | Zero in every inspected frame | Recorded, meaning unknown |
+| 46–49 | CRC32 of the preceding body bytes, big-endian | Verified by calculation |
+
+No app request that starts the stream was identified. A direct connection opened about 20 seconds after the app was closed received the stream without requesting it. Later direct connections, and every earlier one, received none. What starts and stops it is **unknown**.
+
+The production decoder does not know this marker and rejects the frame as `unsupported_sequence`. A status read can therefore fail when Home Assistant connects while the stream is running, for example just after the app was used.
+
 ### Unsolicited full status
 
 The official app captures contain four complete status messages with session ID 0 (**recorded**, official app only, in [`dx5_ii_routing_capture.json`](../tests/unit/fixtures/dx5_ii_routing_capture.json)). Each arrived 1.1 to 1.3 seconds after a status request and 1.2 to 1.5 seconds before its correlated reply, held the same settings as that reply, and was the first status after a change of the volume step. No recorded direct connection contains one, so whether the device sends them on the integration's own connection, and what triggers them, is **unknown**.
@@ -187,7 +204,22 @@ The maintainer confirmed the following input and output labels during physical t
 
 `DeviceStatus.input_name` and `DeviceStatus.output_name` return these labels or `None` for unverified codes. The [control investigation](control-protocol.md#volume-conversion-and-limits) confirmed the two volume-step representations, measured endpoint and intermediate settings, and captured both route setter formats. Raw monitoring settings retain their original values. The control preview separately validates the safety-relevant settings before any setter.
 
-The follow-up status response contains 18 additional fields compared with the historical 31-field recording. Their names and raw integer values are preserved in the [49-field status fixture](../tests/unit/fixtures/dx5_ii_status_wire.json). Read semantics for `step`, `volume_memory_mode` and `mode` are recorded in [additional supervised status observations](control-protocol.md#additional-supervised-status-observations). Meanings and supported ranges for the other additional settings require independent verification.
+### Sampling codes
+
+With digital silence played over USB from Windows in exclusive mode, the `sampling` field reported these codes (**verified (hardware)**, PCM, 22 December 2026):
+
+| Code | Rate | Code | Rate |
+| ---: | --- | ---: | --- |
+| 1 | 44.1 kHz | 5 | 176.4 kHz |
+| 2 | 48 kHz | 6 | 192 kHz |
+| 3 | 88.2 kHz | 7 | 352.8 kHz |
+| 4 | 96 kHz | 8 | 384 kHz |
+
+Code 0 was reported in standby and on OPT without a signal. After playback stops, the field keeps the last code, so it does not show that audio is playing. The driver offered no 705.6 or 768 kHz format. Those rates and DSD have unknown codes.
+
+### Additional status fields
+
+The follow-up status response contains 18 additional fields compared with the historical 31-field recording. Their names and raw integer values are preserved in the [49-field status fixture](../tests/unit/fixtures/dx5_ii_status_wire.json). Read semantics for `step`, `volume_memory_mode` and `mode` are recorded in [additional supervised status observations](control-protocol.md#additional-supervised-status-observations). The [captured setters](control-protocol.md#setters-for-the-remaining-settings-pr-77) establish the codes and app labels of most other settings.
 
 ## Additional protocol capabilities reported upstream
 

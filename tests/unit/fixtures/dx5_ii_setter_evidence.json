@@ -1,0 +1,2478 @@
+{
+ "description": "Settings recorded on 2026-12-22 from TOPPING Home 2.0.0 on Android and replayed directly over Windows Bluetooth. DX5 II, -90 dB unless stated, outputs isolated. One example per command and value; every setting was restored. PEQ query contents are omitted because they hold user preset names.",
+ "firmware": {
+  "xmos_version": 611,
+  "mcu_version": 611,
+  "bt_version": 260
+ },
+ "app_setters": [
+  {
+   "cmd": 266,
+   "data": {
+    "audio_bt_enable": 0
+   },
+   "app_label": "Off",
+   "request": "5ec7fffe005725ca4b0a80201446e1bdfce33ba848076e467c11426a786d10e2de339a1df84e874b1e6a9392d09e2b402d040eccb1641da74821f695106a75c5ff3c3bf1010510bc6906aac3dc3e166d9b0ed9d8f3fbc67801a38a3aae",
+   "reply_data": {
+    "audio_bt_enable": 0
+   },
+   "reply": "5ec7fffe005cab564ace4d51b2323233d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a0085528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b55262694a667e7c52497c6a5e62520e509d416d2d00519e930a"
+  },
+  {
+   "cmd": 266,
+   "data": {
+    "audio_bt_enable": 1
+   },
+   "app_label": "On",
+   "request": "5ec7fffe0056258a410a80201405eff2d62e2aca859791afff13426aa82d42bc7b42bb61663a7c64984d6b85f6de02b32854a935e464c32cfa38f6a9a4149ff9cf93633d610005a646301df470c8d6352b89dc35bf758c0f6b823052",
+   "reply_data": {
+    "audio_bt_enable": 1
+   },
+   "reply": "5ec7fffe005aab564ace4d51b2323233d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a18e828a5161525e7a700a521ecdce274252b25251da594c4924425ab6aa5c4d294ccfcf8a492f8d4bcc4a41ca03ac3da5a000d30824a"
+  },
+  {
+   "cmd": 266,
+   "data": {
+    "audio_bt_enable": 2
+   },
+   "app_label": "Bluetooth Input Only",
+   "request": "5ec7fffe0056258a3b0ac0201005eff26a8b20d1622f23eb8720440dae2982e4ee11d20d3333114a04696b15c67325d0a6204924b7eaf22ad6987da9d47b68f1cf8b8b1c204021f260d004df3137e7874b95fdb93efdbe1f4ef1f5ad",
+   "reply_data": {
+    "audio_bt_enable": 2
+   },
+   "reply": "5ec7fffe005aab564ace4d51b2323233d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a18e828a5161525e7a700a521ecdce274252b25251da594c4924425ab6aa5c4d294ccfcf8a492f8d4bcc4a41ca03aa3da5a0036167549"
+  },
+  {
+   "cmd": 268,
+   "data": {
+    "enable": 0
+   },
+   "app_label": "Off",
+   "request": "5ec7fffe004f25c9410a80201005d0bbfcf52c22526a2e13a612426a386e42bc7b46bb07afc146079ef54aa8cfedc11341bc48c8690f63b452cb46f0a5d8ecfe1e8e7282018233d5801b7c32c7f575ef2fd361f0df",
+   "reply_data": {
+    "aptx_enable": 0
+   },
+   "reply": "5ec7fffe0057ab564ace4d51b23232b3d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a58ea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5c482928af8d4bcc4a41ca01a83da5a00b4e4775f"
+  },
+  {
+   "cmd": 268,
+   "data": {
+    "enable": 1
+   },
+   "app_label": "On",
+   "request": "5ec7fffe0050ab564ace4d51b23232b3d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a0085528b8a92f35320d240766e71ba929592928e524a6249a29255b5526a5e62520e50dab0b6160010c2a34d",
+   "reply_data": {
+    "aptx_enable": 1
+   },
+   "reply": "5ec7fffe0056ab564ace4d51b23232b3d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a18e828a5161525e7a700a521ecdce274252b25251da594c4924425ab6aa5c482928af8d4bcc4a41ca01ac3da5a0089d1c6ea"
+  },
+  {
+   "cmd": 270,
+   "data": {
+    "enable": 0
+   },
+   "app_label": "Off",
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcb50b0b3298cb84e920426a386e42bc7b46bb07afc3250f5a77add09e9b4113c222b1e423ce319bd18b02d7ea8aff7b3a4900010ade360beae06ccfebeb315e92921646",
+   "reply_data": {
+    "remote_enable": 0
+   },
+   "reply": "5ec7fffe005aab564ace4d51b2323237d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a190085528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b552516a6e7e496a7c6a5e62520e5095416d2d00eac57297"
+  },
+  {
+   "cmd": 270,
+   "data": {
+    "enable": 1
+   },
+   "app_label": "On",
+   "request": "5ec7fffe004f25c9410a80201005d0bbfcb50b132a98cb84e910426a386e42bc7b03ed1ebc819023c8edd6a0bf0f8314c222a99623e96ceb669d01b7166afc5b9de5020106d1770f1ae0e2cf5b7b99f303e591ecf3",
+   "reply_data": {
+    "remote_enable": 1
+   },
+   "reply": "5ec7fffe0059ab564ace4d51b2323237d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a1918e928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5a2d4dcfc92d4f8d4bcc4a41ca02ac3da5a00999862e1"
+  },
+  {
+   "cmd": 274,
+   "data": {
+    "brightness_type": 0
+   },
+   "app_label": "Low",
+   "request": "5ec7fffe0054ab564ace4d51b2323237d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a00e5528b8a92f35320d240766e71ba929592928e524a6249a29255b5525251667a46491e50633cd498da5a00ba50fdc2",
+   "reply_data": {
+    "brightness_type": 0
+   },
+   "reply": "5ec7fffe0059ab564ace4d51b2323237d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a00e5528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b5525251667a46491e50637c09d81883da5a00d2134102"
+  },
+  {
+   "cmd": 274,
+   "data": {
+    "brightness_type": 1
+   },
+   "app_label": "Medium",
+   "request": "5ec7fffe0054258c410a80201405eff2d67f51a1065e464cc55ca8e17713e1dd13dc0d0c331f5cf6d0c72908fd7d02f446e0c09c6a31691a25a55084d09aab7ee9c999233440f0b65be80f574bf1ee6586666df6317ecca9bd01",
+   "reply_data": {
+    "brightness_type": 1
+   },
+   "reply": "5ec7fffe0059ab564ace4d51b2323237d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a98e928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5a4a2ccf48c923ca0c6f8924a903186b5b500c046f365"
+  },
+  {
+   "cmd": 274,
+   "data": {
+    "brightness_type": 2
+   },
+   "app_label": "High",
+   "request": "5ec7fffe0054258c310ac02014c5eef2e63f14d116bc8c5815eba016bf4b11ef5ec12d109201973db4b824a17f6f803e081c98532d262d732a251521b4e6aadf7a71e6080d10bced167ae06e293ebdacd0ec8d98f3075650fc2c",
+   "reply_data": {
+    "brightness_type": 2
+   },
+   "reply": "5ec7fffe0058ab564ace4d51b2323237d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a98ea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5a4a2ccf48c923ca0c6f812b03146b5b50052e847b2"
+  },
+  {
+   "cmd": 284,
+   "data": {
+    "filter": 0
+   },
+   "app_label": "F-1: Minimum Phase (Default)",
+   "request": "5ec7fffe005025c9410a80201005d0bbfcf52c22b2642e13a2530899e1b809f1ee09ed1ebc069f0278b60ba1be8f8027828a6accf71ec7acc66c9620a5f81cfe1e4e7a82014270d5811b8e785529a37bff00c727fc48",
+   "reply_data": {
+    "filter": 0
+   },
+   "reply": "5ec7fffe0053ab564ace4d51b232b230d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a5be828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b4cc9c92d422252b83da5a0035274ef8"
+  },
+  {
+   "cmd": 284,
+   "data": {
+    "filter": 1
+   },
+   "app_label": "F-2: Linear Phase Fast Roll-Off Apodizing",
+   "request": "5ec7fffe005025c94d0a80201006d0bb7ceb5994f4c75c2644a71032c37113e2dd13da3d78152e7ab0d92642791f010f0415d590ee3df459e6793504c9d925ff7777d4130c10bc2d165c7184ab48068fad7de5f68b2b",
+   "reply_data": {
+    "filter": 1
+   },
+   "reply": "5ec7fffe0052ab564ace4d51b232b230d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a1be928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b4cc9c92d422a0eeda5a00d287535f"
+  },
+  {
+   "cmd": 284,
+   "data": {
+    "filter": 2
+   },
+   "app_label": "F-3: Linear Phase Fast Roll-Off",
+   "request": "5ec7fffe0051ab564ace4d51b232b230d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a1beb28a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5b4cc9c92d422a041b5b500bed5200b",
+   "reply_data": {
+    "filter": 2
+   },
+   "reply": "5ec7fffe0053ab564ace4d51b232b230d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a1beb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b4cc9c92d422252ba3da5a0068d888ae"
+  },
+  {
+   "cmd": 284,
+   "data": {
+    "filter": 3
+   },
+   "app_label": "F-4: Linear Phase Fast Roll-Off Low Ripple",
+   "request": "5ec7fffe005025c94d0a80201006d0bb7ceb5944f6c75c2644a71032c37113e2dd13da3d78152e7af0b84d84f23e021e082aaa21dd7be8b3ccf36a0892b34bfeefeea8271820785b2cb8e20857910c36ad7dde3e254e",
+   "reply_data": {
+    "filter": 3
+   },
+   "reply": "5ec7fffe0053ab564ace4d51b232b230d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a1beb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b4cc9c92d422252be3da5a00f3ccd093"
+  },
+  {
+   "cmd": 284,
+   "data": {
+    "filter": 4
+   },
+   "app_label": "F-5: Linear Phase Slow Roll-Off",
+   "request": "5ec7fffe005025c9410a80201005d0bbfcb58b08ad98cb84e8140399e1b809f1ee09ed1ebc86902268deac417d1f064d06caaa92ef5dc62cceade3b89490e3dfc3494f1060107df5a08643aeca05647bff00147ccedf",
+   "reply_data": {
+    "filter": 4
+   },
+   "reply": "5ec7fffe0054ab564ace4d51b232b230d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a03e5528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b5525a664e496a919295496d2d001744edac"
+  },
+  {
+   "cmd": 284,
+   "data": {
+    "filter": 5
+   },
+   "app_label": "F-6: Minimum Phase Fast Roll-Off",
+   "request": "5ec7fffe005025c9410a80201005d0bbfcf52c229a8ab94c884e216486e326c4bb17b47bf01a7c0a90719d08f5b91532104ccd62beb6f8cdccbc30414bf139fcfd39d9010108c1550769d8e359b540b8f7170807795b",
+   "reply_data": {
+    "filter": 5
+   },
+   "reply": "5ec7fffe0053ab564ace4d51b232b230d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a9bea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b4cc9c92d422252bd3da5a00f2426eab"
+  },
+  {
+   "cmd": 284,
+   "data": {
+    "filter": 6
+   },
+   "app_label": "F-7: Minimum Phase Slow Roll-Off",
+   "request": "5ec7fffe0051ab564ace4d51b232b230d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a9be928a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa5b4cc9c92d422a0f2da5a00149d4a8d",
+   "reply_data": {
+    "filter": 6
+   },
+   "reply": "5ec7fffe0053ab564ace4d51b232b230d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a9be928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b4cc9c92d422252bb3da5a00f15f12db"
+  },
+  {
+   "cmd": 284,
+   "data": {
+    "filter": 7
+   },
+   "app_label": "F-8: Minimum Phase Slow Roll-Off Low Dispersion",
+   "request": "5ec7fffe005025c9410a80201005d0bbfcf52c2232632e13a2530899e1b809f1ee09ed1ebc069f0278de16427d1f014f0415d598ef3d8e598db19620a5f81cfe1e4e7a82014270d5811b8e78552960dbfb07397f0b82",
+   "reply_data": {
+    "filter": 7
+   },
+   "reply": "5ec7fffe0053ab564ace4d51b232b230d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a9beb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b4cc9c92d422252bf3da5a00f349457b"
+  },
+  {
+   "cmd": 330,
+   "data": {
+    "peq_index": 1
+   },
+   "app_label": "EQ1",
+   "request": "5ec7fffe005225c94d0a80201006d0bb7c6b178524319711d1215cf893e3a210ef9ed0eec11bf02980b4de14fa5b19b4202c124bb6718d398c3e15b8355fc2dfcb492e10a0105c77a081cab78d39f003dae7fc0053de4a4a",
+   "reply_data": {
+    "peq_index": 1
+   },
+   "reply": "5ec7fffe0056ab564ace4d51b2323636d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a195be828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa582d4c2f8ccbc94d40a252bc3da5a00e44d670c"
+  },
+  {
+   "cmd": 330,
+   "data": {
+    "peq_index": 2
+   },
+   "app_label": "EQ2",
+   "request": "5ec7fffe005225c93b0ac0201005c0bbbcda2289c4622f23a24bb0f013d72241bc7b84740333e0530069bd29f4b73268415824966ce31a731abd2b706bbe84bf97935c204021b8ee4003956f1b73e00774ccf9012fba1013",
+   "reply_data": {
+    "peq_index": 2
+   },
+   "reply": "5ec7fffe0057ab564ace4d51b2323636d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a190385528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b552416a617c665e4a6a859295516d2d009545d850"
+  },
+  {
+   "cmd": 330,
+   "data": {
+    "peq_index": 3
+   },
+   "app_label": "EQ3",
+   "request": "5ec7fffe0053ab564ace4d51b2323636d0512aa92c4855b202328a538b8b33f3f3e233813266a666c6463a4aa94545c9f9291069203bb7385dc94a4949472925b12451c9aa5aa920b5303e332f25b50268566d2d007857a868",
+   "reply_data": {
+    "peq_index": 3
+   },
+   "reply": "5ec7fffe0055ab564ace4d51b2323636d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a191be928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa582d4c2f8ccbc94d40aa059b5b500004f4e65"
+  },
+  {
+   "cmd": 330,
+   "data": {
+    "peq_index": 4
+   },
+   "app_label": "EQ4",
+   "request": "5ec7fffe005225c93b0ac0201005c0bbbcda22b0498abd8c882ec1c24f5c8b04f1ee11d20dcc804f014cb419f4b70a78414535966ce39af338890ca4355fc2dfcb492f3060105c77e0812ab78d39c803dee7fc00de849453",
+   "reply_data": {
+    "peq_index": 4
+   },
+   "reply": "5ec7fffe0056ab564ace4d51b2323636d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a191beb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa582d4c2f8ccbc94d40a252b93da5a00386e9c28"
+  },
+  {
+   "cmd": 330,
+   "data": {
+    "peq_index": 5
+   },
+   "app_label": "EQ5",
+   "request": "5ec7fffe005125c93b0ac0201005c0bbbcda2260b4d8cb88e8122cfcc4b54810ef1e21ddc04c841c415a1f0ae36d0cda101649b5b8b4c71aab4f05ee3dd4f8f776960b0428443f3c68a2f1ed5289fc80cc5a1f74d7b58e",
+   "reply_data": {
+    "peq_index": 5
+   },
+   "reply": "5ec7fffe0056ab564ace4d51b2323636d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a199be828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa582d4c2f8ccbc94d40a252bd3da5a00cd7aaea6"
+  },
+  {
+   "cmd": 330,
+   "data": {
+    "peq_index": 6
+   },
+   "app_label": "EQ6",
+   "request": "5ec7fffe005225cb310ac0201005d1bbfcda22205aec6544dc2558448d6b9120de3d42ba81c74ca48b41d61e06e36d02daa1a29a6b09798b77de3a03e93d55fe79f7a5270830e0382268a2c91d726179f6b1d6078f738fcc",
+   "reply_data": {
+    "peq_index": 6
+   },
+   "reply": "5ec7fffe0056ab564ace4d51b2323636d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a199bea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa582d4c2f8ccbc94d40a252bb3da5a006a010f7c"
+  },
+  {
+   "cmd": 330,
+   "data": {
+    "peq_index": 7
+   },
+   "app_label": "EQ7",
+   "request": "5ec7fffe005125c94d0a80201006d0bb7c6b178164309711718670e14f8e8b42ba7b42bb076f22660659bb198ca70968414535d5e2d31ab73beb0ca4f758f9efe5ac270830e0300268a2c9e55361b941c7fb7ece3b78ae",
+   "reply_data": {
+    "peq_index": 7
+   },
+   "reply": "5ec7fffe0056ab564ace4d51b2323636d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a199be928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa582d4c2f8ccbc94d40a252bf3da5a00cede29d4"
+  },
+  {
+   "cmd": 336,
+   "data": {
+    "enable": 0
+   },
+   "app_label": "OFF",
+   "request": "5ec7fffe004f25c9410a80201005d0bbfcf52c02c9602e13a64308a9e1b809f1ee19ed1ebc0e9f02d8184b68cf2de085a0a21a4bdee31cbb5ab311a4565fc2dfd3494f304008ae39708764775c5f8ff10283fccd93",
+   "reply_data": {
+    "enable": false
+   },
+   "reply": "5ec7fffe0056ab564ace4d51b2323636d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a199beb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5d4bcc4a41ca0745a624e716a6d2d007738f85a"
+  },
+  {
+   "cmd": 336,
+   "data": {
+    "enable": 1
+   },
+   "app_label": "On (slot selected while off)",
+   "request": "5ec7fffe004f25c9410a80201005d0bbfcf52c0a49682e13a64308a9e1b809f1ee09ed1ebc0e9f02d8184b68ef23e085a0a21a4b3ee21cbb59b313a4565fc2dfd3492f304008ae3970876477deb3d7313e4c1e87a1",
+   "reply_data": {
+    "enable": true
+   },
+   "reply": "5ec7fffe0055ab564ace4d51b2323636d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a195bea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5d4bcc4a41ca0744951696a6d2d007864c063"
+  },
+  {
+   "cmd": 344,
+   "data": {
+    "display_mode": 0
+   },
+   "app_label": "Normal",
+   "request": "5ec7fffe005225ca310ac0201005d1bbfcda22219a622f23e24a106214d746c4bb47b01b7833e013832ead155a2f017428481089f9b371c96d8c3e1542ad3ef3e6d5491e10a0c0ae39d0004729afeb36ed69ce1fccf35d0c",
+   "reply_data": {
+    "display_mode": 0
+   },
+   "reply": "5ec7fffe0057ab564ace4d51b2323631d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a0085528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b5524a6671414e62657c2e5891416d2d00ac629245"
+  },
+  {
+   "cmd": 344,
+   "data": {
+    "display_mode": 1
+   },
+   "app_label": "VU",
+   "request": "5ec7fffe005425ca3b0ac0201045d1bdbcda221f93623623e248106214c746c4bd4792eec2b91d2e3268d75aa1b6ec418b827891901e13a69cc7a137055f8a4bfcf3ec28170850605b2da88383e4db3613bf691de305372bb400",
+   "reply_data": {
+    "display_mode": 1
+   },
+   "reply": "5ec7fffe0056ab564ace4d51b2323631d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a18e928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa594cce2829cc4caf85cb022c3da5a0045e970e3"
+  },
+  {
+   "cmd": 344,
+   "data": {
+    "display_mode": 2
+   },
+   "app_label": "FFT",
+   "request": "5ec7fffe005325ca410a80201046e1bbfceb59445a8bb98c884a0899e2b811f1ee49ed1e7c6fc0250f565a135a2f01bc112488c4fc98b8e43c0ead08a15697fdcfab935c6080e06db3e0011fa5dcb69bf44dfb9c2fbf325036",
+   "reply_data": {
+    "display_mode": 2
+   },
+   "reply": "5ec7fffe0056ab564ace4d51b2323631d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a18eb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa594cce2829cc4caf85cb022a3da5a00e292d139"
+  },
+  {
+   "cmd": 346,
+   "data": {
+    "theme": 0
+   },
+   "app_label": "Aurora",
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcf52c8252682e13a243ba30c37113e2dd33da3d781d3e07f0ba59427b6e012f0415d554ae23cdb1c6989d20b5fa12fe9ece7a82014270cd813b5a94fced182fb483b988",
+   "reply_data": {
+    "theme": 0
+   },
+   "reply": "5ec7fffe0051ab564ace4d51b2323631d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a5aea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5928cd45ca0ac416d2d00ba193396"
+  },
+  {
+   "cmd": 346,
+   "data": {
+    "theme": 1
+   },
+   "app_label": "Orange",
+   "request": "5ec7fffe004fab564ace4d51b2323631d3512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a0185528b8a92f35320d240766e71ba929592928e524a6249a29255b55249466a2e50d6b0b61600c1ffc218",
+   "reply_data": {
+    "theme": 1
+   },
+   "reply": "5ec7fffe0050ab564ace4d51b2323631d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a19e828a5161525e7a700a521ecdce274252b25251da594c4924425ab6aa5928cd45ca0ac616d2d006306f190"
+  },
+  {
+   "cmd": 346,
+   "data": {
+    "theme": 2
+   },
+   "app_label": "Peru",
+   "request": "5ec7fffe004f25c93b0ac0201005c0bbbc7a8bfcb4d8cb04d1c55818836b13c4bb474837301d3e07f07e58427b1f012f0415d554ee33cdb1c6d89520b5fa12fe9ece1ac10021b8e6c01ded923c771be303b780b007",
+   "reply_data": {
+    "theme": 2
+   },
+   "reply": "5ec7fffe0052ab564ace4d51b2323631d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a0185528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b55249466a2e50d6a8b6160041f78228"
+  },
+  {
+   "cmd": 346,
+   "data": {
+    "theme": 3
+   },
+   "app_label": "Pea green",
+   "request": "5ec7fffe004f25c9310ac0200c05d0bbfc3943a9d5219729a2a13a588b7129e2dd2b747bf0064289607338427f1f016f0415d55cef33af71d6ba9d20ad851aff5e2e7a810142f4dd83077a92b2d6ccf90138c766a9",
+   "reply_data": {
+    "theme": 3
+   },
+   "reply": "5ec7fffe0051ab564ace4d51b2323631d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a19e928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5928cd45ca0ac716d2d0033722a3c"
+  },
+  {
+   "cmd": 346,
+   "data": {
+    "theme": 4
+   },
+   "app_label": "Dark khaki",
+   "request": "5ec7fffe004f25c93b0ac0201005c0bbbc7a8b809f622f134497c4420dae4d10ef1e21ddc04cc492c0c67ac2781f011f0415d5dcea99f778e7bc2148efb1a5bfb78b5e608090c208e089714bd96bd7fa00835962e0",
+   "reply_data": {
+    "theme": 4
+   },
+   "reply": "5ec7fffe0051ab564ace4d51b2323631d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a19eb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5928cd45ca0ac496d2d008315d8bd"
+  },
+  {
+   "cmd": 346,
+   "data": {
+    "theme": 5
+   },
+   "app_label": "Rosy brown",
+   "request": "5ec7fffe004e25c9310ac0200c05d0bbfc3943a1ea90cb14d1d03aa416e352c4bb57e8f6e00d24cde0dd05427f1f016f0413b352efa3ac09de074790d652cd7f2fab9d608090638fe0817e89aef5737ee22f96e8",
+   "reply_data": {
+    "theme": 5
+   },
+   "reply": "5ec7fffe0051ab564ace4d51b2323631d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a99e828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5928cd45ca0ac696d2d00b3810d08"
+  },
+  {
+   "cmd": 346,
+   "data": {
+    "theme": 6
+   },
+   "app_label": "Blue",
+   "request": "5ec7fffe004f25c9410a80201005d0bbfcf52c827282b94c880ee5c20cc74d88774f68f7e075841c21ebc684f63e0a5908a666a9dc479ac3cef14ed05a43897f4f673b210021fae6211dedd23c97c7f8006f1db5fb",
+   "reply_data": {
+    "theme": 6
+   },
+   "reply": "5ec7fffe0051ab564ace4d51b2323631d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a99eb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5928cd45ca0ac596d2d0069164521"
+  },
+  {
+   "cmd": 346,
+   "data": {
+    "theme": 7
+   },
+   "app_label": "Purple magic",
+   "request": "5ec7fffe004f25c9410a80201005d0bbfcf52c82d2602e13a243b9980cc74d88774f68f7e075444de075f384f63e025e082666b9dc479ee39df38e20b5c692fe9e563bc100218516c01ded129dbb8ff101a41e4471",
+   "reply_data": {
+    "theme": 7
+   },
+   "reply": "5ec7fffe0051ab564ace4d51b2323631d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a99ea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5928cd45ca0ac796d2d0066607858"
+  },
+  {
+   "cmd": 346,
+   "data": {
+    "theme": 8
+   },
+   "app_label": "White",
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcb58ba09498cb84e8502e26c37113e2dd1b68f7e00d24c9a0750b0efd7d18b43828ab967a1fc526781fecb8b554f3df66d1130438e4d82368a05f2cb6fb9c1f3a61d09b",
+   "reply_data": {
+    "theme": 8
+   },
+   "reply": "5ec7fffe0051ab564ace4d51b2323631d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a99e928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5928cd45ca0ac456d2d00f6218fc9"
+  },
+  {
+   "cmd": 348,
+   "data": {
+    "power_trigger": 0
+   },
+   "app_label": "Signal",
+   "request": "5ec7fffe005525ca410a80201046e1bbfc6b175119e26544741017a6cc0811e2dd13da3df8de402811f6388d427f1bc16e0a4222b9de2e2fb9b436bb0231871a7f5e5d24c1020ad1770f3bd0ea43ec3ae79488d735e7072b96f94f",
+   "reply_data": {
+    "power_trigger": 0
+   },
+   "reply": "5ec7fffe005aab564ace4d51b23236b1d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a18e928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa582fcf2d4a2f892a2ccf4f4d422252b83da5a0026c10c68"
+  },
+  {
+   "cmd": 348,
+   "data": {
+    "power_trigger": 1
+   },
+   "app_label": "12V",
+   "request": "5ec7fffe005425c9410a80201005d0bbfcb58b229398cb88e8202e4c198508f1ee09ed1ebc019f03e8d097427f2b833685c6ada572dbb4c69ca7360a2ce24bf87b39b708021482eb0e3450cbc362bba4185940fb9c1f14d215fb",
+   "reply_data": {
+    "power_trigger": 1
+   },
+   "reply": "5ec7fffe0059ab564ace4d51b23236b1d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a98e928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa582fcf2d4a2f892a2ccf4f4d422a021b5b50044ae9683"
+  },
+  {
+   "cmd": 348,
+   "data": {
+    "power_trigger": 2
+   },
+   "app_label": "Off",
+   "request": "5ec7fffe005525c93b0ac0201005c0bbbcda223f83ec654474110ba3ac4208e2dd13483730033e07d07e1885fe54062d0a8d5b4be5b2e99b536bb32ab0882fe1efcfb94510a0105c77a0815a6e16db25c5c802dae67c010b02265f",
+   "reply_data": {
+    "power_trigger": 2
+   },
+   "reply": "5ec7fffe005bab564ace4d51b23236b1d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a0085528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b552417e796a517c4951667a7a6a919295516d2d0028e29b46"
+  },
+  {
+   "cmd": 350,
+   "data": {
+    "balance": -5
+   },
+   "app_label": "L 0.5dB",
+   "request": "5ec7fffe005025c9410a80201005d0bbfcb5811016cc6562520921351c3721debd81760fde80cf01b43a6bd0df2782141245522d47d2d9dc667783d89aafe16f75960b041804ee0c1a38f9e6e2f51737e707dc40d21e",
+   "reply_data": {
+    "balance": -5
+   },
+   "reply": "5ec7fffe0054ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a1998eb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcae696d2d00be36709f"
+  },
+  {
+   "cmd": 350,
+   "data": {
+    "balance": -10
+   },
+   "app_label": "L 1.0dB",
+   "request": "5ec7fffe005125c9410a80201005d0bbfcb58152b698cbc4a412426aa89b10efde40bb076fc0250f5aad56e8ef134082165a8b251f5166b776330aa15657fcdfe2d42e10a0e0b93368e0e49bb3935f8c9ef303a6242ddb",
+   "reply_data": {
+    "balance": -10
+   },
+   "reply": "5ec7fffe0056ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a0085528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b55252624e625e32505ed7d0a0b61600f8b85225"
+  },
+  {
+   "cmd": 350,
+   "data": {
+    "balance": -15
+   },
+   "app_label": "L 1.5dB",
+   "request": "5ec7fffe005125c94d0a80201006d0bb7c6b83fea6c55c262695105243dd8474f706da3d781d363af042a3417b6e0f56545f6bc8690f3a1bd13a1bf8526c767fab633dc180819326e08e432e49567f98e87d3f7eb2e58e",
+   "reply_data": {
+    "balance": -15
+   },
+   "reply": "5ec7fffe0055ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a18e928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcaea1696d2d00246e602c"
+  },
+  {
+   "cmd": 350,
+   "data": {
+    "balance": -95
+   },
+   "app_label": "L 9.5dB",
+   "request": "5ec7fffe005125c9410a80201005d0bbfcb541120acd656252092135d44d88776fa0dd8337e092076d6655e8ef134082165a8b251f51c61aabb542a8d515ffb738b50b042878ee0c1a38f9e6ece497ddccf90129ff563e",
+   "reply_data": {
+    "balance": -95
+   },
+   "reply": "5ec7fffe0056ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a190285528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b55252624e625e32505ed7d2b4b61600cb47a5ed"
+  },
+  {
+   "cmd": 350,
+   "data": {
+    "balance": 0
+   },
+   "app_label": "Center",
+   "request": "5ec7fffe004f25c94d0a80201006d0bb7c6b1742283197894925047fc27113e2dd33da3d78032e7bd066b4427fee005a9020126b39e21a6bacde15426baefabf97b35c2040c17367d0c0c9898bfb7ece178a3f5a6b",
+   "reply_data": {
+    "balance": 0
+   },
+   "reply": "5ec7fffe0053ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a1958e828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bc416d2d00a3e8be89"
+  },
+  {
+   "cmd": 350,
+   "data": {
+    "balance": 5
+   },
+   "app_label": "R 0.5dB",
+   "request": "5ec7fffe004f25c9410a80201005d0bbfcb50b21149acbc4a412426a386e42bc7b03ed1ebc8950226873d660bc4f02292489e4568face39db7bb41ea3db4f8b7bac805020c220f064d9c7c730dfa6ead0f4156edd1",
+   "reply_data": {
+    "balance": 5
+   },
+   "reply": "5ec7fffe0053ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a1958ea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bc696d2d005f6c36c5"
+  },
+  {
+   "cmd": 350,
+   "data": {
+    "balance": 95
+   },
+   "app_label": "R 9.5dB",
+   "request": "5ec7fffe005125c94d0a80201006d0bb7c6b17fda0d05c2626951052c37113d2dd1b68f7e00df81c40ab9d0cfa73479042a248aa654f3aceba793188adf91afe566739418041e0cea081832f2e5e7fb3effb0135a08995",
+   "reply_data": {
+    "balance": 95
+   },
+   "reply": "5ec7fffe0054ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a191ae928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bca5696d2d00dda0a4e1"
+  },
+  {
+   "cmd": 354,
+   "data": {
+    "headphone_gain": 0
+   },
+   "app_label": "Low",
+   "request": "5ec7fffe005625ca3b0ac0201045d1bdbcda229018829b91c119d4c20f6a13c4bd474877e1dc099718e6d497c278abc01c0a5d7a8f25dbb8e5d6fad10ad29a2bfcf3eed43d0ca0c03408662208710d258bf514f3ded6fa005e2d6fac",
+   "reply_data": {
+    "headphone_gain": 0
+   },
+   "reply": "5ec7fffe005bab564ace4d51b2323635d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a98ea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa58cd4c494828cfcbcd4f8f4c4cc3c252b83da5a00a9e81795"
+  },
+  {
+   "cmd": 354,
+   "data": {
+    "headphone_gain": 1
+   },
+   "app_label": "High",
+   "request": "5ec7fffe005525c94d0a80201006d0bb7c6b174519319711d1415df883e326a4bb27b47bf0265cf6a0439f0ae3690cda148445522d26adb9b4bed771efaefabf97b30410a0e0edb0a089c8d6b7580b9b605301edeffb01fa0ea56d",
+   "reply_data": {
+    "headphone_gain": 1
+   },
+   "reply": "5ec7fffe005cab564ace4d51b2323635d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a00e5528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b552466a624a41467e5e6a7c7a62669e9295616d2d009631389d"
+  },
+  {
+   "cmd": 356,
+   "data": {
+    "multifunction_key": 1
+   },
+   "app_label": "Output Select",
+   "request": "5ec7fffe005825cb4d0a80201446d1bd7c63074529f43613a216526af8331071ef19cd2e1c6e83721ab470c190eb634013433229d9e0773b4470bead0c264615f4cfa35d3a4100839659821a5cb9b33d8a57f91b2f534173ef2f8500ae70",
+   "reply_data": {
+    "multifunction_key": 1
+   },
+   "reply": "5ec7fffe005cab564ace4d51b2323635d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a9ae828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5dcd29c92ccb4d2bce4924ca0c6ecd44aa041b5b500cae43b63"
+  },
+  {
+   "cmd": 356,
+   "data": {
+    "multifunction_key": 2
+   },
+   "app_label": "Home",
+   "request": "5ec7fffe005825cb4d0a80201446d1bd7c63079128f43613a216526af8331071ef19cd2e1c6e87f606c4856428edb1a08521db9c5d0cbb9b2285d838834d4947f3f36c9f4f10c0605451a00e5fefe28e1a74f9c6cb36d03ac60b0590f332",
+   "reply_data": {
+    "multifunction_key": 2
+   },
+   "reply": "5ec7fffe005dab564ace4d51b2323635d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a1aeb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5dcd29c92ccb4d2bce4924ca0c6ecd44a252ba3da5a008e2a1962"
+  },
+  {
+   "cmd": 358,
+   "data": {
+    "language": 0
+   },
+   "app_label": "English",
+   "request": "5ec7fffe0052ab564ace4d51b23236b5d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a1bea28a5161525e7a740a481ecdce274252b25251da594c4924425ab6aa59cc4bcf4d2c4749082da5a00289f2376",
+   "reply_data": {
+    "language": 0
+   },
+   "reply": "5ec7fffe0055ab564ace4d51b23236b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a0385528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b5524e625e7a69623a5081416d2d007470c4d3"
+  },
+  {
+   "cmd": 358,
+   "data": {
+    "language": 1
+   },
+   "app_label": "简体中文",
+   "request": "5ec7fffe0052ab564ace4d51b23236b5d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98999a9a01e5528b8a92f35320d240766e71ba929592928e524a6249a29255b5524e625e7a69623a5081616d2d00b1060c30",
+   "reply_data": {
+    "language": 1
+   },
+   "reply": "5ec7fffe0055ab564ace4d51b23236b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a01e5528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b5524e625e7a69623a5081616d2d0087ef1dbd"
+  },
+  {
+   "cmd": 358,
+   "data": {
+    "language": 2
+   },
+   "app_label": "日本語",
+   "request": "5ec7fffe005225ca410a80201046e1bbfceb5944a1949789414584d4706c11e2dd13da3df85e874d0e66533ba1bdb7875908e24562c9679ca295d207c1d76a8bfb7976920003101c3786e9b8388787c31cd6313e0e21ce87",
+   "reply_data": {
+    "language": 2
+   },
+   "reply": "5ec7fffe0054ab564ace4d51b23236b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a59ea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa59cc4bcf4d2c474a002a3da5a00d6611414"
+  },
+  {
+   "cmd": 358,
+   "data": {
+    "language": 3
+   },
+   "app_label": "繁體中文",
+   "request": "5ec7fffe0051258ac10a80201005ffe59d3d0462c5fe4c2c2a22a4866b8790febd856ec3cc4cf81240d6ed06e3b92268319028925b3db296d5b94d55ecddb7f067e522090418041e0c9a38b9a69b930ef67d3f8f921d5b",
+   "reply_data": {
+    "language": 3
+   },
+   "reply": "5ec7fffe0053ab564ace4d51b23236b5d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a1be828a5161525e7a700a521ecdce274252b25251da594c4924425ab6aa59cc4bcf4d2c474a002e3da5a00866f6f2b"
+  },
+  {
+   "cmd": 362,
+   "data": {
+    "input_option": 0
+   },
+   "app_label": "Auto Detect",
+   "request": "5ec7fffe0054258b3b0ac0201005eff2ea2d4282167b19119560e107775304f1ee11d20dcccc4428117cd993a06f4fe083204924b7eaf236d6d8c310d218a1c55f6f2e72830142f4eac113b9f6475debbabf1dadf501a6a1db58",
+   "reply_data": {
+    "input_option": 0
+   },
+   "reply": "5ec7fffe0059ab564ace4d51b2323633d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a1998ea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5ccbc82d292f8fc8292ccfc3c252b83da5a0010142648"
+  },
+  {
+   "cmd": 362,
+   "data": {
+    "input_option": 1
+   },
+   "app_label": "Manual Selection",
+   "request": "5ec7fffe005525cb3b0ac0201045d1bdbcda221f32c56c46442558f8c1991441dc7b8474170e77c0e7003ee930d0b745f066205124d562d312ba682383d8bbafe1e7d5596e3060109c3af0402aed515b9bae0fbccff9016cafbbe9",
+   "reply_data": {
+    "input_option": 1
+   },
+   "reply": "5ec7fffe0058ab564ace4d51b2323633d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a1998e928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5ccbc82d292f8fc8292ccfc3ca019b5b50010a4267b"
+  },
+  {
+   "cmd": 368,
+   "data": {
+    "polarity": 0
+   },
+   "app_label": "Normal",
+   "request": "5ec7fffe0051258a410ac02010c4fe32670f85a2c87ea6882e45a8555c2f22febd0bbd85240bb124d0e9bcc1988d418781b048aeef95b5386bbd2aee3dd6f467e522370830486104d042ab4fe8794c1df6fe00af8fec94",
+   "reply_data": {
+    "polarity": 0
+   },
+   "reply": "5ec7fffe0054ab564ace4d51b23236b3d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a18e828a5161525e7a700a521ecdce274252b25251da594c4924425ab6aa582fc9cc4a2cc924a252b83da5a00f83f2129"
+  },
+  {
+   "cmd": 368,
+   "data": {
+    "polarity": 1
+   },
+   "app_label": "Inverted",
+   "request": "5ec7fffe005125c9410a80201005d0bbfcf52c8ad06a2e13a21242a6386e44bc7b42bb07afc34607def441a82d7bf042102f12d27b85395aa9fd24f8526c727f4f47b9c100c1996ac01d393da684dac0eb181f11d3bba6",
+   "reply_data": {
+    "polarity": 1
+   },
+   "reply": "5ec7fffe0054ab564ace4d51b23236b3d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a5bea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa582fc9cc4a2cc924aa0feda5a0046f4273c"
+  },
+  {
+   "cmd": 370,
+   "data": {
+    "step": 0
+   },
+   "app_label": "0.5dB",
+   "request": "5ec7fffe004d25c9410a80201005d0bbfcf52ca2b0622e13a243b830c57113e2dd1b68f7e00d841cc1dbb110fa5b056c50514de5b992cdeedcb912a4b550e2dfe6ac37182044df3d7840bb54cb393f9a5e9ebf",
+   "reply_data": {
+    "step": 0
+   },
+   "reply": "5ec7fffe0051ab564ace4d51b2323637d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a18e928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5e292d402252b83da5a00e75a9681"
+  },
+  {
+   "cmd": 370,
+   "data": {
+    "step": 1
+   },
+   "app_label": "1dB",
+   "request": "5ec7fffe004eab564ace4d51b2323637d0512aa92c4855b202328a538b8b33f3f3e233813266a6a61640a1d4a2a2e4fc148834909d5b9cae64a5a4a4a394925892a86455ad545c925aa06465585b0b005458d10f",
+   "reply_data": {
+    "step": 1
+   },
+   "reply": "5ec7fffe004fab564ace4d51b2323637d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a18e828a5161525e7a700a521ecdce274252b25251da594c4924425ab6aa5e292d402a0deda5a00a9442298"
+  },
+  {
+   "cmd": 372,
+   "data": {
+    "vu_meter_level": 0
+   },
+   "app_label": "+4dBu",
+   "request": "5ec7fffe0055258a510a80201005eff2befd88c282bd8c882e2168866b4288774fe86f98990e973c683b5685fade0c5a14844542be4c9865d75a4fc5a5b8ecff3c39c9090214bcad16d4d11e93b87231911bc7b98df101b21c220f",
+   "reply_data": {
+    "vu_meter_level": 0
+   },
+   "reply": "5ec7fffe005aab564ace4d51b2323637d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a1ae828a5161525e7a700a521ecdce274252b25251da594c4924425ab6aa5b2d2f8dcd492d4a2f89cd4b2d41c252b83da5a00a362bac9"
+  },
+  {
+   "cmd": 372,
+   "data": {
+    "vu_meter_level": 1
+   },
+   "app_label": "+10dBu",
+   "request": "5ec7fffe005625c94b0a80201405d0bddcb1837e16bdcd48e82304cd501342dc7b42b303a7427b039ab74920bf37830681c429d97029db679572d90538461dccdfdd3e9d2040c01cf90055944779ce1c95e3c20e34b6f60114607d59",
+   "reply_data": {
+    "vu_meter_level": 1
+   },
+   "reply": "5ec7fffe005aab564ace4d51b2323637d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a58ea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b2d2f8dcd492d4a2f89cd4b2d41ca029b5b50086a9e995"
+  },
+  {
+   "cmd": 374,
+   "data": {
+    "vu_display_mode": 0
+   },
+   "app_label": "All on",
+   "request": "5ec7fffe005525ca410a80201445d1bdbcb183a0ac7033227e092153fc1688b8f7046717ce6db081a0d66313283539a845801db38f8ff6437629e529e072b691268f0e7c410102648a816af85e4d9ed36daa0ef3ebfd0711b0c414",
+   "reply_data": {
+    "vu_display_mode": 0
+   },
+   "reply": "5ec7fffe0059ab564ace4d51b2323637d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a5ae828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b2d2f894cce2829cc4caf85cb03a83da5a00639b8a95"
+  },
+  {
+   "cmd": 374,
+   "data": {
+    "vu_display_mode": 1
+   },
+   "app_label": "Normal page",
+   "request": "5ec7fffe0055258a5d0a80201006eff23def43d11f7819115742c814d70291ee9ed43c0dcc34d8c050d336134a4d0e6a208813f1f1d4be9775e9105cce36f29fbb07d9a100029b62a01aee4bb3977498aac3f78dcff3022573e107",
+   "reply_data": {
+    "vu_display_mode": 1
+   },
+   "reply": "5ec7fffe0058ab564ace4d51b2323637d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca989902818e526a5151727e0a50da00ccce2d4e57b25252d2514a492c4954b2aa562a2b8d4fc92c2ec849ac8ccf05ab33acad05008e7b0169"
+  },
+  {
+   "cmd": 374,
+   "data": {
+    "vu_display_mode": 2
+   },
+   "app_label": "FFT page",
+   "request": "5ec7fffe005625ca410a80201445d1bdbcb183a8347033227e092153fc1684b8f7a46617ce6d7091a0976d15a84ff6d093007be6904e13862829a512f0a5b8443f8f8ebc43030264ab856eb82f4381f3611f13bf6feefd05106b858a",
+   "reply_data": {
+    "vu_display_mode": 2
+   },
+   "reply": "5ec7fffe0059ab564ace4d51b2323637d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a9ae928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b2d2f894cce2829cc4caf85cb03aa3da5a00efac442e"
+  },
+  {
+   "cmd": 374,
+   "data": {
+    "vu_display_mode": 3
+   },
+   "app_label": "All off",
+   "request": "5ec7fffe005625ca410a80201445d1bdbcb183c04c7033227e092153fc1688b8f7a26617ce1df08960a45e055a2f016611e0c01cf369e32b9b524a0b845a7da69fdf4ebcc30002e49a8319b82f4b91cbe1ba4ddf27e77c00f6e6c3c5",
+   "reply_data": {
+    "vu_display_mode": 3
+   },
+   "reply": "5ec7fffe0059ab564ace4d51b2323637d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a9aeb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b2d2f894cce2829cc4caf85cb03ae3da5a000fdbc5ab"
+  },
+  {
+   "cmd": 376,
+   "data": {
+    "volume_memory_mode": 0
+   },
+   "app_label": "Input",
+   "request": "5ec7fffe005625ca410a80201445d1bdbcb183a0b4703322fa09a19fa11688b8f7046717ce6d70eca1d75d0994fa10f4229029e7106f13862829b743805272d14f1ecdf9840604bc2d16bae18bd7cb649838a66a78aebdff8c08a70c",
+   "reply_data": {
+    "volume_memory_mode": 0
+   },
+   "reply": "5ec7fffe005dab564ace4d51b2323637d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a58e828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b2fc9cd2dcd4f8dcd4dcfca2caf8dc7c905283da5a007786ec4c"
+  },
+  {
+   "cmd": 376,
+   "data": {
+    "volume_memory_mode": 1
+   },
+   "app_label": "Output",
+   "request": "5ec7fffe005725ca410a80201445d1bdbcb183a234703322fa09a19fa11688b8f7a46617ce6d70eca1974d09947a11f4249029e7104f1386282957294029b9e87f1ecd79870604bc2d16bae189c7cd649838a66af85be7de5f43bee29f",
+   "reply_data": {
+    "volume_memory_mode": 1
+   },
+   "reply": "5ec7fffe005dab564ace4d51b2323637d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a98ea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b2fc9cd2dcd4f8dcd4dcfca2caf8dc7c9052c3da5a008afacfde"
+  },
+  {
+   "cmd": 376,
+   "data": {
+    "volume_memory_mode": 2
+   },
+   "app_label": "Disabled",
+   "request": "5ec7fffe005725ca410a80201445d1bdbcb1832835703322fa09a19fa11684b8f7a46617ce6df01c6096550bd4e7249849a05029311d360ed14a49294039fb147e1ecd6583010482ab0ea6e14efbc5649938e5c7f2b7cebdbf9c2a9f07",
+   "reply_data": {
+    "volume_memory_mode": 2
+   },
+   "reply": "5ec7fffe005dab564ace4d51b2323637d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a98e828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5b2fc9cd2dcd4f8dcd4dcfca2caf8dc7c9052a3da5a006245c0c7"
+  },
+  {
+   "cmd": 378,
+   "data": {
+    "peq_memory_mode": 0
+   },
+   "app_label": "Input",
+   "request": "5ec7fffe005425ca310ac0201005d1bbfc7a8b4030112f23a24bb0d868d446c4bb47b01b7833e025c09cb726b49e19e62054ae35a6d7c62597525a11b8149fc2e6d5521f1880105c733003993f2b2ca9742bfb9bf30771051eff",
+   "reply_data": {
+    "peq_memory_mode": 0
+   },
+   "reply": "5ec7fffe0059ab564ace4d51b23236b7d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a98ea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa582d4c2f8dcd4dcfca2caf85cb03a83da5a00ff1ad9d6"
+  },
+  {
+   "cmd": 378,
+   "data": {
+    "peq_memory_mode": 1
+   },
+   "app_label": "Output",
+   "request": "5ec7fffe005525ca410a80201445d1bdbcb183224c713322fa09073f4d9d88b8f7a46617ce1df01c600ea5055acf04b30954aa35a6dbc625a7945a0950293e859f5773bd600081e09a8319c8f458264ea55bfebe7dce17ba42d442",
+   "reply_data": {
+    "peq_memory_mode": 1
+   },
+   "reply": "5ec7fffe0059ab564ace4d51b23236b7d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a98eb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa582d4c2f8dcd4dcfca2caf85cb03ac3da5a0059bf6d37"
+  },
+  {
+   "cmd": 378,
+   "data": {
+    "peq_memory_mode": 2
+   },
+   "app_label": "Disabled",
+   "request": "5ec7fffe005525ca410a80201445d1bdbcb1832834713322fa09073f4d9d88b8f7a46617ce1df01c608e530bb49e096613a8546b4cb78d4b94945a0950293e859f5773bd600081e09a8319c8f458264ea55bfebe7dce179f0483ab",
+   "reply_data": {
+    "peq_memory_mode": 2
+   },
+   "reply": "5ec7fffe0059ab564ace4d51b23236b7d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a98e928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa582d4c2f8dcd4dcfca2caf85cb03aa3da5a0019fa438c"
+  },
+  {
+   "cmd": 380,
+   "data": {
+    "remote_a_key_function": 2
+   },
+   "app_label": "Home",
+   "request": "5ec7fffe005b25cc4b0a80201446e1bdfc630751d8e36e46446f21a186da40c4bd27343bf0c16930de82967d1228f561d088cc39bb18941bb24a796c029c9289f6e7d13e5f2040c0eaa2410d897d2cacb4bab9aaf30da68c0168eefd03a7881e30",
+   "reply_data": {
+    "remote_a_key_function": 2
+   },
+   "reply": "5ec7fffe0062ab564ace4d51b232b630d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a9aeb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5a2d4dcfc92d4f8c4f8ecd4caf8b4d2bce492ccfc3c252ba3da5a00bbc2f1b2"
+  },
+  {
+   "cmd": 380,
+   "data": {
+    "remote_a_key_function": 6
+   },
+   "app_label": "PEQ",
+   "request": "5ec7fffe0059258c410a80201405eff2d62e8230ea5f46447f21a186da42c4bbf7a1ddc03033e0a207adfba2d0fac32081cab5869c4c10b3697dec0a5c8acbfed7c2b15e2040c1db66410385636e6cacb9b99bf34daec940ea393ffa1e9faa",
+   "reply_data": {
+    "remote_a_key_function": 6
+   },
+   "reply": "5ec7fffe0062ab564ace4d51b232b630d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a5ae828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5a2d4dcfc92d4f8c4f8ecd4caf8b4d2bce492ccfc3c252bb3da5a00c85b0d2a"
+  },
+  {
+   "cmd": 382,
+   "data": {
+    "remote_b_key_function": 2
+   },
+   "app_label": "Home",
+   "request": "5ec7fffe005b25cc410a80201445d1bdbcb183308cfc9b11d35f48a8a1369068ef09cd2e1cb80f5cf4a0799502ad5f0c9a042ad71a723261c8a294d6025c8acbfee7d1b11e2040c0db66410f0ac7dcd86ce6e46ef63bb9360620f9be1f91ec1f60",
+   "reply_data": {
+    "remote_b_key_function": 2
+   },
+   "reply": "5ec7fffe0062ab564ace4d51b232b630d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a5aea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5a2d4dcfc92d4f8a4f8ecd4caf8b4d2bce492ccfc3c252ba3da5a0032144ffe"
+  },
+  {
+   "cmd": 382,
+   "data": {
+    "remote_b_key_function": 4
+   },
+   "app_label": "Dim screen",
+   "request": "5ec7fffe005a258c4d0a80201406eff2ad5d483f12ef3262fa0a0935d41622dd3da1dd3003d3618303cddb2450dbcd202950b8149fa2f6a3a855c9a138679bdc9f07877282000167aa0175640ea9b2def5c54d1f4fb4750c40cbfb7e5871a2b6",
+   "reply_data": {
+    "remote_b_key_function": 4
+   },
+   "reply": "5ec7fffe0061ab564ace4d51b232b630d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a1918e828a5161525e7a700a521ecdce274252b25251da594c4924425ab6aa5a2d4dcfc92d4f8a4f8ecd4caf8b4d2bce492ccfc3c252b93da5a00b2a30409"
+  },
+  {
+   "cmd": 390,
+   "data": {
+    "spdif_select": 0
+   },
+   "app_label": "1",
+   "request": "5ec7fffe005425ca4b0ac0200c45d1bdbcb103a11fa89b113169116a15e3a4887b6fa0b30be70ec44c70cb610dfa5b194e43582495c727957ddbed6ac0adc5423f6b67b9e000030a3dc00d48a5747ae19b63d769ce0fc89a96e3",
+   "reply_data": {
+    "spdif_select": 0
+   },
+   "reply": "5ec7fffe0059ab564ace4d51b232b634d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a1998e828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5e28294ccb4f8e2d49cd4e412252b83da5a004b26beaa"
+  },
+  {
+   "cmd": 390,
+   "data": {
+    "spdif_select": 1
+   },
+   "app_label": "2",
+   "request": "5ec7fffe005225c9410a80201005d0bbfcb50b43129acb88e81442a6386e42bc7b42bb076f20e408328756e86f65d082b0482a8f4b6bec6eb551e0d642897f2f67b9408042f4dd8306a4c6743ae19b43076d737ea276dcd3",
+   "reply_data": {
+    "spdif_select": 1
+   },
+   "reply": "5ec7fffe0059ab564ace4d51b232b634d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a1918eb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5e28294ccb4f8e2d49cd4e412252bc3da5a008838259d"
+  },
+  {
+   "cmd": 392,
+   "data": {
+    "crossfeed_memory_mode": 0
+   },
+   "app_label": "Input",
+   "request": "5ec7fffe005825ca410a80201046e1bbfc6b175118e66544740a1793e1b811f1ee09ee1e7caf2370843dae5da1b68f6037052191945f97a69c5a1ba340a5841c17cf6679600185e8ab87ed08258bdc44d131712ecdf1bac7f8017788abb8",
+   "reply_data": {
+    "crossfeed_memory_mode": 0
+   },
+   "reply": "5ec7fffe005fab564ace4d51b232b634d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a58e828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5e4a2fce2e2b4d4d494f8dcd4dcfca2caf85cb06a83da5a0059d13f42"
+  },
+  {
+   "cmd": 392,
+   "data": {
+    "crossfeed_memory_mode": 1
+   },
+   "app_label": "Output",
+   "request": "5ec7fffe0058258a3b0ac0201005eff26a8b7c30a09711d14db0d8185c1b11ef1e49ba61663a0247d8dd6c0ab53d04bb280889a47cbb34cba1b5998a4a0939fe7932cb050b28445f3d6c472859e4248a8e8973698ebf7b1de3059eb3d6b4",
+   "reply_data": {
+    "crossfeed_memory_mode": 1
+   },
+   "reply": "5ec7fffe005eab564ace4d51b232b634d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a1ae828a5161525e7a700a521ecdce274252b25251da594c4924425ab6aa5e4a2fce2e2b4d4d494f8dcd4dcfca2caf85cb06ac3da5a00d9411ca1"
+  },
+  {
+   "cmd": 392,
+   "data": {
+    "crossfeed_memory_mode": 2
+   },
+   "app_label": "Disabled",
+   "request": "5ec7fffe005925ca410a80201046e1bbfc6b176118e96544740a1793e1b811f1ee45ed1e7c6f2072825bad5668fd26b84541482497cbe757366376ab40b5c6927e7e9be58403145268016e20d622721025cfc4a576cfdfade77c00ac864d64",
+   "reply_data": {
+    "crossfeed_memory_mode": 2
+   },
+   "reply": "5ec7fffe005fab564ace4d51b232b634d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a58ea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5e4a2fce2e2b4d4d494f8dcd4dcfca2caf85cb06aa3da5a00faa8c310"
+  },
+  {
+   "cmd": 396,
+   "data": {
+    "crossfeed_type": 0
+   },
+   "app_label": "C presets (convolution)",
+   "request": "5ec7fffe00542dcc410a80201046e1bbfceb591495d05c4644a7706186e326c4bb27d4eec107afc1a7005e7643a8cf2de089a0a21af365e310b399792548293e878f47273dc10021b8eac00dbe64d54324d8ffd2fb0b6971567b",
+   "reply_data": {
+    "crossfeed_type": 0
+   },
+   "reply": "5ec7fffe0058ab564ace4d51b232b634d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a199ae828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5e4a2fce2e2b4d4d494f812b02906b5b5005bb63c99"
+  },
+  {
+   "cmd": 396,
+   "data": {
+    "crossfeed_type": 1
+   },
+   "app_label": "S presets (simple)",
+   "request": "5ec7fffe005425cc410a80201046e1bbfceb592491d45c4644a7706186e326c4bb27b47bf0c1eb083982d7c312dafb087821a8a8a672bb34c56ed6ec04a93594f8f3ecac17182044df3cb823d4a27a8a44f75fcc181ff2acc73c",
+   "reply_data": {
+    "crossfeed_type": 1
+   },
+   "reply": "5ec7fffe0058ab564ace4d51b232b634d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a195ae828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5e4a2fce2e2b4d4d494f812b02986b5b50003698f79"
+  },
+  {
+   "cmd": 396,
+   "data": {
+    "crossfeed_type": 2
+   },
+   "app_label": "OFF",
+   "request": "5ec7fffe0053258cc10a80201005ffe59d3d4492d0fe8c88bb8507335c2f21fe7b82b76106a6236606d9d319b4ef15d066a0a29acae3d32cee70762aa935165e7972d61b0418706801d4116b51bd44d8afcb3ec60fd7b5b69c",
+   "reply_data": {
+    "crossfeed_type": 2
+   },
+   "reply": "5ec7fffe0057ab564ace4d51b232b634d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a191be828a5161525e7a700a521ecdce274252b25251da594c4924425ab6aa5e4a2fce2e2b4d4d494f812b02946b5b500c4ee0e3c"
+  },
+  {
+   "cmd": 398,
+   "data": {
+    "convolution": 0
+   },
+   "app_label": "C1: Small Room",
+   "request": "5ec7fffe0054258b510a80201005eff2befd2842a9bd4c884a08e9865a10e2dd5be86f60663a5cf2a0655b15da7b05d0a45043ad91f31ec5186d66ad104a71ec7f2d9cea010214bc6d16d4e1383f7cde4d3669c6f800f6fd5398",
+   "reply_data": {
+    "convolution": 0
+   },
+   "reply": "5ec7fffe0058ab564ace4d51b232b6b4d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a199aea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5e4fcbcb2fc9cd292ccfc3c252b83da5a006edf1667"
+  },
+  {
+   "cmd": 398,
+   "data": {
+    "convolution": 1
+   },
+   "app_label": "C2: Studio",
+   "request": "5ec7fffe005525cb410a80201046e1bbfceb592491d55c26442584d4702c08e9ee09ed1e7cbc061b1d785c17427d4e0f1e08e245424e5be8a227ad66822fc566f773ef283b182038530db8c1e674e7e3aa7d03abf7fd00910fe3dd",
+   "reply_data": {
+    "convolution": 1
+   },
+   "reply": "5ec7fffe0057ab564ace4d51b232b6b4d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a199aeb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5e4fcbcb2fc9cd292ccfc3ca011b5b5006b1e1aa5"
+  },
+  {
+   "cmd": 400,
+   "data": {
+    "simple": 0
+   },
+   "app_label": "S1: Improved",
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcf52c0c4a682e13a21242a6386e42bc7b13ed1ebc019f03783586d09f1ac10a8922a9dc47d2b19b5d76426ccd97f0b73acb090608c175071e9094ebf5f59c2f2fba91de",
+   "reply_data": {
+    "simple": 0
+   },
+   "reply": "5ec7fffe0052ab564ace4d51b2323130d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a195aea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5e2ccdc821ca0b4416d2d001f3c0cb1"
+  },
+  {
+   "cmd": 400,
+   "data": {
+    "simple": 1
+   },
+   "app_label": "S2: bs2b-Default",
+   "request": "5ec7fffe004f25c9410a80201005d0bbfcb50b8d723197095189814c71dc8478f706da3d7813b124d06eadc1785b0629248b707d4ed6f187df9c41ee3dd6f4b7bac805020c52180134215cdaadedd6fa005b57f434",
+   "reply_data": {
+    "simple": 1
+   },
+   "reply": "5ec7fffe0053ab564ace4d51b2323130d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a190185528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b55271666e410e50dab0b6160090d00382"
+  },
+  {
+   "cmd": 400,
+   "data": {
+    "simple": 2
+   },
+   "app_label": "S3: bs2b-ChuMoy",
+   "request": "5ec7fffe004f25c9410a80201005d0bbfcb50bb1723197095189814c71dc8478f706da3d7813b124d06eadc1785b0629248b707d4ed6f187779b41ee3dd6f4b7bac805020c52180134215cdaadedd6fa004be6d9cf",
+   "reply_data": {
+    "simple": 2
+   },
+   "reply": "5ec7fffe0052ab564ace4d51b2323130d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a1919eb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5e2ccdc821ca0b4516d2d00d3d0e544"
+  },
+  {
+   "cmd": 400,
+   "data": {
+    "simple": 3
+   },
+   "app_label": "S4: bs2b-JanMeier",
+   "request": "5ec7fffe004f25c9410a80201005d0bbfcb50ba9743197095189814c71dc8478f706da3d7813b124d061adc1785b0629248b707d4ed6f1ce6fce20f71e6bfa5b5de4020106298c009a102eedd6ded7fa00098b67e8",
+   "reply_data": {
+    "simple": 3
+   },
+   "reply": "5ec7fffe0052ab564ace4d51b2323130d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a1999ea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5e2ccdc821ca0b4716d2d00024691ab"
+  },
+  {
+   "cmd": 403,
+   "data": {
+    "dim_screen_timeout": 0
+   },
+   "app_label": "Never",
+   "request": "5ec7fffe005725ca310ac0201005d1bbfcda4288a6f03222ba842dd4e06e8a20de3d42ba813713b91604670f037d6f42b0064222dc5be42da7f7de19d018b9979f7757b91000839234214c14ae51f2206a51b9527f74af6b7d5c8de5fe",
+   "reply_data": {
+    "dim_screen_timeout": 0
+   },
+   "reply": "5ec7fffe005fab564ace4d51b2323130d6512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a9ae828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa594ccdcf8e2e4a2d4d4bcf892ccdcd4fcd212252b83da5a0085055f58"
+  },
+  {
+   "cmd": 403,
+   "data": {
+    "dim_screen_timeout": 10
+   },
+   "app_label": "10 Seconds",
+   "request": "5ec7fffe005825c9310ac0200c05d0bbfcd94169ed90cb88682819d462ec50c4bbb7d0edc19b48258376bb198ce762903550569556837c7378ef9d01f79e5afefb73d1130418e4382268224b099a3a730d430ab77b809c5deb053320175a",
+   "reply_data": {
+    "dim_screen_timeout": 10
+   },
+   "reply": "5ec7fffe0060ab564ace4d51b2323130d6512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a0285528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b5524a666e7c7172516a6a5e7c49666e6a7e6909d02483da5a00fb029d46"
+  },
+  {
+   "cmd": 403,
+   "data": {
+    "dim_screen_timeout": 30
+   },
+   "app_label": "30 Seconds",
+   "request": "5ec7fffe005825c9310ac0200c05d0bbfcd9416aed90cb88682819d462ec50c4bbb7d0edc19b48258376eb0cc67331c81a28ab4aab41be39bcf79b01f79e5afefb73d1130418e4382268224b099a3a730d430ab77b809c5deb050dd55099",
+   "reply_data": {
+    "dim_screen_timeout": 30
+   },
+   "reply": "5ec7fffe0060ab564ace4d51b2323130d6512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a1ae928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa594ccdcf8e2e4a2d4d4bcf892ccdcd4fcd212252b6383da5a00bb857025"
+  },
+  {
+   "cmd": 403,
+   "data": {
+    "dim_screen_timeout": 60
+   },
+   "app_label": "60 Seconds",
+   "request": "5ec7fffe005825cb310ac0200c46e1bbfcb383d0da219711d1501ca2c5d8a148efde40b7071f6f214b01ed7e7398cfc520efa0ac5a7b8bd5e4082198f118b9979fad454f10e050d24ca08552256a1ecc2dce2adcef69ab7fdf0f589e9093",
+   "reply_data": {
+    "dim_screen_timeout": 60
+   },
+   "reply": "5ec7fffe0061ab564ace4d51b2323130d6512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a02e5528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b5524a666e7c7172516a6a5e7c49666e6a7e6989929599416d2d0051a0f235"
+  },
+  {
+   "cmd": 404,
+   "data": {
+    "dim_screen_type": 0
+   },
+   "app_label": "Show Input Only",
+   "request": "5ec7fffe00542dcc310ac0201005d1bbfc7a0b0b0d612f23a24bb050836b13c4bb4748ba810733114b025b6309e3b9056c082aaab9559fb71cced99320bdc7963ede5df40203841446004fa45cbcc62e52fdbf59eb05f0357f93",
+   "reply_data": {
+    "dim_screen_type": 0
+   },
+   "reply": "5ec7fffe0059ab564ace4d51b2323130d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a58e828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa594ccdcf8e2e4a2d4d4bcf812b03106b5b5000759108e"
+  },
+  {
+   "cmd": 404,
+   "data": {
+    "dim_screen_type": 1
+   },
+   "app_label": "Completely Off",
+   "request": "5ec7fffe005425cc310ac0201005d1bbfcdac28026b09711719760a106d72688774fc06ee0c14ca4c220679dc1781f01590315d5dc6ac8bf9cdebbcb407a4f8d37ff5df40601061c47044d702e415317a9616f8eb53e9c980d4e",
+   "reply_data": {
+    "dim_screen_type": 1
+   },
+   "reply": "5ec7fffe0059ab564ace4d51b2323130d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a9a98eb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa594ccdcf8e2e4a2d4d4bcf812b03186b5b500bd661e88"
+  },
+  {
+   "cmd": 405,
+   "data": {
+    "trigger_out": 0
+   },
+   "app_label": "Follow Power",
+   "request": "5ec7fffe005325ca310ac0201005d1bbfcdac24243d8cb88e82216c6b06b8a20de3d42ba813713a96590b3de60bc3783ac81b26aed57a85b0eef4f67c022a9e79f77372d20c020c7114113436a292ca13f633f6b7d1e14587b",
+   "reply_data": {
+    "trigger_out": 0
+   },
+   "reply": "5ec7fffe0058ab564ace4d51b2323130d5512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a98e828a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa592a2ccf4f4d4a2f8fcd212252b83da5a0084af204f"
+  },
+  {
+   "cmd": 405,
+   "data": {
+    "trigger_out": 1
+   },
+   "app_label": "Follow Line Out",
+   "request": "5ec7fffe005325c9410a80201005d0bbfcb50ba38c98cb88e8202ecc18a74588772f68f7e00dc49a409b7506fa5c0cb2069d7b2fedf4e59bddb963356091d8d2df9f6bcf20c020050da0019592338b6fb78296395fc1e80246",
+   "reply_data": {
+    "trigger_out": 1
+   },
+   "reply": "5ec7fffe0057ab564ace4d51b2323130d5512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a18eb28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa592a2ccf4f4d4a2f8fcd212a011b5b500e3a072ee"
+  },
+  {
+   "cmd": 406,
+   "data": {
+    "multifunction_double_key": 2
+   },
+   "app_label": "Home",
+   "request": "5ec7fffe005d25cb4b0a80201446e1bdfc63071119743723a6b79052c3c720c4bd57343bf0711a8cb7a0699805ca7d316810c89cb38b41b95766291729c02999687f7edbe71d0408585d34a8c1d7b3b8ad0653bed1c6ba9eac0ebe4163ef0f56da81b2",
+   "reply_data": {
+    "multifunction_double_key": 2
+   },
+   "reply": "5ec7fffe0064ab564ace4d51b2323130d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a9aea28a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5dcd29c92ccb4d2bce4924ca0c694fcd2a49cd4f8ecd44a252ba3da5a0063a4831a"
+  },
+  {
+   "cmd": 406,
+   "data": {
+    "multifunction_double_key": 3
+   },
+   "app_label": "Brightness",
+   "request": "5ec7fffe005d25cb4b0a80201446e1bdfc6307420fe86e464a6f216946ea40c4bd67343bf0712ab437a051ce02a9dc0c92029163b4e152b6cb3c4d4b377e1e1dcccfbd7d3c40808059d30aaaf0d925bbe74ba76f34216f8ed5c90534b4f602464be591",
+   "reply_data": {
+    "multifunction_double_key": 3
+   },
+   "reply": "5ec7fffe0064ab564ace4d51b2323130d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a9ae928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5dcd29c92ccb4d2bce4924ca0c694fcd2a49cd4f8ecd44a252be3da5a004364d534"
+  },
+  {
+   "cmd": 408,
+   "data": {
+    "remote_mute": 0
+   },
+   "app_label": "Device Mute",
+   "request": "5ec7fffe005425ca410a80201046e1bbfceb594864949711c9215c98e14c8b10ef9ed1eec1f71af61ce166b312f4b918ce10844552397d1ab258bb4d04ae752ff1e7d1590e3880108306b886cab928fb7cebf7f4fe02c3cbd4d0",
+   "reply_data": {
+    "remote_mute": 0
+   },
+   "reply": "5ec7fffe0057ab564ace4d51b23231b0d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a1ae928a5161525e7a700a50dc0ecdce274252b25251da594c4924425ab6aa5a2d4dcfc92d4f8dcd212a01a83da5a00d4c3f2fe"
+  },
+  {
+   "cmd": 408,
+   "data": {
+    "remote_mute": 1
+   },
+   "app_label": "Input-based",
+   "request": "5ec7fffe005425ca410a80201046e1bbfc6b170a19359711c9215c98e14c8b10ef9ed0eec1f73a8e92408bdd0cf4bd19640d844572bd429eb27abf3b036eeda8e9e7d9454e106090a2465047e352954379743e6e8c0fe5006421",
+   "reply_data": {
+    "remote_mute": 1
+   },
+   "reply": "5ec7fffe0058ab564ace4d51b23231b0d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98999a5a0285528b8a92f35380d2063a4a40766e71ba929592928e524a6249a29255b552516a6e7e496a7c6e6909508d616d2d0012d36f61"
+  }
+ ],
+ "direct_replay": [
+  {
+   "cmd": 344,
+   "data": {
+    "display_mode": 0
+   },
+   "request": "5ec7fffe004f25ca3b0ac0201045d1bdbc7a8a9058cd66441c0942fce0d888b8f7087617ce9df049c08f31843e6a005f040daab1641bb7dc84d09a2f726877d2170c10c475079e90a8f573c3a633adf503ebeb0f8f",
+   "reply": "5ec7fffe0052ab564ace4d51b2323631d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca18e928a5161525e7a700a50cc0ecdce274252b25251da594c4924425ab6aa594cce2829cc4caf85cb02283da5a00a89ab935",
+   "reply_data": {
+    "display_mode": 0
+   }
+  },
+  {
+   "cmd": 344,
+   "data": {
+    "display_mode": 2
+   },
+   "request": "5ec7fffe004f258a310ac0201004ffb2b54548acee33229e0421a7e2d988f8f748d20d333311844197b5067dd4083a0c34aaa6925dda65fbd85a28fca7cda237083060df3d688293d6c70f27df74aef5022d7f6594",
+   "reply": "5ec7fffe0053ab564ace4d51b2323631d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca00c5538b8a92f3538052063a4a40766e71ba929592928e524a6249a29255b5524a6671414e62657c2e5891516d2d00781667de",
+   "reply_data": {
+    "display_mode": 2
+   }
+  },
+  {
+   "cmd": 274,
+   "data": {
+    "brightness_type": 0
+   },
+   "request": "5ec7fffe0051ab564ace4d51b2323237d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98e928a5161525e7a740a480ecdce274252b25251da594c4924425ab6aa5a4a2ccf48c923ca0a678a811b5b5008282d779",
+   "reply": "5ec7fffe0055ab564ace4d51b2323237d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98e928a5161525e7a700a50cc0ecdce274252b25251da594c4924425ab6aa5a4a2ccf48c923ca0a6f8924a901106b5b5003a3a5d11",
+   "reply_data": {
+    "brightness_type": 0
+   }
+  },
+  {
+   "cmd": 274,
+   "data": {
+    "brightness_type": 1
+   },
+   "request": "5ec7fffe0052ab564ace4d51b2323237d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca58e828a5161525e7a740a480ecdce274252b25251da594c4924425ab6aa5a4a2ccf48c923ca0a678881186b5b5005d611a3f",
+   "reply": "5ec7fffe0054ab564ace4d51b2323237d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca58e828a5161525e7a700a50cc0ecdce274252b25251da594c4924425ab6aa5a4a2ccf48c923ca0a6f812b01186b5b500b0843601",
+   "reply_data": {
+    "brightness_type": 1
+   }
+  },
+  {
+   "cmd": 346,
+   "data": {
+    "theme": 5
+   },
+   "request": "5ec7fffe004cab564ace4d51b2323631d3512aa92c4855b232d0512a4e2d2ececccf8bcf04ca1802f9a94545c9f9291039203bb7385dc94a4949472925b12451c9aa5aa924233517286b5a5b0b00b0857a80",
+   "reply": "5ec7fffe004dab564ace4d51b2323631d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca181ae828a5161525e7a700e520ecdce274252b25251da594c4924425ab6aa5928cd45ca0ac696d2d00333e5e08",
+   "reply_data": {
+    "theme": 5
+   }
+  },
+  {
+   "cmd": 346,
+   "data": {
+    "theme": 6
+   },
+   "request": "5ec7fffe004dab564ace4d51b2323631d3512aa92c4855b232d0512a4e2d2ececccf8bcf04ca181ae928a5161525e7a740e480ecdce274252b25251da594c4924425ab6aa5928cd45ca0ac596d2d0083f0b1f7",
+   "reply": "5ec7fffe004eab564ace4d51b2323631d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca181ae928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5928cd45ca0ac596d2d009800c5f5",
+   "reply_data": {
+    "theme": 6
+   }
+  },
+  {
+   "cmd": 404,
+   "data": {
+    "dim_screen_type": 1
+   },
+   "request": "5ec7fffe005025cc310a00210c05d1bbfcda42c12a97113161b15097c46611efbe82ddc08359288d41d14787f9bd02f20e266675f4548f8403a25a065f3bddec01010e9c67062d706dc98a8af4741f61ef1f6c75756e",
+   "reply": "5ec7fffe0057ab564ace4d51b2323130d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca180225528b8a92f3538072063a4a40766e71ba929592928e524a6249a29255b5524a666e7c7172516a6a5e7c09d80cc3da5a00c78c0ab1",
+   "reply_data": {
+    "dim_screen_type": 1
+   }
+  },
+  {
+   "cmd": 404,
+   "data": {
+    "dim_screen_type": 0
+   },
+   "request": "5ec7fffe00522dcc310ac0200c46e1bbfc73060bd221971131a138a8c5b814f1ee15daedc1076f2215017be709e3b915ec08a666b9d590b71c27417b4f4d3edb5dec02030489238227249760a9abd6f03fd67a01b7a6f954",
+   "reply": "5ec7fffe0057ab564ace4d51b2323130d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca189ae928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa594ccdcf8e2e4a2d4d4bcf8924a901906b5b5008bf38039",
+   "reply_data": {
+    "dim_screen_type": 0
+   }
+  },
+  {
+   "cmd": 403,
+   "data": {
+    "dim_screen_timeout": 60
+   },
+   "request": "5ec7fffe005625c9410a80201005d0bbfcf52c8c22622e23a243b850c3991621debda0dd8337104b026f6e25d87309d811545473ab3e7fb31c04e93db6f4dfe7a2271820a460013c9072f11abb48f5968bb4dbc0bb9bf305df9b4925",
+   "reply": "5ec7fffe005dab564ace4d51b2323130d6512aa92c4855b232d4512a4e2d2ececccf8bcf04ca185ae828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa594ccdcf8e2e4a2d4d4bcf892ccdcd4fcd212252b3383da5a00a0098cc7",
+   "reply_data": {
+    "dim_screen_timeout": 60
+   }
+  },
+  {
+   "cmd": 403,
+   "data": {
+    "dim_screen_timeout": 0
+   },
+   "request": "5ec7fffe0054258ab10ac0200c05ffe5cd0ea5ed949f11d15032448bb14311ffbd816e77dc4d642da0733b02c67b33680b30369356a378d9ddb9f7dccadf9cd52e101050d248a089221a2d77e61a8728b767f8bad607832a532e",
+   "reply": "5ec7fffe005bab564ace4d51b2323130d6512aa92c4855b232d4512a4e2d2ececccf8bcf04ca1819e828a5161525e7a700e520ecdce274252b25251da594c4924425ab6aa594ccdcf8e2e4a2d4d4bcf892ccdcd4fcd212252b83da5a005a11a465",
+   "reply_data": {
+    "dim_screen_timeout": 0
+   }
+  },
+  {
+   "cmd": 372,
+   "data": {
+    "vu_meter_level": 1
+   },
+   "request": "5ec7fffe005325c94d0a80201006d0bb7c6b17658b602e23a24308fe84634288774f68f7e00db8e441c7a915da7b336853101609259bb046afe05a5df1ff2d27b9408082b7cd8206fa631237ae2672e708dae7fc00b602ba60",
+   "reply": "5ec7fffe0057ab564ace4d51b2323637d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca1819e928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5b2d2f8dcd492d4a2f89cd4b2d41ca011b5b5009386e0a7",
+   "reply_data": {
+    "vu_meter_level": 1
+   }
+  },
+  {
+   "cmd": 372,
+   "data": {
+    "vu_meter_level": 0
+   },
+   "request": "5ec7fffe005425ca410a80201046e1bbfceb598405c15c4644870834c33121c4bb27b47bf0bd0e9f0278dd0da1beb78017828aea992f7b4e311b414af139fc363be9010608c15507ee688f4d52a5d8284de2dcc6f800db65015d",
+   "reply": "5ec7fffe0058ab564ace4d51b2323637d2512aa92c4855b232d4512a4e2d2ececccf8bcf04ca1899e828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5b2d2f8dcd492d4a2f89cd4b2d41c252b83da5a00c2c1f2fd",
+   "reply_data": {
+    "vu_meter_level": 0
+   }
+  },
+  {
+   "cmd": 374,
+   "data": {
+    "vu_display_mode": 1
+   },
+   "request": "5ec7fffe005425ca5b0a80201046e1bdfccf3e74a3603623e2480899e25820d2de937a3bf09d061b18346f8b42a9c981060571223e9eda7799560597b38dfc5bef203b085060530ca8e1be347b4987a93a7cdff83c2f2ca7848e",
+   "reply": "5ec7fffe0056ab564ace4d51b2323637d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca1899e928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5b2d2f894cce2829cc4caf85cb03ac3da5a007157d677",
+   "reply_data": {
+    "vu_display_mode": 1
+   }
+  },
+  {
+   "cmd": 374,
+   "data": {
+    "vu_display_mode": 0
+   },
+   "request": "5ec7fffe005325ca410a80201046e1bbfceb594405c55c464425844c712c10f1ee09ee1e7cafc1040bde8e9d506a72e085204ec4c747f921eb4970399b68a78d0e72810182d545831bbe57592fe9d65585f9f5fe035d1f2461",
+   "reply": "5ec7fffe0056ab564ace4d51b2323637d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca1859e828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5b2d2f894cce2829cc4caf85cb03a83da5a00c646efcf",
+   "reply_data": {
+    "vu_display_mode": 0
+   }
+  },
+  {
+   "cmd": 284,
+   "data": {
+    "filter": 1
+   },
+   "request": "5ec7fffe004eab564ace4d51b232b230d1512aa92c4855b232d0512a4e2d2ececccf8bcf04ca1803f9a94545c9f9291039203bb7385dc94a4949472925b12451c9aa5a292d33a724b548c9cab0b61600b065cf7d",
+   "reply": "5ec7fffe004eab564ace4d51b232b230d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca181be828a5161525e7a700e520ecdce274252b25251da594c4924425ab6aa5b4cc9c92d422a0d6da5a00d56ff987",
+   "reply_data": {
+    "filter": 1
+   }
+  },
+  {
+   "cmd": 284,
+   "data": {
+    "filter": 0
+   },
+   "request": "5ec7fffe004d25c9410a80201005d0bbfcf52cc25ac45c2644a718d00cc74d88774f68f7e075841cc16edf08ed7d04bc104cccb4dc87ce591d416a0d25fe379ded020384e89b07779c9a9ad4d9637c7789f2aa",
+   "reply": "5ec7fffe0050ab564ace4d51b232b230d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca181be928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5b4cc9c92d422252b83da5a00790888a1",
+   "reply_data": {
+    "filter": 0
+   }
+  },
+  {
+   "cmd": 368,
+   "data": {
+    "polarity": 1
+   },
+   "request": "5ec7fffe004f25c9410a80201005d0bbfcf52c8a22622e13834a08d988e346c4bb57b47bf03a5cf2e065db09b5e5009e0816cca2de47fc662584529cfaff5e273bc100c14b157047d64b4aac0d3c8ff100ed9e796a",
+   "reply": "5ec7fffe0050ab564ace4d51b23236b3d0512aa92c4855b232d4512a4e2d2ececccf8bcf04c998e828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa582fc9cc4a2cc924aa0e6da5a00a380cb4d",
+   "reply_data": {
+    "polarity": 1
+   }
+  },
+  {
+   "cmd": 368,
+   "data": {
+    "polarity": 0
+   },
+   "request": "5ec7fffe004eab564ace4d51b23236b3d0512aa92c4855b232d0512a4e2d2ececccf8bcf04cbe828a5161525e7a740e480ecdce274252b25251da594c4924425ab6aa582fc9cc4a2cc924aa082da5a005b5032b2",
+   "reply": "5ec7fffe0050ab564ace4d51b23236b3d0512aa92c4855b232d4512a4e2d2ececccf8bcf04cbe828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa582fc9cc4a2cc924a252b83da5a00a1266bb1",
+   "reply_data": {
+    "polarity": 0
+   }
+  },
+  {
+   "cmd": 350,
+   "data": {
+    "balance": 5
+   },
+   "request": "5ec7fffe004dab564ace4d51b2323635d0512aa92c4855b202328a538b8b33f3f3e2338132463a4aa94545c9f9291029203bb7385dc94a4949472925b12451c9aa5a29293127312f19286f5a5b0b00b691e6a6",
+   "reply": "5ec7fffe004fab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca18e928a5161525e7a700a50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bc696d2d0082b37736",
+   "reply_data": {
+    "balance": 5
+   }
+  },
+  {
+   "cmd": 350,
+   "data": {
+    "balance": -5
+   },
+   "request": "5ec7fffe004d25c9410a80201005d0bbfcf50441b999cbc4a412426a386e42bc7b03ed1ebc019f0378732ba1bf4f041b34aaa65a8e64b313626bbe86bfcc592f304008d2053c70ca2dc5db2f6ece0fe2fb4254",
+   "reply": "5ec7fffe0050ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98e828a5161525e7a700a50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcae696d2d0010ff3376",
+   "reply_data": {
+    "balance": -5
+   }
+  },
+  {
+   "cmd": 350,
+   "data": {
+    "balance": 0
+   },
+   "request": "5ec7fffe004cab564ace4d51b2323635d0512aa92c4855b202328a538b8b33f3f3e2338132663a4aa94545c9f9291029203bb7385dc94a4949472925b12451c9aa5a29293127312f19245f5b0b0054336062",
+   "reply": "5ec7fffe004fab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98e928a5161525e7a700a50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bc416d2d00b7a93290",
+   "reply_data": {
+    "balance": 0
+   }
+  },
+  {
+   "cmd": 396,
+   "data": {
+    "crossfeed_type": 1
+   },
+   "request": "5ec7fffe005125cc410a80201046e1bbfceb591441d45c46c499c285198e9b10ef9ee0eec107af2124016fe74ea8dfabe085606a16f3e3e29083a0a5842c934627bbc100417cf5e08650b2d9a52a6e1ed6de7f87a753bd",
+   "reply": "5ec7fffe0054ab564ace4d51b232b634d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca58e828a5161525e7a700a50cc0ecdce274252b25251da594c4924425ab6aa5e4a2fce2e2b4d4d494f812b00986b5b500315ac057",
+   "reply_data": {
+    "crossfeed_type": 1
+   }
+  },
+  {
+   "cmd": 400,
+   "data": {
+    "simple": 1
+   },
+   "request": "5ec7fffe004b25c9310ac0200c05d0bbfcd9c14297e632458c944053c5b814f1ee0d747bf026b232688f3160bcad801c56cca43ea7f81c01a5f75cf92fb7da050202388d049a30d1767b6f6b7d855eb98c",
+   "reply": "5ec7fffe004eab564ace4d51b2323130d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca58ea28a5161525e7a700a50cc0ecdce274252b25251da594c4924425ab6aa5e2ccdc821ca0b4616d2d00f12dfc98",
+   "reply_data": {
+    "simple": 1
+   }
+  },
+  {
+   "cmd": 400,
+   "data": {
+    "simple": 0
+   },
+   "request": "5ec7fffe004b25c9310ac0200c05d0bbfcd941a1532e53c44809342ac6a58877afa5db833791944187f70ee36919b461d94c6a39654f080eb9f754f9bf6db50b0438701c113461a2edfe7aad172e7f3004",
+   "reply": "5ec7fffe0050ab564ace4d51b2323130d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca1802f9a94545c9f9294039031d25203bb7385dc94a4949472925b12451c9aa5aa93833b72007286d505b0b007325c0e5",
+   "reply_data": {
+    "simple": 0
+   }
+  },
+  {
+   "cmd": 396,
+   "data": {
+    "crossfeed_type": 2
+   },
+   "request": "5ec7fffe005225cc410a80201046e1bbfceb595442d05c46c499c285198e9b10ef9ed0eec107af236601bb6327b4f751f04230354be5f669caea085a6b2cf2dbec6c171820486801dc116b313b55c5ff8b6d8c0f1c55bc97",
+   "reply": "5ec7fffe0055ab564ace4d51b232b634d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca181aeb28a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5e4a2fce2e2b4d4d494f812b01146b5b500bebf83de",
+   "reply_data": {
+    "crossfeed_type": 2
+   }
+  },
+  {
+   "cmd": 330,
+   "data": {
+    "peq_index": 2
+   },
+   "request": "5ec7fffe004f25c93b0ac0201005c0bbbcda2289a4d9cb88b84bb0f013d72241bc7b84740333101283acdd0cfa5b05b4a0a21a4b7671cd7e1a486ba1f07fcb492f1060c0be7bd04095dbc5ccf2808e393fb0b34c11",
+   "reply": "5ec7fffe0053ab564ace4d51b2323636d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca189aea28a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa582d4c2f8ccbc94d40a252ba3da5a00974d5f61",
+   "reply_data": {
+    "peq_index": 2
+   }
+  },
+  {
+   "cmd": 330,
+   "data": {
+    "peq_index": 1
+   },
+   "request": "5ec7fffe0050ab564ace4d51b2323636d0512aa92c4855b202328a538b8b33f3f3e233813286e63a4aa94545c9f9291039203bb7385dc94a4949472925b12451c9aa5aa920b5303e332f25b502a8bcb616009adff6ac",
+   "reply": "5ec7fffe0053ab564ace4d51b2323636d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca189aeb28a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa582d4c2f8ccbc94d40a252bc3da5a000ffd802e",
+   "reply_data": {
+    "peq_index": 1
+   }
+  },
+  {
+   "cmd": 336,
+   "data": {
+    "enable": 0
+   },
+   "request": "5ec7fffe004dab564ace4d51b2323636d3512aa92c4855b232d0512a4e2d2ececccf8bcf04ca185aea28a5161525e7a740e480ecdce274252b25251da594c4924425ab6aa5d4bcc4a41c90746d2d00e34261d5",
+   "reply": "5ec7fffe0053ab564ace4d51b2323636d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca185aea28a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5d4bcc4a41ca0745a624e716a6d2d008dc73999",
+   "reply_data": {
+    "enable": false
+   }
+  },
+  {
+   "cmd": 336,
+   "data": {
+    "enable": 1
+   },
+   "request": "5ec7fffe004eab564ace4d51b2323636d3512aa92c4855b232d0512a4e2d2ececccf8bcf04ca1819ea28a5161525e7a740e480ecdce274252b25251da594c4924425ab6aa5d4bcc4a41ca0b4616d2d0080ad5dd5",
+   "reply": "5ec7fffe0053ab564ace4d51b2323636d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca1801f9a94545c9f9294039031d25203bb7385dc94a4949472925b12451c9aa5a29352f312907285d52549a5a5b0b009811010a",
+   "reply_data": {
+    "enable": true
+   }
+  },
+  {
+   "cmd": 378,
+   "data": {
+    "peq_memory_mode": 1
+   },
+   "request": "5ec7fffe005325ca310e80201005d1bbfc7a0b9542b397210436866205818618ee2ed16e92370fbc06b0d90f42eb59c00ba14aad315d364ed90c414af129fc365beb090608c135077e90e5b62a9a4ab7fa7deb182f6d533675",
+   "reply": "5ec7fffe0056ab564ace4d51b23236b7d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca1819eb28a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa582d4c2f8dcd4dcfca2caf85cb03ac3da5a00a31a2694",
+   "reply_data": {
+    "peq_memory_mode": 1
+   }
+  },
+  {
+   "cmd": 370,
+   "data": {
+    "step": 1
+   },
+   "request": "5ec7fffe004cab564ace4d51b2323637d0512aa92c4855b202328a538b8b33f3f3e233813246a63a4aa94545c9f9291039203bb7385dc94a4949472925b12451c9aa5aa9b824b540c9cab0b6160024ff815d",
+   "reply": "5ec7fffe004dab564ace4d51b2323637d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca1899ea28a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5e292d402a0c6da5a0046fb0acf",
+   "reply_data": {
+    "step": 1
+   }
+  },
+  {
+   "cmd": 370,
+   "data": {
+    "step": 0
+   },
+   "request": "5ec7fffe004bab564ace4d51b2323637d0512aa92c4855b202328a538b8b33f3f3e233813246e63a4aa94545c9f9291039203bb7385dc94a4949472925b12451c9aa5aa9b824b50028595b0b003f83c721",
+   "reply": "5ec7fffe004eab564ace4d51b2323637d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca1899eb28a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5e292d402252b83da5a00ff863192",
+   "reply_data": {
+    "step": 0
+   }
+  },
+  {
+   "cmd": 354,
+   "data": {
+    "headphone_gain": 1
+   },
+   "request": "5ec7fffe005225c93b0ac0201005c0bbbc7a8b7c8bec654474510b3fa84d10ef1e21ddc00c9868c1e77d11fa5b04bc119ab416725261cdf110a45693ed7fcbb1393040b0ba6bf080176d8bcf4994d32181f7393ffe8a31f5",
+   "reply": "5ec7fffe0058ab564ace4d51b2323635d1512aa92c4855b232d4512a4e2d2ececccf8bcf04ca1859ea28a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa58cd4c494828cfcbcd4f8f4c4cc3c252bc3da5a00dabb04e2",
+   "reply_data": {
+    "headphone_gain": 1
+   }
+  },
+  {
+   "cmd": 354,
+   "data": {
+    "headphone_gain": 0
+   },
+   "request": "5ec7fffe005325ca3b0e80201045d1bdbc7a0a8ddacc6608810952f0094363087b1763779373075cf2e0e33a09fda902de082aaab164133fd909d29a2bfeb7d54903182078db2d78e016ebeb5db29860635edb9c2f327d62e3",
+   "reply": "5ec7fffe0058ab564ace4d51b2323635d1512aa92c4855b232d4512a4e2d2ececccf8bcf04c900f9a94545c9f9294039031d25203bb7385dc94a4949472925b12451c9aa5a29233531a520233f2f353e3d31334fc9caa0b616002c3ca24c",
+   "reply_data": {
+    "headphone_gain": 0
+   }
+  }
+ ],
+ "memory_recall": [
+  {
+   "scenario": "peq memory",
+   "steps": [
+    {
+     "cmd": 378,
+     "data": {
+      "peq_memory_mode": 1
+     },
+     "received": [
+      {
+       "cmd": 378,
+       "session": "reply",
+       "data": {
+        "peq_memory_mode": 1
+       }
+      },
+      {
+       "cmd": 336,
+       "session": "event",
+       "data": {
+        "enable": true
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 378,
+     "data": {
+      "peq_memory_mode": 2
+     },
+     "received": [
+      {
+       "cmd": 378,
+       "session": "reply",
+       "data": {
+        "peq_memory_mode": 2
+       }
+      },
+      {
+       "cmd": 336,
+       "session": "event",
+       "data": {
+        "enable": true
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 378,
+     "data": {
+      "peq_memory_mode": 0
+     },
+     "received": [
+      {
+       "cmd": 378,
+       "session": "reply",
+       "data": {
+        "peq_memory_mode": 0
+       }
+      },
+      {
+       "cmd": 336,
+       "session": "event",
+       "data": {
+        "enable": false
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 378,
+     "data": {
+      "peq_memory_mode": 2
+     },
+     "received": [
+      {
+       "cmd": 378,
+       "session": "reply",
+       "data": {
+        "peq_memory_mode": 2
+       }
+      },
+      {
+       "cmd": 336,
+       "session": "event",
+       "data": {
+        "enable": true
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 378,
+     "data": {
+      "peq_memory_mode": 1
+     },
+     "received": [
+      {
+       "cmd": 378,
+       "session": "reply",
+       "data": {
+        "peq_memory_mode": 1
+       }
+      },
+      {
+       "cmd": 336,
+       "session": "event",
+       "data": {
+        "enable": true
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 378,
+     "data": {
+      "peq_memory_mode": 2
+     },
+     "received": [
+      {
+       "cmd": 378,
+       "session": "reply",
+       "data": {
+        "peq_memory_mode": 2
+       }
+      },
+      {
+       "cmd": 336,
+       "session": "event",
+       "data": {
+        "enable": true
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 378,
+     "data": {
+      "peq_memory_mode": 0
+     },
+     "received": [
+      {
+       "cmd": 378,
+       "session": "reply",
+       "data": {
+        "peq_memory_mode": 0
+       }
+      },
+      {
+       "cmd": 336,
+       "session": "event",
+       "data": {
+        "enable": false
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 378,
+     "data": {
+      "peq_memory_mode": 1
+     },
+     "received": [
+      {
+       "cmd": 378,
+       "session": "reply",
+       "data": {
+        "peq_memory_mode": 1
+       }
+      },
+      {
+       "cmd": 336,
+       "session": "event",
+       "data": {
+        "enable": true
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 378,
+     "data": {
+      "peq_memory_mode": 2
+     },
+     "received": [
+      {
+       "cmd": 378,
+       "session": "reply",
+       "data": {
+        "peq_memory_mode": 2
+       }
+      },
+      {
+       "cmd": 336,
+       "session": "event",
+       "data": {
+        "enable": true
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 378,
+     "data": {
+      "peq_memory_mode": 1
+     },
+     "received": [
+      {
+       "cmd": 378,
+       "session": "reply",
+       "data": {
+        "peq_memory_mode": 1
+       }
+      },
+      {
+       "cmd": 336,
+       "session": "event",
+       "data": {
+        "enable": true
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "scenario": "crossfeed memory",
+   "steps": [
+    {
+     "cmd": 392,
+     "data": {
+      "crossfeed_memory_mode": 2
+     },
+     "received": [
+      {
+       "cmd": 392,
+       "session": "reply",
+       "data": {
+        "crossfeed_memory_mode": 2
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 392,
+     "data": {
+      "crossfeed_memory_mode": 1
+     },
+     "received": [
+      {
+       "cmd": 392,
+       "session": "reply",
+       "data": {
+        "crossfeed_memory_mode": 1
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 392,
+     "data": {
+      "crossfeed_memory_mode": 2
+     },
+     "received": [
+      {
+       "cmd": 392,
+       "session": "reply",
+       "data": {
+        "crossfeed_memory_mode": 2
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 392,
+     "data": {
+      "crossfeed_memory_mode": 1
+     },
+     "received": [
+      {
+       "cmd": 392,
+       "session": "reply",
+       "data": {
+        "crossfeed_memory_mode": 1
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 392,
+     "data": {
+      "crossfeed_memory_mode": 2
+     },
+     "received": [
+      {
+       "cmd": 392,
+       "session": "reply",
+       "data": {
+        "crossfeed_memory_mode": 2
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 392,
+     "data": {
+      "crossfeed_memory_mode": 0
+     },
+     "received": [
+      {
+       "cmd": 392,
+       "session": "reply",
+       "data": {
+        "crossfeed_memory_mode": 0
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 392,
+     "data": {
+      "crossfeed_memory_mode": 1
+     },
+     "received": [
+      {
+       "cmd": 392,
+       "session": "reply",
+       "data": {
+        "crossfeed_memory_mode": 1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "scenario": "output, crossfeed and PEQ memory following output, volume memory disabled",
+   "steps": [
+    {
+     "cmd": 264,
+     "data": {
+      "output_type": 3
+     },
+     "received": [
+      {
+       "cmd": 264,
+       "session": "reply",
+       "data": {
+        "output_type": 3,
+        "volume": 180,
+        "step": 0
+       }
+      },
+      {
+       "cmd": 396,
+       "session": "event",
+       "data": {
+        "crossfeed_type": 2
+       }
+      },
+      {
+       "cmd": 258,
+       "session": "event",
+       "data": {
+        "volume": 180
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 264,
+     "data": {
+      "output_type": 6
+     },
+     "received": [
+      {
+       "cmd": 264,
+       "session": "reply",
+       "data": {
+        "output_type": 6,
+        "volume": 180,
+        "step": 0
+       }
+      },
+      {
+       "cmd": 330,
+       "session": "event",
+       "data": {
+        "peq_index": 7
+       }
+      },
+      {
+       "cmd": 258,
+       "session": "event",
+       "data": {
+        "volume": 180
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 264,
+     "data": {
+      "output_type": 4
+     },
+     "received": [
+      {
+       "cmd": 264,
+       "session": "reply",
+       "data": {
+        "output_type": 4,
+        "volume": 180,
+        "step": 0
+       }
+      },
+      {
+       "cmd": 330,
+       "session": "event",
+       "data": {
+        "peq_index": 1
+       }
+      },
+      {
+       "cmd": 396,
+       "session": "event",
+       "data": {
+        "crossfeed_type": 1
+       }
+      },
+      {
+       "cmd": 258,
+       "session": "event",
+       "data": {
+        "volume": 180
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "scenario": "input, crossfeed memory following input, volume memory disabled",
+   "steps": [
+    {
+     "cmd": 262,
+     "data": {
+      "input_type": 1
+     },
+     "received": [
+      {
+       "cmd": 262,
+       "session": "reply",
+       "data": {
+        "input_type": 1,
+        "volume": 180,
+        "step": 0
+       }
+      },
+      {
+       "cmd": 396,
+       "session": "event",
+       "data": {
+        "crossfeed_type": 2
+       }
+      },
+      {
+       "cmd": 258,
+       "session": "event",
+       "data": {
+        "volume": 180
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 262,
+     "data": {
+      "input_type": 0
+     },
+     "received": [
+      {
+       "cmd": 262,
+       "session": "reply",
+       "data": {
+        "input_type": 0,
+        "volume": 180,
+        "step": 0
+       }
+      },
+      {
+       "cmd": 396,
+       "session": "event",
+       "data": {
+        "crossfeed_type": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "scenario": "volume memory",
+   "steps": [
+    {
+     "cmd": 376,
+     "data": {
+      "volume_memory_mode": 1
+     },
+     "received": [
+      {
+       "cmd": 376,
+       "session": "reply",
+       "data": {
+        "volume_memory_mode": 1
+       }
+      },
+      {
+       "cmd": 258,
+       "session": "event",
+       "data": {
+        "volume": 172
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 376,
+     "data": {
+      "volume_memory_mode": 0
+     },
+     "received": [
+      {
+       "cmd": 376,
+       "session": "reply",
+       "data": {
+        "volume_memory_mode": 0
+       }
+      },
+      {
+       "cmd": 258,
+       "session": "event",
+       "data": {
+        "volume": 164
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 376,
+     "data": {
+      "volume_memory_mode": 2
+     },
+     "received": [
+      {
+       "cmd": 376,
+       "session": "reply",
+       "data": {
+        "volume_memory_mode": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "scenario": "output, volume memory following output",
+   "steps": [
+    {
+     "cmd": 264,
+     "data": {
+      "output_type": 3
+     },
+     "received": [
+      {
+       "cmd": 264,
+       "session": "reply",
+       "data": {
+        "output_type": 3,
+        "volume": 25,
+        "step": 0
+       }
+      },
+      {
+       "cmd": 258,
+       "session": "event",
+       "data": {
+        "volume": 25
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 264,
+     "data": {
+      "output_type": 5
+     },
+     "received": [
+      {
+       "cmd": 264,
+       "session": "reply",
+       "data": {
+        "output_type": 5,
+        "volume": 60,
+        "step": 0
+       }
+      },
+      {
+       "cmd": 336,
+       "session": "event",
+       "data": {
+        "enable": false
+       }
+      },
+      {
+       "cmd": 258,
+       "session": "event",
+       "data": {
+        "volume": 60
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 264,
+     "data": {
+      "output_type": 6
+     },
+     "received": [
+      {
+       "cmd": 264,
+       "session": "reply",
+       "data": {
+        "output_type": 6,
+        "volume": 164,
+        "step": 0
+       }
+      },
+      {
+       "cmd": 330,
+       "session": "event",
+       "data": {
+        "peq_index": 7
+       }
+      },
+      {
+       "cmd": 336,
+       "session": "event",
+       "data": {
+        "enable": true
+       }
+      },
+      {
+       "cmd": 258,
+       "session": "event",
+       "data": {
+        "volume": 164
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 264,
+     "data": {
+      "output_type": 4
+     },
+     "received": [
+      {
+       "cmd": 264,
+       "session": "reply",
+       "data": {
+        "output_type": 4,
+        "volume": 180,
+        "step": 0
+       }
+      },
+      {
+       "cmd": 330,
+       "session": "event",
+       "data": {
+        "peq_index": 1
+       }
+      },
+      {
+       "cmd": 258,
+       "session": "event",
+       "data": {
+        "volume": 180
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "scenario": "input, volume memory following input",
+   "steps": [
+    {
+     "cmd": 262,
+     "data": {
+      "input_type": 1
+     },
+     "received": [
+      {
+       "cmd": 262,
+       "session": "reply",
+       "data": {
+        "input_type": 1,
+        "volume": 160,
+        "step": 0
+       }
+      },
+      {
+       "cmd": 258,
+       "session": "event",
+       "data": {
+        "volume": 160
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 262,
+     "data": {
+      "input_type": 0
+     },
+     "received": [
+      {
+       "cmd": 262,
+       "session": "reply",
+       "data": {
+        "input_type": 0,
+        "volume": 180,
+        "step": 0
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "scenario": "standby and wake with crossfeed S1 and PEQ on",
+   "steps": [
+    {
+     "cmd": 256,
+     "data": {
+      "is_on": 0
+     },
+     "received": [
+      {
+       "cmd": 256,
+       "session": "reply",
+       "data": {
+        "is_on": 0
+       }
+      },
+      {
+       "cmd": 256,
+       "session": "event",
+       "data": {
+        "is_on": false
+       }
+      }
+     ]
+    },
+    {
+     "cmd": 256,
+     "data": {
+      "is_on": 1
+     },
+     "received": [
+      {
+       "cmd": 256,
+       "session": "reply",
+       "data": {
+        "is_on": 1
+       }
+      },
+      {
+       "cmd": 344,
+       "session": "event",
+       "data": {
+        "display_mode": 2
+       }
+      },
+      {
+       "cmd": 372,
+       "session": "event",
+       "data": {
+        "vu_meter_level": 0
+       }
+      },
+      {
+       "cmd": 394,
+       "session": "event",
+       "data": {
+        "dc_detection_sensitivity": 1
+       }
+      },
+      {
+       "cmd": 256,
+       "session": "event",
+       "data": {
+        "is_on": true
+       }
+      },
+      {
+       "cmd": 258,
+       "session": "event",
+       "data": {
+        "volume": 180
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "sampling_codes": {
+  "1": 44100,
+  "2": 48000,
+  "3": 88200,
+  "4": 96000,
+  "5": 176400,
+  "6": 192000,
+  "7": 352800,
+  "8": 384000
+ },
+ "meter_frames": [
+  "5ec7fffd00329c010200e3f70100c4ffc4ffc4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c400000000393cc254",
+  "5ec7fffd00329c01020015f80100c4ffc4ffc4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c40000000071f6e460"
+ ]
+}
