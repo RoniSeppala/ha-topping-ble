@@ -21,10 +21,14 @@ from .protocol import (
     CMD_INPUT,
     CMD_MUTE,
     CMD_OUTPUT,
+    CMD_PEQ_SLOT,
+    CMD_PEQ_STATE,
     CMD_POWER,
     CMD_STATUS,
     CMD_STEP,
     CONTROL_ARGUMENTS,
+    PEQ_COMMANDS,
+    PEQ_FIELDS,
     ROUTING_COMMANDS,
     ROUTING_FIELDS,
     CommandAcknowledgement,
@@ -55,8 +59,10 @@ CONTROL_WAIT_TIMEOUT = 15
 CONTROL_STATUS_MAX_AGE = 2
 POWER_TRANSITION_TIMEOUT = 15
 RESPONSE_TIMEOUT = 10
-# The device sends an unsolicited full status 1.3-1.8 s after a step change.
-STEP_STATUS_TIMEOUT = 3
+# These setters are followed by an unsolicited message 1.3-1.8 s later: the full
+# status, and the PEQ state. The contents are not used.
+FOLLOW_UP_EVENTS = {CMD_STEP: CMD_STATUS, CMD_PEQ_SLOT: CMD_PEQ_STATE}
+FOLLOW_UP_TIMEOUT = 3
 UNSUBSCRIBE_TIMEOUT = 5
 DISCONNECT_TIMEOUT = 10
 # Delays between attempts to reconnect or to release a failed connection.
@@ -833,7 +839,9 @@ class PersistentSession(_Transaction):
                     ) from None
 
             check_before_write()
-            if (baseline is None or baseline_verified) and before.raw[field] == value:
+            if (baseline is None or baseline_verified) and before.raw.get(
+                field
+            ) == value:
                 return before
 
             def mark_submitted() -> None:
@@ -882,12 +890,18 @@ class PersistentSession(_Transaction):
                         "transition_timeout",
                     ) from None
             else:
-                if command == CMD_STEP and not verify_on_session:
+                if command in FOLLOW_UP_EVENTS and not verify_on_session:
                     # Otherwise it would arrive during, and fail, the next command.
-                    await self._await_step_status()
+                    await self._await_follow_up(FOLLOW_UP_EVENTS[command])
                 after = await self.read_status()
             verify_control(before, after, command, value)
-            self._check_control_events(after, command=command)
+            # The reply is the only confirmation of a PEQ setting.
+            confirmed = (
+                project_control(after, command, value)
+                if command in PEQ_COMMANDS
+                else after
+            )
+            self._check_control_events(confirmed, command=command)
             return after
         except ProtocolError as error:
             # Field-level detail for diagnosis; settings only, no identifiers.
@@ -907,12 +921,12 @@ class PersistentSession(_Transaction):
         finally:
             self._control_events = None
 
-    async def _await_step_status(self) -> None:
-        """Wait a bounded time for the status which follows a step change."""
+    async def _await_follow_up(self, command: int) -> None:
+        """Wait a bounded time for the message which follows some setters."""
         assert self._control_events is not None
-        deadline = self._loop.time() + STEP_STATUS_TIMEOUT
+        deadline = self._loop.time() + FOLLOW_UP_TIMEOUT
         while self._loop.time() < deadline and not any(
-            isinstance(event, UnrecognisedEvent) and event.command == CMD_STATUS
+            isinstance(event, UnrecognisedEvent) and event.command == command
             for event in self._control_events
         ):
             await asyncio.sleep(0.05)
@@ -925,16 +939,23 @@ class PersistentSession(_Transaction):
         changed = None if command is None else CONTROL_ARGUMENTS[command][0]
         for event in self._control_events:
             if isinstance(event, UnrecognisedEvent):
-                if event.command == CMD_STATUS and command == CMD_STEP:
-                    # The device sends its full status after a step change. The
-                    # contents are not used: a correlated status follows.
+                if command is not None and (
+                    FOLLOW_UP_EVENTS.get(command) == event.command
+                ):
+                    # The contents are not used: a correlated status follows.
                     continue
                 raise ProtocolError(
                     "state_mismatch",
                     f"Unrecognised state event during control: command {event.command}",
                 )
-            if event.field == "peq_index" and command == CMD_OUTPUT:
+            if event.field in PEQ_FIELDS and command == CMD_OUTPUT:
                 # The verified routing transition may select the corresponding PEQ memory.
+                continue
+            if (
+                event.field in PEQ_FIELDS
+                and event.field == changed
+                and status.raw.get(event.field) == event.value
+            ):
                 continue
             if event.field == "output_type" and command == CMD_OUTPUT:
                 if status.raw[event.field] != event.value:
@@ -954,12 +975,12 @@ class PersistentSession(_Transaction):
                 )
             if event.field in (
                 "output_type",
-                "peq_index",
+                *PEQ_FIELDS,
                 "step",
                 "mode",
                 "volume_memory_mode",
             ):
-                # Output events can restore an unseen volume; PEQ index is not
+                # Output events can restore an unseen volume; PEQ settings are not
                 # present in full status. Neither can be reconciled in flight.
                 raise ProtocolError(
                     "state_mismatch",

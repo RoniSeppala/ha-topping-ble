@@ -45,7 +45,7 @@ Two buttons manage communication with the device: **Retrieve status** in fresh m
 
 Every other integer field of the recorded 49-field status has a diagnostic raw sensor named after the protocol field, for example **Filter (raw)** or **XMOS version (raw)**. These 42 sensors are disabled by default; enable them individually in the entity settings. Their values are reported without interpretation, and the firmware fields are not converted to version strings. The known codes are listed in the [control protocol](control-protocol.md#setters-for-the-remaining-settings-pr-77). A field missing from the device status, or carrying a non-integer value, is shown as unknown. The device name field is not exposed. These sensors are read-only and send no setters.
 
-Seventeen preview control entities change the device. They are unavailable until **Enable device control** is turned on in the integration options, and remain unavailable whenever the current status does not meet the safety requirements in [device control](#device-control).
+Twenty-one preview control entities change the device. They are unavailable until **Enable device control** is turned on in the integration options, and remain unavailable whenever the current status does not meet the safety requirements in [device control](#device-control).
 
 | Entity | Platform | Action |
 | --- | --- | --- |
@@ -60,6 +60,10 @@ Seventeen preview control entities change the device. They are unavailable until
 | PCM filter, Polarity | Select | Set the digital filter and the output polarity |
 | Headphone gain, Volume step control | Select | Select low or high headphone gain, and 0.5 or 1 dB volume steps |
 | Balance | Number (dB) | Sets the channel balance from −9.5 (left) to 9.5 dB (right) in 0.5 dB steps |
+| PEQ | Switch | Turns the parametric equaliser on or off |
+| PEQ slot | Select | Selects one of the seven stored PEQ slots, EQ1 to EQ7 |
+| Crossfeed | Select | Selects off, the C presets or the S presets |
+| Crossfeed S preset | Select | Selects the preset used while the S presets are active |
 
 ## Connection lifecycle and polling
 
@@ -135,6 +139,14 @@ The nine display, PCM filter and polarity selectors offer exactly the values and
 - Changing the volume step keeps the level in decibels. In persistent mode it takes about two seconds, because the device then sends an extra status that must arrive before the next command. At a half-decibel level such as −90.5 dB the device would report −90 dB after a change to 1 dB steps, so that change is rejected; adjust the volume by 0.5 dB first.
 - It is not known whether balance boosts one channel or lowers the other. The balance offset therefore counts as a possible boost in every volume limit check, and the offered maximum volume is lower by the same amount. Any balance change needs the limits of the active outputs.
 - With balance off centre, waking while muted and changing the input or output while muted are rejected, because they have not been tested.
+
+**PEQ**, **PEQ slot**, **Crossfeed** and **Crossfeed S preset** change the sound itself, so they have their own rules:
+
+- **A PEQ slot can boost the signal beyond the volume setting, and the device does not report by how much.** The configured limits cannot include that boost, so the sound can become louder although the volume stays within its limit. Turning PEQ off can also make it louder, if the slot lowers the level. Lower the volume before changing them for the first time.
+- Every change needs the limits of all active outputs, and the current volume must be within them. The controls are unavailable in standby and in fixed DAC mode. They work while muted, except Crossfeed S preset, which has not been tested under mute. That control is also available only while Crossfeed is set to S presets.
+- The status holds neither the PEQ slot nor PEQ on/off. Both are shown as unknown until the device reports them on the present persistent connection, which it does after a change made here and, for some changes, after an output change. In fresh mode they stay unknown. Changes made while they are unknown are still confirmed by the device's reply.
+- Because the current value is not reliable, a PEQ command is always sent, even when the value looks unchanged. In persistent mode a slot change takes about two seconds, because the device then sends an extra message that must arrive before the next command. That message holds your preset names, which are never logged or stored.
+- The C1 and C2 presets cannot be chosen here; use the official app.
 
 Existing read-only sensors retain their identifiers. Setup, reload, restart, pause, recovery and entity restoration send no setters.
 

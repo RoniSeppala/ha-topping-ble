@@ -723,6 +723,35 @@ def test_persistent_power_event(power: bool) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("command", "data", "expected"),
+    [
+        (336, {"enable": True}, StatusEvent("enable", 1)),
+        (336, {"enable": False}, StatusEvent("enable", 0)),
+        (330, {"peq_index": 7}, StatusEvent("peq_index", 7, True)),
+        (396, {"crossfeed_type": 2}, StatusEvent("crossfeed_type", 2)),
+        (398, {"convolution": 1}, StatusEvent("convolution", 1)),
+        (400, {"simple": 3}, StatusEvent("simple", 3)),
+    ],
+)
+def test_recorded_peq_and_crossfeed_events(
+    command: int, data: dict[str, object], expected: StatusEvent
+) -> None:
+    event = message_frame(command, data, session_id=0)
+    assert PersistentDecoder().feed_messages(event) == [expected]
+
+
+@pytest.mark.parametrize(
+    ("command", "data"),
+    [(336, {"enable": 1}), (330, {"peq_index": True}), (396, {"crossfeed_type": "2"})],
+)
+def test_peq_and_crossfeed_events_with_other_types_are_rejected(
+    command: int, data: dict[str, object]
+) -> None:
+    with pytest.raises(ProtocolError):
+        PersistentDecoder().feed_messages(message_frame(command, data, session_id=0))
+
+
 def test_continuous_decoder_budget_is_per_message() -> None:
     decoder = PersistentDecoder()
     for _ in range(300):

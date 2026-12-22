@@ -15,7 +15,7 @@ Use this when: parsing, framing or assembling DX5 II messages, or changing statu
 | Non-zero high length octet | Not observed | Unknown |
 | Raw version fields `611`, `611`, `260` | Meaning (6.11, 6.11, 2.60) | Unknown (inferred) |
 | Command `413` | Unsolicited `seq` message about every 10 s, no reply needed over a 25-minute idle window | Verified (hardware) for no reply on Windows; purpose inferred |
-| Unsolicited state events | Commands 256, 258, 260, 262, 264, 288, 298, 330, 354, 370, 376 (table in "Continuous notification decoding") | Recorded |
+| Unsolicited state events | Commands 256, 258, 260, 262, 264, 288, 298, 330, 336, 354, 370, 376, 396, 398, 400 (table in "Continuous notification decoding") | Recorded |
 | Input labels | 0 USB, 1 OPT, 2 COAX, 3 BT | Verified (hardware) V2.63 |
 | Output labels | 0 ALL, 1 HPA ALL, 2 LO ALL, 3 HPA SE, 4 HPA BAL, 5 LO SE, 6 LO BAL | Verified (hardware) V2.63 |
 | Other settings | See the verified control settings and observations | Additional codes unknown |
@@ -139,11 +139,15 @@ The [PR 13 captures](persistent-ble.md#physical-state-change-notifications) and 
 | 288 | `mode` | Integer | Reconcile full status and associated volume |
 | 354 | `headphone_gain` | Integer | Publish observed codes 0, 1; reconcile other codes |
 | 298 | `sampling` | Integer | Trigger reconciliation |
-| 330 | `peq_index` | Integer | Trigger reconciliation |
+| 330 | `peq_index` | Integer | Publish the slot and trigger reconciliation |
+| 336 | `enable` | Boolean | Normalise to integer 0 or 1 and publish PEQ on/off; the full status cannot confirm it |
 | 344 | `display_mode` | Integer | Publish the code |
 | 370 | `step` | Integer | Reconcile volume units and invalidate pending volume requests |
 | 372 | `vu_meter_level` | Integer | Publish the code |
 | 376 | `volume_memory_mode` | Integer | Reconcile full status and associated volume/gain |
+| 396 | `crossfeed_type` | Integer | Publish the code |
+| 398 | `convolution` | Integer | Publish the code |
+| 400 | `simple` | Integer | Publish the code |
 
 Command `413` continues to be validated and consumed without an application reply. Other unsolicited `type = 1, session_id = 0` commands with zero error code and an empty error message are decoded as unrecognised events, which mark the persistent control baseline dirty and schedule full status reconciliation. The recorded display-mode (`344`) and VU-meter (`372`) notifications do not affect control freshness. Uncorrelated responses with a non-zero session ID remain ignored outside strict control windows, unless their command is in the table above: those are malformed event envelopes. Invalid framing, malformed event envelopes, uncorrelated status responses and duplicate status responses invalidate the connection before further requests. Every complete message in a notification is decoded before dispatch, including messages following a valid status. Malformed input does not provide a partial status update.
 

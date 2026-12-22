@@ -103,6 +103,8 @@ class ControlDevice:
         # The device sends its full status after a step change, later than the reply.
         self.step_status_delay: float | None = 0.05
         self.late_step_status: Callable[[], None] | None = None
+        # Never part of the full status.
+        self.peq: dict[str, object] = {"enable": 1, "peq_index": 1}
 
     def configure(self, gatt: SimulatedGatt) -> None:
         gatt.control = True
@@ -186,6 +188,10 @@ class ControlDevice:
                     if self.fault == "routing_gain_change":
                         self.settings["headphone_gain"] = 1
                     gatt.emit(event_frame(request["cmd"], **{field: value}))
+                    if self.fault == "routing_recalls_effects":
+                        self.settings["crossfeed_type"] = 1
+                        gatt.emit(event_frame(396, crossfeed_type=1))
+                        gatt.emit(event_frame(336, enable=False))
                     if request["cmd"] == 264 or self.fault == "input_peq_event":
                         gatt.emit(event_frame(330, peq_index=1))
                 if self.fault in ("wrong_volume_ack", "wrong_volume_status"):
@@ -194,9 +200,47 @@ class ControlDevice:
                         data = {**data, "volume": 150}
                 gatt.emit(response_frame({**request, "type": 1, "data": data}))
                 return
+            if request["cmd"] in (330, 336):
+                ((field, value),) = request["data"].items()
+                self.peq[field] = value
+                if self.fault == "peq_changes_volume":
+                    self.settings["volume"] = 60
+                reported = 0 if self.fault == "wrong_peq_reply" else value
+                if field == "enable":
+                    # Recorded: the reply holds a Boolean for the integer request.
+                    data = {"enable": bool(reported)}
+                    gatt.emit(response_frame({**request, "type": 1, "data": data}))
+                    return
+                data = {"peq_index": reported}
+                gatt.emit(response_frame({**request, "type": 1, "data": data}))
+                gatt.emit(event_frame(330, peq_index=value))
+                if self.fault == "conflicting_peq_event":
+                    gatt.emit(event_frame(330, peq_index=7))
+
+                def emit_peq() -> None:
+                    if self.late_step_status is emit_peq:
+                        self.late_step_status = None
+                        if gatt.client.is_connected:
+                            gatt.emit(event_frame(334, peq={"index": 1, "names": []}))
+
+                self.late_step_status = emit_peq
+                if self.step_status_delay:
+                    gatt.timers.append(
+                        asyncio.get_running_loop().call_later(
+                            self.step_status_delay, emit_peq
+                        )
+                    )
+                return
             if request["cmd"] != 260:
                 ((field, value),) = request["data"].items()
-                assert field in (*SETTING_FIELDS, "headphone_gain", "step", "balance")
+                assert field in (
+                    *SETTING_FIELDS,
+                    "headphone_gain",
+                    "step",
+                    "balance",
+                    "crossfeed_type",
+                    "simple",
+                )
                 step = self.settings["step"]
                 if self.fault != "ignored_setting":
                     self.settings[field] = value
@@ -220,6 +264,10 @@ class ControlDevice:
                 if self.fault == "conflicting_setting_event":
                     gatt.emit(event_frame(344, display_mode=0))
                 gatt.emit(response_frame({**request, "type": 1}))
+                if request["data"] == {"crossfeed_type": 2}:
+                    # Recorded: both presets follow when crossfeed is turned off.
+                    gatt.emit(event_frame(398, convolution=0))
+                    gatt.emit(event_frame(400, simple=self.settings.get("simple", 0)))
                 if field == "step" and self.step_status_delay:
 
                     def emit_status() -> None:
@@ -2101,7 +2149,7 @@ async def test_settings_are_confirmed_and_repeats_write_nothing(
     assert entry.runtime_data.control_available
     with pytest.raises(HomeAssistantError):
         await select(hass, entities["theme_control"], "Green")
-    for command, value in ((346, 9), (260, 1), (376, 1), (330, 1)):
+    for command, value in ((346, 9), (260, 1), (376, 1), (330, 0), (398, 1)):
         with pytest.raises(HomeAssistantError):
             await entry.runtime_data.async_set_setting(command, value)
     assert await hass.config_entries.async_reload(entry.entry_id)
@@ -2382,7 +2430,7 @@ async def test_step_change_without_the_late_status_is_still_confirmed(
     device.settings["volume"] = 180
     device.step_status_delay = None
     entry = await setup_control(device.configure, "persistent")
-    with patch.object(transport, "STEP_STATUS_TIMEOUT", 0.1):
+    with patch.object(transport, "FOLLOW_UP_TIMEOUT", 0.1):
         await entry.runtime_data.async_set_setting(370, 1)
     simulation.clients[-1].expected_setters.append((370, 1))
     assert entry.runtime_data.data.raw["volume"] == 90
@@ -2407,3 +2455,163 @@ async def test_connection_lost_while_awaiting_the_late_status_is_not_confirmed(
     gatt.expected_setters.append((370, 1))
     assert gatt.commands.count(370) == 1
     assert not entry.runtime_data.control_available
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_peq_and_crossfeed_changes_are_confirmed(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    # The base fixture predates the complete status, which holds this field.
+    device.settings.update(volume=180, simple=0)
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=160)
+    entities = entity_ids(hass, entry)
+    peq, slot = entities["peq_control"], entities["peq_index_control"]
+    # Nothing has reported the PEQ settings yet, so they are not guessed.
+    assert hass.states.is_state(peq, "unknown")
+    assert hass.states.is_state(slot, "unknown")
+    known = mode == "persistent"
+
+    await turn(hass, peq, 0)
+    simulation.clients[-1].expected_setters.append((336, 0))
+    assert device.peq["enable"] == 0
+    assert hass.states.is_state(peq, "off" if known else "unknown")
+    await select(hass, slot, "EQ3")
+    simulation.clients[-1].expected_setters.append((330, 3))
+    assert device.peq["peq_index"] == 3
+    assert hass.states.is_state(slot, "EQ3" if known else "unknown")
+    await turn(hass, peq, 1)
+    simulation.clients[-1].expected_setters.append((336, 1))
+    assert hass.states.is_state(peq, "on" if known else "unknown")
+    for entity, option, field, command, value in (
+        ("crossfeed_type_control", "S presets", "crossfeed_type", 396, 1),
+        ("simple_control", "S4: bs2b-JanMeier", "simple", 400, 3),
+        ("crossfeed_type_control", "Off", "crossfeed_type", 396, 2),
+    ):
+        await select(hass, entities[entity], option)
+        simulation.clients[-1].expected_setters.append((command, value))
+        assert device.settings[field] == value
+        assert hass.states.is_state(entities[entity], option)
+        # Repeating a setting that the status confirms writes nothing.
+        await select(hass, entities[entity], option)
+    assert (device.settings["volume"], device.mute) == (180, 0)
+    assert entry.runtime_data.control_available
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert set(simulation.clients[-1].commands) == {278}
+    # A new connection does not carry over what the previous one reported.
+    assert hass.states.is_state(peq, "unknown")
+    assert hass.states.is_state(slot, "unknown")
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+@pytest.mark.parametrize("command,value", [(336, 0), (336, 1), (330, 2), (396, 1)])
+async def test_effects_need_a_limit_that_the_volume_respects(
+    simulation: Simulation,
+    mode: str,
+    command: int,
+    value: int,
+    setup_control: SetupControl,
+) -> None:
+    limits: dict[str, int]
+    for limits, message in (
+        ({}, "volume limit"),
+        ({"max_volume_hpa_bal": 152}, "maximum"),
+    ):
+        device = ControlDevice()
+        entry = await setup_control(device.configure, mode, **limits)
+        with pytest.raises(HomeAssistantError, match=message):
+            await entry.runtime_data.async_set_setting(command, value)
+        assert set(simulation.clients[-1].commands) == {278}
+        assert await entry.runtime_data.hass.config_entries.async_remove(entry.entry_id)
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+@pytest.mark.parametrize(
+    "fault,command,value",
+    [
+        ("peq_changes_volume", 330, 2),
+        ("peq_changes_volume", 336, 1),
+        ("wrong_peq_reply", 336, 1),
+        ("wrong_peq_reply", 330, 2),
+        ("conflicting_peq_event", 330, 2),
+    ],
+)
+async def test_unexpected_peq_result_stops_control(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    fault: str,
+    command: int,
+    value: int,
+    setup_control: SetupControl,
+) -> None:
+    device = ControlDevice()
+    device.fault = fault
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=100)
+    with pytest.raises(HomeAssistantError):
+        await entry.runtime_data.async_set_setting(command, value)
+    simulation.clients[-1].expected_setters.append((command, value))
+    assert not entry.runtime_data.control_available
+    assert not entry.runtime_data.peq_state
+
+
+async def test_control_right_after_a_peq_slot_change_survives_the_late_state(
+    simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.step_status_delay = 0.3
+    entry = await setup_control(device.configure, "persistent", max_volume_hpa_bal=100)
+    runtime = entry.runtime_data
+    await runtime.async_set_setting(330, 2)
+    await runtime.async_set_mute(1)
+    simulation.clients[-1].expected_setters.extend([(330, 2), (260, 1)])
+    assert device.mute == 1
+    assert len(simulation.clients) == 1
+    assert runtime.control_available
+
+
+async def test_peq_notifications_update_and_expire(
+    hass: HomeAssistant, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    with (
+        patch.object(persistent, "EVENT_DEBOUNCE", 0.01),
+        patch.object(persistent, "MIN_REQUEST_INTERVAL", 0.01),
+    ):
+        entry = await setup_control(device.configure, "persistent")
+        entities = entity_ids(hass, entry)
+        peq, slot = entities["peq_control"], entities["peq_index_control"]
+        gatt = simulation.clients[-1]
+        gatt.emit(event_frame(336, enable=True))
+        gatt.emit(event_frame(330, peq_index=7))
+        assert hass.states.is_state(peq, "on")
+        assert hass.states.is_state(slot, "EQ7")
+        # The full status has neither field and does not erase them.
+        await wait_until(lambda: gatt.commands.count(278) >= 2)
+        await hass.async_block_till_done()
+        assert hass.states.is_state(slot, "EQ7")
+        # A changed memory mode recalls a slot which the device does not report.
+        device.settings["peq_memory_mode"] = 2
+        gatt.emit(event_frame(336, enable=False))
+        await entry.runtime_data.async_refresh()
+        await wait_until(lambda: entry.runtime_data.data.raw["peq_memory_mode"] == 2)
+        assert entry.runtime_data.peq_state == {"enable": 0}
+        await gatt.disconnect()
+        assert entry.runtime_data.peq_state == {}
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_routing_accepts_recalled_peq_and_crossfeed(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.fault = "routing_recalls_effects"
+    device.settings.update(volume_memory_mode=2, output_options=127, volume=180)
+    entry = await setup_control(
+        device.configure, mode, max_volume_hpa_bal=160, max_volume_lo_bal=160
+    )
+    entities = entity_ids(hass, entry)
+    await select(hass, entities["output_control"], "LO BAL")
+    simulation.clients[-1].expected_setters.append((264, 6))
+    assert entry.runtime_data.control_available
+    assert hass.states.is_state(entities["crossfeed_type_control"], "S presets")

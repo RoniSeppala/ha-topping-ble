@@ -12,6 +12,7 @@ from .entity import ToppingEntity
 from .protocol import (
     CMD_INPUT,
     CMD_OUTPUT,
+    EFFECT_OPTIONS,
     INPUT_NAMES,
     LEVEL_OPTIONS,
     OUTPUT_NAMES,
@@ -31,7 +32,9 @@ async def async_setup_entry(
             RouteControl(entry.runtime_data, "output_control", CMD_OUTPUT),
             *(
                 SettingControl(entry.runtime_data, command, *setting)
-                for command, setting in (SETTING_OPTIONS | LEVEL_OPTIONS).items()
+                for command, setting in (
+                    SETTING_OPTIONS | LEVEL_OPTIONS | EFFECT_OPTIONS
+                ).items()
             ),
         ]
     )
@@ -110,8 +113,7 @@ class SettingControl(ToppingEntity, SelectEntity):
 
     @property
     def current_option(self) -> str | None:
-        status = self.coordinator.data_or_none
-        code = None if status is None else status.raw.get(self._field)
+        code = self.coordinator.reported(self._field)
         return self._labels.get(code) if type(code) is int else None
 
     @property
