@@ -160,7 +160,7 @@ On 22 December 2026 a direct Windows connection repeated these setters under sup
 - An unsolicited full status arrived 1.3 to 1.8 seconds after every step setter, and after no other setter in this session.
 - **Volume Memory on Output**: gain, step and balance behaved as with Disabled, and kept −90 dB.
 - **Under mute**: no display, filter, polarity, gain, step, balance, crossfeed or PEQ setter cancelled mute. Only volume setters are known to do so.
-- Not tested: these setters in fixed DAC mode, and muted routing or muted wake with balance off centre.
+- Not tested: these setters in fixed DAC mode, gain with ALL or HPA ALL selected, muted routing or muted wake with balance off centre, whether a step change alters volumes stored for other inputs or outputs, and whether the device reports a balance change made at the front panel. Without such a report, persistent mode learns of it only at the next status read.
 
 ### Memory recall
 

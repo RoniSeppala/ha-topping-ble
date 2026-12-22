@@ -100,6 +100,9 @@ class ControlDevice:
         self.wake_frames_early: list[bytes] = []
         self.wake_frames_late: list[bytes] = []
         self.partial_after_volume = False
+        # The device sends its full status after a step change, later than the reply.
+        self.step_status_delay: float | None = 0.05
+        self.late_step_status: Callable[[], None] | None = None
 
     def configure(self, gatt: SimulatedGatt) -> None:
         gatt.control = True
@@ -140,6 +143,9 @@ class ControlDevice:
                 if self.fault == "output_reconciliation":
                     gatt.emit(event_frame(264, output_type=4))
                 return
+            if self.late_step_status is not None:
+                # The next setter overtakes the status, which then precedes its reply.
+                self.late_step_status()
             if request["cmd"] == 258 and self.fault in ("missing", "disconnect"):
                 # The setter is lost, so a resend would be observable.
                 if self.fault == "disconnect":
@@ -214,6 +220,22 @@ class ControlDevice:
                 if self.fault == "conflicting_setting_event":
                     gatt.emit(event_frame(344, display_mode=0))
                 gatt.emit(response_frame({**request, "type": 1}))
+                if field == "step" and self.step_status_delay:
+
+                    def emit_status() -> None:
+                        if self.late_step_status is None:
+                            return
+                        self.late_step_status = None
+                        if gatt.client.is_connected:
+                            raw = {"is_mute": self.mute, **self.settings}
+                            gatt.emit(event_frame(278, **raw))
+
+                    self.late_step_status = emit_status
+                    gatt.timers.append(
+                        asyncio.get_running_loop().call_later(
+                            self.step_status_delay, emit_status
+                        )
+                    )
                 return
             value = request["data"]["is_mute"]
             if self.fault not in ("mismatch", "silent_mute_mismatch"):
@@ -2311,3 +2333,77 @@ async def test_level_settings_are_unavailable_outside_their_measured_context(
             if hass.states.is_state(entities[f"{name}_control"], "unavailable")
         } == unavailable
         assert await hass.config_entries.async_remove(entry.entry_id)
+
+
+@pytest.mark.parametrize("following", ["gain", "balance", "mute", "volume"])
+async def test_control_right_after_a_step_change_survives_the_late_status(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    following: str,
+    setup_control: SetupControl,
+) -> None:
+    device = ControlDevice()
+    device.settings["volume"] = 180
+    device.step_status_delay = 0.3
+    entry = await setup_control(
+        device.configure,
+        "persistent",
+        max_volume_hpa_bal=160,
+        max_volume_hpa_bal_high=160,
+    )
+    runtime = entry.runtime_data
+    await runtime.async_set_setting(370, 1)
+    if following == "gain":
+        await runtime.async_set_setting(354, 1)
+    elif following == "balance":
+        await runtime.async_set_setting(350, 5)
+    elif following == "mute":
+        await runtime.async_set_mute(1)
+    else:
+        await runtime.async_set_volume(-91)
+    # Outlast the unsolicited status, wherever it would have arrived.
+    await asyncio.sleep(0.4)
+    simulation.clients[-1].expected_setters.extend(
+        [
+            (370, 1),
+            {"gain": (354, 1), "balance": (350, 5), "mute": (260, 1)}.get(
+                following, (258, 91)
+            ),
+        ]
+    )
+    assert len(simulation.clients) == 1
+    assert runtime.control_available
+
+
+async def test_step_change_without_the_late_status_is_still_confirmed(
+    hass: HomeAssistant, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.settings["volume"] = 180
+    device.step_status_delay = None
+    entry = await setup_control(device.configure, "persistent")
+    with patch.object(transport, "STEP_STATUS_TIMEOUT", 0.1):
+        await entry.runtime_data.async_set_setting(370, 1)
+    simulation.clients[-1].expected_setters.append((370, 1))
+    assert entry.runtime_data.data.raw["volume"] == 90
+    assert entry.runtime_data.control_available
+
+
+async def test_connection_lost_while_awaiting_the_late_status_is_not_confirmed(
+    hass: HomeAssistant, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.settings["volume"] = 180
+    device.step_status_delay = None
+    entry = await setup_control(device.configure, "persistent")
+    gatt = simulation.clients[-1]
+    request = asyncio.create_task(entry.runtime_data.async_set_setting(370, 1))
+    await wait_until(lambda: 370 in gatt.commands)
+    await asyncio.sleep(0.05)
+    assert not request.done()
+    await gatt.disconnect()
+    with pytest.raises(HomeAssistantError):
+        await request
+    gatt.expected_setters.append((370, 1))
+    assert gatt.commands.count(370) == 1
+    assert not entry.runtime_data.control_available

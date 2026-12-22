@@ -55,6 +55,8 @@ CONTROL_WAIT_TIMEOUT = 15
 CONTROL_STATUS_MAX_AGE = 2
 POWER_TRANSITION_TIMEOUT = 15
 RESPONSE_TIMEOUT = 10
+# The device sends an unsolicited full status 1.3-1.8 s after a step change.
+STEP_STATUS_TIMEOUT = 3
 UNSUBSCRIBE_TIMEOUT = 5
 DISCONNECT_TIMEOUT = 10
 # Delays between attempts to reconnect or to release a failed connection.
@@ -880,6 +882,9 @@ class PersistentSession(_Transaction):
                         "transition_timeout",
                     ) from None
             else:
+                if command == CMD_STEP and not verify_on_session:
+                    # Otherwise it would arrive during, and fail, the next command.
+                    await self._await_step_status()
                 after = await self.read_status()
             verify_control(before, after, command, value)
             self._check_control_events(after, command=command)
@@ -901,6 +906,17 @@ class PersistentSession(_Transaction):
             raise
         finally:
             self._control_events = None
+
+    async def _await_step_status(self) -> None:
+        """Wait a bounded time for the status which follows a step change."""
+        assert self._control_events is not None
+        deadline = self._loop.time() + STEP_STATUS_TIMEOUT
+        while self._loop.time() < deadline and not any(
+            isinstance(event, UnrecognisedEvent) and event.command == CMD_STATUS
+            for event in self._control_events
+        ):
+            await asyncio.sleep(0.05)
+            self.check_live()
 
     def _check_control_events(
         self, status: DeviceStatus, *, command: int | None = None

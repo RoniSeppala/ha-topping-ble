@@ -132,7 +132,7 @@ The nine display, PCM filter and polarity selectors offer exactly the values and
 **Headphone gain**, **Volume step control** and **Balance** can affect loudness, so they have extra rules. They are unavailable in standby and in fixed DAC mode, and they also work while muted:
 
 - High gain is accepted only when the high-gain limit of every active headphone output is configured and the current volume is within it. The volume setting itself does not change, so the sound becomes louder. Low gain is always accepted. Gain needs an active headphone output.
-- Changing the volume step keeps the level in decibels. At a half-decibel level such as −90.5 dB the device would report −90 dB after a change to 1 dB steps, so that change is rejected; adjust the volume by 0.5 dB first.
+- Changing the volume step keeps the level in decibels. In persistent mode it takes about two seconds, because the device then sends an extra status that must arrive before the next command. At a half-decibel level such as −90.5 dB the device would report −90 dB after a change to 1 dB steps, so that change is rejected; adjust the volume by 0.5 dB first.
 - It is not known whether balance boosts one channel or lowers the other. The balance offset therefore counts as a possible boost in every volume limit check, and the offered maximum volume is lower by the same amount. Any balance change needs the limits of the active outputs.
 - With balance off centre, waking while muted and changing the input or output while muted are rejected, because they have not been tested.
 
