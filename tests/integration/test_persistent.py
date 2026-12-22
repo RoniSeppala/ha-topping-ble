@@ -1,8 +1,6 @@
 """Exercise persistent GATT monitoring through the Home Assistant lifecycle."""
 
 import asyncio
-import json
-import zlib
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -36,10 +34,10 @@ from .conftest import (
     event_frame,
     invalid_errmsg_frame,
     reached,
-    response_frame,
     settle,
     status_frame,
     wait_until,
+    with_session,
 )
 from .test_lifecycle import (
     EXPECTED_STATES,
@@ -799,12 +797,6 @@ async def test_persistent_session_rejects_overlapping_requests(
     client.assert_released()
 
 
-def unsolicited_status(frame: bytes) -> bytes:
-    """Rebuild a single-framed status as the recorded session 0 variant."""
-    message = json.loads(zlib.decompress(frame[6:-4], wbits=-15))
-    return response_frame({**message, "session_id": 0})
-
-
 async def test_unsolicited_status_before_every_reply_does_not_loop(
     hass: HomeAssistant, simulation: Simulation
 ) -> None:
@@ -814,7 +806,7 @@ async def test_unsolicited_status_before_every_reply_does_not_loop(
         configure(gatt)
 
         async def transmit(*args: object, **kwargs: object) -> None:
-            gatt.emit(unsolicited_status(status_frame(volume=90)))
+            gatt.emit(with_session(status_frame(volume=90), 0))
             gatt.emit_status(gatt.response)
 
         gatt.client.write_gatt_char.side_effect = transmit
@@ -837,7 +829,7 @@ async def test_unsolicited_status_before_every_reply_does_not_loop(
 
         # Without an outstanding request it causes exactly one reconciliation.
         client.response = status_frame(volume=80)
-        client.emit(unsolicited_status(status_frame(volume=90)))
+        client.emit(with_session(status_frame(volume=90), 0))
         assert entry.runtime_data.data.raw["volume"] == 100
         await wait_until(lambda: entry.runtime_data.data.raw["volume"] == 80)
         await asyncio.sleep(0.05)
@@ -858,7 +850,7 @@ async def test_unsolicited_status_after_the_reply_is_reconciled(
 
         async def transmit(*args: object, **kwargs: object) -> None:
             client.client.write_gatt_char.side_effect = client.transmit
-            late = unsolicited_status(status_frame(volume=80))
+            late = with_session(status_frame(volume=80), 0)
             client.emit(client.correlate(client.response) + late)
             client.response = status_frame(volume=80)
 

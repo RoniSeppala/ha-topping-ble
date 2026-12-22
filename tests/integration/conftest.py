@@ -101,6 +101,12 @@ def status_frame(**settings: object) -> bytes:
     return response_frame(message)
 
 
+def with_session(frame: bytes, session_id: int) -> bytes:
+    """Rebuild a single-framed message for another session."""
+    message = json.loads(zlib.decompress(frame[6:-4], wbits=-15))
+    return response_frame({**message, "session_id": session_id})
+
+
 def invalid_errmsg_frame(errmsg: dict[str, object]) -> bytes:
     message = json.loads(zlib.decompress(FRAME[6:-4], wbits=-15))
     del message["errmsg"]
@@ -268,11 +274,8 @@ class SimulatedGatt:
         elif frame[:4] == b"\x5e\xc7\xff\xfe" and int.from_bytes(
             frame[4:6], "big"
         ) + 6 == len(frame):
-            message = json.loads(zlib.decompress(frame[6:-4], wbits=-15))
-        else:
-            return frame
-        message["session_id"] = session_id
-        return response_frame(message)
+            return with_session(frame, session_id)
+        return frame
 
     def emit_status(self, frame: bytes) -> None:
         self.emit(self.correlate(frame))

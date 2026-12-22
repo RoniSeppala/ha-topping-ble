@@ -42,7 +42,7 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 
 ### 1.1 Deferred v0.3.x control findings
 
-Goal: diagnose and fix the findings in [#56](https://github.com/RoniSeppala/ha-topping-ble/issues/56): wake shortly after an integration power-off fails verification in persistent mode, fresh-mode entities became unavailable during rapid volume changes, and wake while muted is rejected. Physically retest the v0.3.1 fixes listed there. Acceptance: each finding fixed with logged evidence and a regression test, or documented as a known limitation with the maintainer's agreement; test device restored and confirmed by fresh full status. Background: [PR 53 observations](control-protocol.md#home-assistant-acceptance-observations-pr-53).
+Goal: diagnose and fix the findings in [#56](https://github.com/RoniSeppala/ha-topping-ble/issues/56): wake shortly after an integration power-off fails verification in persistent mode, fresh-mode entities became unavailable during rapid volume changes, and wake while muted is rejected. Physically retest the v0.3.1 fixes listed there, and fresh polling, which now shares its read path with persistent mode ([#71](https://github.com/RoniSeppala/ha-topping-ble/issues/71)), before releasing that change. Acceptance: each finding fixed with logged evidence and a regression test, or documented as a known limitation with the maintainer's agreement; test device restored and confirmed by fresh full status. Background: [PR 53 observations](control-protocol.md#home-assistant-acceptance-observations-pr-53).
 
 ### 1.2 orjson dependency advisories
 
@@ -124,5 +124,5 @@ Coarse and expected to change.
 - Device control section renamed in bluetooth.md (former 1.8, done, [PR 63](https://github.com/RoniSeppala/ha-topping-ble/pull/63)).
 - Home Assistant diagnostics download with identifier redaction (former 1.9, done, [PR 66](https://github.com/RoniSeppala/ha-topping-ble/pull/66)).
 - Custom card architecture decision (former 1.7): the card is bundled in the integration, as recorded in [#67](https://github.com/RoniSeppala/ha-topping-ble/issues/67); the MVP is planned as 1.10 to 1.14 (done, [PR 68](https://github.com/RoniSeppala/ha-topping-ble/pull/68)).
-- Repository review: agent rules trimmed to what is used, outdated documentation corrected and issue forms added (done, [PR 72](https://github.com/RoniSeppala/ha-topping-ble/pull/72)). The code and test part is [#70](https://github.com/RoniSeppala/ha-topping-ble/issues/70).
+- Repository review: agent rules trimmed to what is used, outdated documentation corrected and issue forms added ([PR 72](https://github.com/RoniSeppala/ha-topping-ble/pull/72)), control safety tests strengthened and the integration simplified ([PR 73](https://github.com/RoniSeppala/ha-topping-ble/pull/73)), and one status-read path for both connection modes ([PR 74](https://github.com/RoniSeppala/ha-topping-ble/pull/74)).
 - Preview releases up to v0.3.1 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).

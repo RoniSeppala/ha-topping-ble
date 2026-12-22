@@ -32,6 +32,7 @@ from .conftest import (
     Simulation,
     advertise,
     reached,
+    status_frame,
 )
 
 
@@ -306,6 +307,8 @@ async def test_selection_failure(
         ("checksum", "invalid_response"),
         ("timeout", "response_timeout"),
         ("incomplete_fragments", "response_timeout"),
+        ("model", "incompatible_device"),
+        ("disconnect", "cannot_connect"),
         ("cleanup", "cleanup_failed"),
         ("both", "cleanup_failed"),
     ],
@@ -336,12 +339,19 @@ async def test_validation_diagnostics(
     assert result["type"] is FlowResultType.FORM
 
     def configure(gatt: SimulatedGatt) -> None:
+        async def lose_connection(*args: object, **kwargs: object) -> None:
+            await gatt.disconnect()
+
         if fault in ("fragment", "both"):
             gatt.response = b"\x5e\xc7\x00\x01\x00\x40" + FRAME[6:70]
         if fault == "checksum":
             gatt.response = FRAME[:-1] + bytes([FRAME[-1] ^ 1])
         if fault == "timeout":
             gatt.response = FRAME[:3]
+        if fault == "model":
+            gatt.response = status_frame(device_name="DX5 III")
+        if fault == "disconnect":
+            gatt.client.write_gatt_char.side_effect = lose_connection
         if fault == "incomplete_fragments":
             gatt.response = WIRE_PARTS[0]
         if fault in ("cleanup", "both"):
@@ -368,5 +378,5 @@ async def test_validation_diagnostics(
         gatt = simulation.clients[0]
         gatt.client.disconnect.side_effect = gatt.disconnect
         assert await transport.async_retry_cleanup(hass, ADDRESS)
-    simulation.clients[0].assert_released()
+    simulation.clients[0].assert_released(disconnected_early=fault == "disconnect")
     hass.config_entries.flow.async_abort(result["flow_id"])

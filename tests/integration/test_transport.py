@@ -26,9 +26,11 @@ from .conftest import (
     Simulation,
     advertise,
     decode_request,
+    event_frame,
     invalid_errmsg_frame,
     reached,
     status_frame,
+    with_session,
 )
 
 
@@ -499,7 +501,7 @@ async def test_cancellation_during_cleanup_waits_without_publishing(
     with pytest.raises(asyncio.CancelledError):
         await task
     simulation.clients[0].assert_released()
-    assert "reception outcome=validated" in caplog.text
+    assert "correlated response validated" in caplog.text
     assert "cleanup success=True resolved=True" in caplog.text
 
 
@@ -549,7 +551,12 @@ async def test_independent_retrieval_and_cleanup_diagnostics(
     records = [record for record in caplog.records if record.name == transport.__name__]
     messages = [record.getMessage() for record in records]
     assert any(
-        "reception outcome=" + ("unsupported_sequence" if invalid else "validated")
+        (
+            "failed stage=response reason=unsupported_sequence "
+            "notifications=4 bytes=15 first_header=0x0001/64"
+            if invalid
+            else "correlated response validated"
+        )
         in message
         for message in messages
     )
@@ -616,11 +623,11 @@ async def test_response_deadline_diagnostics(
         await transport.async_get_status(hass, ADDRESS)
     assert failure.value.stage == "response"
     assert failure.value.reason == reason
-    assert f"reception outcome={reason}" in caplog.text
+    assert f"failed stage=response reason={reason} notifications=" in caplog.text
     simulation.clients[0].assert_released()
 
 
-async def test_successful_response_metadata_is_bounded_and_quiet(
+async def test_many_small_notifications_are_accepted_quietly(
     hass: HomeAssistant, simulation: Simulation, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.DEBUG, logger=transport.__name__)
@@ -639,15 +646,6 @@ async def test_successful_response_metadata_is_bounded_and_quiet(
     simulation.configure = configure
     assert (await transport.async_get_status(hass, ADDRESS)).raw["volume"] == 100
     records = [record for record in caplog.records if record.name == transport.__name__]
-    summaries = [
-        record.getMessage()
-        for record in records
-        if "reception outcome=" in record.getMessage()
-    ]
-    assert len(summaries) == 1
-    assert "'notifications': 1305" in summaries[0]
-    assert "'lengths_truncated': True" in summaries[0]
-    assert "('0xFFFE', 1, 43, 299)" in summaries[0]
     assert all(record.levelno < logging.WARNING for record in records)
     assert len(records) < 30
     simulation.clients[0].assert_released()
@@ -658,19 +656,19 @@ async def test_delayed_write_capacity_diagnostics(
 ) -> None:
     caplog.set_level(logging.DEBUG, logger=transport.__name__)
     advertise(hass)
-    capacity = PropertyMock(side_effect=[20, 260])
+    capacity = PropertyMock(side_effect=[20, 260, 260])
 
     def configure(gatt: SimulatedGatt) -> None:
         type(gatt.write).max_write_without_response_size = capacity
 
     simulation.configure = configure
     assert (await transport.async_get_status(hass, ADDRESS)).raw["volume"] == 100
-    assert capacity.call_count == 2
+    assert capacity.call_count == 3
     assert "write capacity initial=20 final=260 required=74" in caplog.text
     simulation.clients[0].assert_released()
 
 
-async def test_parser_observation_survives_simultaneous_disconnect(
+async def test_invalid_response_is_reported_despite_simultaneous_disconnect(
     hass: HomeAssistant, simulation: Simulation, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.DEBUG, logger=transport.__name__)
@@ -686,8 +684,8 @@ async def test_parser_observation_survives_simultaneous_disconnect(
     simulation.configure = configure
     with pytest.raises(transport.CommunicationError) as failure:
         await transport.async_get_status(hass, ADDRESS)
-    assert failure.value.reason == "disconnected"
-    assert "reception outcome=unsupported_sequence" in caplog.text
+    assert failure.value.reason == "unsupported_sequence"
+    assert "failed stage=response reason=unsupported_sequence" in caplog.text
     assert "cleanup success=True resolved=True" in caplog.text
     assert not hass.data[transport._TRANSACTIONS]
 
@@ -714,7 +712,7 @@ async def test_concurrent_transaction_correlation(
     for number in starts:
         assert any(
             message.startswith(f"Transaction {number}:")
-            and "reception outcome=validated" in message
+            and "correlated response validated" in message
             for message in messages
         )
         assert any(
@@ -724,6 +722,62 @@ async def test_concurrent_transaction_correlation(
         )
     for gatt in simulation.clients:
         gatt.assert_released()
+
+
+@pytest.mark.parametrize(
+    "pre_request", [status_frame(volume=70), WIRE_PARTS[0], b"\x00" * 6]
+)
+async def test_data_before_the_request_is_ignored(
+    hass: HomeAssistant, simulation: Simulation, pre_request: bytes
+) -> None:
+    advertise(hass)
+    simulation.configure = lambda gatt: setattr(gatt, "pre_request", pre_request)
+    assert (await transport.async_get_status(hass, ADDRESS)).raw["volume"] == 100
+    simulation.clients[0].assert_released()
+
+
+@pytest.mark.parametrize(
+    ("packet", "reason"),
+    [
+        (with_session(FRAME, 7) + FRAME, "invalid_envelope"),
+        (event_frame(258, volume="loud") + FRAME, "invalid_fields"),
+        (FRAME + status_frame(volume=101), "unexpected_status"),
+        (FRAME + b"\x00" * 6, "invalid_magic"),
+    ],
+)
+async def test_invalid_data_alongside_a_status_fails_the_read(
+    hass: HomeAssistant, simulation: Simulation, packet: bytes, reason: str
+) -> None:
+    advertise(hass)
+
+    def configure(gatt: SimulatedGatt) -> None:
+        gatt.response = packet
+        gatt.chunks = []
+
+    simulation.configure = configure
+    with pytest.raises(transport.CommunicationError) as failure:
+        await transport.async_get_status(hass, ADDRESS)
+    assert failure.value.stage == "response"
+    assert failure.value.reason == reason
+    simulation.clients[0].assert_released()
+
+
+async def test_unsolicited_messages_before_the_reply_are_never_used(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+
+    def configure(gatt: SimulatedGatt) -> None:
+        gatt.response = (
+            with_session(status_frame(volume=90), 0)
+            + event_frame(258, volume=90)
+            + FRAME
+        )
+        gatt.chunks = []
+
+    simulation.configure = configure
+    assert (await transport.async_get_status(hass, ADDRESS)).raw["volume"] == 100
+    simulation.clients[0].assert_released()
 
 
 @pytest.mark.parametrize("fault", ["disconnect", "checksum", "unsolicited"])

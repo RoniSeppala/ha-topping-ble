@@ -17,7 +17,6 @@ from custom_components.topping_ble.protocol import (
     StatusEvent,
     UnrecognisedEvent,
     build_request,
-    build_status_request,
     validate_control_status,
     verify_control,
 )
@@ -197,7 +196,7 @@ def test_recorded_control_wire(session: dict[str, Any]) -> None:
     decoded = [event["message"] for event in events if event["event"] == "message"]
     assert decode_notifications(notifications) == decoded
     first_write = next(event for event in events if event["event"] == "write_intent")
-    assert bytes.fromhex(first_write["hex"]) == build_status_request()
+    assert bytes.fromhex(first_write["hex"]) == build_request(278, 1, {})
     audit_session(session)
 
 
