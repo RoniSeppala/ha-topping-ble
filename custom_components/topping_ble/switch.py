@@ -5,7 +5,6 @@ from functools import partial
 from typing import Any
 
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -71,8 +70,6 @@ class ToppingSwitch(ToppingEntity, SwitchEntity):
 
 class PeqSwitch(ToppingSwitch):
     """Turn PEQ on or off; the state is unknown until the device reports it."""
-
-    _attr_entity_category = EntityCategory.CONFIG
 
     @property
     def is_on(self) -> bool | None:

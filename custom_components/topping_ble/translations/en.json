@@ -35,31 +35,23 @@
     "options": {
         "step": {
             "init": {
-                "title": "Monitoring",
-                "description": "Choose the connection mode, monitoring interval and optional device control. Persistent mode holds an active Bluetooth connection slot and may affect competing applications. Volume limits are the loudest level the integration may set on each physical output; new entries start at -50 dB. Clear a field to unset it: an unset limit prevents volume increases, wake and unmute on that output. Limits apply to integration requests only.",
+                "title": "Settings",
+                "description": "Volume limits apply only to changes made from Home Assistant.",
                 "data": {
                     "monitoring_enabled": "Monitoring enabled",
                     "connection_mode": "Connection mode",
                     "polling_mode": "Polling interval",
                     "control_enabled": "Enable device control",
-                    "max_volume_hpa_se": "HPA SE maximum (dB, blank = unset)",
-                    "max_volume_hpa_bal": "HPA BAL maximum (dB, blank = unset)",
-                    "max_volume_lo_se": "LO SE maximum (dB, blank = unset)",
-                    "max_volume_lo_bal": "LO BAL maximum (dB, blank = unset)",
-                    "max_volume_hpa_se_high": "HPA SE high-gain maximum (dB, blank = unset)",
-                    "max_volume_hpa_bal_high": "HPA BAL high-gain maximum (dB, blank = unset)"
-                },
-                "data_description": {
-                    "max_volume_hpa_se": "Loudest volume the integration may set on the single-ended headphone output at low gain. Combined outputs (ALL, HPA ALL, LO ALL) use the strictest limit of their member outputs.",
-                    "max_volume_hpa_bal": "Loudest volume the integration may set on the balanced headphone output at low gain. Combined outputs (ALL, HPA ALL, LO ALL) use the strictest limit of their member outputs.",
-                    "max_volume_lo_se": "Loudest volume the integration may set on the single-ended line output. Fixed DAC mode requires 0 dB. Combined outputs (ALL, HPA ALL, LO ALL) use the strictest limit of their member outputs.",
-                    "max_volume_lo_bal": "Loudest volume the integration may set on the balanced line output. Fixed DAC mode requires 0 dB. Combined outputs (ALL, HPA ALL, LO ALL) use the strictest limit of their member outputs.",
-                    "max_volume_hpa_se_high": "Replaces the HPA SE maximum while the headphone gain is high. Combined outputs (ALL, HPA ALL, LO ALL) use the strictest limit of their member outputs.",
-                    "max_volume_hpa_bal_high": "Replaces the HPA BAL maximum while the headphone gain is high. Combined outputs (ALL, HPA ALL, LO ALL) use the strictest limit of their member outputs."
+                    "max_volume_hpa_se": "HPA SE maximum (dB)",
+                    "max_volume_hpa_bal": "HPA BAL maximum (dB)",
+                    "max_volume_lo_se": "LO SE maximum (dB)",
+                    "max_volume_lo_bal": "LO BAL maximum (dB)",
+                    "max_volume_hpa_se_high": "HPA SE maximum, high gain (dB)",
+                    "max_volume_hpa_bal_high": "HPA BAL maximum, high gain (dB)"
                 }
             }
         },
-        "error": {"invalid_volume_limit": "Enter a half-decibel limit from -99 to 0 dB, or leave blank."}
+        "error": {"invalid_volume_limit": "Enter a value from -99 to 0 dB in steps of 0.5."}
     },
     "entity": {
         "switch": {

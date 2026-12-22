@@ -10,7 +10,7 @@ import pytest
 from bleak.exc import BleakError
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_STOP
+from homeassistant.const import CONF_ADDRESS, EVENT_HOMEASSISTANT_STOP, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.helpers import device_registry, entity_registry
@@ -117,6 +117,16 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
         for entity in entities
         if entity.domain == "button"
     } == {"retrieve_status", "reconnect"}
+    assert {
+        entity.unique_id.removeprefix(f"{entry.unique_id}_")
+        for entity in entities
+        if entity.entity_category is EntityCategory.CONFIG
+    } == {"balance_control", *SETTING_CONTROLS} - {
+        "peq_index_control",
+        "crossfeed_type_control",
+        "convolution_control",
+        "simple_control",
+    }
     assert all(entity.device_id == device.id for entity in entities)
     return {
         entity.unique_id.removeprefix(f"{entry.unique_id}_"): entity.entity_id

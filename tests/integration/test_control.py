@@ -2595,12 +2595,15 @@ async def test_peq_notifications_update_and_expire(
         entities = entity_ids(hass, entry)
         peq, slot = entities["peq_control"], entities["peq_index_control"]
         gatt = simulation.clients[-1]
+        initial = entry.runtime_data.last_success
         gatt.emit(event_frame(336, enable=True))
         gatt.emit(event_frame(330, peq_index=7))
         assert hass.states.is_state(peq, "on")
         assert hass.states.is_state(slot, "EQ7")
         # The full status has neither field and does not erase them.
         await wait_until(lambda: gatt.commands.count(278) >= 2)
+        # A refresh requested before this read finishes would be discarded.
+        await wait_until(lambda: entry.runtime_data.last_success != initial)
         await hass.async_block_till_done()
         assert hass.states.is_state(slot, "EQ7")
         # A changed memory mode recalls a slot which the device does not report.

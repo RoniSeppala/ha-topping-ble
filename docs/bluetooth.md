@@ -66,6 +66,8 @@ Twenty-two preview control entities change the device. They are unavailable unti
 | Crossfeed C preset | Select | Selects C1 or C2 while the C presets are active |
 | Crossfeed S preset | Select | Selects S1 to S4 while the S presets are active |
 
+Home Assistant lists PEQ and crossfeed with the main controls on the device page, and the other settings, from the display to balance, under Configuration.
+
 ## Connection lifecycle and polling
 
 The integration uses Home Assistant to resolve the device address and select the available connection path. Each connection is established through `bleak-retry-connector`, validates the GATT layout and capacity, subscribes to notifications and transmits the verified status request using write without response, beginning with the 74-byte session-one frame. It assembles and validates the reply before publishing state. Connection ownership includes notification callbacks, pending backend operations and disconnection. Only one connection owner per address can run at a time.
@@ -143,9 +145,9 @@ The nine display, PCM filter and polarity selectors offer exactly the values and
 
 **PEQ**, **PEQ slot**, **Crossfeed**, **Crossfeed C preset** and **Crossfeed S preset** change the sound itself, so they have their own rules:
 
-- **A PEQ slot can boost the signal beyond the volume setting, and the device does not report by how much.** The configured limits cannot include that boost, so the sound can become louder although the volume stays within its limit. Turning PEQ off can also make it louder, if the slot lowers the level. Lower the volume before changing them for the first time.
+- **A PEQ slot can boost the signal beyond the volume setting, and the status does not show by how much.** The configured limits cannot include that boost, so the sound can become louder although the volume stays within its limit. Turning PEQ off can also make it louder, if the slot lowers the level. Lower the volume before changing them for the first time.
 - Every change needs the limits of all active outputs, and the current volume must be within them. The controls are unavailable in standby and in fixed DAC mode. They work while muted, except Crossfeed C preset, which has not been tested under mute. Each preset control is available only while Crossfeed is set to its presets.
-- The status holds neither the PEQ slot nor PEQ on/off. Both are shown as unknown until the device reports them on the present persistent connection, which it does after a change made here or at the front panel and, for some changes, after an output change. In fresh mode they stay unknown. Changes made while they are unknown are still confirmed by the device's reply.
+- The status holds neither the PEQ slot nor PEQ on/off. Both are shown as unknown until the device reports them on the present persistent connection, which it does after a change made here or at the front panel and, for some changes, after an output change. In fresh mode they stay unknown. Changes made while they are unknown are still confirmed by the device's reply. While PEQ is unknown, Home Assistant shows separate on and off buttons (lightning bolts) instead of a toggle.
 - Because the current value is not reliable, a PEQ command is always sent, even when the value looks unchanged. A slot change takes about two seconds longer than other changes, because the device then sends an extra message that must arrive before the next command. That message holds your preset names, which are never logged or stored.
 
 Existing read-only sensors retain their identifiers. Setup, reload, restart, pause, recovery and entity restoration send no setters.
@@ -160,7 +162,7 @@ Fixed DAC line-level operation is supported for the measured USB/OPT and LO BAL/
 
 Enter maximum attenuation settings in dB for each physical output in the integration options. New entries start with a −50 dB limit on every output; existing entries keep their stored limits.
 
-The form shows the stored limits, and clearing a field unsets that limit. Accepted limits range from −99 to 0 dB in half-decibel steps. Separate high-gain headphone limits apply when the reported gain is high.
+The form shows the stored limits, and clearing a field unsets that limit. An unset limit prevents volume increases, waking and unmuting on that output. Limits apply only to requests from the integration, not to the front panel, the remote or the TOPPING app. Accepted limits range from −99 to 0 dB in half-decibel steps. Separate high-gain headphone limits apply when the reported gain is high.
 
 For combined outputs the strictest applicable limit applies. In 1 dB mode a half-decibel ceiling remains binding, so a −75.5 dB limit permits −76 dB and quieter. A fixed-level DAC operation requires explicit 0 dB limits for all affected physical line outputs.
 
@@ -193,6 +195,8 @@ Rapid absolute volume requests coalesce for 150 ms, retaining at most one submit
 A newer invalid request reaching the integration invalidates earlier unsent volume requests. In fresh mode, the connection already being opened for a volume request carries the newest requested value. A volume request replaced by a newer volume request before its setter was written finishes without an error, and the newest request reports the outcome. Invalidation for any other reason is reported as an error.
 
 Conflicting requests, external changes, invalidated sessions, option changes and lifecycle interruption discard pending volume. The deadline and authorisation are checked immediately before handing a setter to the Bluetooth backend. Only volume requests are queued; any other request is rejected while another control is running.
+
+**Known limitation:** the device shows a new value before the integration has confirmed it and updated the entity. If you select the previous value again in that short time, the Home Assistant interface still sees it as the current value. It ignores the selection without an error or a log entry, and the integration receives nothing. Wait until the entity shows the new value, then select again.
 
 If a control request fails or is cancelled in fresh mode and leaves the entities unavailable, the integration reads the status once, 5 seconds later, instead of waiting for the next poll. This recovery read sends no setter and never repeats the failed request.
 

@@ -252,19 +252,16 @@ class ToppingOptionsFlow(OptionsFlowWithReload):
         schema = probatio.Schema(
             {
                 probatio.Required(
-                    CONF_CONTROL_ENABLED, default=current[CONF_CONTROL_ENABLED]
+                    CONF_MONITORING_ENABLED, default=current[CONF_MONITORING_ENABLED]
                 ): bool,
                 probatio.Required(
                     CONF_CONNECTION_MODE, default=current[CONF_CONNECTION_MODE]
                 ): probatio.In(
                     {
-                        CONNECTION_FRESH: "Fresh connection for each status retrieval",
-                        CONNECTION_PERSISTENT: "Persistent connection (holds a Bluetooth connection slot)",
+                        CONNECTION_FRESH: "Fresh connection",
+                        CONNECTION_PERSISTENT: "Persistent connection",
                     }
                 ),
-                probatio.Required(
-                    CONF_MONITORING_ENABLED, default=current[CONF_MONITORING_ENABLED]
-                ): bool,
                 probatio.Required(
                     CONF_POLLING_MODE, default=current[CONF_POLLING_MODE]
                 ): probatio.In(
@@ -273,6 +270,9 @@ class ToppingOptionsFlow(OptionsFlowWithReload):
                         for mode, seconds in POLLING_INTERVALS.items()
                     }
                 ),
+                probatio.Required(
+                    CONF_CONTROL_ENABLED, default=current[CONF_CONTROL_ENABLED]
+                ): bool,
                 # Suggested rather than default values: the frontend omits a
                 # cleared field, which must unset the limit, not restore it.
                 **{probatio.Optional(key): str for key in LIMIT_KEYS},
