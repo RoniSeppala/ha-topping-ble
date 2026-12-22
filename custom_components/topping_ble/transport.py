@@ -617,6 +617,7 @@ class PersistentSession(_Transaction):
         self._arguments: Mapping[str, object] | None = None
         self._control_events: list[StatusEvent | UnrecognisedEvent] | None = None
         self._request_active = False
+        self._request_generation = 0
         # Ignore everything except the reply to an outstanding request.
         self.single_read = False
         self._write: BleakGATTCharacteristic | None = None
@@ -667,7 +668,9 @@ class PersistentSession(_Transaction):
 
     def _response_timeout(self) -> CommunicationError:
         return CommunicationError(
-            "Status response timeout", "response", self._decoder.incomplete
+            "Device response timeout",
+            "response",
+            self._decoder.incomplete(self._request_generation),
         )
 
     def _on_notification(self, _: BleakGATTCharacteristic, data: bytearray) -> None:
@@ -743,7 +746,7 @@ class PersistentSession(_Transaction):
                     response.set_result(message)
         except ProtocolError as error:
             self._fail(
-                CommunicationError("Invalid status response", "response", error.reason)
+                CommunicationError("Invalid device response", "response", error.reason)
             )
         except IncompatibleDevice as error:
             self._fail(error)
@@ -996,6 +999,7 @@ class PersistentSession(_Transaction):
             self._command = command
             self._arguments = arguments
             self._response = response
+            self._request_generation = self._decoder.assembly_generation
             if on_submit is not None:
                 on_submit()
             await client.write_gatt_char(write, request, response=False)

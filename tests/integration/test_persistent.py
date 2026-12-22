@@ -797,6 +797,28 @@ async def test_persistent_session_rejects_overlapping_requests(
     client.assert_released()
 
 
+async def test_timeout_reason_describes_only_the_current_request(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+    simulation.configure = configure
+    session = transport.PersistentSession(lambda event: None, lambda: None)
+    async with transport.async_persistent_session(hass, ADDRESS, session):
+        client = simulation.clients[0]
+        assert (await session.read_status()).raw["volume"] == 100
+        client.response = b""
+        with (
+            patch.object(transport, "RESPONSE_TIMEOUT", 0.05),
+            pytest.raises(transport.CommunicationError) as failure,
+        ):
+            await session.read_status()
+        assert (failure.value.stage, failure.value.reason) == (
+            "response",
+            "no_response",
+        )
+    client.assert_released()
+
+
 async def test_unsolicited_status_before_every_reply_does_not_loop(
     hass: HomeAssistant, simulation: Simulation
 ) -> None:

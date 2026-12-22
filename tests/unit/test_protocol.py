@@ -575,13 +575,14 @@ def test_pending_data_is_described() -> None:
         decoder = PersistentDecoder()
         for byte in FRAME[:end]:
             decoder.feed_messages(bytes([byte]))
-        assert decoder.incomplete == incomplete
+        assert decoder.incomplete() == incomplete
         assert decoder.reception == (
             f"notifications={end} bytes={end} "
             f"first_header={'0xFFFE/299' if end >= 6 else 'none'}"
         )
+    assert decoder.incomplete(since=decoder.assembly_generation) == "no_response"
     decoder.feed_messages(WIRE_PARTS[0])
-    assert decoder.incomplete == "incomplete_fragments"
+    assert decoder.incomplete() == "incomplete_fragments"
 
 
 @pytest.mark.parametrize("split", [1, 2, 5, 6, 9, 64, 128, 300, 1024])

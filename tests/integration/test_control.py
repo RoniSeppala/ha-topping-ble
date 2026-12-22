@@ -914,8 +914,13 @@ async def test_uncertain_control_recovers_read_only(
         entry = await setup_control(device.configure, mode)
         entity = entity_ids(hass, entry)["mute_control"]
         device.fault = fault
-        with pytest.raises(HomeAssistantError):
+        with pytest.raises(HomeAssistantError) as failure:
             await turn(hass, entity, 1)
+        if fault == "missing":
+            # The status read before the setter must not colour the reason.
+            assert str(failure.value) == (
+                "Device response timeout (response/no_response)"
+            )
         next(
             gatt for gatt in simulation.clients if 260 in gatt.commands
         ).expected_setters.append((260, 1))

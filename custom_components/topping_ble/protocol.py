@@ -351,13 +351,14 @@ class PersistentDecoder:
         """Whether a frame or numbered message is still incomplete."""
         return bool(self._buffer or self._next_sequence is not None)
 
-    @property
-    def incomplete(self) -> str:
-        """Describe pending data at the response deadline."""
+    def incomplete(self, since: int = 0) -> str:
+        """Describe pending data, or whether a message completed after a generation."""
         if self._next_sequence is not None:
             return "incomplete_fragments"
         if not self._buffer:
-            return "no_matching_response" if self._generation else "no_response"
+            return (
+                "no_response" if self._generation == since else "no_matching_response"
+            )
         if len(self._buffer) < _HEADER.size:
             return "incomplete_header"
         return "incomplete_body"

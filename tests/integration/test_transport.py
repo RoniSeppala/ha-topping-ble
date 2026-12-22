@@ -352,7 +352,7 @@ async def test_model_and_invalid_response(
     simulation.configure = lambda gatt: setattr(
         gatt, "response", FRAME[:-1] + bytes([FRAME[-1] ^ 1])
     )
-    with pytest.raises(transport.CommunicationError, match="Invalid status"):
+    with pytest.raises(transport.CommunicationError, match="Invalid device response"):
         await transport.async_get_status(hass, ADDRESS)
     for gatt in simulation.clients:
         gatt.assert_released()
@@ -740,6 +740,7 @@ async def test_data_before_the_request_is_ignored(
     ("packet", "reason"),
     [
         (with_session(FRAME, 7) + FRAME, "invalid_envelope"),
+        (with_session(event_frame(258, volume=90), 1) + FRAME, "invalid_envelope"),
         (event_frame(258, volume="loud") + FRAME, "invalid_fields"),
         (FRAME + status_frame(volume=101), "unexpected_status"),
         (FRAME + b"\x00" * 6, "invalid_magic"),
