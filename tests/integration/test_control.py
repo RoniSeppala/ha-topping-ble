@@ -2116,21 +2116,30 @@ async def test_unexpected_setting_result_stops_control(
 
 
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])
-async def test_settings_are_unavailable_under_mute_and_in_standby(
+async def test_settings_work_under_mute_but_not_in_standby(
     hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
 ) -> None:
-    for mute, power in ((1, 1), (0, 0)):
-        device = ControlDevice()
-        device.mute = mute
-        device.settings["is_on"] = power
-        entry = await setup_control(device.configure, mode)
-        entities = entity_ids(hass, entry)
-        for field, command, _, value in SETTING_CASES:
-            assert hass.states.is_state(entities[f"{field}_control"], "unavailable")
-            with pytest.raises(HomeAssistantError, match="unavailable"):
-                await entry.runtime_data.async_set_setting(command, value)
-        assert set(simulation.clients[-1].commands) == {278}
-        assert await hass.config_entries.async_remove(entry.entry_id)
+    device = ControlDevice()
+    device.settings["is_on"] = 0
+    entry = await setup_control(device.configure, mode)
+    entities = entity_ids(hass, entry)
+    for field, command, _, value in SETTING_CASES:
+        assert hass.states.is_state(entities[f"{field}_control"], "unavailable")
+        with pytest.raises(HomeAssistantError, match="unavailable"):
+            await entry.runtime_data.async_set_setting(command, value)
+    assert set(simulation.clients[-1].commands) == {278}
+    assert await hass.config_entries.async_remove(entry.entry_id)
+
+    device = ControlDevice()
+    device.mute = 1
+    entry = await setup_control(device.configure, mode)
+    entities = entity_ids(hass, entry)
+    for field, command, option, value in SETTING_CASES:
+        await select(hass, entities[f"{field}_control"], option)
+        simulation.clients[-1].expected_setters.append((command, value))
+        assert device.settings[field] == value
+        assert device.mute == 1
+    assert hass.states.is_state(entities["mute_control"], "on")
 
 
 async def test_front_panel_display_changes_update_the_controls(

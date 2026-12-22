@@ -1,0 +1,1004 @@
+{
+ "description": "Level settings sent directly to one DX5 II on 2026-12-22 under supervision: PRE mode, USB, -90 dB baseline, outputs disconnected. Each step holds the setter, its correlated reply, later unsolicited events and selected fields of the following full status.",
+ "firmware": {"xmos_version": 611, "mcu_version": 611, "bt_version": 260},
+ "steps": [
+  {
+   "cmd": 350,
+   "data": {"balance": -95},
+   "reply_data": {"balance": -95},
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcb541142e9acbc4a422426a386e42bc7b03ed1ebc01973d68b7ab417f9f0052481049b59c49673308adb9eaff52678920c0c07367d0c0c53717a7bf1c76ce0f643623b9",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca18e928a5161525e7a700a50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcaea5696d2d00a77fa546",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -95, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -90},
+   "reply_data": {"balance": -90},
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcb581502d9acbc4a422426a386e42bc7b03ed1ebc01973d68ddad417f9f0052481049b59c49673308adb9eaff52678920c0c07367d0c0c53717a7bf1c76ce0f8440b3e4",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98e828a5161525e7a700a50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcaea5416d2d00fdc506c4",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -90, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -85},
+   "reply_data": {"balance": -85},
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcb5411046cc6562521121351c3721debd81760fde80cb1eb4d9d5a0bf4f00292488a45acea4b31b84d65cf57fa9b3441060e0b93368e0e29b8bd35f0e3be707b904292f",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98e928a5161525e7a700a50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcae85696d2d0073aa9673",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -85, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -80},
+   "reply_data": {"balance": -80},
+   "request": "5ec7fffe004e25c94d0a80201006d0bb7c6b03210299cbc4a412823fe1b809f1ee0db47bf0267c09a0fdb006e37d2248215124b57a261d67107bf72dfca52e72830083c08341131767ae5e7f7376ad0fc18545b2",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca58e828a5161525e7a700a50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcae85416d2d00ce22b8c9",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -80, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -75},
+   "reply_data": {"balance": -75},
+   "request": "5ec7fffe004fab564ace4d51b2323635d0512aa92c4855b202328a538b8b33f3f3e233813286407e6a5151727e0a440ec8ce2d4e57b25252d2514a492c4954b2aa564a4acc49cc4b06caeb9a9bd6d602003259b789",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca181ae828a5161525e7a700e520ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcaeb9696d2d006bfa7c44",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -75, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -70},
+   "reply_data": {"balance": -70},
+   "request": "5ec7fffe004f25c9410a80201005d0bbfcb5811511cc6562520921351c3721debd81760f5e874b1eb46ed6a0bd4f00292488c4928fa8332f06a15657fc7fea24170830f0dc18d471f2cdd9e94fbb1de303af801131",
+   "reply": "5ec7fffe0052ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca181ae928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcaeb9416d2d0040bf49ea",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -70, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -65},
+   "reply_data": {"balance": -65},
+   "request": "5ec7fffe004f25c9410a80201005d0bbfcb54151b698cbc4a412426a386e42bc7b03ed1ebc0e973c68b5b3417b9f0052481089251f5167d90c42adaef8ffd4492e1060e0b931a8e3e49bb3d39f763bc607af1da427",
+   "reply": "5ec7fffe0052ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca189ae828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcae99696d2d00dbc4c56c",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -65, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -60},
+   "reply_data": {"balance": -60},
+   "request": "5ec7fffe004f25c9410a80201005d0bbfcb58111b998cbc4a412426a386e42bc7b03ed1ebc019f0368dbad417f9f0852481449b51c49677506b1355fc37fea2c17083008dc193470f2cdc5eb2fcecef901676d7531",
+   "reply": "5ec7fffe0052ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca189ae928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcae99416d2d00946a7adf",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -60, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -55},
+   "reply_data": {"balance": -55},
+   "request": "5ec7fffe004f25c9410a80201005d0bbfcb5411142cc6562521121351c3721debd81760fde80cb1eb4dbd5a0bf4f00292488a45acea4b31d06a13557fd7fea2c11041878ee0c1ab8f8e6e2f4176be7fc00ab10fc13",
+   "reply": "5ec7fffe0052ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca185ae828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcaea9696d2d0088c3ece3",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -55, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -50},
+   "reply_data": {"balance": -50},
+   "request": "5ec7fffe004fab564ace4d51b2323635d0512aa92c4855b202328a538b8b33f3f3e233813246407e6a5151727e0a440ec8ce2d4e57b25252d2514a492c4954b2aa564a4acc49cc4b06caeb9a1ad4d602005047a173",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca1819e828a5161525e7a700e520ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcaea9416d2d0010e424b1",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -50, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -45},
+   "reply_data": {"balance": -45},
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcb541586ee63231a984901a8e9b10efde40bb076fc0e700dadc6ad0df2782141245522d47d2b1d620b6e66bf84f9de5020106813b83064ebeb978fd6577737e564623d3",
+   "reply": "5ec7fffe0052ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca1819e928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcae89696d2d00bbd30828",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -45, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -40},
+   "reply_data": {"balance": -40},
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcb581946de63231a984901a8e9b10efde40bb076fc0e700da766bd0df2782141245522d47d2599d416ccdd7f09f3acb05020c0277060d9c7c73f1fa8bb3737ef1b5650b",
+   "reply": "5ec7fffe0052ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca1899e828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcae89416d2d00e169abaa",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -40, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -35},
+   "reply_data": {"balance": -35},
+   "request": "5ec7fffe004f25c9410a80201005d0bbfcb54124b698cbc4a412426a386e42bc7b03ed1ebc019f03c8bad5a0bf4f0429248aa45a8ea4b3ed06b1355fc37fea2c17083008dc193470f2cdc5eb2fd6cdf9019e7bd111",
+   "reply": "5ec7fffe0052ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca1899e928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcaeb1696d2d003f96e75e",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -35, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -30},
+   "reply_data": {"balance": -30},
+   "request": "5ec7fffe004f25c9410a80201005d0bbfcb5812441cc6562520921351c3721debd81760fde80cf01e4366bd0df2782141245522d47d2597783d89aafe13f75960b041804ee0c1a38f9e6e2f51767e7fc00fca79908",
+   "reply": "5ec7fffe0052ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca1859e828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcaeb1416d2d00821ec9e4",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -30, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -25},
+   "reply_data": {"balance": -25},
+   "request": "5ec7fffe004eab564ace4d51b2323635d0512aa92c4855b202328a538b8b33f3f3e2334132407e6a5151727e0a440ec8ce2d4e57b25252d2514a492c4954b2aa564a4acc49cc4b06caeb1a99d6d602002a20501f",
+   "reply": "5ec7fffe0050ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04c918e828a5161525e7a700e520ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcae91696d2d00670854e9",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -25, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -20},
+   "reply_data": {"balance": -20},
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcb581186de632313912426a386e42bc7b46bb07afc32701ad9b3568cf1d40131a5463c97bfcc619845a7d91ffa6939e20c040b831a8e3e08bb39fbf383bc60b035cd387",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04c918e928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcae91416d2d00f29a8709",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -20, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -15},
+   "reply_data": {"balance": -15},
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcb541516ee632313912426a386e42bc7b46bb07afc14501ad7636a8cfed4103ea55434e7bf86633f0a5b82cff0d473d418081706550c3c11727377e5a6cef2f6e593b28",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04c998e828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcaea1696d2d0009019c0d",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -15, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -10},
+   "reply_data": {"balance": -10},
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcb58111b598cbc4344a08a9e1b809f1ee19ed1ebc06890eb4acd6a03eb7070da8570d39ede19bcdc09722d9fd371cf50401068e2b831a0ebe38c9f869b6bdbf4ac785f5",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04c998e928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcaea1416d2d0046af23be",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -10, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -5},
+   "reply_data": {"balance": -5},
+   "request": "5ec7fffe004eab564ace4d51b2323635d0512aa92c4855b202328a538b8b33f3f3e2334132163a4aa94545c9f9291039203bb7385dc94a4949472925b12451c9aa5a29293127312f1928af6b5a5b0b00135e6dbc",
+   "reply": "5ec7fffe0050ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04c958e828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcae696d2d00fd7d6c3c",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -5, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 0},
+   "reply_data": {"balance": 0},
+   "request": "5ec7fffe004cab564ace4d51b2323635d0512aa92c4855b202328a538b8b33f3f3e233813226407e6a5151727e0a440ec8ce2d4e57b25252d2514a492c4954b2aa564a4acc49cc4b06c9d7d60200d4ff7c1c",
+   "reply": "5ec7fffe004fab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca9818e828a5161525e7a700e520ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bc416d2d00462b3380",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 5},
+   "reply_data": {"balance": 5},
+   "request": "5ec7fffe004d25c9410a80201005d0bbfcf52ca272339789492584d470dc8478f706da3d78033e07f0e616427f9f083668544db51cc9665f09b1355fc37fe6ac17182004e9021e38e596e2eddd9c1fb1b23298",
+   "reply": "5ec7fffe0050ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca9818e928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bc696d2d004ca6ba6b",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 5, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 10},
+   "reply_data": {"balance": 10},
+   "request": "5ec7fffe004e25c94d0a80201006d0bb7c6b1746b699cbc4a412823fe1b809f1ee0db47bf0267c09a0fdb006e37d2248215124b57a261de70c62efbe85ffd4456e106010783068e2e2ccd5eb6f76ad0fe3994e21",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca9898e828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bca1416d2d00e23d1bf2",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 10, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 15},
+   "reply_data": {"balance": 15},
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcb58ba26c319789494584d470dc8478f706da3d78032e7bd0661783fe3e01a49020926a3993ce7e1884d65cf5ffa9b3441060e0b93368e0e29b8bd35fed9c1f41f8a20b",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca9898e928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bca1696d2d00c0a86ad8",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 15, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 20},
+   "reply_data": {"balance": 20},
+   "request": "5ec7fffe004e25c94d0a80201006d0bb7c6b17d20fc45c2626151152c37113e2dd1b68f7e00db8ec41eb6e0dfafb0490428248aae54c3adb61105a73d5ffa7ce12418081e7cea0818b6f2e4e7fb1737e3bd57567",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca9858e828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bc91416d2d00078de427",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 20, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 25},
+   "reply_data": {"balance": 25},
+   "request": "5ec7fffe004dab564ace4d51b2323635d0512aa92c4855b202328a538b8b33f3f3e23381322089d4a2a2e4fc14881c909d5b9cae64a5a4a4a394925892a86455ad9494989398970c943732adad05002d74f007",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca8024528b8a92f3538072063a4a40766e71ba929592928e524a6249a29255b55252624e625e3250dec8b4b6160047d82656",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 25, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 30},
+   "reply_data": {"balance": 30},
+   "request": "5ec7fffe004e25c93b0ac0201005c0bbbcda4222367b99b05109829fe0da04f1ee594837300ba14690f3d660be4f02292489e4deceace30f833446e8f13f75951b0418449e0c5ab8b8700bfaceeefd014e780780",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca981ae928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcb1416d2d005faf7212",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 30, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 35},
+   "reply_data": {"balance": 35},
+   "request": "5ec7fffe004eab564ace4d51b2323635d0512aa92c4855b202328a538b8b33f3f3e2338132a6263a4aa94545c9f9291039203bb7385dc94a4949472925b12451c9aa5a29293127312f3915644c6d2d004923dd20",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca989ae828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcb1696d2d00b30b7b65",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 35, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 40},
+   "reply_data": {"balance": 40},
+   "request": "5ec7fffe004e25c94d0a80201006d0bb7c6b1742d9622e13934a08fe84e326c4bb37d0eec19bf0258036670dc6fb449042a2486af54c3aee3088bdfb16fe5317b9418041e0c1a0898b3357afbfdbb53e670d1f90",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca989ae928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bc89416d2d0000cff908",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 40, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 45},
+   "reply_data": {"balance": 45},
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcf52c8212622e13934a08a9e1b809f1ee0db47bf0067c0ee0d52d84fe3e116cd0a89a6a39928ddb09b1355fc37fe6ac17182004e9021e38e596e2ed3737e707986a568b",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca985ae828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bc89696d2d0066cbcf71",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 45, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 50},
+   "reply_data": {"balance": 50},
+   "request": "5ec7fffe004eab564ace4d51b2323635d0512aa92c4855b202328a538b8b33f3f3e233813266407e6a5151727e0a440ec8ce2d4e57b25252d2514a492c4954b2aa564a4acc49cc4b06ca9b1ad4d60200e6715c44",
+   "reply": "5ec7fffe0050ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca9819e828a5161525e7a700e520ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bca9416d2d00da1ffad2",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 50, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 55},
+   "reply_data": {"balance": 55},
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcf52ca2b0c55c2626951052c37113e2dd1b68f7e00df81cc09b5b08fd7d22d8a05135d572249b7d25c4d67c0dff99b35e608010a40b78e0945b8ab7776ece0f8f8b773d",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca9819e928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bca9696d2d0014c16126",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 55, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 60},
+   "reply_data": {"balance": 60},
+   "request": "5ec7fffe004e25c94d0a80201006d0bb7c6b1742e5622e13934a08fe84e326c4bb37d0eec19bf02580b6c31a8cf78920854491d4ea9974dc6e107bf72dfca72e72830083c08341131767ae5edfd9b53e52f5d184",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca9899e828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bc99416d2d005944d0d7",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 60, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 65},
+   "reply_data": {"balance": 65},
+   "request": "5ec7fffe004e25c9310ac0200c05d0bbfcd9a150cc90cb9454a508558b7129e2dd1be8f6e04d8412c1bbdf1cc6fb24b041936a6ef5c836440ea9f7d0e27fe6a21718708832043c71ca2d35d8935feb03712aeb46",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca9899e928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bc99696d2d007bd1a1fd",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 65, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 70},
+   "reply_data": {"balance": 70},
+   "request": "5ec7fffe004e25c94d0a80201006d0bb7c6b1742f4c35c2626151152c37113e2dd1b68f7e00db8ec41cb6a0dfafb0490428248aae54c3adb61105a73d5ffa7ce12418081e7cea0818b6f2e4e7fb7737e03087423",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca9859e828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcb9416d2d00dc14b880",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 70, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 75},
+   "reply_data": {"balance": 75},
+   "request": "5ec7fffe004eab564ace4d51b2323635d0512aa92c4855b202328a538b8b33f3f3e2338132e6407e6a5151727e0a440ec8ce2d4e57b25252d2514a492c4954b2aa564a4acc49cc4b06ca9b9bd6d602009062cf9a",
+   "reply": "5ec7fffe0050ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca981be828a5161525e7a700e520ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bcb9696d2d00515e0777",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 75, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 80},
+   "reply_data": {"balance": 80},
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcb50b29a298cbc4a422426a386e42bc7b03ed1ebc01973d68ddac417f9f0052481049b59c49675f0c426baefaffd459220830f0dc193470f1cdc5e91f76ce0fc8bd771b",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca981be928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bc85416d2d0021265436",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 80, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 85},
+   "reply_data": {"balance": 85},
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcb58ba0a498cbc4a422426a386e42bc7b03ed1ebc01973d68b58b417f9f0052481049b59c4967df0c426baefaffd459220830f0dc193470f1cdc5e91f76ce0fde078a9c",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca989be828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bc85696d2d00cd825d41",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 85, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 90},
+   "reply_data": {"balance": 90},
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcb50b212a9acbc4a422426a386e42bc7b03ed1ebc01973d6859ad417f9f0052481049b59c4967df0c426baefaffd459220830f0dc193470f1cdc5e91f76ce0ffca96923",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca989be928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bca5416d2d002ed6036f",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 90, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 95},
+   "reply_data": {"balance": 95},
+   "request": "5ec7fffe004e25c9410a80201005d0bbfcb58b20a49acbc4a422426a386e42bc7b03ed1ebc01973d68b58b417f9f0052481049b59c4967db0d426baefaffd459220830f0dc193470f1cdc5e91f76ce0ffed6eac5",
+   "reply": "5ec7fffe0051ab564ace4d51b2323635d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca985be828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5a4c49cc4bc64a0bca5696d2d0048d23516",
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 95, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 0},
+   "reply_data": {"balance": 0},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 5},
+   "reply_data": {"balance": 5},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 5, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 258,
+   "data": {"volume": 182},
+   "reply_data": {"volume": 182},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 182, "step": 0, "balance": 5, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 258,
+   "data": {"volume": 180},
+   "reply_data": {"volume": 180},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 5, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 260,
+   "data": {"is_mute": 1},
+   "reply_data": {"is_mute": 1},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 5, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 260,
+   "data": {"is_mute": 0},
+   "reply_data": {"is_mute": 0},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 5, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 256,
+   "data": {"is_on": 0},
+   "reply_data": {"is_on": 0},
+   "events": [
+    {
+     "cmd": 256,
+     "data": {"is_on": false},
+     "after_s": 0.63
+    }
+   ],
+   "status": {"is_on": 0, "is_mute": 0, "volume": 180, "step": 0, "balance": 5, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 256,
+   "data": {"is_on": 1},
+   "reply_data": {"is_on": 1},
+   "events": [
+    {
+     "cmd": 344,
+     "data": {"display_mode": 2},
+     "after_s": 2.58
+    },
+    {
+     "cmd": 372,
+     "data": {"vu_meter_level": 0},
+     "after_s": 2.58
+    },
+    {
+     "cmd": 394,
+     "data": {"dc_detection_sensitivity": 1},
+     "after_s": 2.61
+    },
+    {
+     "cmd": 256,
+     "data": {"is_on": true},
+     "after_s": 2.61
+    },
+    {
+     "cmd": 258,
+     "data": {"volume": 180},
+     "after_s": 3.51
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 5, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 264,
+   "data": {"output_type": 6},
+   "reply_data": {"output_type": 6, "volume": 180, "step": 0},
+   "events": [
+    {
+     "cmd": 330,
+     "data": {"peq_index": 7},
+     "after_s": 0.27
+    },
+    {
+     "cmd": 258,
+     "data": {"volume": 180},
+     "after_s": 0.72
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 5, "headphone_gain": 0, "output_type": 6, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 264,
+   "data": {"output_type": 4},
+   "reply_data": {"output_type": 4, "volume": 180, "step": 0},
+   "events": [
+    {
+     "cmd": 330,
+     "data": {"peq_index": 1},
+     "after_s": 0.63
+    },
+    {
+     "cmd": 258,
+     "data": {"volume": 180},
+     "after_s": 1.08
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 5, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": -95},
+   "reply_data": {"balance": -95},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -95, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 258,
+   "data": {"volume": 182},
+   "reply_data": {"volume": 182},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 182, "step": 0, "balance": -95, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 258,
+   "data": {"volume": 180},
+   "reply_data": {"volume": 180},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -95, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 260,
+   "data": {"is_mute": 1},
+   "reply_data": {"is_mute": 1},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": -95, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 260,
+   "data": {"is_mute": 0},
+   "reply_data": {"is_mute": 0},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -95, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 256,
+   "data": {"is_on": 0},
+   "reply_data": {"is_on": 0},
+   "events": [
+    {
+     "cmd": 256,
+     "data": {"is_on": false},
+     "after_s": 0.27
+    }
+   ],
+   "status": {"is_on": 0, "is_mute": 0, "volume": 180, "step": 0, "balance": -95, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 256,
+   "data": {"is_on": 1},
+   "reply_data": {"is_on": 1},
+   "events": [
+    {
+     "cmd": 344,
+     "data": {"display_mode": 2},
+     "after_s": 2.88
+    },
+    {
+     "cmd": 372,
+     "data": {"vu_meter_level": 0},
+     "after_s": 2.88
+    },
+    {
+     "cmd": 394,
+     "data": {"dc_detection_sensitivity": 1},
+     "after_s": 2.97
+    },
+    {
+     "cmd": 256,
+     "data": {"is_on": true},
+     "after_s": 2.97
+    },
+    {
+     "cmd": 258,
+     "data": {"volume": 180},
+     "after_s": 3.87
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -95, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 264,
+   "data": {"output_type": 6},
+   "reply_data": {"output_type": 6, "volume": 180, "step": 0},
+   "events": [
+    {
+     "cmd": 330,
+     "data": {"peq_index": 7},
+     "after_s": 0.45
+    },
+    {
+     "cmd": 258,
+     "data": {"volume": 180},
+     "after_s": 0.9
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -95, "headphone_gain": 0, "output_type": 6, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 264,
+   "data": {"output_type": 4},
+   "reply_data": {"output_type": 4, "volume": 180, "step": 0},
+   "events": [
+    {
+     "cmd": 330,
+     "data": {"peq_index": 1},
+     "after_s": 0.63
+    },
+    {
+     "cmd": 258,
+     "data": {"volume": 180},
+     "after_s": 1.08
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": -95, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 0},
+   "reply_data": {"balance": 0},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 258,
+   "data": {"volume": 181},
+   "reply_data": {"volume": 181},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 181, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 370,
+   "data": {"step": 1},
+   "reply_data": {"step": 1},
+   "events": [
+    {
+     "cmd": 278,
+     "data": {"is_on": 1, "is_mute": 0, "volume": 90, "step": 1, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2},
+     "after_s": 1.71
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 90, "step": 1, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 370,
+   "data": {"step": 0},
+   "reply_data": {"step": 0},
+   "events": [
+    {
+     "cmd": 278,
+     "data": {"is_on": 1, "is_mute": 0, "volume": 181, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2},
+     "after_s": 1.44
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 181, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 258,
+   "data": {"volume": 180},
+   "reply_data": {"volume": 180},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 376,
+   "data": {"volume_memory_mode": 1},
+   "reply_data": {"volume_memory_mode": 1},
+   "events": [
+    {
+     "cmd": 258,
+     "data": {"volume": 180},
+     "after_s": 0.9
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 1}
+  },
+  {
+   "cmd": 354,
+   "data": {"headphone_gain": 1},
+   "reply_data": {"headphone_gain": 1},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 1, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 1}
+  },
+  {
+   "cmd": 354,
+   "data": {"headphone_gain": 0},
+   "reply_data": {"headphone_gain": 0},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 1}
+  },
+  {
+   "cmd": 370,
+   "data": {"step": 1},
+   "reply_data": {"step": 1},
+   "events": [
+    {
+     "cmd": 278,
+     "data": {"is_on": 1, "is_mute": 0, "volume": 90, "step": 1, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 1},
+     "after_s": 1.35
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 90, "step": 1, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 1}
+  },
+  {
+   "cmd": 370,
+   "data": {"step": 0},
+   "reply_data": {"step": 0},
+   "events": [
+    {
+     "cmd": 278,
+     "data": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 1},
+     "after_s": 1.71
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 1}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 5},
+   "reply_data": {"balance": 5},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 5, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 1}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 0},
+   "reply_data": {"balance": 0},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 1}
+  },
+  {
+   "cmd": 376,
+   "data": {"volume_memory_mode": 2},
+   "reply_data": {"volume_memory_mode": 2},
+   "events": [
+    {
+     "cmd": 258,
+     "data": {"volume": 180},
+     "after_s": 0.63
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 260,
+   "data": {"is_mute": 1},
+   "reply_data": {"is_mute": 1},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 344,
+   "data": {"display_mode": 0},
+   "reply_data": {"display_mode": 0},
+   "events": [
+    {
+     "cmd": 372,
+     "data": {"vu_meter_level": 0},
+     "after_s": 0.63
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 344,
+   "data": {"display_mode": 2},
+   "reply_data": {"display_mode": 2},
+   "events": [
+    {
+     "cmd": 372,
+     "data": {"vu_meter_level": 0},
+     "after_s": 0.81
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 274,
+   "data": {"brightness_type": 0},
+   "reply_data": {"brightness_type": 0},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 274,
+   "data": {"brightness_type": 1},
+   "reply_data": {"brightness_type": 1},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 346,
+   "data": {"theme": 5},
+   "reply_data": {"theme": 5},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 346,
+   "data": {"theme": 6},
+   "reply_data": {"theme": 6},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 404,
+   "data": {"dim_screen_type": 1},
+   "reply_data": {"dim_screen_type": 1},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 404,
+   "data": {"dim_screen_type": 0},
+   "reply_data": {"dim_screen_type": 0},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 403,
+   "data": {"dim_screen_timeout": 60},
+   "reply_data": {"dim_screen_timeout": 60},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 403,
+   "data": {"dim_screen_timeout": 0},
+   "reply_data": {"dim_screen_timeout": 0},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 372,
+   "data": {"vu_meter_level": 1},
+   "reply_data": {"vu_meter_level": 1},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 372,
+   "data": {"vu_meter_level": 0},
+   "reply_data": {"vu_meter_level": 0},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 374,
+   "data": {"vu_display_mode": 1},
+   "reply_data": {"vu_display_mode": 1},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 374,
+   "data": {"vu_display_mode": 0},
+   "reply_data": {"vu_display_mode": 0},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 284,
+   "data": {"filter": 1},
+   "reply_data": {"filter": 1},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 284,
+   "data": {"filter": 0},
+   "reply_data": {"filter": 0},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 368,
+   "data": {"polarity": 1},
+   "reply_data": {"polarity": 1},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 368,
+   "data": {"polarity": 0},
+   "reply_data": {"polarity": 0},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 5},
+   "reply_data": {"balance": 5},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 5, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 350,
+   "data": {"balance": 0},
+   "reply_data": {"balance": 0},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 396,
+   "data": {"crossfeed_type": 1},
+   "reply_data": {"crossfeed_type": 1},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 396,
+   "data": {"crossfeed_type": 2},
+   "reply_data": {"crossfeed_type": 2},
+   "events": [
+    {
+     "cmd": 398,
+     "data": {"convolution": 0},
+     "after_s": 0.63
+    },
+    {
+     "cmd": 400,
+     "data": {"simple": 0},
+     "after_s": 0.63
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 336,
+   "data": {"enable": 0},
+   "reply_data": {"enable": false},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 336,
+   "data": {"enable": 1},
+   "reply_data": {"enable": true},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 330,
+   "data": {"peq_index": 2},
+   "reply_data": {"peq_index": 2},
+   "events": [
+    {
+     "cmd": 330,
+     "data": {"peq_index": 2},
+     "after_s": 0.63
+    },
+    {"cmd": 334, "after_s": 1.71}
+   ],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 330,
+   "data": {"peq_index": 1},
+   "reply_data": {"peq_index": 1},
+   "events": [
+    {
+     "cmd": 330,
+     "data": {"peq_index": 1},
+     "after_s": 0.63
+    },
+    {"cmd": 334, "after_s": 1.44}
+   ],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 370,
+   "data": {"step": 1},
+   "reply_data": {"step": 1},
+   "events": [
+    {
+     "cmd": 278,
+     "data": {"is_on": 1, "is_mute": 1, "volume": 90, "step": 1, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2},
+     "after_s": 1.71
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 90, "step": 1, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 370,
+   "data": {"step": 0},
+   "reply_data": {"step": 0},
+   "events": [
+    {
+     "cmd": 278,
+     "data": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2},
+     "after_s": 1.71
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 354,
+   "data": {"headphone_gain": 1},
+   "reply_data": {"headphone_gain": 1},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 1, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 354,
+   "data": {"headphone_gain": 0},
+   "reply_data": {"headphone_gain": 0},
+   "events": [],
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  },
+  {
+   "cmd": 260,
+   "data": {"is_mute": 0},
+   "reply_data": {"is_mute": 0},
+   "events": [
+    {
+     "cmd": 258,
+     "data": {"volume": 180},
+     "after_s": 0.36
+    }
+   ],
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2}
+  }
+ ]
+}

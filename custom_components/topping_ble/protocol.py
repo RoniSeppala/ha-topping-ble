@@ -274,6 +274,16 @@ def verify_control(
         ):
             # Waking from muted standby clears mute without a mute event.
             continue
+        if (
+            field == "volume"
+            and command == CMD_STEP
+            and (before.raw["step"], value) == (1, 0)
+            and type(expected) is int
+            and after.raw["volume"] == expected + 1
+        ):
+            # At 1 dB steps the device hides a half decibel of extra attenuation
+            # and restores it with 0.5 dB steps.
+            continue
         if after.raw[field] != expected:
             raise ProtocolError(
                 "state_mismatch",

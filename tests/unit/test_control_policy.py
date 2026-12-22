@@ -489,12 +489,11 @@ SETTINGS = [
 
 
 @pytest.mark.parametrize("command,field,value", SETTINGS)
-def test_settings_need_no_limit_but_a_supported_unmuted_status(
+def test_settings_need_no_limit_but_a_supported_status(
     command: int, field: str, value: int
 ) -> None:
     validate_policy(supported(), command, value, {})
-    with pytest.raises(ProtocolError, match="under mute"):
-        validate_policy(supported(is_mute=1), command, value, {})
+    validate_policy(supported(is_mute=1), command, value, {})
     for changes in ({"is_on": 0}, {"bt_version": 261}, {"device_name": "DX5"}):
         with pytest.raises(ProtocolError) as failure:
             validate_policy(supported(**changes), command, value, {})
@@ -563,13 +562,11 @@ def test_gain_needs_an_active_headphone_output(output: int, allowed: int) -> Non
 
 
 @pytest.mark.parametrize("command,value", [(354, 0), (354, 1), (370, 1), (350, 0)])
-def test_level_settings_reject_mute_standby_and_fixed_dac(
-    command: int, value: int
-) -> None:
+def test_level_settings_reject_standby_and_fixed_dac(command: int, value: int) -> None:
     options = dict.fromkeys(LIMIT_KEYS, 0)
     validate_policy(supported(volume=180), command, value, options)
+    validate_policy(supported(volume=180, is_mute=1), command, value, options)
     for changes in (
-        {"is_mute": 1},
         {"is_on": 0},
         {"mode": 1, "output_type": 6, "volume": 0},
     ):
@@ -589,7 +586,12 @@ def test_step_change_keeps_the_level(
     before = supported(step=step, volume=volume)
     validate_policy(before, 370, value, {})
     verify_control(before, supported(step=value, volume=expected), 370, value)
-    for reported in {expected + 1, max(expected - 1, 0), volume} - {expected}:
+    # Only the return to 0.5 dB steps may reveal a hidden half decibel.
+    hidden = {expected + 1} if step == 1 and value == 0 else set()
+    for reported in hidden:
+        verify_control(before, supported(step=value, volume=reported), 370, value)
+    wrong = {expected + 1, expected + 2, max(expected - 1, 0), volume}
+    for reported in wrong - {expected} - hidden:
         with pytest.raises(ProtocolError):
             verify_control(before, supported(step=value, volume=reported), 370, value)
     with pytest.raises(ProtocolError):
@@ -663,3 +665,16 @@ def test_gain_and_balance_changes_keep_every_other_setting(
             verify_control(
                 before, DeviceStatus({**after.raw, **changes}), command, value
             )
+
+
+@pytest.mark.parametrize("command,value", [(264, 6), (256, 1)])
+def test_muted_routing_and_wake_need_a_centred_balance(
+    command: int, value: int
+) -> None:
+    options = dict.fromkeys(LIMIT_KEYS, 0)
+    muted = supported(is_mute=1, is_on=int(command != 256))
+    validate_policy(muted, command, value, options)
+    with pytest.raises(ProtocolError, match="unverified"):
+        validate_policy(
+            DeviceStatus({**muted.raw, "balance": 5}), command, value, options
+        )

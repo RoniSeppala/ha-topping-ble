@@ -123,11 +123,6 @@ def validate_setting_context(status: DeviceStatus, command: int) -> None:
         return
     if type(status.raw.get(CONTROL_ARGUMENTS[command][0])) is not int:
         raise ProtocolError("policy_rejected", "Unknown current setting")
-    if status.raw["is_mute"] != 0:
-        # A volume setter clears mute; these setters were only measured unmuted.
-        raise ProtocolError(
-            "policy_rejected", "Changing this setting under mute is unverified"
-        )
     if command in SETTING_OPTIONS:
         return
     if status.raw["mode"] != 0:

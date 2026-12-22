@@ -45,7 +45,7 @@ Two buttons manage communication with the device: **Retrieve status** in fresh m
 
 Every other integer field of the recorded 49-field status has a diagnostic raw sensor named after the protocol field, for example **Filter (raw)** or **XMOS version (raw)**. These 42 sensors are disabled by default; enable them individually in the entity settings. Their values are reported without interpretation, and the firmware fields are not converted to version strings. The known codes are listed in the [control protocol](control-protocol.md#setters-for-the-remaining-settings-pr-77). A field missing from the device status, or carrying a non-integer value, is shown as unknown. The device name field is not exposed. These sensors are read-only and send no setters.
 
-Fourteen preview control entities change the device. They are unavailable until **Enable device control** is turned on in the integration options, and remain unavailable whenever the current status does not meet the safety requirements in [device control](#device-control).
+Seventeen preview control entities change the device. They are unavailable until **Enable device control** is turned on in the integration options, and remain unavailable whenever the current status does not meet the safety requirements in [device control](#device-control).
 
 | Entity | Platform | Action |
 | --- | --- | --- |
@@ -58,6 +58,8 @@ Fourteen preview control entities change the device. They are unavailable until 
 | VU meter display, VU meter reference level | Select | Set where the VU meter is shown and its reference level |
 | Dim screen delay, Dim screen style | Select | Set when and how the display dims |
 | PCM filter, Polarity | Select | Set the digital filter and the output polarity |
+| Headphone gain, Volume step control | Select | Select low or high headphone gain, and 0.5 or 1 dB volume steps |
+| Balance | Number (dB) | Sets the channel balance from −9.5 (left) to 9.5 dB (right) in 0.5 dB steps |
 
 ## Connection lifecycle and polling
 
@@ -125,11 +127,18 @@ The integration communicates only with the selected address. It uses a status qu
 
 Enable **Enable device control** in the integration options to activate the preview control entities. Control is disabled by default on new and existing entries. **Mute control** explicitly mutes when turned on and unmutes when turned off. **Power control** represents awake and standby, **Volume control** uses decibels, shows a pending request's target until it completes or fails, and offers no level louder than the effective configured maximum (or the reported level, when it is louder or the limit is unset), and **Input control** and **Output control** expose the confirmed device-enabled choices.
 
-The nine display, PCM filter and polarity selectors offer exactly the values and labels of the official app. They need no volume limit, because they do not change the volume setting. They are unavailable in standby and while muted: a volume change is known to cancel mute, and these settings have not been tested under mute. Each change reads the status before and after, and fails if the setting is not confirmed or if volume, mute, gain, input, output or another safety setting changed. The front panel can also change these settings. In persistent mode the display mode and VU reference level follow at once from recorded notifications; the others follow at the next status read at the latest.
+The nine display, PCM filter and polarity selectors offer exactly the values and labels of the official app. They need no volume limit, because they do not change the volume setting. They are unavailable in standby. They work while muted, and do not cancel mute. Each change reads the status before and after, and fails if the setting is not confirmed or if volume, mute, gain, input, output or another safety setting changed. The front panel can also change these settings. In persistent mode the display mode and VU reference level follow at once from recorded notifications; the others follow at the next status read at the latest.
+
+**Headphone gain**, **Volume step control** and **Balance** can affect loudness, so they have extra rules. They are unavailable in standby and in fixed DAC mode, and they also work while muted:
+
+- High gain is accepted only when the high-gain limit of every active headphone output is configured and the current volume is within it. The volume setting itself does not change, so the sound becomes louder. Low gain is always accepted. Gain needs an active headphone output.
+- Changing the volume step keeps the level in decibels. At a half-decibel level such as −90.5 dB the device would report −90 dB after a change to 1 dB steps, so that change is rejected; adjust the volume by 0.5 dB first.
+- It is not known whether balance boosts one channel or lowers the other. The balance offset therefore counts as a possible boost in every volume limit check, and the offered maximum volume is lower by the same amount. Any balance change needs the limits of the active outputs.
+- With balance off centre, waking while muted and changing the input or output while muted are rejected, because they have not been tested.
 
 Existing read-only sensors retain their identifiers. Setup, reload, restart, pause, recovery and entity restoration send no setters.
 
-The preview requires DX5 II firmware with raw versions 611, 611 and 260, known input/output, gain, volume step and memory codes, balance, power trigger, trigger output and remote mute code 0, and output-based PEQ and crossfeed memory (code 1). All controls except power require awake status. Volume adjustment under mute is rejected because the verified BLE behaviour cancels mute.
+The preview requires DX5 II firmware with raw versions 611, 611 and 260, known input/output, gain, volume step, balance and memory codes, power trigger, trigger output and remote mute code 0, and output-based PEQ and crossfeed memory (code 1). All controls except power require awake status. Volume adjustment under mute is rejected because the verified BLE behaviour cancels mute.
 
 PRE volume uses −99 to 0 dB at the active 0.5 or 1 dB step, with exact validation and no rounding toward a louder output.
 
@@ -151,7 +160,7 @@ Volume memory following an output or input can restore a different volume and he
 
 Output changes require configured limits on both the present and destination physical outputs. Muted routing is available in both directions for the measured low-gain, 0.5 dB, disabled-memory USB/OPT and HPA BAL/LO BAL route pairs; all four directions were physically observed.
 
-Waking the device from muted standby also unmutes it (see [control protocol](control-protocol.md#home-assistant-acceptance-observations-pr-53)). Wake while muted is therefore accepted only when the stored volume is within the configured limits, and completes only when full status reports the device awake and unmuted. It is rejected for fixed DAC output and high gain, where it is unverified.
+Waking the device from muted standby also unmutes it (see [control protocol](control-protocol.md#home-assistant-acceptance-observations-pr-53)). Wake while muted is therefore accepted only when the stored volume is within the configured limits, and completes only when full status reports the device awake and unmuted. It is rejected for fixed DAC output, high gain and balance off centre, where it is unverified.
 
 The fixed DAC operations additionally require disabled memory, low gain and the 0.5 dB setting as measured.
 

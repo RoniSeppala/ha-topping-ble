@@ -12,7 +12,8 @@ Use this when: sending or changing any command that alters the DX5 II, or testin
 | 262 input | `{"input_type": code}` | 0 USB, 1 OPT, 2 COAX, 3 BT | Verified official-app setters and direct USB/OPT round trip |
 | 264 output | `{"output_type": code}` | 0 ALL, 1 HPA ALL, 2 LO ALL, 3 HPA SE, 4 HPA BAL, 5 LO SE, 6 LO BAL | Verified official-app setters and direct HPA BAL/LO BAL round trip |
 | 274, 284, 344, 346, 368, 372, 374, 403, 404: display, PCM filter and polarity | One integer field each | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) | Captured from the official app and replayed directly. Implemented in production, while awake and unmuted; Home Assistant control is **verified (simulated)** only |
-| Gain, step, balance, PEQ, crossfeed and other settings | | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) | Captured from the official app, some replayed directly. Not implemented in production |
+| 354 gain, 370 volume step, 350 balance | | See [gain, volume step and balance](#gain-volume-step-and-balance-pr-83) | Verified (hardware) by direct BLE and the official app. Preview setters |
+| PEQ, crossfeed and other settings | | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) | Captured from the official app, some replayed directly. Not implemented in production |
 | Authentication (commands 1 and 2) | Official app initiated an exchange; direct tests succeeded without initiating one | Reason unknown (existing pairing or device state may contribute) | No authentication material retained |
 
 Hard constraints for any control code:
@@ -123,7 +124,7 @@ All listed values are **verified (hardware)** as accepted by the device. The lab
 | 404 | `dim_screen_type` | 0 Show Input Only, 1 Completely Off | yes |
 | 350 | `balance` | Tenths of a decibel in steps of 5: negative left, positive right, 0 centre. The app stops at ±95 (9.5 dB) | yes |
 | 354 | `headphone_gain` | 0 Low, 1 High. Raw volume and mute were unchanged | yes |
-| 370 | `step` | 0 0.5 dB, 1 1 dB. The level was kept while the raw volume changed between 180 and 90 | yes |
+| 370 | `step` | 0 0.5 dB, 1 1 dB. The level was kept while the raw volume changed between 180 and 90; see [half-decibel levels](#gain-volume-step-and-balance-pr-83) | yes |
 | 330 | `peq_index` | 1–7, the seven PEQ slots | yes |
 | 336 | `enable` | 0 off, 1 on; the reply holds a Boolean | yes |
 | 396 | `crossfeed_type` | 0 C presets, 1 S presets, 2 off | yes |
@@ -149,6 +150,17 @@ All listed values are **verified (hardware)** as accepted by the device. The lab
 - With Bluetooth set to Off or Bluetooth Input Only, the control link stayed up and the app could connect again, and with Off the app still listed BT as an input. The effect on Bluetooth audio was not tested.
 - Changing aptX dropped the link. The app reconnected without help after about a minute.
 - The app put the device in standby and woke it. Volume, gain, routing, crossfeed and PEQ were kept.
+
+### Gain, volume step and balance (PR 83)
+
+On 22 December 2026 a direct Windows connection repeated these setters under supervision at −90 dB, with PRE mode, USB, HPA BAL and all outputs disconnected. A full status followed every setter, and the device was restored. The [fixture](../tests/unit/fixtures/dx5_ii_level_settings_evidence.json) holds every step. All statements are **verified (hardware)** for firmware 611/611/260 unless marked.
+
+- **Balance**: all 39 values from −95 to 95 were accepted and read back. With balance 5 and −95, volume changes, mute, unmute, standby, wake and a HPA BAL → LO BAL → HPA BAL round trip kept the balance and the volume. Whether balance boosts one channel or lowers the other is **unknown**, because nothing was measured at the outputs.
+- **Volume step**: from raw 181 (−90.5 dB), step 1 reported raw 90 (−90 dB). Returning to step 0 reported raw 181 again, so the device hides the half decibel rather than losing it. The level at the outputs while it is hidden is **unknown**.
+- An unsolicited full status arrived 1.3 to 1.8 seconds after every step setter, and after no other setter in this session.
+- **Volume Memory on Output**: gain, step and balance behaved as with Disabled, and kept −90 dB.
+- **Under mute**: no display, filter, polarity, gain, step, balance, crossfeed or PEQ setter cancelled mute. Only volume setters are known to do so.
+- Not tested: these setters in fixed DAC mode, and muted routing or muted wake with balance off centre.
 
 ### Memory recall
 
@@ -205,7 +217,8 @@ Compared with TOPPING Home 2.0.0 on 22 December 2026, on the settings pages show
 | --- | --- | --- |
 | Standby/wake, mute, volume, input, output | As in the [quick reference](#quick-reference) | 256, 260, 258, 262, 264, implemented |
 | Display, PCM filter, polarity | [Table above](#setters-for-the-remaining-settings-pr-77) | App and direct, implemented |
-| Balance, gain, volume step, PEQ slot and on/off, crossfeed | [Table above](#setters-for-the-remaining-settings-pr-77) | App and direct |
+| Balance, gain, volume step | [Section above](#gain-volume-step-and-balance-pr-83) | App and direct, implemented |
+| PEQ slot and on/off, crossfeed | [Table above](#setters-for-the-remaining-settings-pr-77) | App and direct |
 | Memory modes, Bluetooth, aptX, remote, power trigger, trigger output, language, switching mode, S/PDIF input, key assignments | [Table above](#setters-for-the-remaining-settings-pr-77); key lists contain further choices with unknown codes: Input Select, Mute, Power Trigger, PCM Filter, Gain, Crossfeed, Play/Pause, Previous Track | App |
 | Line out mode | Preamp or fixed-level DAC, `mode` | 288, front-panel events only |
 | Output options, manual switching range, cycle switching range | Selection of enabled routes, `input_options` and `output_options` | 364 and 366, recorded from the app on 21 December 2026 without a preserved fixture; not implemented |
