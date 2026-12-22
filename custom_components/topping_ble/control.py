@@ -222,8 +222,17 @@ def validate_policy(
         raise ProtocolError(
             "policy_rejected", "Requested volume exceeds the configured maximum"
         )
-    if command == CMD_POWER and value == 1 and status.raw["is_mute"] == 1:
-        raise ProtocolError("policy_rejected", "Wake while muted is unverified")
+    if (
+        command == CMD_POWER
+        and value == 1
+        and status.raw["is_mute"] == 1
+        and (fixed_dac or gain != 0)
+    ):
+        # Waking clears mute, so the ceiling above must hold. Only low-gain
+        # preamplifier operation has been measured.
+        raise ProtocolError(
+            "policy_rejected", "Wake while muted is unverified for this configuration"
+        )
 
 
 def is_baseline_fresh(

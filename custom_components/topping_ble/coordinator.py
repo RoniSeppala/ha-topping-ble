@@ -62,6 +62,8 @@ from .transport import (
 _LOGGER = logging.getLogger(__name__)
 _FAILURE_BACKOFF = (60, 120, 240, 300)
 CONTROL_DEADLINE = 10
+# Delay before one read-only status after a temporary control connection failed.
+CONTROL_RECOVERY_DELAY = 5
 VOLUME_COALESCE = 0.15
 VOLUME_BASELINE_REUSE = 0.5
 # An unconfirmed power command fences control until a full status read either
@@ -86,6 +88,13 @@ class ControlIntent:
     superseded: bool = False
     submitted: bool = False
     reuse_until: float = 0.0
+    # The value was fixed after the preliminary status on a fresh connection.
+    bound: bool = False
+    # The value now belongs to a newer request, which reports the outcome.
+    adopted: bool = False
+    # The request whose fresh connection writes this one, and how that ended.
+    carrier: ControlIntent | None = None
+    error: str | None = None
 
 
 class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
@@ -133,6 +142,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         self._shutdown_lock = asyncio.Lock()
         self._shutdown_complete = False
         self._stopping = False
+        self._recovery: asyncio.TimerHandle | None = None
         self._persistent_monitor = (
             PersistentMonitor(self, POLLING_INTERVALS[mode])
             if self.persistent and self.monitoring_enabled
@@ -252,7 +262,52 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 and not request.cancelled
             ):
                 request.superseded = True
+        intent = self._intent
+        if self._persistent_monitor is None and intent is not None and not intent.bound:
+            # Keep the connection being opened: it writes only the newest value.
+            if self._pending_volume is not None:
+                self._pending_volume.cancelled = True
+                self._pending_volume = None
+            return
         self.invalidate_pending_volume()
+
+    def _bind_volume(self, request: ControlIntent) -> int:
+        """Fix the value for an open fresh connection to the newest request."""
+        request.bound = True
+        if request.superseded and not request.cancelled:
+            latest = self._pending_volume
+            if latest is None:
+                request.cancelled = True
+            else:
+                self._pending_volume = None
+                latest.carrier = request
+                request.adopted = True
+                request.superseded = False
+                request.value = latest.value
+                request.deadline = latest.deadline
+                request.context = latest.context
+        return request.value
+
+    def _schedule_recovery(self) -> None:
+        """Confirm the device state once after an uncertain fresh control."""
+        if self._persistent_monitor is not None or self._stopping:
+            return
+        self._cancel_recovery()
+
+        def recover() -> None:
+            self._recovery = None
+            entry = self.config_entry
+            if entry is not None and not self._stopping:
+                entry.async_create_background_task(
+                    self.hass, self.async_refresh(), "topping_ble control recovery"
+                )
+
+        self._recovery = self.hass.loop.call_later(CONTROL_RECOVERY_DELAY, recover)
+
+    def _cancel_recovery(self) -> None:
+        if self._recovery is not None:
+            self._recovery.cancel()
+            self._recovery = None
 
     def reconcile_volume_context(self, status: DeviceStatus) -> None:
         """Revoke an unsent volume request when monitoring observes a change."""
@@ -342,11 +397,24 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 await asyncio.sleep(max(0, self._volume_due - loop.time()))
                 while self._control_task is not None and not request.cancelled:
                     await self._control_finished.wait()
+                    if request.carrier is not None:
+                        break
         except TimeoutError:
-            raise HomeAssistantError("Volume request expired") from None
+            if request.carrier is None:
+                raise HomeAssistantError("Volume request expired") from None
+            # The write itself is bounded by the same deadline.
+            await self._control_finished.wait()
+        except asyncio.CancelledError:
+            if request.carrier is not None and not request.carrier.submitted:
+                request.carrier.cancelled = True
+            raise
         finally:
             if self._pending_volume is request:
                 self._pending_volume = None
+        if request.carrier is not None:
+            if request.carrier.error is not None:
+                raise HomeAssistantError(request.carrier.error)
+            return
         if request.cancelled:
             if request.superseded:
                 _LOGGER.debug("Volume request superseded by a newer request")
@@ -377,15 +445,30 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
     def _accept_status(self, status: DeviceStatus) -> None:
         """Record a full status read and settle what depended on it."""
+        self._cancel_recovery()
         self._failures = 0
         self.last_success = datetime.now(UTC)
         self.reconcile_volume_context(status)
         self.confirm_power_recovery(status)
 
     async def _execute(self, request: ControlIntent) -> None:
+        """Run one control, reporting failure through the request that owns it."""
+        try:
+            await self._execute_control(request)
+        except HomeAssistantError as error:
+            request.error = str(error)
+            if not request.adopted:
+                raise
+            _LOGGER.debug("Newest volume request failed: %s", error)
+        except asyncio.CancelledError:
+            request.error = "Control request cancelled"
+            raise
+
+    async def _execute_control(self, request: ControlIntent) -> None:
         """Serialise explicit control with entry-owned monitoring."""
         if self._control_task is not None or not self.available_for(request.command):
             raise HomeAssistantError("Device control is unavailable or busy")
+        self._cancel_recovery()
         self._intent = request
         self._control_task = asyncio.current_task()
         self._control_finished.clear()
@@ -467,6 +550,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     policy,
                     submitted,
                     on_acknowledged=acknowledged,
+                    resolve=(
+                        (lambda: self._bind_volume(request))
+                        if request.command == CMD_VOLUME
+                        else None
+                    ),
                 )
             if self._stopping:
                 raise HomeAssistantError("Device entry is stopping")
@@ -507,6 +595,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if error.reason not in ("busy", "not_ready"):
                 self.invalidate_pending_volume()
                 self.async_set_update_error(UpdateFailed(str(error)))
+                if not error.cleanup_failed:
+                    self._schedule_recovery()
             elif request.superseded:
                 _LOGGER.debug("Volume request superseded before write: %s", error)
                 return
@@ -515,6 +605,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             self.invalidate_pending_volume()
             if not self._stopping:
                 self.async_set_update_error(UpdateFailed("Control request cancelled"))
+                self._schedule_recovery()
             raise
         finally:
             if acquired:
@@ -584,6 +675,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if self._shutdown_complete:
                 return
             self._stopping = True
+            self._cancel_recovery()
             self.invalidate_pending_volume()
             # The native refresh finally block can run while cancellation settles.
             self.update_interval = None

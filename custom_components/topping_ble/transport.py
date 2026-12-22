@@ -776,8 +776,13 @@ class PersistentSession(_Transaction):
         baseline_verified: bool = True,
         verify_on_session: bool = False,
         on_acknowledged: Callable[[DeviceStatus], None] | None = None,
+        resolve: Callable[[], int] | None = None,
     ) -> DeviceStatus:
-        """Perform one absolute command on a validated connection."""
+        """Perform one absolute command on a validated connection.
+
+        A resolver may replace the value once, after the preliminary status and
+        before the policy check.
+        """
         # Validate before reading or writing anything on behalf of this request.
         field = CONTROL_ARGUMENTS[command][0]
         arguments = {field: value}
@@ -790,6 +795,10 @@ class PersistentSession(_Transaction):
             fresh_status = before if baseline is None else None
             prepared_at = self._loop.time()
             self._check_control_events(before)
+            if resolve is not None:
+                value = resolve()
+                arguments = {field: value}
+                build_request(command, 1, arguments)
 
             def check_before_write() -> None:
                 if not authorised():
@@ -857,11 +866,14 @@ class PersistentSession(_Transaction):
                     async with asyncio.timeout(POWER_TRANSITION_TIMEOUT):
                         while True:
                             after = await self.read_status()
-                            if after.raw["is_on"] == value:
+                            reached = after.raw["is_on"] == value
+                            if reached and (value == 0 or after.raw["is_mute"] == 0):
                                 break
-                            old_power = before.raw["is_on"]
-                            assert type(old_power) is int
-                            verify_control(before, after, command, old_power)
+                            # A wake from muted standby also clears mute, which
+                            # the status may report slightly later.
+                            power = value if reached else before.raw["is_on"]
+                            assert type(power) is int
+                            verify_control(before, after, command, power)
                             self._check_control_events(expected)
                             await asyncio.sleep(0.25)
                 except TimeoutError:
@@ -948,13 +960,14 @@ class PersistentSession(_Transaction):
                     "volume",
                     "input_type",
                     "headphone_gain",
+                    "dc_detection_sensitivity",
                 )
-                and status.raw[event.field] != event.value
+                and status.raw.get(event.field) != event.value
             ):
                 raise ProtocolError(
                     "state_mismatch",
                     f"Conflicting state event during control: {event.field} "
-                    f"event {event.value!r}, status {status.raw[event.field]!r}",
+                    f"event {event.value!r}, status {status.raw.get(event.field)!r}",
                 )
 
     async def _exchange(
@@ -1102,6 +1115,7 @@ async def async_set_control(
     submitted: Callable[[DeviceStatus], None],
     *,
     on_acknowledged: Callable[[DeviceStatus], None] | None = None,
+    resolve: Callable[[], int] | None = None,
 ) -> DeviceStatus:
     """Complete an entire control operation on a single temporary connection."""
     session = PersistentSession(lambda _: None, lambda: None)
@@ -1115,4 +1129,5 @@ async def async_set_control(
             submitted,
             verify_on_session=True,
             on_acknowledged=on_acknowledged,
+            resolve=resolve,
         )

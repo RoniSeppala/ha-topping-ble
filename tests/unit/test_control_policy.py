@@ -263,8 +263,41 @@ def test_muted_routing_only_in_verified_context() -> None:
             validate_policy(DeviceStatus({**muted.raw, **changed}), 264, 6, options)
     with pytest.raises(ProtocolError, match="Muted routing"):
         validate_policy(muted, 262, 2, options)
-    with pytest.raises(ProtocolError, match="Wake while muted"):
-        validate_policy(DeviceStatus({**muted.raw, "is_on": 0}), 256, 1, options)
+
+
+def test_muted_wake_requires_the_limits_of_an_unmute() -> None:
+    """Waking clears mute, so the stored volume must satisfy the ceiling."""
+    standby = status(is_on=0, is_mute=1, volume=164)
+    validate_policy(standby, 256, 1, {"max_volume_hpa_bal": 164})
+    with pytest.raises(ProtocolError, match="maximum"):
+        validate_policy(standby, 256, 1, {"max_volume_hpa_bal": 165})
+    with pytest.raises(ProtocolError, match="limit"):
+        validate_policy(standby, 256, 1, {})
+    with pytest.raises(ProtocolError, match="Wake while muted is unverified"):
+        validate_policy(
+            status(is_on=0, is_mute=1, volume=164, headphone_gain=1),
+            256,
+            1,
+            {"max_volume_hpa_bal_high": 164},
+        )
+
+
+def test_verified_wake_may_only_clear_mute() -> None:
+    muted = status(is_on=0, is_mute=1, volume=164)
+    verify_control(muted, status(is_mute=0, volume=164), 256, 1)
+    verify_control(muted, status(is_mute=1, volume=164), 256, 1)
+    for before, after, value in (
+        (muted, status(is_mute=0, volume=163), 1),
+        (muted, status(is_mute=0, volume=164, headphone_gain=1), 1),
+        # Mute must not appear, nor clear without a wake.
+        (status(is_on=0, volume=164), status(is_mute=1, volume=164), 1),
+        (muted, status(is_on=0, volume=164), 1),
+        (muted, status(is_on=0, volume=164), 0),
+        (status(is_mute=1, volume=164), status(volume=164), 1),
+        (status(is_mute=1, volume=164), status(is_on=0, volume=164), 0),
+    ):
+        with pytest.raises(ProtocolError):
+            verify_control(before, after, 256, value)
 
 
 def test_fixed_dac_requires_explicit_zero_limits() -> None:

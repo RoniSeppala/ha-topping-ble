@@ -274,7 +274,7 @@ class PersistentMonitor:
         ):
             return
         status = self.coordinator.data
-        if status.raw[event.field] != event.value:
+        if status.raw.get(event.field) != event.value:
             if event.field == "is_on":
                 self._control_dirty = True
                 self._pending_control_baseline = None
@@ -416,7 +416,7 @@ class PersistentMonitor:
                     else:
                         raw.pop(field, None)
             for field, value in self._request_events.items():
-                if raw[field] != value:
+                if raw.get(field) != value:
                     self._schedule_event_refresh()
                 if field not in ("volume", "headphone_gain") or not self._routing_dirty:
                     raw[field] = value

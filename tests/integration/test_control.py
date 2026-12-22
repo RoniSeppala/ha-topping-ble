@@ -1,8 +1,10 @@
 """Exercise opt-in mute through real Home Assistant switch services."""
 
 import asyncio
+import json
 import logging
 from collections.abc import AsyncIterator, Callable
+from pathlib import Path
 from typing import Any, Protocol
 from unittest.mock import patch
 
@@ -36,6 +38,16 @@ from .conftest import (
 )
 from .test_persistent import press
 
+# Frames recorded from the device, not produced by the encoder under test.
+WAKE_FRAMES = [
+    bytes.fromhex(event["hex"])
+    for event in json.loads(
+        (Path(__file__).parents[1] / "unit/fixtures/dx5_ii_wake_events.json").read_text(
+            encoding="utf-8"
+        )
+    )["events"]
+]
+
 
 class ControlDevice:
     """One simulated physical device whose state survives BLE disconnection."""
@@ -48,6 +60,7 @@ class ControlDevice:
             "volume": 151,
             "trigger_out": 0,
             "remote_mute": 0,
+            "dc_detection_sensitivity": 1,
         }
         self.hold: asyncio.Event | None = None
         self.entered = asyncio.Event()
@@ -57,6 +70,10 @@ class ControlDevice:
         self.delayed_wake = False
         self.wake_pending = False
         self.stuck_wake = False
+        self.late_unmute = False
+        # Wake events overtaking the confirming status, or following it.
+        self.wake_frames_early: list[bytes] = []
+        self.wake_frames_late: list[bytes] = []
         self.partial_after_volume = False
 
     def configure(self, gatt: SimulatedGatt) -> None:
@@ -77,10 +94,21 @@ class ControlDevice:
                     # The mute overtakes a status which still reports unmuted.
                     self.mute = 1
                     gatt.emit(event_frame(260, is_mute=True))
+                early, self.wake_frames_early = self.wake_frames_early, []
+                late, self.wake_frames_late = self.wake_frames_late, []
+                if self.settings.get("is_on") != 1:
+                    self.wake_frames_early, self.wake_frames_late = early, late
+                    early = late = []
+                for frame in early:
+                    gatt.emit(frame)
                 gatt.emit_status(status)
+                for frame in late:
+                    gatt.emit(frame)
                 if self.partial_after_volume and self.settings["volume"] == 152:
                     self.partial_after_volume = False
                     gatt.emit(UNSOLICITED[:4])
+                if self.late_unmute and self.settings.get("is_on") == 1:
+                    self.mute = 0
                 if self.wake_pending:
                     self.wake_pending = False
                     self.settings["is_on"] = 1
@@ -106,6 +134,8 @@ class ControlDevice:
                     self.wake_pending = True
                 else:
                     self.settings[field] = value
+                    if request["cmd"] == 256 and value == 1 and not self.late_unmute:
+                        self.mute = 0
                 if self.ack_hold is not None:
                     self.setter_entered.set()
                     await self.ack_hold.wait()
@@ -457,6 +487,9 @@ async def test_volume_superseded_during_preflight_finishes_silently(
     simulation.clients[-1].expected_setters.append((258, 154))
     assert device.settings["volume"] == 154
     assert runtime.last_update_success
+    if mode == "fresh":
+        # The connection opened for the replaced value writes the newest one.
+        assert simulation.commands == [[278], [278, 258, 278]]
 
 
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])
@@ -691,7 +724,8 @@ async def test_volume_superseded_while_waiting_for_poll_finishes_silently(
     ("event", "detail"),
     [
         (event_frame(330, peq_index=1), "peq_index event 1"),
-        (event_frame(394, dc_detection_sensitivity=1), "command 394"),
+        (event_frame(390, unmapped=1), "command 390"),
+        (event_frame(394, dc_detection_sensitivity=2), "event 2, status 1"),
         # An unsolicited full status is never trusted as the preliminary read.
         (event_frame(278, volume=0), "command 278"),
     ],
@@ -779,6 +813,191 @@ async def test_unconfirmed_wake_fence_clears_on_full_status_after_window(
     await wait_until(lambda: entry.runtime_data.available_for(256))
     assert entry.runtime_data.address not in pending
     assert entry.runtime_data.data.raw["is_on"] == 0
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+@pytest.mark.parametrize("muted", [0, 1])
+@pytest.mark.parametrize("split", range(6))
+async def test_recorded_wake_events_do_not_fail_a_confirmed_wake(
+    simulation: Simulation,
+    mode: str,
+    muted: int,
+    split: int,
+    setup_control: SetupControl,
+) -> None:
+    """The events may arrive on either side of the confirming status."""
+    device = ControlDevice()
+    device.mute = muted
+    device.settings.update(is_on=0, volume=180)
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=180)
+    runtime = entry.runtime_data
+    device.wake_frames_early = WAKE_FRAMES[:split]
+    device.wake_frames_late = WAKE_FRAMES[split:]
+    await runtime.async_set_power(1)
+    client = simulation.clients[-1]
+    client.expected_setters.append((256, 1))
+    assert runtime.last_update_success
+    assert (runtime.data.raw["is_on"], runtime.data.raw["is_mute"]) == (1, 0)
+    assert runtime.available_for(256)
+    if mode == "persistent":
+        assert simulation.clients == [client]
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_muted_wake_waits_for_the_reported_unmute(
+    simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    """The first awake status may still report mute; it must not be published."""
+    device = ControlDevice()
+    device.mute = 1
+    device.late_unmute = True
+    device.settings["is_on"] = 0
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=151)
+    runtime = entry.runtime_data
+    await runtime.async_set_power(1)
+    simulation.clients[-1].expected_setters.append((256, 1))
+    assert (runtime.data.raw["is_on"], runtime.data.raw["is_mute"]) == (1, 0)
+
+
+async def test_muted_wake_with_louder_volume_is_reported_as_mismatch(
+    hass: HomeAssistant, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.mute = 1
+    device.settings.update(is_on=0, volume=180)
+    entry = await setup_control(device.configure, "fresh", max_volume_hpa_bal=151)
+
+    def louder(gatt: SimulatedGatt) -> None:
+        device.configure(gatt)
+        transmit = gatt.client.write_gatt_char.side_effect
+
+        async def wake(characteristic: Any, payload: bytes, *, response: bool) -> None:
+            if decode_request(payload)["cmd"] == 256:
+                device.settings["volume"] = 160
+            await transmit(characteristic, payload, response=response)
+
+        gatt.client.write_gatt_char.side_effect = wake
+
+    simulation.configure = louder
+    with pytest.raises(HomeAssistantError, match="state_mismatch"):
+        await entry.runtime_data.async_set_power(1)
+    simulation.clients[-1].expected_setters.append((256, 1))
+    runtime = entry.runtime_data
+    assert not runtime.available_for(256)
+    await runtime.async_request_refresh()
+    assert not runtime.available_for(256)
+    before, value, _ = hass.data[coordinator._POWER_PENDING][runtime.address]
+    hass.data[coordinator._POWER_PENDING][runtime.address] = (before, value, 0)
+    await runtime.async_request_refresh()
+    assert runtime.available_for(256)
+
+
+async def test_fresh_burst_outlives_the_replaced_request_deadline(
+    simulation: Simulation, setup_control: SetupControl
+) -> None:
+    """A slow connection must not expire the newest request behind an old one."""
+    device = ControlDevice()
+    entry = await setup_control(device.configure, max_volume_hpa_bal=151)
+    runtime = entry.runtime_data
+    device.hold = asyncio.Event()
+    with patch.multiple(coordinator, CONTROL_DEADLINE=0.3, VOLUME_COALESCE=0):
+        first = asyncio.create_task(runtime.async_set_volume(-76))
+        await reached(device.entered)
+        await asyncio.sleep(0.2)
+        middle = asyncio.create_task(runtime.async_set_volume(-76.5))
+        await asyncio.sleep(0)
+        latest = asyncio.create_task(runtime.async_set_volume(-77))
+        await asyncio.sleep(0.2)
+        device.hold.set()
+        await asyncio.gather(first, middle, latest)
+    simulation.clients[-1].expected_setters.append((258, 154))
+    assert device.settings["volume"] == 154
+    assert runtime.volume_target is None
+    # The first deadline passed, yet its connection carried the newest value.
+    assert simulation.commands == [[278], [278, 258, 278]]
+
+
+async def test_fresh_burst_failure_is_reported_only_by_the_newest_request(
+    simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    entry = await setup_control(device.configure, max_volume_hpa_bal=151)
+    runtime = entry.runtime_data
+    device.hold = asyncio.Event()
+    device.fault = "wrong_volume_ack"
+    with patch.object(coordinator, "VOLUME_COALESCE", 0):
+        first = asyncio.create_task(runtime.async_set_volume(-76))
+        await reached(device.entered)
+        latest = asyncio.create_task(runtime.async_set_volume(-77))
+        await asyncio.sleep(0)
+        device.hold.set()
+        await first
+        with pytest.raises(HomeAssistantError):
+            await latest
+    simulation.clients[-1].expected_setters.append((258, 154))
+
+
+@pytest.mark.parametrize("stop", ["mute", "invalid", "cancel"])
+async def test_replaced_fresh_volume_is_never_written(
+    simulation: Simulation, stop: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    entry = await setup_control(device.configure, max_volume_hpa_bal=151)
+    runtime = entry.runtime_data
+    device.hold = asyncio.Event()
+    with patch.object(coordinator, "VOLUME_COALESCE", 0):
+        first = asyncio.create_task(runtime.async_set_volume(-76))
+        await reached(device.entered)
+        second = asyncio.create_task(
+            runtime.async_set_volume(-99.5 if stop == "invalid" else -77)
+        )
+        await asyncio.sleep(0)
+        mute = None
+        if stop == "mute":
+            mute = asyncio.create_task(runtime.async_set_mute(1))
+            await asyncio.sleep(0)
+        elif stop == "cancel":
+            second.cancel()
+            await asyncio.sleep(0)
+        device.hold.set()
+        results = await asyncio.gather(first, second, return_exceptions=True)
+        if mute is not None:
+            await mute
+            simulation.clients[-1].expected_setters.append((260, 1))
+    assert isinstance(results[1], (HomeAssistantError, asyncio.CancelledError))
+    assert device.settings["volume"] == 151
+
+
+async def test_failed_fresh_control_recovers_with_one_read(
+    simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    entry = await setup_control(device.configure, max_volume_hpa_bal=151)
+    runtime = entry.runtime_data
+    device.fault = "disconnect"
+    with patch.multiple(coordinator, VOLUME_COALESCE=0, CONTROL_RECOVERY_DELAY=0.05):
+        with pytest.raises(HomeAssistantError):
+            await runtime.async_set_volume(-76)
+        simulation.clients[-1].expected_setters.append((258, 152))
+        assert not runtime.last_update_success
+        await wait_until(lambda: runtime.last_update_success)
+        await asyncio.sleep(0.15)
+    assert simulation.commands == [[278], [278, 258], [278]]
+
+
+async def test_unload_cancels_the_pending_recovery_read(
+    hass: HomeAssistant, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    entry = await setup_control(device.configure, max_volume_hpa_bal=151)
+    device.fault = "disconnect"
+    with patch.multiple(coordinator, VOLUME_COALESCE=0, CONTROL_RECOVERY_DELAY=0.05):
+        with pytest.raises(HomeAssistantError):
+            await entry.runtime_data.async_set_volume(-76)
+        simulation.clients[-1].expected_setters.append((258, 152))
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await asyncio.sleep(0.15)
+    assert simulation.commands == [[278], [278, 258]]
 
 
 def test_power_fence_window_exceeds_transition_wait() -> None:
