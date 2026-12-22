@@ -11,9 +11,9 @@ Use this when: sending or changing any command that alters the DX5 II, or testin
 | 256 power | `{"is_on": 0 or 1}` | 0 standby, 1 awake. Wake acknowledgement arrives before the device reports awake | Verified (hardware). Preview setter requires full-status completion |
 | 262 input | `{"input_type": code}` | 0 USB, 1 OPT, 2 COAX, 3 BT | Verified official-app setters and direct USB/OPT round trip |
 | 264 output | `{"output_type": code}` | 0 ALL, 1 HPA ALL, 2 LO ALL, 3 HPA SE, 4 HPA BAL, 5 LO SE, 6 LO BAL | Verified official-app setters and direct HPA BAL/LO BAL round trip |
-| 274, 284, 344, 346, 368, 372, 374, 403, 404: display, PCM filter and polarity | One integer field each | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) | Captured from the official app and replayed directly. Implemented in production, while awake; Home Assistant control is **verified (simulated)** only |
+| 274, 284, 344, 346, 368, 372, 374, 403, 404: display, PCM filter and polarity | One integer field each | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) | Captured from the official app and replayed directly. Implemented in production, while awake; Home Assistant control verified (hardware) through a bridge ([acceptance session](bluetooth.md#control-acceptance-session-pr-87)) |
 | 354 gain, 370 volume step, 350 balance | | See [gain, volume step and balance](#gain-volume-step-and-balance-pr-83) | Verified (hardware) by direct BLE and the official app. Preview setters |
-| 330 PEQ slot, 336 PEQ on/off, 396 crossfeed, 400 crossfeed S preset | One integer field each | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) | Captured from the official app and replayed directly. Preview setters; Home Assistant control is **verified (simulated)** only |
+| 330 PEQ slot, 336 PEQ on/off, 396 crossfeed, 398 and 400 crossfeed presets | One integer field each | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) | Captured from the official app and replayed directly. Preview setters; Home Assistant control verified (hardware) through a bridge ([acceptance session](bluetooth.md#control-acceptance-session-pr-87)) |
 | Other settings | | See [setters for the remaining settings](#setters-for-the-remaining-settings-pr-77) | Captured from the official app, some replayed directly. Not implemented in production |
 | Authentication (commands 1 and 2) | Official app initiated an exchange; direct tests succeeded without initiating one | Reason unknown (existing pairing or device state may contribute) | No authentication material retained |
 
@@ -129,7 +129,7 @@ All listed values are **verified (hardware)** as accepted by the device. The lab
 | 330 | `peq_index` | 1–7, the seven PEQ slots | yes |
 | 336 | `enable` | 0 off, 1 on; the reply holds a Boolean | yes |
 | 396 | `crossfeed_type` | 0 C presets, 1 S presets, 2 off | yes |
-| 398 | `convolution` | 0 C1 Small Room, 1 C2 Studio | no |
+| 398 | `convolution` | 0 C1 Small Room, 1 C2 Studio | yes |
 | 400 | `simple` | 0 S1 Improved, 1 S2 bs2b-Default, 2 S3 bs2b-ChuMoy, 3 S4 bs2b-JanMeier | yes |
 | 376 | `volume_memory_mode` | 0 Input, 1 Output, 2 Disabled. Recalls a stored volume | no |
 | 378 | `peq_memory_mode` | 0 Input, 1 Output, 2 Disabled | current value only |
@@ -145,9 +145,9 @@ All listed values are **verified (hardware)** as accepted by the device. The lab
 | 408 | `remote_mute` | 0 Device Mute, 1 Input-based | no |
 | 356, 406, 380, 382 | `multifunction_key`, `multifunction_double_key`, `remote_a_key_function`, `remote_b_key_function` | 1 Output Select, 2 Home, 3 Brightness, 4 Dim screen, 6 PEQ. Each code was seen on at least one key; other choices have unknown codes | no |
 
-- The app selects a crossfeed preset with two writes, `396` and then `398` or `400`. Changing `400` alone while an S preset is active also works.
-- Selecting a PEQ slot sends `330`, plus `336` if PEQ was off. The device then sends an unsolicited `334` with the new slot, whose `peq.index` is one lower than `peq_index`. That message contains the user's preset names and filter values, so it must not be logged or stored.
-- The full status holds neither the PEQ slot nor PEQ on/off. The app itself shows PEQ as off after every start, even when it is on. A `334` query returns the slot, while no query for on/off is known, so a client knows it only after a reply or event. A PEQ slot can also boost the signal beyond the volume setting, and the boost is not in the status.
+- The app selects a crossfeed preset with two writes, `396` and then `398` or `400`. Changing `398` or `400` alone while a preset of the same type is active also works. The device then reports the other two crossfeed settings, `396` and `400` or `398`, 0.3 to 0.7 seconds later. The [fixture](../tests/unit/fixtures/dx5_ii_crossfeed_evidence.json) holds the direct tests, including `400` under mute, which did not cancel it.
+- Selecting a PEQ slot sends `330`, plus `336` if PEQ was off. The device then sends an unsolicited `334` with the new slot, whose `peq.index` is one lower than `peq_index`. That message contains the user's preset names and filter values, so it must not be logged or stored. It spans several fragments. If the connection closes during it, the device sends the remaining fragments on the next connection (**verified (hardware)**).
+- The full status holds neither the PEQ slot nor PEQ on/off. A change at the front panel is reported with `330`, `336` and `334`. The app itself shows PEQ as off after every start, even when it is on. A `334` query returns the slot, while no query for on/off is known, so a client knows it only after a reply or event. A PEQ slot can also boost the signal beyond the volume setting, and the boost is not in the status.
 - With Bluetooth set to Off or Bluetooth Input Only, the control link stayed up and the app could connect again, and with Off the app still listed BT as an input. The effect on Bluetooth audio was not tested.
 - Changing aptX dropped the link. The app reconnected without help after about a minute.
 - The app put the device in standby and woke it. Volume, gain, routing, crossfeed and PEQ were kept.
@@ -161,7 +161,8 @@ On 22 December 2026 a direct Windows connection repeated these setters under sup
 - An unsolicited full status arrived 1.3 to 1.8 seconds after every step setter, and after no other setter in this session.
 - **Volume Memory on Output**: gain, step and balance behaved as with Disabled, and kept −90 dB.
 - **Under mute**: no display, filter, polarity, gain, step, balance, crossfeed or PEQ setter cancelled mute. Only volume setters are known to do so.
-- Not tested: these setters in fixed DAC mode, gain with ALL or HPA ALL selected, muted routing or muted wake with balance off centre, whether a step change alters volumes stored for other inputs or outputs, and whether the device reports a balance change made at the front panel. Without such a report, persistent mode learns of it only at the next status read.
+- Not tested: these setters in fixed DAC mode, gain with ALL selected, muted routing or muted wake with balance off centre, and whether a step change alters volumes stored for other inputs or outputs.
+- A balance change at the front panel is reported with an unsolicited `350` event, after which persistent mode reads the full status. Gain also worked with HPA ALL (both PR 87).
 
 ### Memory recall
 
@@ -219,8 +220,7 @@ Compared with TOPPING Home 2.0.0 on 22 December 2026, on the settings pages show
 | Standby/wake, mute, volume, input, output | As in the [quick reference](#quick-reference) | 256, 260, 258, 262, 264, implemented |
 | Display, PCM filter, polarity | [Table above](#setters-for-the-remaining-settings-pr-77) | App and direct, implemented |
 | Balance, gain, volume step | [Section above](#gain-volume-step-and-balance-pr-83) | App and direct, implemented |
-| PEQ slot and on/off, crossfeed type and S preset | [Table above](#setters-for-the-remaining-settings-pr-77) | App and direct, implemented |
-| Crossfeed C preset | [Table above](#setters-for-the-remaining-settings-pr-77) | 398, app only; not implemented |
+| PEQ slot and on/off, crossfeed type and presets | [Table above](#setters-for-the-remaining-settings-pr-77) | App and direct, implemented |
 | Memory modes, Bluetooth, aptX, remote, power trigger, trigger output, language, switching mode, S/PDIF input, key assignments | [Table above](#setters-for-the-remaining-settings-pr-77); key lists contain further choices with unknown codes: Input Select, Mute, Power Trigger, PCM Filter, Gain, Crossfeed, Play/Pause, Previous Track | App |
 | Line out mode | Preamp or fixed-level DAC, `mode` | 288, front-panel events only |
 | Output options, manual switching range, cycle switching range | Selection of enabled routes, `input_options` and `output_options` | 364 and 366, recorded from the app on 21 December 2026 without a preserved fixture; not implemented |

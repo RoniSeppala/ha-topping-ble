@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import struct
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 from typing import Any, Protocol
@@ -103,6 +104,7 @@ class ControlDevice:
         # The device sends its full status after a step change, later than the reply.
         self.step_status_delay: float | None = 0.05
         self.late_step_status: Callable[[], None] | None = None
+        self.late_gatt: SimulatedGatt | None = None
         # Never part of the full status.
         self.peq: dict[str, object] = {"enable": 1, "peq_index": 1}
 
@@ -115,6 +117,11 @@ class ControlDevice:
         ) -> None:
             assert characteristic is gatt.write and response is False
             request = decode_request(payload)
+            if self.late_step_status is not None and gatt is not self.late_gatt:
+                # Recorded: the rest of a message which the disconnection cut off
+                # arrives on the next connection.
+                self.late_step_status = None
+                gatt.emit(struct.pack(">2sHH", b"\x5e\xc7", 1, 122) + bytes(122))
             if request["cmd"] == 278:
                 if self.hold is not None:
                     self.entered.set()
@@ -223,8 +230,8 @@ class ControlDevice:
                         if gatt.client.is_connected:
                             gatt.emit(event_frame(334, peq={"index": 1, "names": []}))
 
-                self.late_step_status = emit_peq
                 if self.step_status_delay:
+                    self.late_step_status, self.late_gatt = emit_peq, gatt
                     gatt.timers.append(
                         asyncio.get_running_loop().call_later(
                             self.step_status_delay, emit_peq
@@ -239,6 +246,7 @@ class ControlDevice:
                     "step",
                     "balance",
                     "crossfeed_type",
+                    "convolution",
                     "simple",
                 )
                 step = self.settings["step"]
@@ -278,7 +286,7 @@ class ControlDevice:
                             raw = {"is_mute": self.mute, **self.settings}
                             gatt.emit(event_frame(278, **raw))
 
-                    self.late_step_status = emit_status
+                    self.late_step_status, self.late_gatt = emit_status, gatt
                     gatt.timers.append(
                         asyncio.get_running_loop().call_later(
                             self.step_status_delay, emit_status
@@ -2149,7 +2157,7 @@ async def test_settings_are_confirmed_and_repeats_write_nothing(
     assert entry.runtime_data.control_available
     with pytest.raises(HomeAssistantError):
         await select(hass, entities["theme_control"], "Green")
-    for command, value in ((346, 9), (260, 1), (376, 1), (330, 0), (398, 1)):
+    for command, value in ((346, 9), (260, 1), (376, 1), (330, 0), (398, 2)):
         with pytest.raises(HomeAssistantError):
             await entry.runtime_data.async_set_setting(command, value)
     assert await hass.config_entries.async_reload(entry.entry_id)
@@ -2463,7 +2471,7 @@ async def test_peq_and_crossfeed_changes_are_confirmed(
 ) -> None:
     device = ControlDevice()
     # The base fixture predates the complete status, which holds this field.
-    device.settings.update(volume=180, simple=0)
+    device.settings.update(volume=180, simple=0, convolution=0)
     entry = await setup_control(device.configure, mode, max_volume_hpa_bal=160)
     entities = entity_ids(hass, entry)
     peq, slot = entities["peq_control"], entities["peq_index_control"]
@@ -2486,6 +2494,8 @@ async def test_peq_and_crossfeed_changes_are_confirmed(
     for entity, option, field, command, value in (
         ("crossfeed_type_control", "S presets", "crossfeed_type", 396, 1),
         ("simple_control", "S4: bs2b-JanMeier", "simple", 400, 3),
+        ("crossfeed_type_control", "C presets", "crossfeed_type", 396, 0),
+        ("convolution_control", "C2: Studio", "convolution", 398, 1),
         ("crossfeed_type_control", "Off", "crossfeed_type", 396, 2),
     ):
         await select(hass, entities[entity], option)
@@ -2555,18 +2565,21 @@ async def test_unexpected_peq_result_stops_control(
     assert not entry.runtime_data.peq_state
 
 
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
 async def test_control_right_after_a_peq_slot_change_survives_the_late_state(
-    simulation: Simulation, setup_control: SetupControl
+    simulation: Simulation, mode: str, setup_control: SetupControl
 ) -> None:
     device = ControlDevice()
     device.step_status_delay = 0.3
-    entry = await setup_control(device.configure, "persistent", max_volume_hpa_bal=100)
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=100)
     runtime = entry.runtime_data
     await runtime.async_set_setting(330, 2)
     await runtime.async_set_mute(1)
-    simulation.clients[-1].expected_setters.extend([(330, 2), (260, 1)])
+    clients = simulation.clients
+    clients[0 if mode == "persistent" else -2].expected_setters.append((330, 2))
+    clients[-1].expected_setters.append((260, 1))
     assert device.mute == 1
-    assert len(simulation.clients) == 1
+    assert (len(clients) == 1) == (mode == "persistent")
     assert runtime.control_available
 
 
@@ -2615,3 +2628,17 @@ async def test_routing_accepts_recalled_peq_and_crossfeed(
     simulation.clients[-1].expected_setters.append((264, 6))
     assert entry.runtime_data.control_available
     assert hass.states.is_state(entities["crossfeed_type_control"], "S presets")
+
+
+async def test_fresh_step_change_leaves_nothing_for_the_next_connection(
+    simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.settings["volume"] = 180
+    device.step_status_delay = 0.3
+    entry = await setup_control(device.configure, "fresh")
+    await entry.runtime_data.async_set_setting(370, 1)
+    await entry.runtime_data.async_set_mute(1)
+    simulation.clients[-2].expected_setters.append((370, 1))
+    simulation.clients[-1].expected_setters.append((260, 1))
+    assert device.mute == 1

@@ -45,7 +45,7 @@ Two buttons manage communication with the device: **Retrieve status** in fresh m
 
 Every other integer field of the recorded 49-field status has a diagnostic raw sensor named after the protocol field, for example **Filter (raw)** or **XMOS version (raw)**. These 42 sensors are disabled by default; enable them individually in the entity settings. Their values are reported without interpretation, and the firmware fields are not converted to version strings. The known codes are listed in the [control protocol](control-protocol.md#setters-for-the-remaining-settings-pr-77). A field missing from the device status, or carrying a non-integer value, is shown as unknown. The device name field is not exposed. These sensors are read-only and send no setters.
 
-Twenty-one preview control entities change the device. They are unavailable until **Enable device control** is turned on in the integration options, and remain unavailable whenever the current status does not meet the safety requirements in [device control](#device-control).
+Twenty-two preview control entities change the device. They are unavailable until **Enable device control** is turned on in the integration options, and remain unavailable whenever the current status does not meet the safety requirements in [device control](#device-control).
 
 | Entity | Platform | Action |
 | --- | --- | --- |
@@ -63,7 +63,8 @@ Twenty-one preview control entities change the device. They are unavailable unti
 | PEQ | Switch | Turns the parametric equaliser on or off |
 | PEQ slot | Select | Selects one of the seven stored PEQ slots, EQ1 to EQ7 |
 | Crossfeed | Select | Selects off, the C presets or the S presets |
-| Crossfeed S preset | Select | Selects the preset used while the S presets are active |
+| Crossfeed C preset | Select | Selects C1 or C2 while the C presets are active |
+| Crossfeed S preset | Select | Selects S1 to S4 while the S presets are active |
 
 ## Connection lifecycle and polling
 
@@ -136,17 +137,16 @@ The nine display, PCM filter and polarity selectors offer exactly the values and
 **Headphone gain**, **Volume step control** and **Balance** can affect loudness, so they have extra rules. They are unavailable in standby and in fixed DAC mode, and they also work while muted:
 
 - High gain is accepted only when the high-gain limit of every active headphone output is configured and the current volume is within it. The volume setting itself does not change, so the sound becomes louder. Low gain is always accepted. Gain needs an active headphone output.
-- Changing the volume step keeps the level in decibels. In persistent mode it takes about two seconds, because the device then sends an extra status that must arrive before the next command. At a half-decibel level such as −90.5 dB the device would report −90 dB after a change to 1 dB steps, so that change is rejected; adjust the volume by 0.5 dB first.
+- Changing the volume step keeps the level in decibels. It takes about two seconds longer than other changes, because the device then sends an extra status that must arrive first. At a half-decibel level such as −90.5 dB the device would report −90 dB after a change to 1 dB steps, so that change is rejected; adjust the volume by 0.5 dB first.
 - It is not known whether balance boosts one channel or lowers the other. The balance offset therefore counts as a possible boost in every volume limit check, and the offered maximum volume is lower by the same amount. Any balance change needs the limits of the active outputs.
 - With balance off centre, waking while muted and changing the input or output while muted are rejected, because they have not been tested.
 
-**PEQ**, **PEQ slot**, **Crossfeed** and **Crossfeed S preset** change the sound itself, so they have their own rules:
+**PEQ**, **PEQ slot**, **Crossfeed**, **Crossfeed C preset** and **Crossfeed S preset** change the sound itself, so they have their own rules:
 
 - **A PEQ slot can boost the signal beyond the volume setting, and the device does not report by how much.** The configured limits cannot include that boost, so the sound can become louder although the volume stays within its limit. Turning PEQ off can also make it louder, if the slot lowers the level. Lower the volume before changing them for the first time.
-- Every change needs the limits of all active outputs, and the current volume must be within them. The controls are unavailable in standby and in fixed DAC mode. They work while muted, except Crossfeed S preset, which has not been tested under mute. That control is also available only while Crossfeed is set to S presets.
-- The status holds neither the PEQ slot nor PEQ on/off. Both are shown as unknown until the device reports them on the present persistent connection, which it does after a change made here and, for some changes, after an output change. In fresh mode they stay unknown. Changes made while they are unknown are still confirmed by the device's reply.
-- Because the current value is not reliable, a PEQ command is always sent, even when the value looks unchanged. In persistent mode a slot change takes about two seconds, because the device then sends an extra message that must arrive before the next command. That message holds your preset names, which are never logged or stored.
-- The C1 and C2 presets cannot be chosen here; use the official app.
+- Every change needs the limits of all active outputs, and the current volume must be within them. The controls are unavailable in standby and in fixed DAC mode. They work while muted, except Crossfeed C preset, which has not been tested under mute. Each preset control is available only while Crossfeed is set to its presets.
+- The status holds neither the PEQ slot nor PEQ on/off. Both are shown as unknown until the device reports them on the present persistent connection, which it does after a change made here or at the front panel and, for some changes, after an output change. In fresh mode they stay unknown. Changes made while they are unknown are still confirmed by the device's reply.
+- Because the current value is not reliable, a PEQ command is always sent, even when the value looks unchanged. A slot change takes about two seconds longer than other changes, because the device then sends an extra message that must arrive before the next command. That message holds your preset names, which are never logged or stored.
 
 Existing read-only sensors retain their identifiers. Setup, reload, restart, pause, recovery and entity restoration send no setters.
 
@@ -337,3 +337,27 @@ The monitoring checks and diagnosis used revision `4133e2e`. The fixes were then
 One fresh-mode volume request expired because its connection took 8.2 s to open. Nothing was written and monitoring stayed available. This is a known limitation of fresh mode with a slow connection.
 
 The final full status matched the initial status in all 49 fields.
+
+#### Control acceptance session (PR 87)
+
+On 22 December 2026 the maintainer supervised a second session with the same bridge, Home Assistant version and device firmware. Volume Memory was Disabled, all outputs and triggers were disconnected, and the volume stayed at −90 dB or quieter. It used revision `f35fc1d` of `main`; the fix and the crossfeed preset controls were then tested with revision `795f141`. The same limits on what a bridge verifies apply.
+
+| Area | Fresh | Persistent |
+| --- | --- | --- |
+| Nine display, PCM filter and polarity selectors: another value and back | Pass | Pass |
+| Headphone gain high and low, with HPA BAL and with HPA ALL | Pass | Pass |
+| Volume step 1 dB and back; refused at −90.5 dB | Pass | Pass |
+| Balance 0.5, −0.5 and 0 dB; the offered maximum follows the offset | Pass | Pass |
+| PEQ off and on, slot EQ2 and EQ1 | **Failed**, passed after the fix | Pass |
+| Crossfeed off, C and S presets; C1, C2, S1 and S2; S preset under mute | Pass | Pass |
+| Gain, PEQ, slot, crossfeed and balance without their limit | Refused, nothing sent | Refused, nothing sent |
+| Repeated values that the status confirms | Nothing sent | Nothing sent |
+| Mute, a display change while muted, volume, USB/OPT, HPA BAL/LO BAL, standby and wake | Pass | Pass |
+| Mute directly after an output change | Pass | Pass |
+| Reload | No setter sent | No setter sent |
+
+- **Defect found and fixed**: in fresh mode, a command sent right after a PEQ slot change failed before it was written. The device sends a long message about 1.5 s after the change, the integration disconnected during it, and the rest arrived on the next connection. The integration now waits for that message, also after a volume step change. Six slot changes and four step changes in a row then passed in each mode.
+- **Front panel, persistent mode**: PEQ on/off, PEQ slot, balance, crossfeed and gain changes were all reported, and the entities matched the device afterwards.
+- Two fresh-mode requests expired because opening the connection took too long. Nothing was sent, and repeating the request worked.
+
+All 49 status fields matched the initial status at the end, except the sampling code, which was not compared. PEQ was on with slot EQ1, as before.

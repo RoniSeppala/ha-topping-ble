@@ -51,6 +51,7 @@ CMD_BALANCE = 350
 CMD_GAIN = 354
 CMD_STEP = 370
 CMD_CROSSFEED = 396
+CMD_CROSSFEED_CONVOLUTION = 398
 CMD_CROSSFEED_SIMPLE = 400
 CMD_KEEPALIVE = 413
 ROUTING_COMMANDS = (CMD_INPUT, CMD_OUTPUT)
@@ -110,11 +111,14 @@ LEVEL_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
 # Tenths of a decibel: negative is left, positive is right.
 BALANCE_VALUES = range(-95, 96, 5)
 
-# Sound processing whose effect on loudness cannot be read. Command 398 (C1 or
-# C2) is missing because it was only captured from the app, not sent directly.
+# Sound processing whose effect on loudness cannot be read.
 EFFECT_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
     CMD_PEQ_SLOT: ("peq_index", {slot: f"EQ{slot}" for slot in range(1, 8)}),
     CMD_CROSSFEED: ("crossfeed_type", {2: "Off", 0: "C presets", 1: "S presets"}),
+    CMD_CROSSFEED_CONVOLUTION: (
+        "convolution",
+        {0: "C1: Small Room", 1: "C2: Studio"},
+    ),
     CMD_CROSSFEED_SIMPLE: (
         "simple",
         {
@@ -454,7 +458,7 @@ _EVENT_FIELDS = {
     394: "dc_detection_sensitivity",
     # Turning crossfeed off reports both presets; routing may recall the type.
     CMD_CROSSFEED: "crossfeed_type",
-    398: "convolution",
+    CMD_CROSSFEED_CONVOLUTION: "convolution",
     CMD_CROSSFEED_SIMPLE: "simple",
 }
 

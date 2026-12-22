@@ -336,6 +336,7 @@ class SimulatedGatt:
                     336: ("enable", range(2)),
                     344: ("display_mode", range(3)),
                     396: ("crossfeed_type", range(3)),
+                    398: ("convolution", range(2)),
                     400: ("simple", range(4)),
                     350: ("balance", range(-95, 96, 5)),
                     354: ("headphone_gain", range(2)),

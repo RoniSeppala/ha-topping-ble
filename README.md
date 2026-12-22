@@ -36,9 +36,9 @@ Verification status of each feature (the safety-relevant column is the last one)
 | Power control (preview) | Done | Done | Done (v0.3.0; early wake and wake while muted fixed and retested, bridge, PR 75) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75) |
 | Volume control (preview) | Direct BLE and official-app endpoint and step tests | Done | Done (v0.3.0; rapid changes and limit handling fixed and retested, bridge, PR 75) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75) |
 | Input and output control (preview) | Direct USB/OPT and HPA BAL/LO BAL round trips; all choices captured using the official app | Done | Done (v0.3.0, including muted routing, memory rules and fixed DAC) | [Bluetooth](docs/bluetooth.md#v030-control-acceptance-pr-53) |
-| Headphone gain, volume step and balance control (preview) | All offered values sent directly, with full status after each | Done | Pending | [Control protocol](docs/control-protocol.md#gain-volume-step-and-balance-pr-83) |
-| PEQ and crossfeed control (preview) | All offered values captured using the official app; representative values replayed | Done | Pending | [Control protocol](docs/control-protocol.md#setters-for-the-remaining-settings-pr-77) |
-| Display, VU meter, PCM filter and polarity control (preview) | All values captured using the official app; representative values replayed | Done | Pending | [Control protocol](docs/control-protocol.md#setters-for-the-remaining-settings-pr-77) |
+| Headphone gain, volume step and balance control (preview) | All offered values sent directly, with full status after each | Done | Done (bridge, PR 87) | [Bluetooth](docs/bluetooth.md#control-acceptance-session-pr-87) |
+| PEQ and crossfeed control (preview) | All offered values captured using the official app; representative values replayed | Done | Done (bridge, PR 87) | [Bluetooth](docs/bluetooth.md#control-acceptance-session-pr-87) |
+| Display, VU meter, PCM filter and polarity control (preview) | All values captured using the official app; representative values replayed | Done | Done (bridge, PR 87) | [Bluetooth](docs/bluetooth.md#control-acceptance-session-pr-87) |
 
 "Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route.
 

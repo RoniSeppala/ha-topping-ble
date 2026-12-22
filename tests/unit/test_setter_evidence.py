@@ -31,6 +31,9 @@ LEVEL_STEPS: list[dict[str, Any]] = json.loads(
         Path(__file__).parent / "fixtures/dx5_ii_level_settings_evidence.json"
     ).read_bytes()
 )["steps"]
+CROSSFEED_STEPS: list[dict[str, Any]] = json.loads(
+    (Path(__file__).parent / "fixtures/dx5_ii_crossfeed_evidence.json").read_bytes()
+)["steps"]
 STATUS: dict[str, Any] = json.loads(
     (Path(__file__).parent / "fixtures/dx5_ii_status_wire.json").read_bytes()
 )["data"]
@@ -220,7 +223,7 @@ def test_fixture_holds_no_free_text_or_addresses() -> None:
 
 # Settings offered as controls, split by whether they can affect loudness.
 LEVEL = {350, 354, 370}
-EFFECTS = {330, 336, 396, 400}
+EFFECTS = {330, 336, 396, 398, 400}
 IMPLEMENTED = {274, 284, 344, 346, 368, 372, 374, 403, 404} | LEVEL | EFFECTS
 
 
@@ -230,10 +233,10 @@ def test_offered_settings_have_complete_evidence() -> None:
     assert CONTROL_ARGUMENTS[336] == ("enable", (0, 1))
     assert set(LEVEL_OPTIONS) == LEVEL - {350}
     assert CONTROL_ARGUMENTS[350] == ("balance", BALANCE_VALUES)
-    replayed = {record["cmd"] for record in EVIDENCE["direct_replay"]}
+    replayed = {
+        record["cmd"] for record in [*EVIDENCE["direct_replay"], *CROSSFEED_STEPS]
+    }
     assert replayed >= IMPLEMENTED
-    # Command 398 was never sent directly, so it is not offered.
-    assert 398 not in replayed | set(CONTROL_ARGUMENTS)
     for command, (field, labels) in (
         SETTING_OPTIONS | LEVEL_OPTIONS | EFFECT_OPTIONS
     ).items():
@@ -245,6 +248,11 @@ def test_offered_settings_have_complete_evidence() -> None:
         if command == 396:
             captured = {
                 value: label.split(" (")[0].replace("OFF", "Off")
+                for value, label in captured.items()
+            }
+        if command == 398:
+            captured = {
+                value: label.replace(" ", ": ", 1) if ":" not in label else label
                 for value, label in captured.items()
             }
         # The app writes "0.5dB"; the existing volume step sensor uses "0.5 dB".
@@ -273,7 +281,8 @@ def test_requests_and_replies_match_the_captured_frames(source: str) -> None:
             arguments=record["data"],
             strict=True,
         ) == [CommandAcknowledgement(record["cmd"], session_id)]
-    assert checked == IMPLEMENTED
+    # Command 398 was sent directly in a later session.
+    assert checked == IMPLEMENTED - ({398} if source == "direct_replay" else set())
 
 
 def test_uncaptured_values_and_settings_cannot_be_encoded() -> None:
@@ -330,8 +339,8 @@ def test_no_recorded_setting_cancels_mute() -> None:
     }
     # Only the explicit unmute does.
     assert cancelled == {260}
-    # Command 400 was not sent under mute and is refused there.
-    assert muted == IMPLEMENTED - {400}
+    # Command 400 was sent under mute in a later session; 398 is refused there.
+    assert muted == IMPLEMENTED - {398, 400}
 
 
 def test_policy_accepts_the_recorded_level_changes_and_results() -> None:
@@ -361,7 +370,7 @@ def test_policy_accepts_the_recorded_level_changes_and_results() -> None:
         validate_policy(old, step["cmd"], value, limits)
         verify_control(old, new, step["cmd"], value)
         checked[step["cmd"]] = checked.get(step["cmd"], 0) + 1
-    assert checked.keys() == IMPLEMENTED - {400} | {256, 258, 260, 264}
+    assert checked.keys() == IMPLEMENTED - {398, 400} | {256, 258, 260, 264}
 
 
 def test_step_change_is_followed_by_an_unsolicited_full_status() -> None:
@@ -373,3 +382,50 @@ def test_step_change_is_followed_by_an_unsolicited_full_status() -> None:
             assert 1.3 < event["after_s"] < 1.8
         else:
             assert not unsolicited
+
+
+def test_crossfeed_presets_were_sent_directly_and_read_back() -> None:
+    limits = dict.fromkeys(LIMIT_KEYS, 160)
+    context = {
+        "input_options": 15,
+        "output_options": 127,
+        "peq_memory_mode": 1,
+        "crossfeed_memory_mode": 1,
+    }
+    first = CROSSFEED_STEPS[0]["status"]
+    before = {**first, "crossfeed_type": 2}
+    sent = []
+    for step in CROSSFEED_STEPS:
+        captured = decode_frame(step["request"])
+        ((field, value),) = step["data"].items()
+        after = step["status"]
+        sent.append((step["cmd"], value, before["is_mute"]))
+        request = build_request(step["cmd"], 1, step["data"])
+        assert decode_frame(request.hex()) == {**captured, "session_id": 1}
+        assert PersistentDecoder().feed_messages(
+            bytes.fromhex(step["reply"]),
+            session_id=captured["session_id"],
+            command=step["cmd"],
+            arguments=step["data"],
+            strict=True,
+        ) == [CommandAcknowledgement(step["cmd"], captured["session_id"])]
+        # Nothing but the requested setting changed, including mute.
+        assert after == {**before, field: value}
+        old = DeviceStatus({**STATUS, **context, **before})
+        validate_policy(old, step["cmd"], value, limits)
+        verify_control(
+            old, DeviceStatus({**STATUS, **context, **after}), step["cmd"], value
+        )
+        before = after
+    assert sent == [
+        (396, 0, 0),
+        (398, 1, 0),
+        (398, 0, 0),
+        (396, 1, 0),
+        (260, 1, 0),
+        (400, 1, 1),
+        (400, 0, 1),
+        (260, 0, 1),
+        (396, 2, 0),
+    ]
+    assert before == {**first, "crossfeed_type": 2}

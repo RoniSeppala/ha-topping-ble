@@ -707,19 +707,29 @@ def test_effects_require_complete_limits_within_the_measured_context(
             )
 
 
-@pytest.mark.parametrize("crossfeed", [0, 2, None])
-def test_s_preset_needs_active_s_presets(crossfeed: int | None) -> None:
+@pytest.mark.parametrize(
+    ("command", "crossfeed"), [(398, 1), (398, 2), (398, None), (400, 0), (400, 2)]
+)
+def test_a_crossfeed_preset_needs_its_active_type(
+    command: int, crossfeed: int | None
+) -> None:
     status = supported(volume=100, crossfeed_type=crossfeed)
     with pytest.raises(ProtocolError, match="not active"):
-        validate_policy(status, 400, 1, dict.fromkeys(LIMIT_KEYS, 100))
+        validate_policy(status, command, 1, dict.fromkeys(LIMIT_KEYS, 100))
 
 
 def test_only_the_untested_effect_is_refused_under_mute() -> None:
     options = dict.fromkeys(LIMIT_KEYS, 0)
-    for command, value in ((330, 2), (336, 0), (396, 1)):
-        validate_policy(supported(is_mute=1), command, value, options)
+    for command, value, crossfeed in (
+        (330, 2, 2),
+        (336, 0, 2),
+        (396, 1, 2),
+        (400, 1, 1),
+    ):
+        status = supported(is_mute=1, crossfeed_type=crossfeed)
+        validate_policy(status, command, value, options)
     with pytest.raises(ProtocolError, match="under mute"):
-        validate_policy(supported(is_mute=1), 400, 1, options)
+        validate_policy(supported(is_mute=1, crossfeed_type=0), 398, 1, options)
 
 
 @pytest.mark.parametrize("command,value", [(330, 2), (336, 0)])

@@ -890,8 +890,10 @@ class PersistentSession(_Transaction):
                         "transition_timeout",
                     ) from None
             else:
-                if command in FOLLOW_UP_EVENTS and not verify_on_session:
+                if command in FOLLOW_UP_EVENTS:
                     # Otherwise it would arrive during, and fail, the next command.
+                    # In fresh mode the device continues a message cut off by the
+                    # disconnection on the next connection.
                     await self._await_follow_up(FOLLOW_UP_EVENTS[command])
                 after = await self.read_status()
             verify_control(before, after, command, value)

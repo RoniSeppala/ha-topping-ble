@@ -76,6 +76,7 @@ SETTING_CONTROLS = (
     "step_control",
     "peq_index_control",
     "crossfeed_type_control",
+    "convolution_control",
     "simple_control",
 )
 

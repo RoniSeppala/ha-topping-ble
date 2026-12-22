@@ -87,6 +87,7 @@
             "step_control": {"name": "Volume step control"},
             "peq_index_control": {"name": "PEQ slot"},
             "crossfeed_type_control": {"name": "Crossfeed"},
+            "convolution_control": {"name": "Crossfeed C preset"},
             "simple_control": {"name": "Crossfeed S preset"}
         },
         "button": {
