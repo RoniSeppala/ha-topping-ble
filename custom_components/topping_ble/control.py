@@ -5,6 +5,7 @@ from decimal import Decimal, InvalidOperation
 
 from .protocol import (
     CMD_BALANCE,
+    CMD_CROSSFEED_CONVOLUTION,
     CMD_CROSSFEED_SIMPLE,
     CMD_GAIN,
     CMD_INPUT,
@@ -134,13 +135,15 @@ def validate_setting_context(status: DeviceStatus, command: int) -> None:
         raise ProtocolError(
             "policy_rejected", "Changing this setting in fixed DAC mode is unverified"
         )
-    if command == CMD_CROSSFEED_SIMPLE:
+    if command == CMD_CROSSFEED_CONVOLUTION:
         if status.raw["is_mute"] != 0:
             raise ProtocolError(
                 "policy_rejected", "Changing this setting under mute is unverified"
             )
-        if status.raw.get("crossfeed_type") != 1:
-            raise ProtocolError("policy_rejected", "The S presets are not active")
+        if status.raw.get("crossfeed_type") != 0:
+            raise ProtocolError("policy_rejected", "The C presets are not active")
+    if command == CMD_CROSSFEED_SIMPLE and status.raw.get("crossfeed_type") != 1:
+        raise ProtocolError("policy_rejected", "The S presets are not active")
     if command == CMD_GAIN and not any(
         port.startswith("hpa_") for port in _OUTPUT_PORTS[status.output_name or ""]
     ):

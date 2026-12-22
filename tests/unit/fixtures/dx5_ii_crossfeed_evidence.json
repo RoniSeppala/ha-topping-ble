@@ -1,0 +1,175 @@
+{
+ "description": "Crossfeed setters sent directly to one DX5 II on 2026-12-22 under supervision: USB, HPA BAL, -90 dB, outputs disconnected. Each step holds the setter, its correlated reply, later unsolicited events and selected fields of the following full status. An event can belong to the previous step.",
+ "firmware": {"xmos_version": 611, "mcu_version": 611, "bt_version": 260},
+ "steps": [
+  {
+   "cmd": 396,
+   "data": {"crossfeed_type": 0},
+   "request": "5ec7fffe0051ab564ace4d51b232b634d3512aa92c4855b232d0512a4e2d2ececccf8bcf04ca18e928a5161525e7a740a480ecdce274252b25251da594c4924425ab6aa5e4a2fce2e2b4d4d49478a809b5b50044a8fbc9",
+   "events": [],
+   "reply_data": {"crossfeed_type": 0},
+   "reply": "5ec7fffe0054ab564ace4d51b232b634d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca18e928a5161525e7a700a50cc0ecdce274252b25251da594c4924425ab6aa5e4a2fce2e2b4d4d494f812b00906b5b500d9f87e40",
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2, "crossfeed_type": 0, "convolution": 0, "simple": 0}
+  },
+  {
+   "cmd": 398,
+   "data": {"convolution": 1},
+   "request": "5ec7fffe0052ab564ace4d51b232b6b4d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98e828a5161525e7a740a480ecdce274252b25251da594c4924425ab6aa5e4fcbcb2fc9cd212a016252bc3da5a00e5bdd493",
+   "events": [
+    {
+     "cmd": 258,
+     "data": {"volume": 180},
+     "after_s": 0.18
+    },
+    {
+     "cmd": 396,
+     "data": {"crossfeed_type": 0},
+     "after_s": 0.36
+    },
+    {
+     "cmd": 400,
+     "data": {"simple": 0},
+     "after_s": 0.36
+    },
+    {
+     "cmd": 258,
+     "data": {"volume": 180},
+     "after_s": 0.81
+    }
+   ],
+   "reply_data": {"convolution": 1},
+   "reply": "5ec7fffe0053ab564ace4d51b232b6b4d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98e828a5161525e7a700a50cc0ecdce274252b25251da594c4924425ab6aa5e4fcbcb2fc9cd292ccfc3ca0f6da5a0007af3e12",
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2, "crossfeed_type": 0, "convolution": 1, "simple": 0}
+  },
+  {
+   "cmd": 398,
+   "data": {"convolution": 0},
+   "request": "5ec7fffe0051ab564ace4d51b232b6b4d0512aa92c4855b232d0512a4e2d2ececccf8bcf04ca98e928a5161525e7a740a480ecdce274252b25251da594c4924425ab6aa5e4fcbcb2fc9cd212a016a09ada5a00322a78ca",
+   "events": [
+    {
+     "cmd": 396,
+     "data": {"crossfeed_type": 0},
+     "after_s": 0.63
+    },
+    {
+     "cmd": 400,
+     "data": {"simple": 0},
+     "after_s": 0.63
+    }
+   ],
+   "reply_data": {"convolution": 0},
+   "reply": "5ec7fffe0054ab564ace4d51b232b6b4d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca98e928a5161525e7a700a50cc0ecdce274252b25251da594c4924425ab6aa5e4fcbcb2fc9cd292ccfc3c252b83da5a0060b9ea6b",
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2, "crossfeed_type": 0, "convolution": 0, "simple": 0}
+  },
+  {
+   "cmd": 396,
+   "data": {"crossfeed_type": 1},
+   "request": "5ec7fffe005125cc410a80201046e1bbfceb591441d45c46c499c285198e9b10ef9ee0eec107af2124016fe74ea8dfabe085606a16f3e3e29083a0a5842c934627bbc100417cf5e08650b2d9a52a6e1ed6de7f87a753bd",
+   "events": [
+    {
+     "cmd": 258,
+     "data": {"volume": 180},
+     "after_s": 0.27
+    }
+   ],
+   "reply_data": {"crossfeed_type": 1},
+   "reply": "5ec7fffe0054ab564ace4d51b232b634d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca58e828a5161525e7a700a50cc0ecdce274252b25251da594c4924425ab6aa5e4a2fce2e2b4d4d494f812b00986b5b500315ac057",
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2, "crossfeed_type": 1, "convolution": 0, "simple": 0}
+  },
+  {
+   "cmd": 260,
+   "data": {"is_mute": 1},
+   "request": "5ec7fffe004dab564ace4d51b2323233d0512aa92c4855b202328a538b8b33f3f3e233813286407e6a5151727e0a440ec8ce2d4e57b25252d2514a492c4954b2aa56ca2c8ecf2d2d01ca1bd6d602006dfdca22",
+   "events": [
+    {
+     "cmd": 258,
+     "data": {"volume": 180},
+     "after_s": 0.18
+    }
+   ],
+   "reply_data": {"is_mute": 1},
+   "reply": "5ec7fffe004fab564ace4d51b2323233d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca181ae828a5161525e7a700e520ecdce274252b25251da594c4924425ab6aa5cce2f8dcd212a0bc616d2d00ddad6e6d",
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2, "crossfeed_type": 1, "convolution": 0, "simple": 0}
+  },
+  {
+   "cmd": 400,
+   "data": {"simple": 1},
+   "request": "5ec7fffe004c25c93d0ac0200c06d0bb7c73062d9d729922468a507f302e45bc7b03dd1ebc8558047c3a47986f4f608326d5dcea956dfc414863c426ff998bde6080206106f082e6d21f6bbff7078b6826b2",
+   "events": [
+    {
+     "cmd": 396,
+     "data": {"crossfeed_type": 1},
+     "after_s": 0.63
+    },
+    {
+     "cmd": 398,
+     "data": {"convolution": 0},
+     "after_s": 0.63
+    }
+   ],
+   "reply_data": {"simple": 1},
+   "reply": "5ec7fffe004fab564ace4d51b2323130d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca181ae928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5e2ccdc821ca0b4616d2d008a2e1996",
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2, "crossfeed_type": 1, "convolution": 0, "simple": 1}
+  },
+  {
+   "cmd": 400,
+   "data": {"simple": 0},
+   "request": "5ec7fffe004b25c9310ac0200c05d0bbfcd9c182532e53c44809342ac6a58877afa5db8337919441c17b87f1b40cdab06c26b59cb2e7080eb9f754f9bf6db50b0438701c113461a2edfe7aad176b36aae6",
+   "events": [
+    {
+     "cmd": 396,
+     "data": {"crossfeed_type": 1},
+     "after_s": 0.36
+    },
+    {
+     "cmd": 398,
+     "data": {"convolution": 0},
+     "after_s": 0.45
+    }
+   ],
+   "reply_data": {"simple": 0},
+   "reply": "5ec7fffe004fab564ace4d51b2323130d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca189ae828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5e2ccdc821ca0b4416d2d005bb86d79",
+   "status": {"is_on": 1, "is_mute": 1, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2, "crossfeed_type": 1, "convolution": 0, "simple": 0}
+  },
+  {
+   "cmd": 260,
+   "data": {"is_mute": 0},
+   "request": "5ec7fffe004dab564ace4d51b2323233d0512aa92c4855b202328a538b8b33f3f3e233813286663a4aa94545c9f9291039203bb7385dc94a4949472925b12451c9aa5a29b3383eb7b404245f5b0b00fa848e75",
+   "events": [
+    {
+     "cmd": 258,
+     "data": {"volume": 180},
+     "after_s": 0.63
+    }
+   ],
+   "reply_data": {"is_mute": 0},
+   "reply": "5ec7fffe0050ab564ace4d51b2323233d0512aa92c4855b232d4512a4e2d2ececccf8bcf04ca189ae928a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5cce2f8dcd212a0bc416d2d002af11564",
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2, "crossfeed_type": 1, "convolution": 0, "simple": 0}
+  },
+  {
+   "cmd": 396,
+   "data": {"crossfeed_type": 2},
+   "request": "5ec7fffe0053ab564ace4d51b232b634d3512aa92c4855b232d0512a4e2d2ececccf8bcf04ca185ae828a5161525e7a740e480ecdce274252b25251da594c4924425ab6aa5e4a2fce2e2b4d4d49478881146b5b50074cd4452",
+   "events": [
+    {
+     "cmd": 398,
+     "data": {"convolution": 0},
+     "after_s": 0.63
+    },
+    {
+     "cmd": 400,
+     "data": {"simple": 0},
+     "after_s": 0.63
+    },
+    {
+     "cmd": 258,
+     "data": {"volume": 180},
+     "after_s": 1.08
+    }
+   ],
+   "reply_data": {"crossfeed_type": 2},
+   "reply": "5ec7fffe0055ab564ace4d51b232b634d3512aa92c4855b232d4512a4e2d2ececccf8bcf04ca185ae828a5161525e7a700e50cc0ecdce274252b25251da594c4924425ab6aa5e4a2fce2e2b4d4d494f812b01146b5b50069b69d38",
+   "status": {"is_on": 1, "is_mute": 0, "volume": 180, "step": 0, "balance": 0, "headphone_gain": 0, "output_type": 4, "input_type": 0, "mode": 0, "volume_memory_mode": 2, "crossfeed_type": 2, "convolution": 0, "simple": 0}
+  }
+ ]
+}
