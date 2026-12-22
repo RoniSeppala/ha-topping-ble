@@ -11,12 +11,10 @@ Use this when: changing connection lifecycle, polling, reconnection, unsolicited
 | State-change events | Volume, mute, input, output, gain, sampling and PEQ index notifications. Output changes also change volume without a volume event, so reconcile full status | Recorded |
 | Standby and wake | Power events (command 256) arrive. The BLE connection stays up during standby. Status works in standby and `sampling` changes 2 to 0 | Recorded (Windows) |
 | Bluetooth audio coexistence | BLE status requests worked during phone Bluetooth playback, judged visually on the DAC display | Verified (hardware), audible quality unknown |
-| Persistence through Home Assistant, a local adapter or an ESPHome proxy | | Unknown: pending supervised physical verification |
+| Persistence through Home Assistant | Monitoring and recovery after a proxy power cycle worked in sessions of up to 30 minutes | Verified (hardware): v0.3.0 on V2.63, with a reported but unconfirmed ESPHome proxy route ([PR 53](bluetooth.md#v030-control-acceptance-pr-53)). Longer sessions and a local adapter are unknown |
 | Other firmware, longer sessions, concurrent BLE users | | Unknown |
 
 Implementation rules: persistent mode is opt-in and fresh connections stay the default. Treat unsolicited events as partial updates or refresh triggers. Validate each event schema, debounce rapid events and reconcile full status after power and output changes.
-
-## Evidence record
 
 ## Experimental conditions
 

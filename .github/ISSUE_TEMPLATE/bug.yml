@@ -1,0 +1,77 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              If the device changed volume, mute, gain, input or output without a request, disconnect headphones and speakers before you investigate further, and say so in the first field.
+
+              This issue is public. Remove Bluetooth addresses, device names, network details and credentials from everything you attach.
+    - type: textarea
+      id: problem
+      attributes:
+          label: What happened, and what did you expect?
+      validations:
+          required: true
+    - type: textarea
+      id: steps
+      attributes:
+          label: Steps to reproduce
+      validations:
+          required: true
+    - type: input
+      id: integration-version
+      attributes:
+          label: Integration version
+          placeholder: "0.3.1"
+      validations:
+          required: true
+    - type: input
+      id: home-assistant-version
+      attributes:
+          label: Home Assistant version
+          placeholder: "2026.12.2"
+      validations:
+          required: true
+    - type: input
+      id: device
+      attributes:
+          label: Device model, firmware and Bluetooth firmware
+          description: Write "unknown" for anything you cannot find.
+          placeholder: "DX5 II, V2.63, Bluetooth 1.04"
+      validations:
+          required: true
+    - type: dropdown
+      id: route
+      attributes:
+          label: Bluetooth connection
+          options:
+              - Local Bluetooth adapter
+              - ESPHome Bluetooth proxy
+              - Both are available
+              - Not sure
+      validations:
+          required: true
+    - type: dropdown
+      id: mode
+      attributes:
+          label: Connection mode in the integration options
+          options:
+              - Fresh connection (default)
+              - Persistent connection
+              - Not configured yet
+      validations:
+          required: true
+    - type: textarea
+      id: diagnostics
+      attributes:
+          label: Diagnostics and logs
+          description: Attach the [diagnostics download](https://github.com/RoniSeppala/ha-topping-ble/blob/main/docs/bluetooth.md#diagnostics-download) and any relevant [debug log](https://github.com/RoniSeppala/ha-topping-ble/blob/main/docs/bluetooth.md#diagnostic-logging) lines. Read both before you attach them.
+    - type: checkboxes
+      id: privacy
+      attributes:
+          label: Privacy
+          options:
+              - label: I have removed identifiers, network details and credentials from this report.
+                required: true

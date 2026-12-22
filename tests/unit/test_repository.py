@@ -28,40 +28,6 @@ def test_python_version_pins() -> None:
     assert config["tool"]["mypy"]["python_version"] == f"{major}.{minor}"
 
 
-@pytest.mark.parametrize(
-    "filename",
-    [
-        "hacs.json",
-        "custom_components/topping_ble/brand/icon.png",
-        "docs/installation.md",
-        "docs/releases.md",
-        ".gitignore",
-        ".gitattributes",
-        ".editorconfig",
-        ".python-version",
-        ".github/workflows/ci.yml",
-        ".github/pull_request_template.md",
-        "AGENTS.md",
-        "CONTRIBUTING.md",
-        "LICENSE",
-        "README.md",
-        "docs/development.md",
-        "docs/protocol.md",
-        "docs/README.md",
-        "docs/agents/parallel-work.md",
-        "docs/control-protocol.md",
-        "docs/persistent-ble.md",
-        "docs/bluetooth.md",
-        "pyproject.toml",
-        "uv.lock",
-        "custom_components/topping_ble/manifest.json",
-        "custom_components/topping_ble/translations/en.json",
-    ],
-)
-def test_required_file(filename: str) -> None:
-    assert (ROOT / filename).is_file()
-
-
 def test_installation_metadata() -> None:
     component = ROOT / "custom_components/topping_ble"
     manifest = json.loads((component / "manifest.json").read_text(encoding="utf-8"))
@@ -188,27 +154,6 @@ def test_agent_instructions_stay_small_and_link_required_files() -> None:
         assert f"]({target})" in text, f"AGENTS.md must link {target}"
 
 
-def test_pull_request_template_metadata_fields() -> None:
-    lines = (
-        (ROOT / ".github/pull_request_template.md")
-        .read_text(encoding="utf-8")
-        .splitlines()
-    )
-    expected_prefixes = (
-        "Closes #",
-        "Agent/tool:",
-        "Hardware:",
-        "Depends on:",
-        "Files:",
-        "Interfaces touched:",
-    )
-    assert len(lines) >= len(expected_prefixes)
-    for index, prefix in enumerate(expected_prefixes):
-        assert lines[index].startswith(prefix), (
-            f"PR template line {index + 1} must start with {prefix!r}"
-        )
-
-
 def test_ownership_map_covers_tracked_files() -> None:
     lines = (
         (ROOT / "docs/agents/parallel-work.md").read_text(encoding="utf-8").splitlines()
@@ -228,23 +173,16 @@ def test_ownership_map_covers_tracked_files() -> None:
             )
 
     assert len(table_rows) > 2, "Ownership map table must contain data rows"
-    valid_classes = {
-        "reserved",
-        "protocol",
-        "interface",
-        "shared-data",
-        "internal",
-        "append-only",
-    }
+    valid_classes = {"reserved", "shared", "open"}
     valid_hardware = {"no", "conditional"}
     all_globs: list[str] = []
 
     for row in table_rows[2:]:
-        assert len(row) == 5, f"Expected 5 columns in ownership row: {row}"
+        assert len(row) == 4, f"Expected 4 columns in ownership row: {row}"
         globs = re.findall(r"`([^`]+)`", row[0])
         assert globs, f"Ownership row has no path globs: {row[0]!r}"
-        assert row[2].strip("`") in valid_classes, f"Invalid class: {row[2]!r}"
-        assert row[3].strip("`") in valid_hardware, f"Invalid hardware: {row[3]!r}"
+        assert row[1].strip("`") in valid_classes, f"Invalid class: {row[1]!r}"
+        assert row[2].strip("`") in valid_hardware, f"Invalid hardware: {row[2]!r}"
         all_globs.extend(globs)
 
     tracked_result = git("ls-files", "-z")

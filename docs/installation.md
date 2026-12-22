@@ -8,7 +8,7 @@ Use this when: installing the integration, or planning or running a supervised p
 - A TOPPING DX5 II within range of a connectable Bluetooth adapter. An ESPHome Bluetooth proxy must support active connections.
 - Access to Home Assistant's configuration directory for manual installation, or HACS for custom-repository installation.
 
-The integration implements monitoring and opt-in power, volume, mute, input and output controls, including the recorded Windows response with numbered application-level fragments and validated unsolicited command 413 envelopes. Physical Home Assistant monitoring succeeded on PR 11. The active connection route remains unconfirmed and the configurable monitoring, pause, persistent mode and outgoing controls require supervised physical Home Assistant verification. See [the physical verification results](bluetooth.md#physical-home-assistant-verification).
+Fresh-connection monitoring and the power, volume, mute, input and output controls have been tested on a physical DX5 II, with the limits recorded in the [verification results](bluetooth.md#physical-home-assistant-verification). The selectable polling intervals, pausing and much of persistent mode still need supervised physical verification. The [README](../README.md#project-status) shows the status of each feature.
 
 Before installing or updating a test revision, disable any existing TOPPING BLE configuration entry and follow the physical isolation procedure below. An enabled existing entry can start polling automatically when Home Assistant restarts. Keep the entry disabled until the device is isolated and you have confirmed the intended Bluetooth address.
 
@@ -29,7 +29,7 @@ Select a published release when available:
 3. Open TOPPING BLE and select the intended release when downloading. For an early preview, enable **Show beta versions** using the HACS repository's beta switch and select the pre-release explicitly.
 4. Restart Home Assistant.
 
-See the [HACS custom repositories guide](https://www.hacs.xyz/docs/faq/custom_repositories/) and [beta versions switch](https://www.hacs.xyz/docs/use/entities/switch/) for details. Before the first release, manual installation of an exact revision is available for supervised testing.
+See the [HACS custom repositories guide](https://www.hacs.xyz/docs/faq/custom_repositories/) and [beta versions switch](https://www.hacs.xyz/docs/use/entities/switch/) for details.
 
 ### Updates and rollback
 
@@ -63,10 +63,10 @@ Proceed in order, checking the physical settings and the transaction diagnostics
 | BLE connectivity | Confirm the intended address and inspect the validation transaction. | Connection succeeds, expected GATT layout and properties pass, reported write capacity is at least 74 bytes. |
 | Protocol communication | Check subscription, request and reception diagnostics. | Status response validates, framing is identifiable, settings unchanged. |
 | Cleanup | Check unsubscribe and disconnect outcomes before further testing. | Cleanup succeeds, resources resolve and the proxy connection slot is released. |
-| Initial integration operation | Open the registered DX5 II device after the initial refresh. | Initial refresh and cleanup succeed; eight monitoring entities, two communication-management buttons and five unavailable control entities appear, settings unchanged. |
+| Initial integration operation | Open the registered DX5 II device after the initial refresh. | Initial refresh and cleanup succeed; eleven monitoring entities, two communication-management buttons and five unavailable control entities appear, and 42 raw sensors are registered but disabled, settings unchanged. |
 | Idle monitoring | Leave the isolated device untouched for ten successful polling cycles at the default interval. | Available states and baseline settings stay consistent. |
 | Polling intervals | In the entry's options select 15, 30 and 60 seconds in turn. Observe at least three completed transactions per interval. | One fresh retrieval after each change, then approximately the selected delay after each cleanup before the next connection. No overlapping transactions or unexpected state changes. |
-| Pause while idle | Clear Monitoring enabled in the entry options. Wait longer than the selected interval and invoke Home Assistant's update entity action. | Device and all fifteen entities remain registered and unavailable. No new status retrieval occurs. |
+| Pause while idle | Clear Monitoring enabled in the entry options. Wait longer than the selected interval and invoke Home Assistant's update entity action. | The device and all its entities remain registered and unavailable. No new status retrieval occurs. |
 | Pause during communication | Enable monitoring again, then clear Monitoring enabled while a transaction is in progress. Inspect the transaction and cleanup logs. | Active communication is cancelled, cleanup resolves, and further connections cease. |
 | Persistence and resume | Restart Home Assistant while paused, then enable monitoring in the entry options. | The selected interval and pause persist through restart. Enabling monitoring initiates one fresh retrieval and restores the schedule and entity availability. |
 | State synchronisation | Use the physical controls for a small volume reduction and mute test, one change at a time. | Home Assistant reflects changes after the next successful poll. Volume adjustment may cancel mute. |
