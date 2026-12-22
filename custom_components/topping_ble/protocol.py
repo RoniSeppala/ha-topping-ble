@@ -44,6 +44,9 @@ CMD_MUTE = 260
 CMD_INPUT = 262
 CMD_OUTPUT = 264
 CMD_STATUS = 278
+CMD_BALANCE = 350
+CMD_GAIN = 354
+CMD_STEP = 370
 CMD_KEEPALIVE = 413
 ROUTING_COMMANDS = (CMD_INPUT, CMD_OUTPUT)
 # A change to one of these settings can also change the active volume or gain.
@@ -94,6 +97,14 @@ SETTING_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
     404: ("dim_screen_type", {0: "Show Input Only", 1: "Completely Off"}),
 }
 
+# Settings that affect loudness and therefore have their own policy.
+LEVEL_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
+    CMD_GAIN: ("headphone_gain", {0: "Low", 1: "High"}),
+    CMD_STEP: ("step", {0: "0.5 dB", 1: "1 dB"}),
+}
+# Tenths of a decibel: negative is left, positive is right.
+BALANCE_VALUES = range(-95, 96, 5)
+
 # The physical endpoints and step-dependent wire interpretation are verified.
 # The stricter step-specific range is checked against the live status.
 VOLUME_SETTER_VALUES = range(199)
@@ -105,8 +116,9 @@ CONTROL_ARGUMENTS: dict[int, tuple[str, Collection[int]]] = {
     CMD_OUTPUT: ("output_type", OUTPUT_NAMES.keys()),
     **{
         command: (field, labels.keys())
-        for command, (field, labels) in SETTING_OPTIONS.items()
+        for command, (field, labels) in (SETTING_OPTIONS | LEVEL_OPTIONS).items()
     },
+    CMD_BALANCE: ("balance", BALANCE_VALUES),
 }
 
 
@@ -189,7 +201,7 @@ _CONTROL_SETTINGS = {
     "headphone_gain": (0, 1),
     "step": (0, 1),
     "mode": (0, 1),
-    "balance": (0,),
+    "balance": BALANCE_VALUES,
     "power_trigger": (0,),
     "trigger_out": (0,),
     "remote_mute": (0,),
@@ -229,14 +241,30 @@ def validate_control_status(status: DeviceStatus, *, power: bool = False) -> Non
         raise ProtocolError("unsafe_status", "Unsupported fixed DAC mode output")
 
 
+def project_control(before: DeviceStatus, command: int, value: int) -> DeviceStatus:
+    """Return the status expected after a command, keeping the level in decibels."""
+    raw = {**before.raw, CONTROL_ARGUMENTS[command][0]: value}
+    if command == CMD_STEP and before.raw["step"] != value:
+        volume = before.raw["volume"]
+        assert type(volume) is int
+        if value == 1 and volume % 2:
+            raise ProtocolError(
+                "policy_rejected",
+                "The current volume is between two 1 dB steps; adjust it first",
+            )
+        raw["volume"] = volume // 2 if value == 1 else volume * 2
+    return DeviceStatus(MappingProxyType(raw))
+
+
 def verify_control(
     before: DeviceStatus, after: DeviceStatus, command: int, value: int
 ) -> None:
     """Confirm the requested setting and unchanged safety settings."""
     validate_control_status(after, power=command == CMD_POWER)
     changed = CONTROL_ARGUMENTS[command][0]
+    projected = project_control(before, command, value).raw
     for field in _CONTROL_SETTINGS:
-        expected = value if field == changed else before.raw[field]
+        expected = projected[field]
         if (
             field == "is_mute"
             and command == CMD_POWER
@@ -245,6 +273,16 @@ def verify_control(
             and after.raw["is_mute"] == 0
         ):
             # Waking from muted standby clears mute without a mute event.
+            continue
+        if (
+            field == "volume"
+            and command == CMD_STEP
+            and (before.raw["step"], value) == (1, 0)
+            and type(expected) is int
+            and after.raw["volume"] == expected + 1
+        ):
+            # At 1 dB steps the device hides a half decibel of extra attenuation
+            # and restores it with 0.5 dB steps.
             continue
         if after.raw[field] != expected:
             raise ProtocolError(

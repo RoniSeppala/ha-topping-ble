@@ -8,18 +8,28 @@ from typing import Any
 
 import pytest
 
+from custom_components.topping_ble.control import LIMIT_KEYS, validate_policy
 from custom_components.topping_ble.protocol import (
+    BALANCE_VALUES,
     CONTROL_ARGUMENTS,
+    LEVEL_OPTIONS,
     SETTING_OPTIONS,
     CommandAcknowledgement,
+    DeviceStatus,
     PersistentDecoder,
     ProtocolError,
     build_request,
+    verify_control,
 )
 
 EVIDENCE: dict[str, Any] = json.loads(
     (Path(__file__).parent / "fixtures/dx5_ii_setter_evidence.json").read_bytes()
 )
+LEVEL_STEPS: list[dict[str, Any]] = json.loads(
+    (
+        Path(__file__).parent / "fixtures/dx5_ii_level_settings_evidence.json"
+    ).read_bytes()
+)["steps"]
 STATUS: dict[str, Any] = json.loads(
     (Path(__file__).parent / "fixtures/dx5_ii_status_wire.json").read_bytes()
 )["data"]
@@ -207,22 +217,28 @@ def test_fixture_holds_no_free_text_or_addresses() -> None:
                 assert all(isinstance(value, int) for value in values)
 
 
-# Settings offered as controls. None of them may reach a loudness setting.
-IMPLEMENTED = {274, 284, 344, 346, 368, 372, 374, 403, 404}
+# Settings offered as controls, split by whether they can affect loudness.
+LEVEL = {350, 354, 370}
+IMPLEMENTED = {274, 284, 344, 346, 368, 372, 374, 403, 404} | LEVEL
 
 
 def test_offered_settings_have_complete_evidence() -> None:
-    assert set(SETTING_OPTIONS) == IMPLEMENTED
+    assert set(SETTING_OPTIONS) == IMPLEMENTED - LEVEL
+    assert set(LEVEL_OPTIONS) == LEVEL - {350}
+    assert CONTROL_ARGUMENTS[350] == ("balance", BALANCE_VALUES)
     replayed = {record["cmd"] for record in EVIDENCE["direct_replay"]}
     assert replayed >= IMPLEMENTED
     assert not NOT_IN_STATUS & IMPLEMENTED
-    for command, (field, labels) in SETTING_OPTIONS.items():
+    for command, (field, labels) in (SETTING_OPTIONS | LEVEL_OPTIONS).items():
         captured = {
             record["data"][field]: record["app_label"]
             for record in EVIDENCE["app_setters"]
             if record["cmd"] == command
         }
-        assert labels == captured
+        # The app writes "0.5dB"; the existing volume step sensor uses "0.5 dB".
+        assert {
+            value: label.replace(" dB", "dB") for value, label in labels.items()
+        } == captured
         assert len(set(labels.values())) == len(labels)
 
 
@@ -258,3 +274,89 @@ def test_uncaptured_values_and_settings_cannot_be_encoded() -> None:
         build_request(403, 1, {"dim_screen_timeout": 20})
     for command in set(VALUES) - IMPLEMENTED:
         assert command not in CONTROL_ARGUMENTS
+
+
+def level_changes() -> list[tuple[dict[str, Any], dict[str, Any], dict[str, Any]]]:
+    """Return every recorded setter with the status before and after it."""
+    initial = {**LEVEL_STEPS[0]["status"], "balance": 0}
+    before = [initial, *(step["status"] for step in LEVEL_STEPS)]
+    return [
+        (step, status, step["status"])
+        for step, status in zip(LEVEL_STEPS, before, strict=False)
+    ]
+
+
+def test_every_offered_balance_was_sent_directly_and_read_back() -> None:
+    sent = [step for step in LEVEL_STEPS if step["cmd"] == 350 and "request" in step]
+    assert [step["data"]["balance"] for step in sent] == list(BALANCE_VALUES)
+    assert len(sent) == 39
+    for step in sent:
+        assert step["events"] == []
+        assert step["status"]["balance"] == step["data"]["balance"]
+        captured = decode_frame(step["request"])
+        request = build_request(350, 1, step["data"])
+        assert decode_frame(request.hex()) == {**captured, "session_id": 1}
+        assert PersistentDecoder().feed_messages(
+            bytes.fromhex(step["reply"]),
+            session_id=captured["session_id"],
+            command=350,
+            arguments=step["data"],
+            strict=True,
+        ) == [CommandAcknowledgement(350, captured["session_id"])]
+
+
+def test_no_recorded_setting_cancels_mute() -> None:
+    muted = {
+        step["cmd"]
+        for step, before, after in level_changes()
+        if step["cmd"] != 260 and before["is_mute"] == 1 == after["is_mute"]
+    }
+    cancelled = {
+        step["cmd"]
+        for step, before, after in level_changes()
+        if before["is_mute"] == 1 and after["is_mute"] == 0
+    }
+    # Only the explicit unmute does.
+    assert cancelled == {260}
+    assert muted == IMPLEMENTED | {330, 336, 396}
+
+
+def test_policy_accepts_the_recorded_level_changes_and_results() -> None:
+    """Apply the production rules to device results, not to simulated ones."""
+    limits = dict.fromkeys(LIMIT_KEYS, 160)
+    context = {
+        "input_options": 15,
+        "output_options": 127,
+        "peq_memory_mode": 1,
+        "crossfeed_memory_mode": 1,
+    }
+    checked: dict[int, int] = {}
+    for step, before, after in level_changes():
+        ((field, value),) = step["data"].items()
+        if CONTROL_ARGUMENTS.get(step["cmd"], ("",))[0] != field:
+            continue
+        # Display settings are not among the recorded status fields.
+        changed = {} if field in after else {field: value}
+        old = DeviceStatus({**STATUS, **context, **before})
+        new = DeviceStatus({**STATUS, **context, **after, **changed})
+        if step["cmd"] == 370 and value == 1 and before["volume"] % 2:
+            # -90.5 dB was reported as -90 dB, 0.5 dB louder.
+            assert after["volume"] * 2 < before["volume"]
+            with pytest.raises(ProtocolError, match="between two 1 dB steps"):
+                validate_policy(old, step["cmd"], value, limits)
+            continue
+        validate_policy(old, step["cmd"], value, limits)
+        verify_control(old, new, step["cmd"], value)
+        checked[step["cmd"]] = checked.get(step["cmd"], 0) + 1
+    assert checked.keys() == IMPLEMENTED | {256, 258, 260, 264}
+
+
+def test_step_change_is_followed_by_an_unsolicited_full_status() -> None:
+    for step in LEVEL_STEPS:
+        unsolicited = [item for item in step["events"] if item["cmd"] == 278]
+        if step["cmd"] == 370:
+            (event,) = unsolicited
+            assert event["data"] == step["status"]
+            assert 1.3 < event["after_s"] < 1.8
+        else:
+            assert not unsolicited

@@ -5,7 +5,6 @@ import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from itertools import count
-from types import MappingProxyType
 from typing import Any, Literal
 
 import bleak
@@ -24,6 +23,7 @@ from .protocol import (
     CMD_OUTPUT,
     CMD_POWER,
     CMD_STATUS,
+    CMD_STEP,
     CONTROL_ARGUMENTS,
     ROUTING_COMMANDS,
     ROUTING_FIELDS,
@@ -34,6 +34,7 @@ from .protocol import (
     StatusEvent,
     UnrecognisedEvent,
     build_request,
+    project_control,
     verify_control,
 )
 
@@ -54,6 +55,8 @@ CONTROL_WAIT_TIMEOUT = 15
 CONTROL_STATUS_MAX_AGE = 2
 POWER_TRANSITION_TIMEOUT = 15
 RESPONSE_TIMEOUT = 10
+# The device sends an unsolicited full status 1.3-1.8 s after a step change.
+STEP_STATUS_TIMEOUT = 3
 UNSUBSCRIBE_TIMEOUT = 5
 DISCONNECT_TIMEOUT = 10
 # Delays between attempts to reconnect or to release a failed connection.
@@ -842,7 +845,7 @@ class PersistentSession(_Transaction):
                 command, arguments, check_before_write, mark_submitted
             )
             assert isinstance(result, CommandAcknowledgement)
-            expected = DeviceStatus(MappingProxyType({**before.raw, field: value}))
+            expected = project_control(before, command, value)
             if command in ROUTING_COMMANDS and (
                 result.volume != before.raw["volume"]
                 or result.step != before.raw["step"]
@@ -879,6 +882,9 @@ class PersistentSession(_Transaction):
                         "transition_timeout",
                     ) from None
             else:
+                if command == CMD_STEP and not verify_on_session:
+                    # Otherwise it would arrive during, and fail, the next command.
+                    await self._await_step_status()
                 after = await self.read_status()
             verify_control(before, after, command, value)
             self._check_control_events(after, command=command)
@@ -901,6 +907,17 @@ class PersistentSession(_Transaction):
         finally:
             self._control_events = None
 
+    async def _await_step_status(self) -> None:
+        """Wait a bounded time for the status which follows a step change."""
+        assert self._control_events is not None
+        deadline = self._loop.time() + STEP_STATUS_TIMEOUT
+        while self._loop.time() < deadline and not any(
+            isinstance(event, UnrecognisedEvent) and event.command == CMD_STATUS
+            for event in self._control_events
+        ):
+            await asyncio.sleep(0.05)
+            self.check_live()
+
     def _check_control_events(
         self, status: DeviceStatus, *, command: int | None = None
     ) -> None:
@@ -908,6 +925,10 @@ class PersistentSession(_Transaction):
         changed = None if command is None else CONTROL_ARGUMENTS[command][0]
         for event in self._control_events:
             if isinstance(event, UnrecognisedEvent):
+                if event.command == CMD_STATUS and command == CMD_STEP:
+                    # The device sends its full status after a step change. The
+                    # contents are not used: a correlated status follows.
+                    continue
                 raise ProtocolError(
                     "state_mismatch",
                     f"Unrecognised state event during control: command {event.command}",

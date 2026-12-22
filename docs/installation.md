@@ -63,7 +63,7 @@ Proceed in order, checking the physical settings and the transaction diagnostics
 | BLE connectivity | Confirm the intended address and inspect the validation transaction. | Connection succeeds, expected GATT layout and properties pass, reported write capacity is at least 74 bytes. |
 | Protocol communication | Check subscription, request and reception diagnostics. | Status response validates, framing is identifiable, settings unchanged. |
 | Cleanup | Check unsubscribe and disconnect outcomes before further testing. | Cleanup succeeds, resources resolve and the proxy connection slot is released. |
-| Initial integration operation | Open the registered DX5 II device after the initial refresh. | Initial refresh and cleanup succeed; twelve monitoring entities, two communication-management buttons and fourteen unavailable control entities appear, and 42 raw sensors are registered but disabled, settings unchanged. |
+| Initial integration operation | Open the registered DX5 II device after the initial refresh. | Initial refresh and cleanup succeed; twelve monitoring entities, two communication-management buttons and seventeen unavailable control entities appear, and 42 raw sensors are registered but disabled, settings unchanged. |
 | Idle monitoring | Leave the isolated device untouched for ten successful polling cycles at the default interval. | Available states and baseline settings stay consistent. |
 | Polling intervals | In the entry's options select 15, 30 and 60 seconds in turn. Observe at least three completed transactions per interval. | One fresh retrieval after each change, then approximately the selected delay after each cleanup before the next connection. No overlapping transactions or unexpected state changes. |
 | Pause while idle | Clear Monitoring enabled in the entry options. Wait longer than the selected interval and invoke Home Assistant's update entity action. | The device and all its entities remain registered and unavailable. No new status retrieval occurs. |
@@ -142,9 +142,18 @@ With all physical outputs disconnected and the quiet baseline above, record ever
 
 1. For each selector, choose one other value and then the original. Confirm the entity, the device display or menu, and unchanged volume, mute, gain, input and output after each change.
 2. Select the current value again and confirm in the debug log that no setter was sent.
-3. Mute through the integration and confirm that the selectors are unavailable. Unmute and confirm that they return.
+3. Mute through the integration, change one selector and restore it. Confirm that the device stays muted, then unmute.
 4. In persistent mode, change the display mode at the front panel and confirm that the selector follows.
 5. Reload the entry and confirm that no setter is sent and all settings are unchanged.
+
+### Headphone gain, volume step and balance acceptance test (preview)
+
+With all physical outputs disconnected, use −90 dB, PRE, low gain, USB and HPA BAL. Set the HPA BAL limit to −82 dB for both gains. Work in each connection mode.
+
+1. Select 1 dB volume steps and return to 0.5 dB. Confirm that the level stays at −90 dB. Set −90.5 dB and confirm that 1 dB steps are rejected, then return to −90 dB.
+2. Set balance to 0.5 dB, −0.5 dB and 0. Confirm the device display or menu, an unchanged volume, and that the offered maximum volume drops by the balance offset.
+3. Clear the high-gain limit and confirm that high gain is rejected without a setter. Restore the limit, select high gain and return to low gain. Confirm that volume and mute stay unchanged.
+4. Reload the entry and confirm that no setter is sent and all settings are unchanged.
 
 Outstanding device tests are tracked in the [roadmap](roadmap.md).
 

@@ -210,6 +210,8 @@ class SimulatedGatt:
         self.callback: Callable[[Any, bytearray], None] | None = None
         self.disconnected: Callable[[Any], None] | None = None
         self.persistent = False
+        # Pending simulated messages, which end with the connection.
+        self.timers: list[asyncio.TimerHandle] = []
         self.expected_setters: list[tuple[int, int]] = []
         self.control = False
         self.pre_request = FRAME
@@ -293,6 +295,8 @@ class SimulatedGatt:
 
     async def disconnect(self) -> None:
         self.client.is_connected = False
+        for timer in self.timers:
+            timer.cancel()
         if self.disconnected is not None:
             self.disconnected(self.client)
 
@@ -329,6 +333,9 @@ class SimulatedGatt:
                     274: ("brightness_type", range(3)),
                     284: ("filter", range(8)),
                     344: ("display_mode", range(3)),
+                    350: ("balance", range(-95, 96, 5)),
+                    354: ("headphone_gain", range(2)),
+                    370: ("step", range(2)),
                     346: ("theme", range(9)),
                     368: ("polarity", range(2)),
                     372: ("vu_meter_level", range(2)),

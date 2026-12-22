@@ -100,6 +100,9 @@ class ControlDevice:
         self.wake_frames_early: list[bytes] = []
         self.wake_frames_late: list[bytes] = []
         self.partial_after_volume = False
+        # The device sends its full status after a step change, later than the reply.
+        self.step_status_delay: float | None = 0.05
+        self.late_step_status: Callable[[], None] | None = None
 
     def configure(self, gatt: SimulatedGatt) -> None:
         gatt.control = True
@@ -140,6 +143,9 @@ class ControlDevice:
                 if self.fault == "output_reconciliation":
                     gatt.emit(event_frame(264, output_type=4))
                 return
+            if self.late_step_status is not None:
+                # The next setter overtakes the status, which then precedes its reply.
+                self.late_step_status()
             if request["cmd"] == 258 and self.fault in ("missing", "disconnect"):
                 # The setter is lost, so a resend would be observable.
                 if self.fault == "disconnect":
@@ -190,9 +196,18 @@ class ControlDevice:
                 return
             if request["cmd"] != 260:
                 ((field, value),) = request["data"].items()
-                assert field in SETTING_FIELDS
+                assert field in (*SETTING_FIELDS, "headphone_gain", "step", "balance")
+                step = self.settings["step"]
                 if self.fault != "ignored_setting":
                     self.settings[field] = value
+                if field == "step" and step != value and self.fault != "step_keeps_raw":
+                    # Recorded: the level is kept, so the raw volume changes.
+                    volume = self.settings["volume"]
+                    assert isinstance(volume, int)
+                    self.settings["volume"] = volume // 2 if value else volume * 2
+                if self.fault == "unsolicited_status":
+                    raw = {"is_mute": self.mute, **self.settings}
+                    gatt.emit(event_frame(278, **raw))
                 if self.fault == "setting_changes_volume":
                     self.settings["volume"] = 60
                 if self.fault == "setting_unmutes_or_mutes":
@@ -205,6 +220,22 @@ class ControlDevice:
                 if self.fault == "conflicting_setting_event":
                     gatt.emit(event_frame(344, display_mode=0))
                 gatt.emit(response_frame({**request, "type": 1}))
+                if field == "step" and self.step_status_delay:
+
+                    def emit_status() -> None:
+                        if self.late_step_status is None:
+                            return
+                        self.late_step_status = None
+                        if gatt.client.is_connected:
+                            raw = {"is_mute": self.mute, **self.settings}
+                            gatt.emit(event_frame(278, **raw))
+
+                    self.late_step_status = emit_status
+                    gatt.timers.append(
+                        asyncio.get_running_loop().call_later(
+                            self.step_status_delay, emit_status
+                        )
+                    )
                 return
             value = request["data"]["is_mute"]
             if self.fault not in ("mismatch", "silent_mute_mismatch"):
@@ -2070,7 +2101,7 @@ async def test_settings_are_confirmed_and_repeats_write_nothing(
     assert entry.runtime_data.control_available
     with pytest.raises(HomeAssistantError):
         await select(hass, entities["theme_control"], "Green")
-    for command, value in ((346, 9), (260, 1), (354, 1), (370, 1)):
+    for command, value in ((346, 9), (260, 1), (376, 1), (330, 1)):
         with pytest.raises(HomeAssistantError):
             await entry.runtime_data.async_set_setting(command, value)
     assert await hass.config_entries.async_reload(entry.entry_id)
@@ -2107,21 +2138,30 @@ async def test_unexpected_setting_result_stops_control(
 
 
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])
-async def test_settings_are_unavailable_under_mute_and_in_standby(
+async def test_settings_work_under_mute_but_not_in_standby(
     hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
 ) -> None:
-    for mute, power in ((1, 1), (0, 0)):
-        device = ControlDevice()
-        device.mute = mute
-        device.settings["is_on"] = power
-        entry = await setup_control(device.configure, mode)
-        entities = entity_ids(hass, entry)
-        for field, command, _, value in SETTING_CASES:
-            assert hass.states.is_state(entities[f"{field}_control"], "unavailable")
-            with pytest.raises(HomeAssistantError, match="unavailable"):
-                await entry.runtime_data.async_set_setting(command, value)
-        assert set(simulation.clients[-1].commands) == {278}
-        assert await hass.config_entries.async_remove(entry.entry_id)
+    device = ControlDevice()
+    device.settings["is_on"] = 0
+    entry = await setup_control(device.configure, mode)
+    entities = entity_ids(hass, entry)
+    for field, command, _, value in SETTING_CASES:
+        assert hass.states.is_state(entities[f"{field}_control"], "unavailable")
+        with pytest.raises(HomeAssistantError, match="unavailable"):
+            await entry.runtime_data.async_set_setting(command, value)
+    assert set(simulation.clients[-1].commands) == {278}
+    assert await hass.config_entries.async_remove(entry.entry_id)
+
+    device = ControlDevice()
+    device.mute = 1
+    entry = await setup_control(device.configure, mode)
+    entities = entity_ids(hass, entry)
+    for field, command, option, value in SETTING_CASES:
+        await select(hass, entities[f"{field}_control"], option)
+        simulation.clients[-1].expected_setters.append((command, value))
+        assert device.settings[field] == value
+        assert device.mute == 1
+    assert hass.states.is_state(entities["mute_control"], "on")
 
 
 async def test_front_panel_display_changes_update_the_controls(
@@ -2140,3 +2180,230 @@ async def test_front_panel_display_changes_update_the_controls(
     gatt.emit(event_frame(344, display_mode=7))
     assert hass.states.is_state(entities["display_mode_control"], "unknown")
     assert gatt.commands == [278]
+
+
+async def set_balance(hass: HomeAssistant, entity_id: str, value: float) -> None:
+    await hass.services.async_call(
+        "number", "set_value", {"entity_id": entity_id, "value": value}, blocking=True
+    )
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_gain_step_and_balance_are_confirmed(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.settings["volume"] = 180
+    entry = await setup_control(
+        device.configure, mode, max_volume_hpa_bal=160, max_volume_hpa_bal_high=170
+    )
+    entities = entity_ids(hass, entry)
+    gain, step, balance, volume = (
+        entities[f"{name}_control"]
+        for name in ("headphone_gain", "step", "balance", "volume")
+    )
+    sent: list[tuple[int, int]] = []
+
+    async def expect(command: int, value: int, **settings: int) -> None:
+        sent.append((command, value))
+        simulation.clients[-1].expected_setters.append((command, value))
+        assert device.mute == 0
+        assert device.settings.items() >= settings.items()
+
+    await select(hass, step, "1 dB")
+    await expect(370, 1, volume=90)
+    assert hass.states.is_state(volume, "-90.0")
+    await select(hass, step, "0.5 dB")
+    await expect(370, 0, volume=180)
+    await set_balance(hass, balance, -5)
+    await expect(350, -50, volume=180)
+    assert hass.states.is_state(balance, "-5.0")
+    state = hass.states.get(volume)
+    assert state is not None
+    # The offered maximum leaves room for a 5 dB boost of one channel.
+    assert state.attributes["max"] == -85
+    await select(hass, gain, "High")
+    await expect(354, 1, volume=180, balance=-50)
+    # The high-gain limit is -85 dB: at -90 dB it leaves room for 5 dB, not 5.5 dB.
+    with pytest.raises(HomeAssistantError, match="maximum"):
+        await set_balance(hass, balance, 5.5)
+    await select(hass, gain, "Low")
+    await expect(354, 0, volume=180)
+    await set_balance(hass, balance, 0)
+    await expect(350, 0, volume=180)
+    # Repeating the current values writes nothing.
+    await select(hass, gain, "Low")
+    await select(hass, step, "0.5 dB")
+    await set_balance(hass, balance, 0)
+    assert entry.runtime_data.control_available
+    assert [
+        command
+        for client in simulation.clients
+        for command in client.commands
+        if command != 278
+    ] == [command for command, _ in sent]
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    assert set(simulation.clients[-1].commands) == {278}
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_gain_and_balance_without_a_limit_write_nothing(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.settings["volume"] = 180
+    entry = await setup_control(device.configure, mode)
+    entities = entity_ids(hass, entry)
+    with pytest.raises(HomeAssistantError, match="high-gain volume limit"):
+        await select(hass, entities["headphone_gain_control"], "High")
+    with pytest.raises(HomeAssistantError, match="volume limit"):
+        await set_balance(hass, entities["balance_control"], 0.5)
+    for client in simulation.clients:
+        assert set(client.commands) == {278}
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+@pytest.mark.parametrize(
+    "fault,entity,option,setter",
+    [
+        ("step_keeps_raw", "step_control", "1 dB", (370, 1)),
+        ("ignored_setting", "step_control", "1 dB", (370, 1)),
+        ("setting_changes_volume", "headphone_gain_control", "High", (354, 1)),
+        ("setting_unmutes_or_mutes", "headphone_gain_control", "High", (354, 1)),
+        # Only a step change is known to cause an unsolicited status.
+        ("unsolicited_status", "headphone_gain_control", "High", (354, 1)),
+    ],
+)
+async def test_unexpected_level_setting_result_stops_control(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    fault: str,
+    entity: str,
+    option: str,
+    setter: tuple[int, int],
+    setup_control: SetupControl,
+) -> None:
+    device = ControlDevice()
+    # Raw 98 is valid at both steps, so only the level check can notice.
+    device.settings["volume"] = 98
+    device.fault = fault
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal_high=0)
+    with pytest.raises(HomeAssistantError):
+        await select(hass, entity_ids(hass, entry)[entity], option)
+    simulation.clients[-1].expected_setters.append(setter)
+    assert not entry.runtime_data.control_available
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_step_change_accepts_the_recorded_unsolicited_status(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.settings["volume"] = 180
+    device.fault = "unsolicited_status"
+    entry = await setup_control(device.configure, mode)
+    await select(hass, entity_ids(hass, entry)["step_control"], "1 dB")
+    simulation.clients[-1].expected_setters.append((370, 1))
+    # The unsolicited contents are not published; the correlated status is.
+    assert entry.runtime_data.data.raw["volume"] == 90
+    assert entry.runtime_data.control_available
+
+
+async def test_level_settings_are_unavailable_outside_their_measured_context(
+    hass: HomeAssistant, setup_control: SetupControl
+) -> None:
+    for changes, unavailable in (
+        ({}, set()),
+        ({"output_type": 6}, {"headphone_gain"}),
+        (
+            {"mode": 1, "output_type": 6, "volume": 0},
+            {"headphone_gain", "step", "balance"},
+        ),
+        ({"is_on": 0}, {"headphone_gain", "step", "balance"}),
+        ({"balance": 7}, {"headphone_gain", "step", "balance"}),
+    ):
+        device = ControlDevice()
+        device.settings.update(changes)
+        entry = await setup_control(device.configure)
+        entities = entity_ids(hass, entry)
+        assert {
+            name
+            for name in ("headphone_gain", "step", "balance")
+            if hass.states.is_state(entities[f"{name}_control"], "unavailable")
+        } == unavailable
+        assert await hass.config_entries.async_remove(entry.entry_id)
+
+
+@pytest.mark.parametrize("following", ["gain", "balance", "mute", "volume"])
+async def test_control_right_after_a_step_change_survives_the_late_status(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    following: str,
+    setup_control: SetupControl,
+) -> None:
+    device = ControlDevice()
+    device.settings["volume"] = 180
+    device.step_status_delay = 0.3
+    entry = await setup_control(
+        device.configure,
+        "persistent",
+        max_volume_hpa_bal=160,
+        max_volume_hpa_bal_high=160,
+    )
+    runtime = entry.runtime_data
+    await runtime.async_set_setting(370, 1)
+    if following == "gain":
+        await runtime.async_set_setting(354, 1)
+    elif following == "balance":
+        await runtime.async_set_setting(350, 5)
+    elif following == "mute":
+        await runtime.async_set_mute(1)
+    else:
+        await runtime.async_set_volume(-91)
+    # Outlast the unsolicited status, wherever it would have arrived.
+    await asyncio.sleep(0.4)
+    simulation.clients[-1].expected_setters.extend(
+        [
+            (370, 1),
+            {"gain": (354, 1), "balance": (350, 5), "mute": (260, 1)}.get(
+                following, (258, 91)
+            ),
+        ]
+    )
+    assert len(simulation.clients) == 1
+    assert runtime.control_available
+
+
+async def test_step_change_without_the_late_status_is_still_confirmed(
+    hass: HomeAssistant, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.settings["volume"] = 180
+    device.step_status_delay = None
+    entry = await setup_control(device.configure, "persistent")
+    with patch.object(transport, "STEP_STATUS_TIMEOUT", 0.1):
+        await entry.runtime_data.async_set_setting(370, 1)
+    simulation.clients[-1].expected_setters.append((370, 1))
+    assert entry.runtime_data.data.raw["volume"] == 90
+    assert entry.runtime_data.control_available
+
+
+async def test_connection_lost_while_awaiting_the_late_status_is_not_confirmed(
+    hass: HomeAssistant, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.settings["volume"] = 180
+    device.step_status_delay = None
+    entry = await setup_control(device.configure, "persistent")
+    gatt = simulation.clients[-1]
+    request = asyncio.create_task(entry.runtime_data.async_set_setting(370, 1))
+    await wait_until(lambda: 370 in gatt.commands)
+    await asyncio.sleep(0.05)
+    assert not request.done()
+    await gatt.disconnect()
+    with pytest.raises(HomeAssistantError):
+        await request
+    gatt.expected_setters.append((370, 1))
+    assert gatt.commands.count(370) == 1
+    assert not entry.runtime_data.control_available

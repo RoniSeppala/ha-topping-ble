@@ -21,7 +21,7 @@ What the integration provides:
 - Recurring status retrieval at a selectable 15, 30 or 60 second interval, with automatic retry and recovery. Fresh connections are the default.
 - Opt-in persistent monitoring that holds a BLE connection, publishes validated state-change notifications immediately and reconnects with bounded backoff.
 - Twelve read-only monitoring entities and 42 disabled-by-default diagnostic raw sensors for the remaining status fields, plus **Retrieve status** and **Reconnect** buttons. Monitoring can be paused to release the connection.
-- Opt-in **Mute control** and **Power control** switches, **Volume control** in decibels, and **Input control** and **Output control** selectors. Further selectors set the display, VU meter, PCM filter and polarity. Device control is disabled by default.
+- Opt-in **Mute control** and **Power control** switches, **Volume control** in decibels, and **Input control** and **Output control** selectors. Further controls set the display, VU meter, PCM filter, polarity, headphone gain, volume step and balance. Device control is disabled by default.
 
 Verification status of each feature (the safety-relevant column is the last one):
 
@@ -36,11 +36,12 @@ Verification status of each feature (the safety-relevant column is the last one)
 | Power control (preview) | Done | Done | Done (v0.3.0; early wake and wake while muted fixed and retested, bridge, PR 75) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75) |
 | Volume control (preview) | Direct BLE and official-app endpoint and step tests | Done | Done (v0.3.0; rapid changes and limit handling fixed and retested, bridge, PR 75) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75) |
 | Input and output control (preview) | Direct USB/OPT and HPA BAL/LO BAL round trips; all choices captured using the official app | Done | Done (v0.3.0, including muted routing, memory rules and fixed DAC) | [Bluetooth](docs/bluetooth.md#v030-control-acceptance-pr-53) |
+| Headphone gain, volume step and balance control (preview) | All offered values sent directly, with full status after each | Done | Pending | [Control protocol](docs/control-protocol.md#gain-volume-step-and-balance-pr-83) |
 | Display, VU meter, PCM filter and polarity control (preview) | All values captured using the official app; representative values replayed | Done | Pending | [Control protocol](docs/control-protocol.md#setters-for-the-remaining-settings-pr-77) |
 
 "Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route.
 
-Control is restricted to the verified DX5 II firmware and safety settings. Volume accepts −99 to 0 dB at the active device step. Explicit output volume limits are required for volume increases, wake, unmute and routing. Routing that may restore unknown volume or gain is rejected. Fixed DAC mode supports the measured LO BAL/LO ALL and USB/OPT configuration with explicit 0 dB limits. See [Bluetooth control](docs/bluetooth.md#device-control) for safeguards and limitations.
+Control is restricted to the verified DX5 II firmware and safety settings. Volume accepts −99 to 0 dB at the active device step. Explicit output volume limits are required for volume increases, wake, unmute, routing, high headphone gain and balance changes. Routing that may restore unknown volume or gain is rejected. Fixed DAC mode supports the measured LO BAL/LO ALL and USB/OPT configuration with explicit 0 dB limits. See [Bluetooth control](docs/bluetooth.md#device-control) for safeguards and limitations.
 
 ## Installation and testing
 

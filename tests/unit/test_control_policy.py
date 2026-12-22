@@ -102,6 +102,7 @@ def test_control_status_checks_related_settings() -> None:
         ("output_type", 6),
         ("headphone_gain", 1),
         ("step", 1),
+        ("balance", 5),
         ("volume_memory_mode", 0),
         ("input_options", 1),
         ("output_options", 16),
@@ -406,10 +407,12 @@ def test_accepted_commands_never_exceed_a_configured_limit() -> None:
         *((258, value) for value in (0, 30, 40, 50, 60, 70, 80, 100, 120, 140, 160)),
         *((262, value) for value in range(4)),
         *((264, value) for value in range(7)),
+        (354, 1),
+        *((350, value) for value in (-95, -50, 0, 5, 95)),
     ]
-    accepted = 0
-    for output, gain, step, volume, mute, memory in itertools.product(
-        range(7), (0, 1), (0, 1), range(0, 199, 10), (0, 1), (0, 1, 2)
+    accepted: dict[int, int] = {}
+    for output, gain, step, volume, mute, memory, balance in itertools.product(
+        range(7), (0, 1), (0, 1), range(0, 199, 10), (0, 1), (0, 1, 2), (0, -10, 95)
     ):
         if volume * (step + 1) > 198:
             continue
@@ -420,6 +423,7 @@ def test_accepted_commands_never_exceed_a_configured_limit() -> None:
             volume=volume,
             is_mute=mute,
             volume_memory_mode=memory,
+            balance=balance,
         )
         for command, value in commands:
             try:
@@ -429,15 +433,19 @@ def test_accepted_commands_never_exceed_a_configured_limit() -> None:
             raw = value if command == 258 else volume
             if command == 258 and raw > volume:
                 continue  # Reductions stay available above a limit.
-            accepted += 1
+            accepted[command] = accepted.get(command, 0) + 1
+            # Half-decibel units by which the louder channel may exceed the volume.
+            boost = abs(value if command == 350 else balance) / 5
             for port in ports[value if command == 264 else output]:
-                high = "_high" if gain and port.startswith("hpa") else ""
-                assert raw * (step + 1) >= options[f"max_volume_{port}{high}"], (
+                high = (gain or command == 354) and port.startswith("hpa")
+                limit = options[f"max_volume_{port}{'_high' if high else ''}"]
+                assert raw * (step + 1) - boost >= limit, (
                     command,
                     value,
                     dict(current.raw),
                 )
-    assert accepted > 1000
+    assert set(accepted) == {command for command, _ in commands}
+    assert min(accepted.values()) > 100
 
 
 @pytest.mark.parametrize(
@@ -481,12 +489,11 @@ SETTINGS = [
 
 
 @pytest.mark.parametrize("command,field,value", SETTINGS)
-def test_settings_need_no_limit_but_a_supported_unmuted_status(
+def test_settings_need_no_limit_but_a_supported_status(
     command: int, field: str, value: int
 ) -> None:
     validate_policy(supported(), command, value, {})
-    with pytest.raises(ProtocolError, match="under mute"):
-        validate_policy(supported(is_mute=1), command, value, {})
+    validate_policy(supported(is_mute=1), command, value, {})
     for changes in ({"is_on": 0}, {"bt_version": 261}, {"device_name": "DX5"}):
         with pytest.raises(ProtocolError) as failure:
             validate_policy(supported(**changes), command, value, {})
@@ -520,3 +527,154 @@ def test_setting_change_is_verified_with_unchanged_safety_settings(
                 command,
                 value,
             )
+
+
+def test_gain_increase_needs_the_high_gain_limit_and_a_level_within_it() -> None:
+    low_only = {"max_volume_hpa_bal": 0}
+    options = {**low_only, "max_volume_hpa_bal_high": 164}
+    validate_policy(supported(volume=164), 354, 1, options)
+    with pytest.raises(ProtocolError, match="high-gain volume limit"):
+        validate_policy(supported(volume=198), 354, 1, low_only)
+    with pytest.raises(ProtocolError, match="maximum"):
+        validate_policy(supported(volume=163), 354, 1, options)
+    with pytest.raises(ProtocolError, match="maximum"):
+        validate_policy(supported(volume=164, balance=-5), 354, 1, options)
+    validate_policy(supported(volume=165, balance=-5), 354, 1, options)
+    validate_policy(supported(volume=82, step=1), 354, 1, options)
+    with pytest.raises(ProtocolError, match="maximum"):
+        validate_policy(supported(volume=81, step=1), 354, 1, options)
+    # Lowering the gain cannot be louder and needs no limit.
+    validate_policy(supported(volume=0, headphone_gain=1), 354, 0, {})
+    # A combined output needs the high-gain limit of both headphone ports.
+    with pytest.raises(ProtocolError, match="high-gain volume limit"):
+        validate_policy(supported(volume=198, output_type=1), 354, 1, options)
+
+
+@pytest.mark.parametrize("output,allowed", list(enumerate((1, 1, 0, 1, 1, 0, 0))))
+def test_gain_needs_an_active_headphone_output(output: int, allowed: int) -> None:
+    current = supported(output_type=output, volume=198)
+    for value in (0, 1):
+        if allowed:
+            validate_policy(current, 354, value, dict.fromkeys(LIMIT_KEYS, 0))
+        else:
+            with pytest.raises(ProtocolError, match="active headphone output"):
+                validate_policy(current, 354, value, dict.fromkeys(LIMIT_KEYS, 0))
+
+
+@pytest.mark.parametrize("command,value", [(354, 0), (354, 1), (370, 1), (350, 0)])
+def test_level_settings_reject_standby_and_fixed_dac(command: int, value: int) -> None:
+    options = dict.fromkeys(LIMIT_KEYS, 0)
+    validate_policy(supported(volume=180), command, value, options)
+    validate_policy(supported(volume=180, is_mute=1), command, value, options)
+    for changes in (
+        {"is_on": 0},
+        {"mode": 1, "output_type": 6, "volume": 0},
+    ):
+        with pytest.raises(ProtocolError):
+            validate_policy(
+                supported(**{"volume": 180, **changes}), command, value, options
+            )
+
+
+@pytest.mark.parametrize(
+    "step,volume,value,expected",
+    [(0, 180, 1, 90), (1, 90, 0, 180), (0, 198, 1, 99), (0, 0, 1, 0), (0, 151, 0, 151)],
+)
+def test_step_change_keeps_the_level(
+    step: int, volume: int, value: int, expected: int
+) -> None:
+    before = supported(step=step, volume=volume)
+    validate_policy(before, 370, value, {})
+    verify_control(before, supported(step=value, volume=expected), 370, value)
+    # Only the return to 0.5 dB steps may reveal a hidden half decibel.
+    hidden = {expected + 1} if step == 1 and value == 0 else set()
+    for reported in hidden:
+        verify_control(before, supported(step=value, volume=reported), 370, value)
+    wrong = {expected + 1, expected + 2, max(expected - 1, 0), volume}
+    for reported in wrong - {expected} - hidden:
+        with pytest.raises(ProtocolError):
+            verify_control(before, supported(step=value, volume=reported), 370, value)
+    with pytest.raises(ProtocolError):
+        verify_control(before, supported(step=1 - value, volume=expected), 370, value)
+
+
+def test_step_change_rejects_a_level_between_two_steps() -> None:
+    with pytest.raises(ProtocolError, match="between two 1 dB steps"):
+        validate_policy(supported(volume=151), 370, 1, {})
+    # Selecting the current step again is not a change.
+    validate_policy(supported(step=1, volume=75), 370, 1, {})
+
+
+def test_balance_counts_as_a_possible_boost() -> None:
+    options = {"max_volume_hpa_bal": 160}
+    for command, value in ((258, 170), (260, 0), (256, 1)):
+        for balance, volume in ((50, 170), (-50, 170), (0, 160)):
+            current = supported(
+                balance=balance,
+                volume=volume,
+                is_mute=int(command == 260),
+                is_on=int(command != 256),
+            )
+            validate_policy(
+                current, command, value if command != 258 else volume, options
+            )
+        with pytest.raises(ProtocolError, match="maximum"):
+            validate_policy(
+                supported(
+                    balance=-55,
+                    volume=170,
+                    is_mute=int(command == 260),
+                    is_on=int(command != 256),
+                ),
+                command,
+                value,
+                options,
+            )
+    validate_policy(supported(volume=170), 350, 50, options)
+    validate_policy(supported(volume=170), 350, -50, options)
+    for value in (55, -55):
+        with pytest.raises(ProtocolError, match="maximum"):
+            validate_policy(supported(volume=170), 350, value, options)
+    for value in (0, 5):
+        with pytest.raises(ProtocolError, match="limit"):
+            validate_policy(supported(volume=198), 350, value, {})
+    # Muting and standby stay available at every supported balance.
+    validate_policy(supported(balance=95), 260, 1, {})
+    validate_policy(supported(balance=95), 256, 0, {})
+
+
+@pytest.mark.parametrize("balance", [100, -100, 3, True, 5.0, "5", None])
+def test_unsupported_balance_blocks_control(balance: object) -> None:
+    with pytest.raises(ProtocolError, match="control setting: balance"):
+        validate_control_status(supported(balance=balance))
+
+
+@pytest.mark.parametrize(
+    "field,command,value", [("headphone_gain", 354, 1), ("balance", 350, 5)]
+)
+def test_gain_and_balance_changes_keep_every_other_setting(
+    field: str, command: int, value: int
+) -> None:
+    before = supported(volume=180)
+    after = supported(**{"volume": 180, field: value})
+    verify_control(before, after, command, value)
+    with pytest.raises(ProtocolError, match=field):
+        verify_control(before, before, command, value)
+    for changes in ({"volume": 179}, {"is_mute": 1}, {"step": 1, "volume": 90}):
+        with pytest.raises(ProtocolError):
+            verify_control(
+                before, DeviceStatus({**after.raw, **changes}), command, value
+            )
+
+
+@pytest.mark.parametrize("command,value", [(264, 6), (256, 1)])
+def test_muted_routing_and_wake_need_a_centred_balance(
+    command: int, value: int
+) -> None:
+    options = dict.fromkeys(LIMIT_KEYS, 0)
+    muted = supported(is_mute=1, is_on=int(command != 256))
+    validate_policy(muted, command, value, options)
+    with pytest.raises(ProtocolError, match="unverified"):
+        validate_policy(
+            DeviceStatus({**muted.raw, "balance": 5}), command, value, options
+        )

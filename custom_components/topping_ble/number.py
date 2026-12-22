@@ -1,13 +1,15 @@
-"""Opt-in volume control with the measured step-dependent volume range."""
+"""Opt-in volume control with the measured step-dependent range, and balance."""
 
 from homeassistant.components.number import NumberEntity, NumberMode
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .control import volume_in_half_db
 from .coordinator import ToppingConfigEntry
 from .entity import ToppingEntity
-from .protocol import CMD_VOLUME, ProtocolError
+from .protocol import BALANCE_VALUES, CMD_BALANCE, CMD_VOLUME, ProtocolError
 
 
 async def async_setup_entry(
@@ -15,8 +17,13 @@ async def async_setup_entry(
     entry: ToppingConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Register the volume control with stable identity."""
-    async_add_entities([VolumeControl(entry.runtime_data, "volume_control")])
+    """Register both numbers regardless of the control option."""
+    async_add_entities(
+        [
+            VolumeControl(entry.runtime_data, "volume_control"),
+            BalanceControl(entry.runtime_data, "balance_control"),
+        ]
+    )
 
 
 class VolumeControl(ToppingEntity, NumberEntity):
@@ -73,3 +80,30 @@ class VolumeControl(ToppingEntity, NumberEntity):
 
     async def async_set_native_value(self, value: float) -> None:
         await self.coordinator.async_set_volume(value)
+
+
+class BalanceControl(ToppingEntity, NumberEntity):
+    """Express the channel balance in decibels: negative left, positive right."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_native_min_value = -9.5
+    _attr_native_max_value = 9.5
+    _attr_native_step = 0.5
+    _attr_native_unit_of_measurement = "dB"
+    _attr_mode = NumberMode.BOX
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.available_for(CMD_BALANCE)
+
+    @property
+    def native_value(self) -> float | None:
+        status = self.coordinator.data_or_none
+        value = None if status is None else status.raw.get("balance")
+        return value / 10 if type(value) is int and value in BALANCE_VALUES else None
+
+    async def async_set_native_value(self, value: float) -> None:
+        tenths = value * 10
+        if tenths not in BALANCE_VALUES:
+            raise HomeAssistantError("Use half-decibel values from -9.5 to 9.5")
+        await self.coordinator.async_set_setting(CMD_BALANCE, int(tenths))
