@@ -365,3 +365,17 @@ On 22 December 2026 the maintainer supervised a second session with the same bri
 - Two fresh-mode requests expired because opening the connection took too long. Nothing was sent, and repeating the request worked.
 
 All 49 status fields matched the initial status at the end, except the sampling code, which was not compared. PEQ was on with slot EQ1, as before.
+
+#### ESPHome proxy session (v0.4.0)
+
+On 22 December 2026 the maintainer checked revision `b8c9398` of `main` in their own Home Assistant, with an ESPHome 2026.12.2 Bluetooth proxy as its only Bluetooth adapter. All results are maintainer observations. All outputs and triggers were disconnected and the volume was −90 dB or quieter.
+
+| Area, persistent mode with 60-second polling | Result |
+| --- | --- |
+| Power, mute, input, output and volume entities compared with the display | Pass |
+| Mute on and off | Pass |
+| Volume −90.5 dB and back to −90 dB | Pass |
+| Display brightness changed and restored | Pass |
+| 45 minutes without interaction | Pass: the power entity was never unavailable, and the device settings were unchanged |
+
+The other controls, fresh mode and recovery after a lost connection were not repeated through the proxy. Selecting a previous value again very quickly was sometimes ignored; see the known limitation under [command execution](#command-execution-and-recovery). PR 89 later changed only the options dialog and the grouping of entities.
