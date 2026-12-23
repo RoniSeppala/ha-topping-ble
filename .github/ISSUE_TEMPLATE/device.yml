@@ -1,0 +1,76 @@
+name: Another TOPPING model or firmware version
+description: Tell us about a model that is not supported yet, or a DX5 II with firmware other than V2.63
+labels: [enhancement]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Thank you for helping. We can only test with one DX5 II with firmware V2.63, so reports from owners are the way to support more. A report does not promise support.
+
+              You do not have to try anything risky. Please do not update or downgrade your firmware for this, and do not send test commands to the device.
+
+              This issue is public. Remove Bluetooth addresses, serial numbers, network details and credentials from everything you attach.
+    - type: dropdown
+      id: kind
+      attributes:
+          label: What do you have?
+          options:
+              - Another TOPPING model
+              - A DX5 II with another firmware version
+      validations:
+          required: true
+    - type: input
+      id: model
+      attributes:
+          label: Model
+          description: The full name, as printed on the device or in its manual.
+          placeholder: "E50 II"
+      validations:
+          required: true
+    - type: input
+      id: firmware
+      attributes:
+          label: Firmware and Bluetooth firmware
+          description: Write "unknown" for anything you cannot find.
+          placeholder: "V2.58, Bluetooth 1.04"
+      validations:
+          required: true
+    - type: dropdown
+      id: app
+      attributes:
+          label: Can you control it with the TOPPING Home app on a phone?
+          options:
+              - Yes, over Bluetooth
+              - Yes, over USB
+              - "No"
+              - Not tried
+      validations:
+          required: true
+    - type: input
+      id: name
+      attributes:
+          label: Bluetooth name
+          description: The name that a Bluetooth scanner app such as nRF Connect shows. Leave out the address.
+          placeholder: "TOPPING DX5 II"
+    - type: textarea
+      id: integration
+      attributes:
+          label: What happens with this integration?
+          description: If you have tried it, tell us whether the device was found, whether setup worked, and which values are missing or wrong. If setup worked, attach the [diagnostics download](https://github.com/RoniSeppala/ha-topping-ble/blob/main/docs/usage.md#diagnostics-download). It shows which values your firmware reports.
+    - type: dropdown
+      id: help
+      attributes:
+          label: Would you help with tests later?
+          description: For example, reading the status of the device with a small program that changes no settings.
+          options:
+              - "Yes"
+              - "No"
+      validations:
+          required: true
+    - type: checkboxes
+      id: privacy
+      attributes:
+          label: Privacy
+          options:
+              - label: I have removed identifiers, network details and credentials from this report.
+                required: true
