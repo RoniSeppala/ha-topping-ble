@@ -22,8 +22,8 @@ The first supported device is the **DX5 II** DAC and headphone amplifier. The go
 
 ## What you need
 
-- A **TOPPING DX5 II**. Supporting other TOPPING models is the goal, but we have no other model to test with, so none is supported yet. If you own one that connects to the TOPPING Home app over Bluetooth, please [tell us](https://github.com/RoniSeppala/ha-topping-ble/issues/new/choose).
-- **Firmware V2.63** to control the device, because this is the only version we could test. With other versions the integration should still show the state of the device, but it keeps control turned off as a precaution. Whether control would work with them is not known. If you have another version, please [tell us](https://github.com/RoniSeppala/ha-topping-ble/issues/new/choose).
+- A **TOPPING DX5 II**. Supporting other TOPPING models is the goal, but we have no other model to test with, so none is supported yet. If you own one that connects to the TOPPING Home app over Bluetooth, please [tell us](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=device.yml).
+- **Firmware V2.63** to control the device, because this is the only version we could test. With other versions the integration should still show the state of the device, but it keeps control turned off as a precaution. Whether control would work with them is not known. If you have another version, please [tell us](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=device.yml).
 - **Home Assistant 2026.12.2** or newer.
 - An **[ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy/)** with active connections, close to the DAC. This is the recommended connection. See [what has been tested](docs/verification.md).
 
