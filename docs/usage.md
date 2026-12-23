@@ -320,6 +320,7 @@ If a card is missing or shows "Custom element doesn't exist":
 | The DX5 II is not discovered | Check that the device has power, that Bluetooth is available and that a proxy is close to it. Close the TOPPING app on all phones and disconnect the DX5 II from other Bluetooth devices. Then use **Add integration > TOPPING BLE** |
 | "No Bluetooth adapter capable of active connections is available" | Set up Home Assistant's Bluetooth integration, and check that your ESPHome proxy has [active connections](https://esphome.io/components/bluetooth_proxy/) turned on |
 | Setup fails, or the entities become unavailable | See [another connection](#another-bluetooth-connection). Check that the proxy is online, close to the device and has a free connection slot |
+| Setup says that the device did not answer in time, or the entities stay unavailable after the DAC was without power | Connect to it once with the TOPPING app. See [after the DAC was without power](#after-the-dac-was-without-power) |
 | All controls are unavailable | Look at [**Control state**](#control-state). It gives the reason |
 | A single control is unavailable or refused | See the [rules for single controls](#rules-for-single-controls). Often a [volume limit](#maximum-volume-limits) is missing or too low |
 | The offered maximum volume is lower than my limit | Balance is off centre, which counts in the [limits](#maximum-volume-limits) |
@@ -331,6 +332,16 @@ If a card is missing or shows "Custom element doesn't exist":
 ### Another Bluetooth connection
 
 The device appears to accept one control connection at a time, so the TOPPING app and Home Assistant can block each other. Close the app before you set up the integration. Playing music from a phone over Bluetooth worked at the same time as status reads in our tests. You do not need to remove a pairing. [More about this](bluetooth.md#competing-bluetooth-connections).
+
+### After the DAC was without power
+
+In our tests, the DX5 II accepted connections after it had been turned off completely and on again, but it did not answer Home Assistant until the TOPPING app had connected to it once. After that, Home Assistant worked normally.
+
+1. Turn the DAC on and connect to it with the TOPPING app. If the app cannot connect, turn off **Monitoring enabled** in the options until you are done.
+2. Close the app, so that it releases the connection.
+3. Try the setup again. If the integration is already set up, it reconnects by itself within about 5 minutes. To reconnect sooner, reload the entry.
+
+Standby did not cause this in our tests. Whether a short power cut does is not known. The reason is not fully understood ([#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158)).
 
 ### Diagnostics download
 

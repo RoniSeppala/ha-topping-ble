@@ -19,7 +19,7 @@
             "device_unavailable": "The device is not available. Check that it is on and in range of a Bluetooth proxy or adapter.",
             "incompatible_device": "This device does not answer like a DX5 II, or the Bluetooth connection does not support the messages it needs. The debug log has the details.",
             "cannot_connect": "Could not connect, or the connection was lost. Check that the device is on and in range, that the TOPPING app is closed and that your Bluetooth proxy has a free connection. Then try again.",
-            "response_timeout": "The device did not answer in time. Check that it is in range and that the TOPPING app is closed. Then try again.",
+            "response_timeout": "The device did not answer in time. If it has been without power, connect to it once with the TOPPING app. Then close the app, check that the device is in range and try again.",
             "unsupported_fragmentation": "The device sent an answer that this integration does not understand. If this happens again, report it with a debug log.",
             "invalid_response": "The device sent an invalid status. Try again. If this happens again, report it with a debug log.",
             "cleanup_failed": "The Bluetooth connection could not be closed. Wait a minute and try again. If that does not help, restart the Bluetooth proxy."
