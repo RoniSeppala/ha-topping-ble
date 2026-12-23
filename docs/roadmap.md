@@ -30,8 +30,8 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 
 | # | Task | Status | Hardware | Depends on |
 | --- | --- | --- | --- | --- |
-| 1.14 | Card documentation and supervised physical acceptance | planned | yes | the hardware slot |
-| 1.25 | README and documentation for users | in progress (#117) | no | none |
+| 1.14 | Card documentation and supervised physical acceptance | documentation done (#127), acceptance planned | yes | the hardware slot |
+| 1.25 | README and documentation for users | written (#117), installation check planned | no | the published v0.6.0 preview |
 | 1.26 | Native Bluetooth adapter test | planned | yes | the hardware slot |
 
 Phase 1 ends with v0.6.0, the first release without the pre-release flag. One supervised session on its release commit covers 1.14 and 1.26.
@@ -132,4 +132,5 @@ The last step, once the features and the card are finished. It adds no features.
 - The integration serves the dashboard card and loads it in the frontend, also while the device is unreachable (former 1.11, [PR 120](https://github.com/RoniSeppala/ha-topping-ble/pull/120)).
 - Dashboard card with power, mute, volume, input and output, and its visual editor (former 1.12, [PR 121](https://github.com/RoniSeppala/ha-topping-ble/pull/121)).
 - The card and its editor tested in a disposable Home Assistant with a real browser, in CI and locally (former 1.13, [PR 123](https://github.com/RoniSeppala/ha-topping-ble/pull/123)).
+- A [format for release notes](releases.md#release-notes) that puts what users notice first ([PR 125](https://github.com/RoniSeppala/ha-topping-ble/pull/125)).
 - Preview releases up to v0.5.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).

@@ -2,7 +2,9 @@
 
 Monitor and control a TOPPING DX5 II DAC and headphone amplifier from Home Assistant, locally over Bluetooth Low Energy. No cloud and no TOPPING account.
 
-[![Latest release](https://img.shields.io/github/v/release/RoniSeppala/ha-topping-ble?include_prereleases&label=release)](https://github.com/RoniSeppala/ha-topping-ble/releases)
+<img src="docs/images/card.png" alt="The dashboard card with power, volume, mute, input and output" width="480">
+
+[![Latest release](https://img.shields.io/github/v/release/RoniSeppala/ha-topping-ble?label=release)](https://github.com/RoniSeppala/ha-topping-ble/releases)
 
 > [!NOTE]
 > This is beta software. It has been tested with one device model and one firmware version, **V2.63**. Entities and options can still change before version 1.0, and the release notes say when they do.
@@ -11,6 +13,7 @@ Monitor and control a TOPPING DX5 II DAC and headphone amplifier from Home Assis
 
 - **See the state of your DAC**: power, volume in dB, mute, input, output, headphone gain, sampling rate and more.
 - **Control it**: power, mute, volume, inputs and outputs, PEQ on/off and slots, crossfeed, headphone gain, balance, PCM filter, display, scenes and most device settings.
+- **Dashboard card**: the main controls in one place, set up without YAML.
 - **Volume limits**: a maximum for each output, which also counts the largest possible boost of the active PEQ slot.
 - **Follows the device**: changes made with the knob or the remote appear in Home Assistant, in the persistent connection mode usually at once.
 - **Safe by default**: control is off until you turn it on, and starting or reconnecting never changes a setting.
@@ -19,7 +22,7 @@ Monitor and control a TOPPING DX5 II DAC and headphone amplifier from Home Assis
 
 - A **TOPPING DX5 II**. Control works only with firmware V2.63. Other TOPPING models are not supported.
 - **Home Assistant 2026.12.2** or newer.
-- An **[ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy/)** with active connections, close to the DAC. Monitoring and the main controls have been tested through such a proxy in the persistent connection mode, and most other controls through a test setup on Windows. See [what has been tested](docs/verification.md).
+- An **[ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy/)** with active connections, close to the DAC. This is the recommended connection. See [what has been tested](docs/verification.md).
 
 A Bluetooth adapter connected directly to Home Assistant is [reported not to work](https://github.com/facemanfacey/dx5ii-ble-control) with this DAC. We have not tested it.
 
@@ -32,8 +35,7 @@ A Bluetooth adapter connected directly to Home Assistant is [reported not to wor
 [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=RoniSeppala&repository=ha-topping-ble&category=integration)
 
 1. Select the button above. Or open **Settings > Marketplace** in Home Assistant, select **Add from link** and enter `https://github.com/RoniSeppala/ha-topping-ble`. Home Assistant asks you to connect a GitHub account if you have not done so yet.
-2. All versions so far are previews, so open the menu of TOPPING BLE and turn on **Include pre-releases**.
-3. Install TOPPING BLE.
+2. Install TOPPING BLE and restart Home Assistant when it asks you to.
 
 The Marketplace is part of Home Assistant since version 2026.11 and replaces HACS.
 
@@ -72,6 +74,22 @@ All options are described in the [reference](docs/usage.md#options).
 - **Find your level first.** Turn the volume down, play music and note the loudest level you want for each output. Use that as the limit. Headphone outputs have a separate limit for high gain, which is louder at the same volume setting, so find that level separately.
 - **PEQ can make the sound louder.** The limits include the largest possible boost of the active slot, so the volume you can select may be lower than your limit. The filters of another slot are known only after you select it, so lower the volume before you try a slot for the first time.
 - **Some changes recall a stored volume.** Scenes, volume memory, line out mode, and some input and output changes can jump to a much louder level. By default, Home Assistant allows them only while the device is muted. [How this works](docs/usage.md#changes-that-can-recall-a-louder-level).
+
+## Dashboard card
+
+The card comes with the integration. Nothing else has to be installed.
+
+1. Open a dashboard, select the pencil to edit it, and add a card.
+2. Select **By card**, search for **TOPPING** and choose **TOPPING BLE**.
+3. The card already shows your DX5 II. Enter another name if you like, and save.
+
+<img src="docs/images/card-editor.png" alt="The visual editor of the card with the selected device and a preview" width="640">
+
+- **Volume** changes when you let go of the slider, not while you drag it. A tap on the slider goes straight to that level, but never above your limit.
+- **"Waiting for confirmation"** means that the device has not confirmed the change yet.
+- **If something cannot be controlled**, the card says why, for example because the DAC is in standby.
+
+If the card is missing after an installation or update, reload the page. In the Home Assistant app, close the app and open it again. More in the [reference](docs/usage.md#dashboard-card).
 
 ## Entities
 
