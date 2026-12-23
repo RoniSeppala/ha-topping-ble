@@ -5,6 +5,7 @@ The full reference for options, entities, volume limits and troubleshooting. Sta
 - [Options](#options) and [connection modes](#connection-modes)
 - [Entities](#entities): [status](#status), [controls](#controls), [diagnostics](#diagnostic-sensors)
 - [Device control](#device-control): [volume limits](#maximum-volume-limits), [changes that can recall a louder level](#changes-that-can-recall-a-louder-level), [rules for single controls](#rules-for-single-controls)
+- [Dashboard card](#dashboard-card)
 - [Troubleshooting](#troubleshooting), [diagnostics download](#diagnostics-download) and [debug log](#diagnostic-logging)
 - [For dashboards and templates](#what-dashboards-can-rely-on)
 
@@ -225,6 +226,33 @@ Except for **Power control**, all controls need the device to be awake. If a rul
 - The choice in use cannot be disabled, because the device would switch to another one at once. Select another one first.
 - If the PEQ slot in use is unknown, disabling a PEQ range is refused.
 - If a range was changed on the device since the last status, the request is refused, so that it cannot undo that change.
+
+## Dashboard card
+
+The card is part of the integration and loads by itself. The [README](../README.md#dashboard-card) shows how to add it. It has these settings, which the visual editor offers too:
+
+```yaml
+type: custom:topping-ble-card
+device_id: <filled in by the editor>
+name: Desk
+```
+
+| Setting | Required | Meaning |
+| --- | --- | --- |
+| `device_id` | Yes | The DX5 II to control. The card finds the entities itself, also if you renamed them |
+| `name` | No | Another title. Without it, the card shows the name of the device |
+
+How it behaves:
+
+- **Volume:** the slider sends the level when you release it, and the buttons change it by the volume step of the device. Both end at the highest level that your [limits](#maximum-volume-limits) allow at the moment. A tap on the slider goes straight to that level. If no limit applies to the present output, you can only turn the volume down.
+- **Unavailable controls** are replaced by their present value, and the card says why. The reason comes from [Control state](#control-state). A control that you disabled in Home Assistant is left out.
+- **Without a connection to Home Assistant**, the card offers no controls, because the values can be out of date.
+- **With the keyboard**, arrow keys change the volume on the slider, and open the input and output lists. Nothing is switched until you choose an option.
+
+If the card is missing or shows "Custom element doesn't exist":
+
+- Reload the page, or close the app and open it again. This is needed once after the installation and after an update.
+- Check that Home Assistant was restarted after the installation, and that the TOPPING BLE entry is not disabled. If the device is only unreachable, the card still appears.
 
 ## Troubleshooting
 

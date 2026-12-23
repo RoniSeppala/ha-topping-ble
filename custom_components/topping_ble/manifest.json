@@ -7,13 +7,15 @@
         {"local_name": "DX5 II", "connectable": true},
         {"local_name": "DX5 2", "connectable": true}
     ],
+    "categories": ["media_entertainment.speakers_audio"],
     "codeowners": ["@RoniSeppala"],
     "config_flow": true,
+    "connectivity": ["bluetooth"],
     "dependencies": ["bluetooth", "frontend", "http"],
     "documentation": "https://github.com/RoniSeppala/ha-topping-ble",
     "integration_type": "device",
     "iot_class": "local_polling",
     "issue_tracker": "https://github.com/RoniSeppala/ha-topping-ble/issues",
     "requirements": [],
-    "version": "0.5.0"
+    "version": "0.6.0"
 }

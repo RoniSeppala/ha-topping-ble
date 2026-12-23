@@ -107,7 +107,7 @@ async def test_discovery_disappears_before_confirmation(
     hass: HomeAssistant, simulation: Simulation
 ) -> None:
     advertise(hass, name="TOPPING DX5 II", source="proxy")
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     assert len(flows) == 1
     result = await hass.config_entries.flow.async_configure(flows[0]["flow_id"])
