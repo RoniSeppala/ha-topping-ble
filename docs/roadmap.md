@@ -105,11 +105,20 @@ Coarse and expected to change.
 
 - PEQ band editing, and profile import and export. The filters can already be [read](bluetooth.md#peq-slot-and-filters).
 - Card v2: PEQ and crossfeed panels; VU or FFT display from the [live meter stream](protocol.md#live-meter-stream), which Home Assistant can [start without the app](protocol.md#live-meter-stream).
-- Translatable text: connection modes, sensor states and error messages are hard-coded in English.
-- Repair issues, reconfigure flow, integration quality-scale review.
+- Translatable text: connection modes, sensor states and error messages are hard-coded in English. The translations in [Phase 4](#phase-4-polish-before-10) need this first.
+- Repair issues and a reconfigure flow.
 - Firmware compatibility beyond V2.63; the controls, fresh mode and recovery not yet tested through an ESPHome proxy, and a local adapter.
 - Settle overlapping entities before 1.0: the power and mute sensors duplicate the control switches. The four raw sensors that duplicate readable ones are diagnostic and disabled by default since v0.5.0. Removing entities after 1.0 would break automations.
-- 1.0 readiness: all features physically verified, card stable, decision on HACS default-repository submission (maintainer).
+
+## Phase 4: polish before 1.0
+
+The last step, once the features and the card are finished. It adds no features.
+
+- **HACS guidelines**: review the repository against the current [general](https://www.hacs.dev/docs/publish/start/), [integration](https://www.hacs.dev/docs/publish/integration/) and [default repository](https://www.hacs.dev/docs/publish/include/) requirements: README, description and topics, brand images, metadata, releases and both validators without ignored checks.
+- **Every language that Home Assistant supports**: translate the integration and the card into each language in the [Home Assistant language list](https://github.com/home-assistant/frontend/blob/master/src/translations/translationMetadata.json) (65 in December 2026, including English). Decide first how translations are checked and how later text changes reach every language. A test should compare the keys and placeholders of each language with English.
+- **Home Assistant guidelines**: review against the [integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) and record why any rule does not apply.
+- **First impression**: consistent names and wording for entities, options and errors; README screenshots; an installation guide tried from scratch; no unused code or outdated documentation.
+- **1.0 readiness**: all features physically verified, card stable, decision on HACS default-repository submission (maintainer).
 
 ## Done
 
