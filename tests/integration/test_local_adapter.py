@@ -1,0 +1,347 @@
+"""Connect through a local adapter with the real client and a simulated kernel."""
+
+import asyncio
+import errno
+import logging
+from collections.abc import AsyncIterator, Callable
+from inspect import signature
+from typing import Any
+from unittest.mock import Mock, patch
+
+import bleak
+import pytest
+from bleak.backends.device import BLEDevice
+from bleak.backends.scanner import AdvertisementData
+from bleak.exc import BleakError
+from bleak_retry_connector import establish_connection
+from habluetooth import BaseHaScanner, get_manager
+from habluetooth.channels.bluez import MGMTBluetoothCtl
+from habluetooth.channels.l2cap import L2CAPSocket
+from homeassistant.components import bluetooth
+from homeassistant.core import HomeAssistant
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant.components.bluetooth import (  # type: ignore[import-untyped]
+    generate_advertisement_data,
+    generate_ble_device,
+    inject_advertisement_with_source,
+)
+
+from custom_components.topping_ble import local_adapter, transport
+
+from .conftest import (
+    ADDRESS,
+    REQUEST,
+    WIRE_PARTS,
+    Simulation,
+    advertise,
+    reached,
+    wait_until,
+)
+
+ADAPTER = "AA:BB:CC:DD:00:09"
+# In dx5_ii_status_wire.json, the independent decoding of the recorded reply.
+RECORDED_VOLUME = 147
+# The simulation accepts only what the library accepts, whose interface can change.
+OPEN = signature(L2CAPSocket.create_connection)
+LOAD = signature(MGMTBluetoothCtl.load_conn_params_explicit)
+# Attribute handles of the simulated device.
+FEATURES, WRITE, NOTIFY, SUBSCRIPTION = 0x0003, 0x0012, 0x0014, 0x0015
+
+
+class LocalScanner(BaseHaScanner):
+    """An adapter of this computer that has seen the device."""
+
+    def __init__(self, device: BLEDevice, advertisement: AdvertisementData) -> None:
+        super().__init__(ADAPTER, "hci0", connectable=True)
+        self.seen = {device.address: (device, advertisement)}
+
+    @property
+    def discovered_devices(self) -> list[BLEDevice]:
+        return [device for device, _ in self.seen.values()]
+
+    @property
+    def discovered_devices_and_advertisement_data(
+        self,
+    ) -> dict[str, tuple[BLEDevice, AdvertisementData]]:
+        return self.seen
+
+    def get_discovered_device_advertisement_data(
+        self, address: str
+    ) -> tuple[BLEDevice, AdvertisementData] | None:
+        return self.seen.get(address)
+
+
+class Kernel:
+    """A kernel socket with a device behind it which is a GATT client as well."""
+
+    # Service range and UUID, and characteristic handles, properties and UUID.
+    SERVICES = ((0x0001, 0x0003, 0x1801), (0x0010, 0x0015, 0x90FB))
+    CHARACTERISTICS = (
+        (0x0002, 0x0A, FEATURES, 0x2B29),
+        (0x0011, 0x04, WRITE, 0x8EFA),
+        (0x0013, 0x10, NOTIFY, 0x9CF1),
+    )
+
+    def __init__(self) -> None:
+        self.events: list[object] = []
+        self.sent: list[bytes] = []
+        self.connect_errors: list[Exception] = []
+        self.usable = True
+        self.answers = True
+        self.closed = 0
+        self.on_data: Callable[[bytes], None]
+        self.on_close: Callable[[Exception | None], None]
+
+    def load(self, *args: object) -> bool:
+        LOAD.bind(None, *args)
+        self.events.append(args)
+        return True
+
+    async def create_connection(self, **kwargs: Any) -> Kernel:
+        OPEN.bind(**kwargs)
+        self.events.append(
+            (kwargs["source"], kwargs["address"], kwargs["address_type"])
+        )
+        if self.connect_errors:
+            raise self.connect_errors.pop(0)
+        self.on_data, self.on_close = kwargs["on_data"], kwargs["on_close"]
+        # The device asks for the MTU before it answers our request.
+        self.receive("02 f700")
+        return self
+
+    def receive(self, data: str | bytes) -> None:
+        data = bytes.fromhex(data) if isinstance(data, str) else data
+        asyncio.get_running_loop().call_soon(self.on_data, data)
+
+    def close(self) -> None:
+        self.closed += 1
+
+    async def send(self, data: bytes) -> None:
+        self.sent.append(data)
+        if not self.answers:
+            return
+        match data[0]:
+            case 0x02:
+                self.receive("03 f700")
+                # Discovery by the device overlaps ours.
+                self.receive("10 0100 ffff 0028")
+            case 0x04:
+                start, end = self.range(data)
+                found = start <= SUBSCRIPTION <= end
+                self.receive("05 01 1500 0229" if found else self.none(data))
+            case 0x08:
+                start, end = self.range(data)
+                for handle, properties, value, uuid in self.CHARACTERISTICS:
+                    if start <= handle <= end:
+                        self.receive(
+                            b"\x09\x07"
+                            + handle.to_bytes(2, "little")
+                            + bytes([properties])
+                            + value.to_bytes(2, "little")
+                            + uuid.to_bytes(2, "little")
+                        )
+                        return
+                self.receive(self.none(data))
+            case 0x10:
+                start, _ = self.range(data)
+                entries = [
+                    b"".join(part.to_bytes(2, "little") for part in service)
+                    for service in self.SERVICES
+                    if service[0] >= start
+                ]
+                self.receive(
+                    b"\x11\x06" + b"".join(entries) if entries else self.none(data)
+                )
+            case 0x12:
+                self.receive("13")
+            case 0x52:
+                assert data[3:] == REQUEST
+                for part in WIRE_PARTS:
+                    self.receive(b"\x1b" + NOTIFY.to_bytes(2, "little") + part)
+
+    @staticmethod
+    def range(data: bytes) -> tuple[int, int]:
+        return int.from_bytes(data[1:3], "little"), int.from_bytes(data[3:5], "little")
+
+    @staticmethod
+    def none(data: bytes) -> bytes:
+        """Report that no attribute is left."""
+        return b"\x01" + data[:3] + b"\x0a"
+
+    @property
+    def written(self) -> list[int]:
+        """List the handles that were written."""
+        return [
+            int.from_bytes(data[1:3], "little")
+            for data in self.sent
+            if data[0] in (0x12, 0x52)
+        ]
+
+
+@pytest.fixture
+async def kernel(hass: HomeAssistant, mock_bluetooth: None) -> AsyncIterator[Kernel]:
+    """Provide a local adapter and record what reaches the kernel."""
+    assert await async_setup_component(hass, "bluetooth", {})
+    simulated = Kernel()
+    control: Any = get_manager().get_bluez_mgmt_ctl()
+    control.load_conn_params_explicit.side_effect = simulated.load
+    device = generate_ble_device(
+        ADDRESS,
+        "TOPPING-DX5-II",
+        {
+            "path": f"/org/bluez/hci0/dev_{ADDRESS.replace(':', '_')}",
+            "props": {"AddressType": "public"},
+        },
+    )
+    advertisement = generate_advertisement_data(local_name=device.name, rssi=-50)
+    scanner = LocalScanner(device, advertisement)
+    remove = bluetooth.async_register_scanner(hass, scanner)
+    inject_advertisement_with_source(hass, device, advertisement, ADAPTER)
+    with (
+        patch.object(L2CAPSocket, "create_connection", simulated.create_connection),
+        patch.object(local_adapter, "can_use_l2cap", lambda: simulated.usable),
+        patch.object(local_adapter, "_warned", set()),
+    ):
+        yield simulated
+    remove()
+
+
+INTERVAL = (0, ADDRESS, 1, 24, 100, 0, 1000)
+CONNECTION = (ADAPTER, ADDRESS, 1)
+
+
+async def test_status_through_a_local_adapter(
+    hass: HomeAssistant, kernel: Kernel
+) -> None:
+    status = await transport.async_get_status(hass, ADDRESS)
+    assert status.raw["volume"] == RECORDED_VOLUME
+    # The interval that the device asks for is allowed before the connection, and
+    # nothing replaces it afterwards.
+    assert kernel.events == [INTERVAL, CONNECTION, INTERVAL]
+    control: Any = get_manager().get_bluez_mgmt_ctl()
+    control.load_conn_params.assert_not_called()
+    # The device's own requests are answered and not taken for responses.
+    assert bytes.fromhex("03 f700") in kernel.sent
+    assert bytes.fromhex("01 10 0000 06") in kernel.sent
+    # The write by BlueZ which silences the device is absent.
+    assert kernel.written == [SUBSCRIPTION, WRITE, SUBSCRIPTION]
+    assert kernel.closed == 1
+    assert not hass.data[transport._TRANSACTIONS]
+
+
+async def test_proxy_alone_keeps_the_client(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass, source="proxy")
+    base = bleak.BleakClient
+    with patch.object(local_adapter, "can_use_l2cap") as probe:
+        assert local_adapter.client_class(hass, ADDRESS, base) is base
+        await transport.async_get_status(hass, ADDRESS)
+    probe.assert_not_called()
+    (connection,) = simulation.connect.call_args_list
+    assert not issubclass(connection.args[0], local_adapter.KernelRoute)
+
+
+async def test_proxy_beside_a_local_adapter(
+    hass: HomeAssistant, kernel: Kernel
+) -> None:
+    """The path that Home Assistant chooses decides, and a proxy is not changed."""
+    client = local_adapter.client_class(hass, ADDRESS, bleak.BleakClient)
+    assert issubclass(client, local_adapter.KernelRoute)
+    device = generate_ble_device(ADDRESS, "TOPPING-DX5-II", {"source": "proxy"})
+    connector = Mock()
+    scanner = Mock(connector=connector, adapter_idx=None)
+    instance: Any = client(device, _is_retry_client=True)
+    route = instance._async_get_backend_for_ble_device(Mock(), scanner, device)
+    assert route.client is connector.client
+    instance._load_conn_params(scanner, device, Mock(), False, "")
+    assert kernel.events == []
+
+
+@pytest.mark.parametrize("reason", ["permission", "interface"])
+async def test_fallback_to_bluez(
+    hass: HomeAssistant,
+    kernel: Kernel,
+    caplog: pytest.LogCaptureFixture,
+    reason: str,
+) -> None:
+    kernel.usable = reason != "permission"
+    base = bleak.BleakClient
+    with patch.object(local_adapter, "AVAILABLE", reason != "interface"):
+        for _ in range(2):
+            assert local_adapter.client_class(hass, ADDRESS, base) is base
+    warnings = [r for r in caplog.records if r.name == local_adapter.__name__]
+    assert [record.levelno for record in warnings] == [logging.WARNING]
+    assert "NET_ADMIN" in warnings[0].message
+    assert ADDRESS not in caplog.text
+
+
+async def test_interval_that_cannot_be_loaded(
+    hass: HomeAssistant, kernel: Kernel, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The status is still read, and the log explains the later disconnections."""
+    with patch.object(local_adapter, "get_manager") as manager:
+        manager.return_value.get_bluez_mgmt_ctl.return_value = None
+        status = await transport.async_get_status(hass, ADDRESS)
+    assert status.raw["volume"] == RECORDED_VOLUME
+    assert caplog.text.count("will disconnect after about 50 seconds") == 1
+
+
+async def test_connection_is_tried_again(hass: HomeAssistant, kernel: Kernel) -> None:
+    kernel.connect_errors = [OSError(errno.EBUSY, "Device or resource busy")]
+    assert (await transport.async_get_status(hass, ADDRESS)).raw[
+        "volume"
+    ] == RECORDED_VOLUME
+    assert kernel.events.count(CONNECTION) == 2
+
+
+async def test_device_disconnects(hass: HomeAssistant, kernel: Kernel) -> None:
+    client: Any = await connect(hass)
+    lost = asyncio.Event()
+    client.set_disconnected_callback(lambda _: lost.set())
+    kernel.on_close(ConnectionResetError())
+    await reached(lost)
+    assert not client.is_connected
+    with pytest.raises(BleakError):
+        await client.write_gatt_char(WRITE, b"\x00", response=False)
+    await client.disconnect()
+    assert kernel.closed == 1
+
+
+async def test_cancelled_connection_is_released(
+    hass: HomeAssistant, kernel: Kernel
+) -> None:
+    kernel.answers = False
+    task = asyncio.create_task(transport.async_get_status(hass, ADDRESS))
+    await wait_until(lambda: len(kernel.sent) >= 2)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert kernel.closed == 1
+    assert not hass.data[transport._TRANSACTIONS]
+
+
+async def test_unexpected_messages(hass: HomeAssistant, kernel: Kernel) -> None:
+    """Commands, confirmations and empty messages get no answer and do no harm."""
+    client: Any = await connect(hass)
+    sent = len(kernel.sent)
+    for message in ("", "52 0100 00", "d2 0100 00", "1e", "13", "1b", "0a 0100"):
+        kernel.receive(message)
+    await wait_until(lambda: len(kernel.sent) > sent)
+    await asyncio.sleep(0)
+    assert kernel.sent[sent:] == [bytes.fromhex("01 0a 0000 06")]
+    assert client.is_connected
+    await client.disconnect()
+
+
+def test_address_type() -> None:
+    for name, number in (("public", 1), ("random", 2)):
+        device = generate_ble_device(ADDRESS, "", {"props": {"AddressType": name}})
+        assert local_adapter.address_type(device) == number
+
+
+async def connect(hass: HomeAssistant) -> Any:
+    device = bluetooth.async_ble_device_from_address(hass, ADDRESS)
+    assert device is not None
+    client = local_adapter.client_class(hass, ADDRESS, bleak.BleakClient)
+    return await establish_connection(client, device, "test", use_services_cache=False)

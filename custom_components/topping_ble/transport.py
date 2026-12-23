@@ -19,6 +19,7 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.util.hass_dict import HassKey
 
+from . import local_adapter
 from .control import recalls_peq
 from .peq import PeqTracker
 from .protocol import (
@@ -300,7 +301,9 @@ class _Transaction:
 
         # Resolve the current Bleak class at runtime: Home Assistant wraps it to
         # route connections through the selected local adapter or remote proxy.
-        class TrackedClient(bleak.BleakClient):
+        base: Any = local_adapter.client_class(hass, address, bleak.BleakClient)
+
+        class TrackedClient(base):  # type: ignore[misc]
             def __init__(self, *args: Any, **kwargs: Any) -> None:
                 super().__init__(*args, **kwargs)
                 transaction.client = self
