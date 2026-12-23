@@ -39,7 +39,7 @@ from .conftest import (
 async def test_integration_discovery(hass: HomeAssistant) -> None:
     integration = await loader.async_get_integration(hass, DOMAIN)
     assert not integration.is_built_in
-    assert integration.manifest["dependencies"] == ["bluetooth"]
+    assert integration.manifest["dependencies"] == ["bluetooth", "frontend", "http"]
     assert integration.manifest["iot_class"] == "local_polling"
     assert {
         "local_name": "TOPPING DX5 II",

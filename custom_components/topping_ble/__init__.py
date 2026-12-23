@@ -3,16 +3,40 @@
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from homeassistant.core import Event, HomeAssistant
+    from homeassistant.helpers.typing import ConfigType
 
     from .coordinator import ToppingConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 # Plain names: this module must import without Home Assistant.
 PLATFORMS = ("sensor", "binary_sensor", "button", "switch", "number", "select")
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Serve the dashboard card and load it in the frontend.
+
+    This runs once per process and before any entry. Setting up an entry fails
+    while the device is unreachable, and dashboards must still find the card.
+    """
+    from homeassistant.components.frontend import add_extra_js_url
+    from homeassistant.components.http import StaticPathConfig
+    from homeassistant.loader import async_get_integration
+
+    from .const import CARD_URL, DOMAIN
+
+    card = Path(__file__).parent / "frontend" / "topping-ble-card.js"
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(CARD_URL, str(card), False)]
+    )
+    # The version makes browsers load the new card after an update.
+    integration = await async_get_integration(hass, DOMAIN)
+    add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}")
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> bool:
