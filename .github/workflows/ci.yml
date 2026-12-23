@@ -70,6 +70,37 @@ jobs:
             - run: uv run --locked --group ha-test coverage report
             - run: git diff --exit-code --stat HEAD
 
+    frontend:
+        name: Card (Linux)
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+        defaults:
+            run:
+                working-directory: frontend
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: frontend/.node-version
+                  package-manager-cache: false
+            - run: npm ci --ignore-scripts
+            - run: |
+                  node --version
+                  npm --version
+                  npm ls --depth=0
+            - run: npm run typecheck
+            - run: npm test
+            - run: npm run build
+            - run: git diff --exit-code --stat HEAD
+            - name: No untracked files after the build
+              run: |
+                  git status --porcelain
+                  test -z "$(git status --porcelain)"
+
     repository:
         name: Repository validation
         runs-on: ubuntu-latest
@@ -146,8 +177,16 @@ jobs:
               with:
                   version: "0.13.17"
                   enable-cache: false
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version-file: frontend/.node-version
+                  package-manager-cache: false
             - run: uv --version
+            - run: npm --version
             - run: uv audit --locked
+            - run: npm audit
+              if: ${{ !cancelled() }}
+              working-directory: frontend
             - run: git diff --exit-code --stat HEAD
 
     required:
@@ -155,15 +194,16 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 5
         permissions: {}
-        needs: [native, home-assistant, repository, hacs]
+        needs: [native, home-assistant, frontend, repository, hacs]
         if: ${{ always() }}
         steps:
             - name: Require every mandatory job to succeed
               env:
                   NATIVE: ${{ needs.native.result }}
                   HOME_ASSISTANT: ${{ needs.home-assistant.result }}
+                  FRONTEND: ${{ needs.frontend.result }}
                   REPOSITORY: ${{ needs.repository.result }}
                   HACS: ${{ needs.hacs.result }}
               run: |
-                  printf 'Native: %s\nHome Assistant: %s\nRepository: %s\nHACS: %s\n' "$NATIVE" "$HOME_ASSISTANT" "$REPOSITORY" "$HACS"
-                  test "$NATIVE" = success && test "$HOME_ASSISTANT" = success && test "$REPOSITORY" = success && test "$HACS" = success
+                  printf 'Native: %s\nHome Assistant: %s\nCard: %s\nRepository: %s\nHACS: %s\n' "$NATIVE" "$HOME_ASSISTANT" "$FRONTEND" "$REPOSITORY" "$HACS"
+                  test "$NATIVE" = success && test "$HOME_ASSISTANT" = success && test "$FRONTEND" = success && test "$REPOSITORY" = success && test "$HACS" = success

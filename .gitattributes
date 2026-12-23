@@ -3,3 +3,8 @@
 * text=auto eol=lf
 
 *.png binary
+
+# Generated files. The minified bundle contains literal whitespace from Lit that
+# `git diff --check` would reject.
+custom_components/topping_ble/frontend/topping-ble-card.js linguist-generated -whitespace
+frontend/package-lock.json linguist-generated

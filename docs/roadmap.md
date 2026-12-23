@@ -31,7 +31,7 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 | # | Task | Status | Hardware | Depends on |
 | --- | --- | --- | --- | --- |
 | 1.2 | orjson dependency advisories | blocked (no fixed upstream release, [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22)) | no | none |
-| 1.10 | Card toolchain, skeleton and CI | planned | no | none |
+| 1.10 | Card toolchain, skeleton and CI | in progress (#116) | no | none |
 | 1.11 | Serve and register the card from the integration | planned | no | 1.10 |
 | 1.12 | Card MVP and visual editor | planned | no | 1.10 |
 | 1.13 | Card smoke test in a real Home Assistant frontend | planned | no | 1.11, 1.12 |

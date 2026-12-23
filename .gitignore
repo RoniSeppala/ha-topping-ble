@@ -26,6 +26,9 @@ __pycache__/
 /.idea/shelf/
 /.claude/settings.local.json
 
+# Card dependencies
+/frontend/node_modules/
+
 # Testing and coverage artefacts
 /.pytest_cache/
 /.hypothesis/

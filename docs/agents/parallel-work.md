@@ -84,11 +84,13 @@ Edit only paths within your issue's scope. The first matching row (`fnmatch`) de
 | `AGENTS.md`, `CLAUDE.md`, `.claude/*`, `docs/agents/*`, `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/*`, `tests/unit/test_repository.py` | `reserved` | `no` | Governance: needs maintainer approval |
 | `.github/workflows/*` | `reserved` | `no` | CI changes |
 | `.python-version`, `pyproject.toml`, `uv.lock` | `reserved` | `no` | Dependency, tooling or release changes |
+| `frontend/package.json`, `frontend/package-lock.json`, `frontend/tsconfig.json`, `frontend/.node-version` | `reserved` | `no` | Card dependency and tooling changes |
 | `custom_components/topping_ble/manifest.json`, `custom_components/topping_ble/brand/*`, `hacs.json`, `LICENSE` | `reserved` | `no` | Release or metadata changes |
 | `custom_components/topping_ble/protocol.py`, `custom_components/topping_ble/control.py`, `custom_components/topping_ble/transport.py`, `custom_components/topping_ble/persistent.py`, `custom_components/topping_ble/coordinator.py` | `shared` | `conditional` | Protocol, control policy and connection handling |
 | `tests/unit/fixtures/*`, `docs/protocol.md`, `docs/control-protocol.md`, `docs/persistent-ble.md` | `shared` | `conditional` | Protocol evidence |
 | `custom_components/topping_ble/entity.py`, `custom_components/topping_ble/const.py`, `custom_components/topping_ble/__init__.py`, `custom_components/topping_ble/translations/*`, `tests/integration/conftest.py`, `tests/integration/__init__.py` | `shared` | `no` | Shared wiring and the simulated Home Assistant harness |
 | `custom_components/topping_ble/*.py` | `open` | `conditional` | `config_flow.py`, `diagnostics.py` and the entity platforms, including `number.py` and `select.py` |
+| `frontend/src/*`, `frontend/tests/*`, `custom_components/topping_ble/frontend/*` | `open` | `no` | Card source and its generated bundle: one card PR at a time |
 | `docs/roadmap.md` | `open` | `no` | Any PR may edit it. Ignore overlaps, and keep both sides in a conflict |
 | `README.md`, `CONTRIBUTING.md`, `docs/*`, `.gitignore`, `.gitattributes`, `.editorconfig` | `open` | `conditional` | |
 | `tests/*` | `open` | `no` | |

@@ -16,6 +16,8 @@ Run from the repository root (your worktree) before submitting changes.
 | Unit, repository and distribution tests | `uv run --locked pytest tests/unit tests/distribution` |
 | Dependency audit (advisory) | `uv audit --locked` |
 | Whitespace check | `git diff --check` for local edits, `git diff --check origin/main HEAD` for commits |
+| Card set up, checks and bundle (in `frontend/`) | `npm ci --ignore-scripts`, `npm run typecheck`, `npm test`, `npm run build`; see [Dashboard card](#dashboard-card) |
+| Card dependency audit (advisory, in `frontend/`) | `npm audit` |
 | Home Assistant tests (Linux only) | see [Home Assistant integration tests](#home-assistant-integration-tests-linux) |
 
 CI is the final authority: the `CI required` check must pass on the last revision of your PR. Never edit `uv.lock` by hand.
@@ -91,6 +93,23 @@ Tests use the official plugin's temporary Home Assistant configuration directory
 
 Add a row when you add a test file. Recorded responses are replayed from the fixtures described in [protocol.md](protocol.md#fixtures-and-verification).
 
+## Dashboard card
+
+The TypeScript and Lit source of the card is in `frontend/`. You need Node.js only when you change the card. `frontend/.node-version` selects the version that CI uses. Run the commands from `frontend/`.
+
+```shell
+npm ci --ignore-scripts
+npm run typecheck
+npm run build
+npm test
+```
+
+The build writes `custom_components/topping_ble/frontend/topping-ble-card.js`, one minified ES module that contains Lit. The licence of Lit is next to it in `LICENSE-lit.txt`. The bundle is committed because the Marketplace installs the repository files as they are. Never edit it by hand: rebuild it after every change to the source or dependencies, and commit both together. CI rebuilds it and fails if the result differs. The tests also read the committed bundle, so build before you test.
+
+Every direct dependency in `frontend/package.json` has an exact version, and `frontend/package-lock.json` records the complete resolution. For an approved upgrade, check the version against its upstream source, edit `package.json`, run `npm install --ignore-scripts` with the npm version that comes with the selected Node.js, and rebuild. Never edit the lockfile by hand. No dependency needs its installation script, so leave them disabled.
+
+`npm audit` queries an external vulnerability database and is advisory. Handle findings in the same way as those of `uv audit`. Only Lit is part of the bundle. The other packages are development tools.
+
 ## Continuous integration
 
 The [CI workflow](../.github/workflows/ci.yml) runs on every pull request and push to `main`, including documentation changes. Superseded runs are cancelled.
@@ -99,9 +118,10 @@ The [CI workflow](../.github/workflows/ci.yml) runs on every pull request and pu
 | --- | --- |
 | Native (Windows, Linux, macOS) | Locked installation, Ruff lint and format checks, strict mypy, and unit, repository and distribution tests |
 | Home Assistant (Linux) | Locked isolated installation, strict mypy, integration tests and their branch coverage |
+| Card (Linux) | Locked installation, strict type check, unit tests, and a rebuild that must reproduce the committed bundle |
 | Repository validation | Whitespace, conflict markers, metadata, offline documentation links, workflow syntax and security, and secret scanning |
 | HACS validation | Official integration-category repository validator at the exact PR head or pushed commit |
-| Dependency audit (advisory) | Known dependency vulnerabilities and adverse package statuses |
+| Dependency audit (advisory) | Known Python and card dependency vulnerabilities and adverse package statuses |
 | CI required | Requires every mandatory job to succeed, including all native platforms |
 
 Repository tests verify consistent Python version settings, strict JSON syntax, ignore rules, the ownership map and the absence of tracked ignored files. Distribution tests verify that the committed Git source archive contains the complete integration. Hassfest validates the integration manifest. The `local_polling` classification describes the default periodic local status retrieval; opt-in persistent mode also receives unsolicited notifications. Native tests include the protocol and notification assembler, and the Linux Home Assistant job checks all integration modules and simulated transactions.
