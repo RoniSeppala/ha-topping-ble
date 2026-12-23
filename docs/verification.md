@@ -29,10 +29,10 @@ The safety-relevant column is the physical Home Assistant test.
 | Dashboard card of v0.6.1 | Not applicable | Done, in a real browser | Done in persistent mode (ESPHome proxy, v0.6.1) | [Results](#esphome-proxy-session-v061) |
 | Compact, medium and expanded cards | Not applicable | Done, in a real browser | Done in persistent mode (ESPHome proxy, v0.7.0) | [Results](#v070-acceptance-sessions) |
 | Queue of changes, and volume without a status read before it | Not applicable | Done | Done (bridge, v0.7.0, both modes) | [Results](#v070-acceptance-sessions) |
-| Bluetooth adapter connected directly (BlueZ) | Not applicable | Done | **Fails** with BlueZ 5.85. With a changed BlueZ: status and control pass, a persistent connection does not last | [Results](#native-adapter-session-v070) |
+| Bluetooth adapter connected directly | Not applicable | Done | Done with one adapter in WSL (v0.8.0 candidate, both modes). It had failed in v0.7.0 | [Results](#local-adapter-session-v080) |
 | Sensors and action for the enabled choices | Not applicable | Done | Done (bridge, v0.7.0, both modes; names compared with the menus of the device) | [Results](#v070-acceptance-sessions) |
 
-"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter was tested in [one session](#native-adapter-session-v070).
+"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter was tested in [v0.7.0](#native-adapter-session-v070) and [v0.8.0](#local-adapter-session-v080).
 
 ## Simulated and direct tests
 
@@ -290,3 +290,23 @@ The first attempt with the unchanged BlueZ could not rule out that the device wa
 Both status reads matched the baseline, apart from the sampling rate, which is not a setting. This confirms the write as the cause of the failed setup.
 
 **Limits of both tests:** one adapter, inside WSL, and two attempts with the unchanged BlueZ, of which one was through Home Assistant. Home Assistant OS was not used.
+
+### Local adapter session (v0.8.0)
+
+On 23 December 2026, from 21:15 to 21:49, the maintainer supervised a test of the [new connection](bluetooth.md#local-adapters-and-bluez) through a local adapter ([#164](https://github.com/RoniSeppala/ha-topping-ble/issues/164)). The adapter, Linux, the Home Assistant container and the isolated outputs were the same as in the [session with v0.7.0](#native-adapter-session-v070). BlueZ 5.85 was unchanged. The container had the permissions `NET_ADMIN` and `NET_RAW`. The results are for commit `00b3d0f`.
+
+| Area | Result |
+| --- | --- |
+| Entry removed, and the device discovered and set up again | Pass, 22.9 s |
+| Connection of an entry that was already set up | Pass, connected in 5.4 s |
+| Status, compared with the baseline | Pass in both modes |
+| Mute, unmute, volume from −90 to −85 dB, USB and OPT, HPA BAL and LO BAL, standby and wake, with limits of −82 dB | Pass, 11 of 11 in each mode. Persistent 0.2 to 6.2 s, fresh 10.5 to 28.5 s |
+| Bluetooth service restarted in persistent mode | Pass, full status after 110 s. For about 90 s of that, Home Assistant's scanner found no device, until Home Assistant restarted it |
+| 15 minutes in persistent mode, control off | Pass, one connection throughout, 53 of 53 statuses matched |
+| Home Assistant restarted | Pass, the connection was released in about 2 s |
+
+A script compared the full status after each change with the expected one, and at the end all values were the same as at the start. A recording with `btmon` covered every connection. The new client made 22 connections up to 21:33. In those the interval request of the device was never rejected, and nothing was written to Client Supported Features. In fresh mode every change waits for a connection of its own, which took up to 15.4 s of the 25 s allowed.
+
+Two earlier runs on the same day led to this version. A read-only script proved the method first: it held a connection for 78 seconds. The first run in Home Assistant then used BlueZ by mistake, because the integration asked too early whether the adapter could see the device. A regression test covers that.
+
+**Limits:** one adapter, inside WSL, with firmware V2.63. Not tested: Home Assistant OS, a Raspberry Pi or another adapter, a local adapter together with a proxy, several Bluetooth devices at once, and sessions longer than 15 minutes.

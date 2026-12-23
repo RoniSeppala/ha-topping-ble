@@ -4,7 +4,7 @@ Use this when: working on discovery, the config flow, polling, the connection li
 
 ## Device selection and validation
 
-Use Home Assistant 2026.12.2 with Bluetooth configured and at least one adapter capable of active BLE GATT connections. A compatible ESPHome Bluetooth proxy with active connections enabled provides this capability. The integration also accepts a local adapter, but this device [does not work with one](#local-adapters-and-bluez) through BlueZ. Passive-only scanners cannot retrieve status. Ensure the DX5 II is powered, Bluetooth is available and the device is within range.
+Use Home Assistant 2026.12.2 with Bluetooth configured and at least one adapter capable of active BLE GATT connections. A compatible ESPHome Bluetooth proxy with active connections enabled provides this capability. A local adapter on Linux works as well, through [a separate client](#local-adapters-and-bluez). Passive-only scanners cannot retrieve status. Ensure the DX5 II is powered, Bluetooth is available and the device is within range.
 
 Home Assistant automatically offers connectable advertisements with the names `DX5 II`, `DX5 2`, `TOPPING DX5 II` or `TOPPING DX5 2`. Open **Settings → Devices & services** and confirm the discovered device. Discovery itself does not connect or send a status request. For manual discovery, select **Add integration → TOPPING BLE** and choose the intended DX5 II from the displayed addresses. Manual selection recognises the same name forms case-insensitively after removing non-alphanumeric characters. Advertisements from multiple scanners for the same address are deduplicated. Compare the displayed address with the intended device before confirming.
 
@@ -22,12 +22,19 @@ Establishing the concurrent BLE connection limit would require a separately auth
 
 ## Local adapters and BlueZ
 
-Two separate problems were found with a local adapter ([session](verification.md#native-adapter-session-v070), BlueZ 5.85, firmware V2.63).
+The GATT client of BlueZ, which Home Assistant normally uses for a local adapter, does not work with this device. Two separate problems were found ([session](verification.md#native-adapter-session-v070), BlueZ 5.85, firmware V2.63).
 
 1. **Setup fails.** After discovery BlueZ writes `05` to the Client Supported Features characteristic (`0x2b29`). The device answered neither this write nor anything else on that connection, so subscribing to notifications failed (`recorded`, in both attempts). The second attempt was made directly between two successful status reads with the BlueZ build described below. The device answered the next connection without being turned off, so the effect does not last. The upstream project [reports the same](https://github.com/facemanfacey/dx5ii-ble-control). With a BlueZ build that leaves out only this write, status and control worked. BlueZ 5.85 has no setting that turns off only this write, and it happens before the integration gets the connection. A [proposed change to BlueZ](https://github.com/bluez/bluez/pull/3075) skips it for listed devices, but only on Bluetooth Classic connections, which this device does not use for control.
 2. **Persistent connections end after 50 seconds**, also without that write. About 0.2 seconds after connecting, the device usually asks for a connection interval of 90 to 110 ms. Home Assistant sets a maximum of 7.5 ms for local adapters while it connects, and Linux rejects every request above the maximum. All four connections with a rejected request that were kept open ended after 50.2 seconds with a connection timeout. The three connections of more than 50 seconds without a rejected request did not (`recorded`). The likely mechanism is the 40-second limit for an unfinished link-layer request, followed by the supervision timeout of 10 seconds (`inferred`). Fresh connections are too short to be affected.
 
-An ESPHome proxy avoids both, as the [sessions through a proxy](verification.md#esphome-proxy-session-v040) show. Bleak's Home Assistant wrapper has a `set_connection_params` call that might prevent the second problem. That has not been tried, and is of no use while the first one remains.
+[`local_adapter.py`](../custom_components/topping_ble/local_adapter.py) therefore connects through the kernel client of `habluetooth`, the Bluetooth library of Home Assistant. BlueZ still scans, but its GATT client takes no part in the connection. The [session with it](verification.md#local-adapter-session-v080) had neither problem.
+
+- **Path:** Home Assistant still chooses between adapters and proxies, counts connection slots and disconnects when an adapter is removed. Only the client for a local adapter is replaced. An ESPHome proxy avoids both problems, and its connections do not change.
+- **Interval:** a maximum of 125 ms is loaded before the connection, instead of 7.5 ms, so the kernel accepts the request of the device.
+- **Requests of the device:** the device is a GATT client as well. It asks for the MTU and the services of Home Assistant while Home Assistant asks for its own. The kernel client does not expect that, so the integration answers: MTU 247, and "request not supported" for everything else.
+- **Discovery:** only the control service is read. Reading all services took about 6 seconds, because each request takes about 250 to 550 ms. Connecting can also wait up to about 10 seconds for a running scan to end.
+- **Pairing:** never requested.
+- **Fallback:** Home Assistant does not use this client itself yet, and its interface is not declared stable. If it is missing or Home Assistant lacks the permissions `NET_ADMIN` and `NET_RAW`, the connection goes through BlueZ as before, and the log says why. The integration tests use the real library with a simulated kernel, so run them for every Home Assistant update.
 
 ## Connection lifecycle and polling
 

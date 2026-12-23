@@ -29,12 +29,23 @@ Open **Settings > Devices & services > TOPPING BLE** and select the options of t
 | How it works | Connects for every status read and every change, then disconnects | Stays connected |
 | Changes made on the device | Appear at the next status read | Most appear at once |
 | Speed of a change from Home Assistant | A few seconds. More with a slow connection. If the DAC cannot be reached in time, nothing is sent | About a second |
-| Between status reads | The Bluetooth connection is free for the TOPPING app | One connection slot of the proxy is always in use, and the TOPPING app may not be able to connect |
+| Between status reads | The Bluetooth connection is free for the TOPPING app | One connection slot of the proxy or adapter is always in use, and the TOPPING app may not be able to connect |
 | Button on the device page | **Retrieve status** reads the status now | **Reconnect** closes the connection and opens a new one |
 
-New installations start with **Persistent connection**, which is the better choice if you control the device from Home Assistant. Choose **Fresh connection** if you mostly want to see its status, also use the TOPPING app, or need the connection slot of the proxy for other devices. Installations from before v0.7.0 keep their mode, which was **Fresh connection** unless you changed it.
+New installations start with **Persistent connection**, which is the better choice if you control the device from Home Assistant. Choose **Fresh connection** if you mostly want to see its status, also use the TOPPING app, or need the connection slot for other devices. Installations from before v0.7.0 keep their mode, which was **Fresh connection** unless you changed it.
 
 After a lost connection, the integration tries again by itself, first after a few seconds and later at most every 5 minutes. In fresh mode the first retry comes after a minute. The entities are unavailable until a full status has been read. The integration never repeats a change by itself.
+
+### Direct Bluetooth adapter
+
+Since v0.8.0 the integration also works with a Bluetooth adapter connected directly to Home Assistant on Linux. We could test it only with [one adapter, inside WSL on Windows](verification.md#local-adapter-session-v080), and not with Home Assistant OS, a Raspberry Pi or a proxy at the same time. An ESPHome Bluetooth proxy has been tested much more.
+
+- **In a container**, Home Assistant needs the permissions `NET_ADMIN` and `NET_RAW`. Without them the setup is likely to fail, and the log says why. See the [instructions for Bluetooth](https://www.home-assistant.io/integrations/bluetooth/).
+- **Prefer the persistent connection.** In fresh mode a change took 10 to 29 seconds in our test, because every change needs a new connection. In persistent mode it took up to about 6 seconds.
+- **After a restart of the Bluetooth service**, it took almost two minutes until the DAC was connected again.
+- **After a Home Assistant update**, check that the DAC still connects. The integration uses a part of Home Assistant's Bluetooth library that can change without notice. ESPHome proxies are not affected.
+
+**Please [open an issue](https://github.com/RoniSeppala/ha-topping-ble/issues/new?title=Direct%20Bluetooth%20adapter%3A%20) and tell us how it went, also if everything works.** Useful details are the adapter or computer, how Home Assistant is installed, the versions of Home Assistant and the integration, the connection mode, and whether you also have a proxy. If something does not work, attach the [diagnostics download](#diagnostics-download) and the [log](#diagnostic-logging). Issues are public, so remove Bluetooth addresses, network details and credentials first.
 
 ## Entities
 
@@ -320,6 +331,7 @@ If a card is missing or shows "Custom element doesn't exist":
 | The DX5 II is not discovered | Check that the device has power, that Bluetooth is available and that a proxy is close to it. Close the TOPPING app on all phones and disconnect the DX5 II from other Bluetooth devices. Then use **Add integration > TOPPING BLE** |
 | The DX5 II is still not discovered after you turned it on | Just after power-on it advertises for about two seconds as `QCC5125`, the name of its Bluetooth chip, and Home Assistant can keep that name. Restart Home Assistant while the device is on |
 | "No Bluetooth adapter capable of active connections is available" | Set up Home Assistant's Bluetooth integration, and check that your ESPHome proxy has [active connections](https://esphome.io/components/bluetooth_proxy/) turned on |
+| The log says "Home Assistant cannot use its own Bluetooth adapter in the way that the DAC needs", or that the DAC will disconnect after about 50 seconds | In a container, give Home Assistant the permissions `NET_ADMIN` and `NET_RAW`, as in the [instructions for Bluetooth](https://www.home-assistant.io/integrations/bluetooth/). If the log mentions the version instead, update the integration, or use an ESPHome proxy |
 | Setup fails, or the entities become unavailable | See [another connection](#another-bluetooth-connection). Check that the proxy is online, close to the device and has a free connection slot |
 | Setup says that the device did not answer in time, or the entities stay unavailable after the DAC was without power | Connect to it once with the TOPPING app. See [after the DAC was without power](#after-the-dac-was-without-power) |
 | All controls are unavailable | Look at [**Control state**](#control-state). It gives the reason |
