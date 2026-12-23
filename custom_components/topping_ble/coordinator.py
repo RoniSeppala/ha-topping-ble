@@ -45,7 +45,7 @@ from .control import (
     volume_in_half_db,
     volume_to_raw,
 )
-from .peq import PeqState, PeqTracker
+from .peq import PeqTracker
 from .persistent import PersistentMonitor
 from .protocol import (
     ACTION_COMMANDS,
@@ -54,14 +54,12 @@ from .protocol import (
     CMD_BALANCE,
     CMD_GAIN,
     CMD_MUTE,
-    CMD_PEQ_ENABLE,
     CMD_PEQ_SLOT,
     CMD_POWER,
     CMD_STEP,
     CMD_VOLUME,
     CONTROL_ARGUMENTS,
     EFFECT_COMMANDS,
-    KEY_PEQ,
     LEVEL_OPTIONS,
     PEQ_COMMANDS,
     PLAIN_COMMANDS,
@@ -125,8 +123,6 @@ class ControlIntent:
     context: DeviceStatus
     # The resulting level cannot be known before the command is sent.
     recalls: bool
-    # The filters shown at the time of the request, or None if they were not certain.
-    peq: PeqState | None = None
     cancelled: bool = False
     # Cancelled only because a newer volume request replaced it before any
     # setter was written: the newer request reports the outcome instead.
@@ -270,7 +266,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
     @property
     def effective_volume_limit(self) -> float | None:
-        """Current output's maximum in decibels, less the balance and PEQ boost."""
+        """Current output's maximum in decibels, less the balance offset."""
         if self.data is None:
             return None
         gain = self.data.raw["headphone_gain"]
@@ -280,7 +276,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         if limit is None:
             return None
         if self.data.raw.get("balance") in BALANCE_VALUES:
-            limit = min(198, limit + balance_offset(self.data) + self.peq.boost())
+            limit = min(198, limit + balance_offset(self.data))
         return -limit / 2
 
     @property
@@ -416,7 +412,6 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 request.value = latest.value
                 request.deadline = latest.deadline
                 request.context = latest.context
-                request.peq = latest.peq
         return request.value
 
     def _schedule_recovery(self, delay: float | None = None) -> None:
@@ -478,12 +473,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             asyncio.get_running_loop().time() + allowed,
             self.data,
             recalls,
-            self._shown_peq,
         )
-
-    @property
-    def _shown_peq(self) -> PeqState | None:
-        return self.peq.state if self.peq.current else None
 
     def _recalls(self, status: DeviceStatus, command: int, value: int) -> bool:
         left_dac = self._left_dac(status)
@@ -522,7 +512,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     ) -> None:
         """Change one setting, or one choice of a range, after an earlier change of it."""
         self.invalidate_pending_volume()
-        waited: tuple[DeviceStatus, PeqState | None] | None = None
+        waited: DeviceStatus | None = None
         try:
             if self._intent is not None:
                 waited = await self._await_turn(self._intent, command, value, choice)
@@ -538,7 +528,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             request.choice = choice
             if waited is not None:
                 # Not what the device reports now, which the user has not seen yet.
-                request.context, request.peq = waited
+                request.context = waited
                 request.recalls = self._recalls(request.context, command, value)
             await self._execute(request)
         finally:
@@ -552,14 +542,14 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         command: int,
         value: int,
         choice: int | None,
-    ) -> tuple[DeviceStatus, PeqState | None] | None:
+    ) -> DeviceStatus | None:
         """Wait for the running control, or return None if nothing is left to do.
 
         Only the newest value of the same setting is kept. Mute reduces output, so it
         waits for any control instead of being rejected, goes before every other
         waiting request, and revokes a waiting unmute.
 
-        The result is the status and PEQ shown at the time of the request, with only
+        The result is the status shown at the time of the request, with only
         the changes that were requested before it.
         """
         mute = (command, value) == (CMD_MUTE, 1)
@@ -573,7 +563,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         if (earlier := self._waiting.get(key)) is not None:
             earlier.superseded = True
         waiting = self._waiting[key] = WaitingRequest(value)
-        shown, peq = self.data, self._shown_peq
+        shown = self.data
         self.async_update_listeners()
         # The running control may take as long as a recall, which mute must outlast.
         allowed = RECALL_DEADLINE + (CONTROL_DEADLINE if mute else 0)
@@ -604,10 +594,6 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     if mute:
                         self.invalidate_pending_volume()
                     shown = self._after(running, shown)
-                    if running.command in PEQ_COMMANDS or recalls_peq(
-                        running.context, running.command
-                    ):
-                        peq = self._shown_peq
         except TimeoutError:
             raise HomeAssistantError("Device control request expired") from None
         finally:
@@ -619,7 +605,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if running.error is not None:
                 raise HomeAssistantError(running.error)
             return None
-        return shown, peq
+        return shown
 
     @property
     def _mute_waits(self) -> bool:
@@ -766,16 +752,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         def unmute_policy(status: DeviceStatus) -> None:
             if request.keep_muted:
                 raise ProtocolError("policy_rejected", "Mute was requested")
-            if not self.peq.current:
-                raise ProtocolError(
-                    "policy_rejected", "The boost of the active PEQ slot is not known"
-                )
-            validate_recalled(
-                status,
-                self._options,
-                peq_boost=self.peq.boost(),
-                left_dac=self._left_dac(status),
-            )
+            validate_recalled(status, self._options, left_dac=self._left_dac(status))
 
         recall: Recall | None = None
         if request.recalls:
@@ -794,18 +771,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     raise ProtocolError(
                         "state_mismatch", "The function of this button has changed"
                     )
-                if muting and not queries_peq(self.peq, status):
-                    raise ProtocolError(
-                        "policy_rejected",
-                        "The device does not report its PEQ, so it would stay muted",
-                    )
-                validate_recall(
-                    status,
-                    request.command,
-                    request.value,
-                    self._options,
-                    peq_boost=self.peq.boost(turning_on=function == KEY_PEQ),
-                )
+                validate_recall(status, request.command, request.value, self._options)
                 # The path was chosen for the shown state, so that must still hold.
                 mute = request.context.raw["is_mute"]
                 assert type(mute) is int
@@ -821,7 +787,6 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 request.value,
                 self._options,
                 peq_index=self.peq.reported.get("peq_index"),
-                peq_boost=self.peq.boost(turning_on=request.command == CMD_PEQ_ENABLE),
                 left_dac=self._left_dac(status),
             )
             if request.command in (
@@ -843,16 +808,6 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 previous = request.context.raw.get(field, request.value)
                 assert type(previous) is int
                 verify_control(request.context, status, request.command, previous)
-                peq = self.peq.state
-                if (
-                    request.peq is not None
-                    and peq is not None
-                    and depends_on_peq(request.command, request.value)
-                    and (request.peq.slot, request.peq.boost) != (peq.slot, peq.boost)
-                ):
-                    raise ProtocolError(
-                        "state_mismatch", "The PEQ slot or its boost has changed"
-                    )
 
         def submitted(before: DeviceStatus) -> None:
             request.submitted = True
@@ -889,9 +844,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 )
             else:
                 try:
-                    with self.peq.let_pass(
-                        not depends_on_peq(request.command, request.value)
-                    ):
+                    with self.peq.let_pass(not depends_on_peq(request.command)):
                         async with asyncio.timeout_at(request.deadline):
                             await self._operation.acquire()
                     acquired = True
@@ -921,7 +874,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     ),
                     recall=recall,
                     peq=self.peq,
-                    read_peq=depends_on_peq(request.command, request.value)
+                    read_peq=depends_on_peq(request.command)
                     and queries_peq(self.peq, request.context),
                 )
             if self._stopping:

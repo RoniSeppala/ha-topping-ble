@@ -23,7 +23,6 @@ from .protocol import (
     CMD_PEQ_ENABLE,
     CMD_PEQ_MEMORY,
     CMD_PEQ_RANGE,
-    CMD_PEQ_SLOT,
     CMD_POWER,
     CMD_STEP,
     CMD_VOLUME,
@@ -242,12 +241,9 @@ def _is_loud(status: DeviceStatus, command: int) -> bool:
     ) or button_function(status, command) in (KEY_INPUT, KEY_OUTPUT)
 
 
-def depends_on_peq(command: int, value: int) -> bool:
-    """Whether the checks of a command need the present PEQ slot or its boost."""
-    return command == CMD_PEQ_RANGE or not (
-        command in (*PLAIN_COMMANDS, *RANGE_OPTIONS, CMD_STEP)
-        or (command, value) in ((CMD_MUTE, 1), (CMD_POWER, 0), (CMD_GAIN, 0))
-    )
+def depends_on_peq(command: int) -> bool:
+    """Whether the checks of a command need the present PEQ slot."""
+    return command == CMD_PEQ_RANGE
 
 
 def recalls_peq(status: DeviceStatus, command: int) -> bool:
@@ -311,12 +307,11 @@ def validate_recalled(
     status: DeviceStatus,
     options: Mapping[str, object],
     *,
-    peq_boost: int = 0,
     left_dac: bool = False,
 ) -> None:
     """Decide whether the reported result of a recall may be unmuted."""
     _validate_input_memory(status, left_dac=left_dac)
-    validate_policy(status, CMD_MUTE, 0, options, peq_boost=peq_boost)
+    validate_policy(status, CMD_MUTE, 0, options)
 
 
 def validate_recall(
@@ -324,8 +319,6 @@ def validate_recall(
     command: int,
     value: int,
     options: Mapping[str, object],
-    *,
-    peq_boost: int = 0,
 ) -> None:
     """Decide whether a change that recalls an unknown level may be sent."""
     validate_request(command, value)
@@ -345,7 +338,7 @@ def validate_recall(
             KEY_CROSSFEED: (CMD_CROSSFEED, 2),
         }.get(-1 if function is None else function)
         if equivalent is not None:
-            validate_policy(status, *equivalent, options, peq_boost=peq_boost)
+            validate_policy(status, *equivalent, options)
         return
     mode = options.get(CONF_LOUD_CHANGES)
     if command in ROUTING_COMMANDS:
@@ -421,13 +414,12 @@ def validate_policy(
     options: Mapping[str, object],
     *,
     peq_index: object = None,
-    peq_boost: int = 0,
     left_dac: bool = False,
 ) -> None:
     """Check the live, verified configuration and applicable volume ceiling.
 
-    The status holds neither the PEQ slot nor its possible boost in half decibels,
-    so they are given separately if known.
+    The status does not hold the PEQ slot, so it is given separately if known. The
+    boost of a slot does not count: a limit applies to the displayed volume.
     """
     validate_request(command, value)
     if command in (CMD_LINE_OUT, CMD_VOLUME_MEMORY, *ACTION_COMMANDS):
@@ -461,18 +453,7 @@ def validate_policy(
         gain = value
     offset = abs(value) // 5 if command == CMD_BALANCE else balance_offset(status)
     fixed_dac = status.raw["mode"] == 1
-    # Leaving the present slot, or turning PEQ off, also removes its boost. A fixed
-    # level already needs an explicit 0 dB limit, which nothing can exceed.
-    boost = (
-        0
-        if fixed_dac
-        or command in (CMD_PEQ_SLOT, CMD_PEQ_MEMORY)
-        or (command == CMD_PEQ_ENABLE and value == 0)
-        else peq_boost
-    )
-    exceeded = "Requested volume exceeds the configured maximum" + (
-        f", including a possible PEQ boost of {boost / 2:g} dB" if boost else ""
-    )
+    exceeded = "Requested volume exceeds the configured maximum"
     if command == CMD_VOLUME and fixed_dac:
         raise ProtocolError("policy_rejected", "Fixed DAC output has no volume control")
     if command == CMD_VOLUME and status.raw["is_mute"] != 0:
@@ -535,7 +516,7 @@ def validate_policy(
     if command == CMD_VOLUME:
         target = volume_in_half_db(value, step)
         if limit is None and target > current:
-            if known_limit is not None and target - offset - boost < known_limit:
+            if known_limit is not None and target - offset < known_limit:
                 raise ProtocolError("policy_rejected", exceeded)
             return
     else:
@@ -551,7 +532,7 @@ def validate_policy(
             )
             else "Configure the active output's volume limit",
         )
-    if target - offset - boost < limit:
+    if target - offset < limit:
         raise ProtocolError("policy_rejected", exceeded)
     if (
         command == CMD_POWER

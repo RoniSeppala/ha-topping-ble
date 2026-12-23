@@ -41,7 +41,7 @@
                     "monitoring_enabled": "Monitoring enabled",
                     "connection_mode": "Connection mode",
                     "polling_mode": "Polling interval",
-                    "control_enabled": "Enable device control",
+                    "control_enabled": "Device control",
                     "loud_changes": "Allow changes that can recall a louder level",
                     "max_volume_hpa_se": "HPA SE maximum (dB)",
                     "max_volume_hpa_bal": "HPA BAL maximum (dB)",

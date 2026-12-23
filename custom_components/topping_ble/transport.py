@@ -1103,11 +1103,7 @@ class PersistentSession(_Transaction):
                 SCENE_SETTLE if command in SCENE_COMMANDS else RECALL_SETTLE
             )
             self.check_live()
-            await self._read_recalled_peq(
-                current,
-                # The boost decides about unmuting, so an earlier answer is not enough.
-                recalls=unmute_policy is not None or recalls_peq(before, command),
-            )
+            await self._read_recalled_peq(current, recalls=recalls_peq(before, command))
             assert self._control_events is not None
             settled = len(self._control_events)
             after = await self.read_status()

@@ -339,7 +339,7 @@ class PersistentMonitor:
         if session is None or not self._ready:
             raise CommunicationError("No ready session", "control", "not_ready")
         try:
-            with self.coordinator.peq.let_pass(not depends_on_peq(command, value)):
+            with self.coordinator.peq.let_pass(not depends_on_peq(command)):
                 async with asyncio.timeout_at(
                     min(deadline, self._loop.time() + CONTROL_WAIT_TIMEOUT)
                 ):
@@ -366,16 +366,14 @@ class PersistentMonitor:
                 )
                 or (command == CMD_MUTE and not self._baseline_fresh())
                 or (
-                    depends_on_peq(command, value)
+                    depends_on_peq(command)
                     and self.coordinator.peq.stale
                     and queries_peq(self.coordinator.peq, self.coordinator.data)
                 )
             ):
                 self._control_reconciling = True
                 # Mute and standby must not wait for something they do not need.
-                await self._retrieve_locked(
-                    session, read_peq=depends_on_peq(command, value)
-                )
+                await self._retrieve_locked(session, read_peq=depends_on_peq(command))
                 reconciled = True
                 if self._stopping or self._session is not session or not self._ready:
                     raise CommunicationError("Session changed", "control", "not_ready")

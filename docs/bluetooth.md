@@ -93,9 +93,7 @@ The integration communicates only with the selected address. It uses a status qu
 
 The full status does not hold the PEQ, so the integration reads it with a second query after connecting and with every regular status read, only while the device is awake and has the [verified firmware](usage.md#control-state). The query changes nothing on the device. The reply does not say whether PEQ is on. The only known way to read that is to send a setting again, and the integration never sends settings by itself.
 
-- Muting, standby and other changes that do not need the PEQ wait at most two seconds for a query that is not answered. A control that was still waiting for that query is then rejected, because the present boost is unknown.
-- A volume, unmute or wake request, and other changes that can make the sound louder, are refused if the slot or its boost differs from what Home Assistant showed at the time of the request. The new slot is then shown, so a second request can rely on it.
-- With **Any time, within the volume limits**, a [change that can recall a louder level](usage.md#changes-that-can-recall-a-louder-level) unmutes only if the filters of the active slot are certain. If another slot is reported meanwhile, or the filters cannot be read, the device stays muted. If the device has stopped answering the query, the change is rejected before anything is sent.
+- The only change that needs the PEQ is a PEQ range, because the slot in use must stay enabled. Every other change waits at most two seconds for a query that is not answered. If mute or standby overtakes the query of a PEQ range, that change is rejected.
 
 ## Control checks
 

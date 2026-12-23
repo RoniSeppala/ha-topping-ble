@@ -18,7 +18,7 @@ Open **Settings > Devices & services > TOPPING BLE** and select the options of t
 | Monitoring enabled | On | Off releases the Bluetooth connection, for example to use the TOPPING app. All entities are then unavailable |
 | Connection mode | Fresh connection | See [connection modes](#connection-modes) |
 | Polling interval | 60 seconds | How often the full status is read: every 15, 30 or 60 seconds |
-| Enable device control | Off | Makes the [control entities](#controls) available |
+| Device control | Off | Makes the [control entities](#controls) available |
 | Allow changes that can recall a louder level | Only while muted | See [changes that can recall a louder level](#changes-that-can-recall-a-louder-level) |
 | Maximum for each output, and for high headphone gain | −50 dB | See [volume limits](#maximum-volume-limits) |
 
@@ -61,7 +61,7 @@ A value that the integration does not know is shown as unknown.
 
 ### Controls
 
-Controls are unavailable until you turn on **Enable device control** in the options.
+Controls are unavailable until you turn on **Device control** in the options.
 
 | Entity | Type | What it does |
 | --- | --- | --- |
@@ -113,10 +113,10 @@ The integration reads the active PEQ slot after connecting and with every status
 
 - **PEQ slot** shows the active slot. **PEQ maximum boost** shows its largest possible boost, and has the attributes `slot`, `left` and `right`, with the gain of each channel and its ten filters (type, gain, frequency and Q). `left` and `right` are not stored in the history.
 - The boost is the slot gain, plus the gain of every enabled filter that boosts, plus the overshoot of steep shelf filters, for the louder channel. Filters rarely add up at one frequency, so **the real boost is usually lower**. The value does not depend on whether PEQ is on.
-- The known filter types are peaking, low shelf and high shelf. With another type the boost is unknown, and the volume limits cannot include it.
+- The known filter types are peaking, low shelf and high shelf. With another type the boost is unknown.
 - **The device does not tell whether PEQ is on or off when asked.** The **PEQ** switch is therefore unknown after connecting until the device reports it, which it does after a change in persistent mode. In fresh mode it stays unknown. While it is unknown, Home Assistant shows separate on and off buttons (lightning bolts), and both work.
 - Your preset names are never logged, stored or shown.
-- If the device does not answer, the slot and boost are unknown until a later read succeeds, and the last known boost still counts for the limits. After three failures in a row the integration stops asking until it is reloaded. The rest of the monitoring continues.
+- If the device does not answer, the slot and boost are unknown until a later read succeeds. After three failures in a row the integration stops asking until it is reloaded. The rest of the monitoring continues.
 
 ### Control state
 
@@ -125,7 +125,7 @@ The integration reads the active PEQ slot after connecting and with every status
 | State | In automations | Meaning |
 | --- | --- | --- |
 | Available | `available` | The device can be controlled. A single control can still be unavailable because of its own [rules](#rules-for-single-controls), for example **Volume control** while muted |
-| Turned off in the options | `disabled` | **Enable device control** is off |
+| Turned off in the options | `disabled` | **Device control** is off |
 | No connection | `no_connection` | The last status read failed |
 | Waiting for confirmation | `confirming` | A standby, wake or aptX change is not confirmed yet |
 | Standby | `standby` | Only **Power control** can be available |
@@ -151,7 +151,8 @@ The options have a maximum for each physical output, and separate ones for headp
 - Clearing a field removes that limit. Home Assistant can then only lower the volume on that output, and cannot wake or unmute the device. Muting and standby always remain possible with supported firmware and settings.
 - If the device is already louder than the limit, a new value must be at or below the limit.
 - With 1 dB steps, a limit of −75.5 dB allows −76 dB and quieter.
-- The limits include the **balance** offset and the [largest possible boost](#peq-slot-and-filters) of the active **PEQ slot**. With a boost of 6 dB and a limit of −50 dB, the loudest accepted volume is −56 dB. PEQ counts as on while it is unknown. An unknown boost counts as none. Turning PEQ off and selecting another slot are not held back by the present boost. In fixed DAC mode the boost does not count, because that mode already needs limits of 0 dB.
+- A limit applies to the volume that the device displays. **What the active PEQ slot adds does not count**, so with a boosting slot the sound can be louder than the limit suggests. [PEQ maximum boost](#peq-slot-and-filters) shows by how much at most. Set the limits with that in mind.
+- The **balance** offset counts. With balance at 2 dB and a limit of −50 dB, the loudest accepted volume is −52 dB. In fixed DAC mode, balance must be centred for the required limits of 0 dB.
 - The attribute `effective_maximum_db` of **Volume control** shows the loudest level that is accepted now.
 
 ### Changes that can recall a louder level
@@ -174,7 +175,7 @@ The option **Allow changes that can recall a louder level** decides what happens
 
 - The integration never unmutes a device that was muted before the change, or that you mute during it.
 - If a step fails or is interrupted, the device can stay muted. Nothing is repeated. Check the level, then unmute.
-- With the middle choice, the present output needs a limit, or the new output for an output change. A scene can select any output, so its limit is checked afterwards. The device stays muted if the filters of the active PEQ slot cannot be read.
+- With the middle choice, the present output needs a limit, or the new output for an output change. A scene can select any output, so its limit is checked afterwards.
 - Unless changes are allowed without protection, volume memory cannot follow the input while **Input switching** is on Auto Detect, because the device could then recall a level by itself. A scene that ends in this combination stays muted.
 - After **DAC mode**, the next input or output change recalls another level, even with volume memory disabled and even if you changed the volume in between. Home Assistant only knows this if it saw DAC mode: in persistent mode while connected, in fresh mode if a status was read during it. It forgets it when Home Assistant restarts. In other cases, mute the device before the first input or output change after DAC mode.
 
@@ -201,7 +202,7 @@ Except for **Power control**, all controls need the device to be awake. If a rul
 
 **PEQ and crossfeed** are unavailable in DAC mode, and work while muted. This includes **PEQ memory** and **Crossfeed memory**, which can recall another slot or preset.
 
-- **Selecting a slot can make the sound louder than your limit**, because the filters of the new slot are read only after it has been selected. Louder changes are then refused. Turning PEQ off can also make the sound louder, if the slot lowers the level. Lower the volume before you try a slot for the first time.
+- **Selecting a slot or turning PEQ on or off can change how loud the sound is** at the same volume, and [the limits do not count it](#maximum-volume-limits). Lower the volume before you try a slot for the first time.
 - EQ8 to EQ10 can be included in the PEQ range, but cannot be selected from Home Assistant.
 
 **Scenes** store most settings, and more than the TOPPING app says: also volume memory and the enabled inputs and outputs. Recalling one takes about five seconds. Save scenes on the device or in the app.
@@ -264,7 +265,7 @@ If the card is missing or shows "Custom element doesn't exist":
 | Setup fails, or the entities become unavailable | See [another connection](#another-bluetooth-connection). Check that the proxy is online, close to the device and has a free connection slot |
 | All controls are unavailable | Look at [**Control state**](#control-state). It gives the reason |
 | A single control is unavailable or refused | See the [rules for single controls](#rules-for-single-controls). Often a [volume limit](#maximum-volume-limits) is missing or too low |
-| The offered maximum volume is lower than my limit | The active PEQ slot boosts, or balance is off centre. Both count in the [limits](#maximum-volume-limits) |
+| The offered maximum volume is lower than my limit | Balance is off centre, which counts in the [limits](#maximum-volume-limits) |
 | Home Assistant says that a request expired | The connection took too long, and nothing was sent. Try again. If it happens often, use the persistent [connection mode](#connection-modes) |
 | Changes made on the device appear late | Use the persistent [connection mode](#connection-modes) or a shorter polling interval |
 | "The Bluetooth connection could not be closed" | Wait a minute. The integration keeps trying, and connects again only after the old connection is closed. If that does not help, restart the Bluetooth proxy |
