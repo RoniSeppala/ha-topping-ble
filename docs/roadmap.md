@@ -4,14 +4,14 @@ Use this when: choosing what to work on next, planning a task, or finishing one.
 
 ## End goal
 
-A TOPPING DX5 II Home Assistant integration over BLE where:
+A Home Assistant integration for TOPPING audio devices that can be controlled over BLE. The DX5 II is the first device, and at present the only one available for testing. Other models follow [after 1.0](#after-10-more-devices), when the DX5 II is complete:
 
 - Every setting that the official TOPPING Home app exposes over BLE is monitored, and controllable where control is verified on hardware ([capability inventory](control-protocol.md#capability-inventory-for-maintainer-review)). Firmware update, factory reset, clearing Bluetooth pairings and changing DC protection are [excluded by decision](control-protocol.md#excluded-by-decision).
 - Every feature has simulated Home Assistant tests and supervised physical Home Assistant verification, recorded in the [verification results](verification.md).
 - A custom Lovelace card ships with the integration and works with its entities.
 - Installation and updates work through the Home Assistant Marketplace, and the documentation matches the behaviour.
 
-Other TOPPING models are out of scope until this goal is met.
+Until then, do not describe the integration as one for the DX5 II only, and keep names, codes and ranges that belong to this model apart from what may be common to several devices. Do not build a general device layer before there is evidence from a second device.
 
 ## How to update this file
 
@@ -89,7 +89,8 @@ Coarse and expected to change.
 - Card v2: PEQ and crossfeed panels; optional entity overrides; VU or FFT display from the [live meter stream](protocol.md#live-meter-stream), which Home Assistant can [start without the app](protocol.md#live-meter-stream).
 - Translatable text: connection modes, sensor states and error messages are hard-coded in English. The translations in [Phase 4](#phase-4-polish-before-10) need this first.
 - Repair issues and a reconfigure flow.
-- Firmware compatibility beyond V2.63; most controls not yet tested through an ESPHome proxy; and, if 1.26 fails, support for native Bluetooth adapters.
+- **Other firmware versions of the DX5 II**: control is allowed only with V2.63 (Bluetooth firmware 1.04), because nothing else has been tested. This is a precaution, not a known limit of the device. Collect the versions and status fields that users report, compare them with the known ones, and decide how a version is added: after a supervised test, or with an option that states the risk (maintainer decision, because it affects safety).
+- Most controls not yet tested through an ESPHome proxy; and, if 1.26 fails, support for native Bluetooth adapters.
 - Settle overlapping entities before 1.0: the power and mute sensors duplicate the control switches. The four raw sensors that duplicate readable ones are diagnostic and disabled by default since v0.5.0. Removing entities after 1.0 would break automations.
 
 ## Phase 4: polish before 1.0
@@ -100,7 +101,21 @@ The last step, once the features and the card are finished. It adds no features.
 - **Every language that Home Assistant supports**: translate the integration and the card into each language in the [Home Assistant language list](https://github.com/home-assistant/frontend/blob/master/src/translations/translationMetadata.json) (65 in December 2026, including English). Decide first how translations are checked and how later text changes reach every language. A test should compare the keys and placeholders of each language with English.
 - **Home Assistant guidelines**: review against the [integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) and record why any rule does not apply.
 - **First impression**: consistent names and wording for entities, options and errors; README screenshots; an installation guide tried from scratch; no unused code or outdated documentation.
-- **1.0 readiness**: all features physically verified, card stable, listing in the Marketplace catalogue decided (maintainer; possible from v0.6.1).
+- **1.0 readiness**: all features physically verified, card stable, listing in the [Marketplace catalogue](#marketplace-catalogue).
+
+## Marketplace catalogue
+
+Goal: people find the integration by searching in the Home Assistant Marketplace, without adding the repository by its address. The Marketplace is the former HACS, and its catalogue is the repository [hacs/default](https://github.com/hacs/default). This does not need to wait for 1.0. It can start as soon as there is a full release, and reviews can take months, so submit early.
+
+1. Publish the first release without the pre-release flag. A tag alone is not enough.
+2. Check the [requirements](https://www.hacs.xyz/docs/publish/include/) again: description, topics, issues, licence, `hacs.json`, brand icon, and the HACS and Hassfest validators without errors or ignored checks.
+3. The maintainer submits the pull request, from a personal fork and a new branch, with `RoniSeppala/ha-topping-ble` added in alphabetical order to the file `integration`. Only the owner or a major contributor may do this. An agent can prepare the text.
+4. After it is merged, change the installation steps in the README.
+
+## After 1.0: more devices
+
+- **More TOPPING models**: ask users of other models with Bluetooth control for the advertised name and a sanitised status, and start with reading only. Control of a model needs its own evidence and supervised tests, as it did for the DX5 II.
+- Then separate what is specific to a model (names, codes, ranges, features, tested firmware) from the common protocol, and offer only the entities that a model has. The name, domain and card already fit several models.
 
 ## Done
 

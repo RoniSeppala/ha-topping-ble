@@ -1,13 +1,15 @@
 <h1><img src="docs/images/banner.svg" alt="TOPPING BLE for Home Assistant" width="830"></h1>
 
-Monitor and control a TOPPING DX5 II DAC and headphone amplifier from Home Assistant, locally over Bluetooth Low Energy. No cloud and no TOPPING account.
+Monitor and control TOPPING audio devices from Home Assistant, locally over Bluetooth Low Energy. No cloud and no TOPPING account.
+
+The first supported device is the **DX5 II** DAC and headphone amplifier. The goal is an integration for TOPPING devices in general, so other models can follow.
 
 <img src="docs/images/card.png" alt="The dashboard card with power, volume, mute, input and output" width="480">
 
 [![Latest release](https://img.shields.io/github/v/release/RoniSeppala/ha-topping-ble?label=release)](https://github.com/RoniSeppala/ha-topping-ble/releases)
 
 > [!NOTE]
-> This is beta software. It has been tested with one device model and one firmware version, **V2.63**. Entities and options can still change before version 1.0, and the release notes say when they do.
+> This is beta software. It has been tested with one DX5 II, with firmware **V2.63**. Entities and options can still change before version 1.0, and the release notes say when they do.
 
 ## Features
 
@@ -20,7 +22,8 @@ Monitor and control a TOPPING DX5 II DAC and headphone amplifier from Home Assis
 
 ## What you need
 
-- A **TOPPING DX5 II**. Control works only with firmware V2.63. Other TOPPING models are not supported.
+- A **TOPPING DX5 II**. Other TOPPING models are not supported yet.
+- **Firmware V2.63** to control the device, because this is the only version we could test. With other versions the integration shows the state of the device, but keeps control turned off as a precaution. Whether control would work with them is not known. If you have another version, please [tell us](https://github.com/RoniSeppala/ha-topping-ble/issues/new/choose).
 - **Home Assistant 2026.12.2** or newer.
 - An **[ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy/)** with active connections, close to the DAC. This is the recommended connection. See [what has been tested](docs/verification.md).
 
@@ -144,7 +147,7 @@ Your entity IDs can differ. Nothing happens if a control is unavailable, for exa
 
 ## Known limitations
 
-- Only the DX5 II is supported, and it can be controlled only with firmware V2.63.
+- Only the DX5 II is supported so far, and control is available only with the tested firmware, V2.63.
 - Volume cannot be changed while the device is muted, because the device would unmute itself.
 - The device does not tell whether PEQ is on when Home Assistant connects. The PEQ switch is unknown until it changes, and always in fresh connection mode.
 - PEQ filters are shown, but cannot be edited. Scenes can be recalled, but not saved. Use the TOPPING app or the device for that.
