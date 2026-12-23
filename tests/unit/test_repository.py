@@ -48,6 +48,14 @@ def test_installation_metadata() -> None:
         f"homeassistant=={hacs['homeassistant']}; sys_platform == 'linux'"
         in (project["dependency-groups"]["ha-test"])
     )
+    # The browser test must use the same version, and its two Playwright parts match.
+    browser_test = (ROOT / "frontend/e2e/run.sh").read_text(encoding="utf-8")
+    package_json = json.loads(
+        (ROOT / "frontend/package.json").read_text(encoding="utf-8")
+    )
+    playwright = package_json["devDependencies"]["@playwright/test"]
+    assert f"home-assistant:{hacs['homeassistant']}@sha256:" in browser_test
+    assert f"playwright:v{playwright}-" in browser_test
     icon = (component / "brand/icon.png").read_bytes()
     assert icon.startswith(b"\x89PNG\r\n\x1a\n")
     assert struct.unpack(">II", icon[16:24]) == (256, 256)

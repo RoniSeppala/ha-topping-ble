@@ -90,7 +90,7 @@ Edit only paths within your issue's scope. The first matching row (`fnmatch`) de
 | `tests/unit/fixtures/*`, `docs/protocol.md`, `docs/control-protocol.md`, `docs/persistent-ble.md` | `shared` | `conditional` | Protocol evidence |
 | `custom_components/topping_ble/entity.py`, `custom_components/topping_ble/const.py`, `custom_components/topping_ble/__init__.py`, `custom_components/topping_ble/translations/*`, `tests/integration/conftest.py`, `tests/integration/__init__.py` | `shared` | `no` | Shared wiring and the simulated Home Assistant harness |
 | `custom_components/topping_ble/*.py` | `open` | `conditional` | `config_flow.py`, `diagnostics.py` and the entity platforms, including `number.py` and `select.py` |
-| `frontend/src/*`, `frontend/tests/*`, `custom_components/topping_ble/frontend/*` | `open` | `no` | Card source and its generated bundle: one card PR at a time |
+| `frontend/src/*`, `frontend/tests/*`, `frontend/e2e/*`, `custom_components/topping_ble/frontend/*` | `open` | `no` | Card source and its generated bundle: one card PR at a time |
 | `docs/roadmap.md` | `open` | `no` | Any PR may edit it. Ignore overlaps, and keep both sides in a conflict |
 | `README.md`, `CONTRIBUTING.md`, `docs/*`, `.gitignore`, `.gitattributes`, `.editorconfig` | `open` | `conditional` | |
 | `tests/*` | `open` | `no` | |

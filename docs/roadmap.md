@@ -30,11 +30,9 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 
 | # | Task | Status | Hardware | Depends on |
 | --- | --- | --- | --- | --- |
-| 1.12 | Card MVP and visual editor | planned | no | none |
-| 1.13 | Card smoke test in a real Home Assistant frontend | planned | no | 1.12 |
-| 1.14 | Card documentation and supervised physical acceptance | planned | yes | 1.13; the hardware slot |
+| 1.14 | Card documentation and supervised physical acceptance | planned | yes | the hardware slot |
 | 1.25 | README and documentation for users | in progress (#117) | no | none |
-| 1.26 | Native Bluetooth adapter test | planned | yes | 1.13; the hardware slot |
+| 1.26 | Native Bluetooth adapter test | planned | yes | the hardware slot |
 
 Phase 1 ends with v0.6.0, the first release without the pre-release flag. One supervised session on its release commit covers 1.14 and 1.26.
 
@@ -54,14 +52,6 @@ Safety invariants for every card task:
 - The card calls only the standard services of the existing entities (switch, number, select, button), and relies only on the [documented keys and attributes](usage.md#what-dashboards-can-rely-on). Firmware, ceiling, step and freshness checks stay in the integration, never in the card.
 - Controls follow the entity state, and show a requested value as unconfirmed while the entity's `pending` attribute is true. An unavailable or unknown entity is shown as such and offers no action, with the reason from **Control state**. The volume range, step and maximum come from the entity's `min`, `max`, `step` and `effective_maximum_db`, never from card configuration.
 - Volume is sent on release or an explicit step press, not while dragging.
-
-### 1.12 Card MVP and visual editor
-
-Goal: power, mute, volume in decibels, input and output selection, and availability and status for one configured DX5 II, using existing entities only. Entities are resolved from the selected device by integration and translation key, as described in [what dashboards can rely on](usage.md#what-dashboards-can-rely-on). Includes the configuration form, the card-picker stub configuration and `setConfig` validation. Acceptance: unit tests with synthetic `hass` objects cover awake, standby, muted, fixed DAC mode (volume unavailable), pending values, every control state, unavailable and unknown states, 0.5 and 1 dB steps, the ceiling taken from the entity, no service call during a drag, step buttons that respect the bounds, and the editor's `config-changed` flow; the rebuilt bundle is committed.
-
-### 1.13 Card smoke test in a real Home Assistant frontend
-
-Goal: a CI job that starts the Home Assistant container at the version pinned for the `ha-test` group in `pyproject.toml` (the minimum in `hacs.json`), referenced by image digest, with the integration mounted read-only, a disposable configuration and a paused entry, so no Bluetooth is needed. A Playwright Chromium test then checks that the module loads, the card renders on a dashboard without console errors and the editor opens. Acceptance: the job passes in CI and runs locally on Linux or WSL with Docker; it follows the CI pinning and permission rules in [development](development.md#continuous-integration).
 
 ### 1.14 Card documentation and supervised physical acceptance
 
@@ -140,4 +130,6 @@ The last step, once the features and the card are finished. It adds no features.
 - Repository review: agent rules trimmed to what is used, outdated documentation corrected and issue forms added ([PR 72](https://github.com/RoniSeppala/ha-topping-ble/pull/72)), control safety tests strengthened and the integration simplified ([PR 73](https://github.com/RoniSeppala/ha-topping-ble/pull/73)), and one status-read path for both connection modes ([PR 74](https://github.com/RoniSeppala/ha-topping-ble/pull/74)).
 - Card toolchain, placeholder card and the CI job that rebuilds the committed bundle (former 1.10, [PR 116](https://github.com/RoniSeppala/ha-topping-ble/pull/116)).
 - The integration serves the dashboard card and loads it in the frontend, also while the device is unreachable (former 1.11, [PR 120](https://github.com/RoniSeppala/ha-topping-ble/pull/120)).
+- Dashboard card with power, mute, volume, input and output, and its visual editor (former 1.12, [PR 121](https://github.com/RoniSeppala/ha-topping-ble/pull/121)).
+- The card and its editor tested in a disposable Home Assistant with a real browser, in CI and locally (former 1.13, [PR 123](https://github.com/RoniSeppala/ha-topping-ble/pull/123)).
 - Preview releases up to v0.5.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
