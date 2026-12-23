@@ -174,13 +174,8 @@ def validate_setting_context(status: DeviceStatus, command: int) -> None:
         raise ProtocolError(
             "policy_rejected", "Changing this setting in fixed DAC mode is unverified"
         )
-    if command == CMD_CROSSFEED_CONVOLUTION:
-        if status.raw["is_mute"] != 0:
-            raise ProtocolError(
-                "policy_rejected", "Changing this setting under mute is unverified"
-            )
-        if status.raw.get("crossfeed_type") != 0:
-            raise ProtocolError("policy_rejected", "The C presets are not active")
+    if command == CMD_CROSSFEED_CONVOLUTION and status.raw.get("crossfeed_type") != 0:
+        raise ProtocolError("policy_rejected", "The C presets are not active")
     if command == CMD_CROSSFEED_SIMPLE and status.raw.get("crossfeed_type") != 1:
         raise ProtocolError("policy_rejected", "The S presets are not active")
     if command == CMD_GAIN and not any(
@@ -564,10 +559,10 @@ def validate_policy(
         command == CMD_POWER
         and value == 1
         and status.raw["is_mute"] == 1
-        and (fixed_dac or gain != 0 or offset != 0 or status.raw["remote_mute"] != 0)
+        and (fixed_dac or gain != 0 or offset != 0)
     ):
         # Waking clears mute, so the ceiling above must hold. Only low-gain
-        # preamplifier operation with centred balance and device mute has been measured.
+        # preamplifier operation with centred balance has been measured.
         raise ProtocolError(
             "policy_rejected", "Wake while muted is unverified for this configuration"
         )

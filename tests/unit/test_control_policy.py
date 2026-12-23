@@ -724,18 +724,17 @@ def test_a_crossfeed_preset_needs_its_active_type(
         validate_policy(status, command, 1, dict.fromkeys(LIMIT_KEYS, 100))
 
 
-def test_only_the_untested_effect_is_refused_under_mute() -> None:
+def test_effects_can_change_under_mute() -> None:
     options = dict.fromkeys(LIMIT_KEYS, 0)
     for command, value, crossfeed in (
         (330, 2, 2),
         (336, 0, 2),
         (396, 1, 2),
+        (398, 1, 0),
         (400, 1, 1),
     ):
         status = supported(is_mute=1, crossfeed_type=crossfeed)
         validate_policy(status, command, value, options)
-    with pytest.raises(ProtocolError, match="under mute"):
-        validate_policy(supported(is_mute=1, crossfeed_type=0), 398, 1, options)
 
 
 @pytest.mark.parametrize("command,value", [(330, 2), (336, 0)])
@@ -762,18 +761,17 @@ def test_automatic_input_switching_cannot_recall_a_volume_or_run_under_mute() ->
     validate_policy(supported(volume_memory_mode=0, is_mute=1), 362, 1, {})
 
 
-def test_input_based_mute_only_rejects_the_unmeasured_wake() -> None:
+def test_input_based_mute_follows_the_rules_of_device_mute() -> None:
     options = dict.fromkeys(LIMIT_KEYS, 0)
     for muted in (0, 1):
-        # Recorded: input and output changes keep mute with both settings.
+        # Recorded: these keep mute, and only waking clears it, with both settings.
         current = supported(remote_mute=1, is_mute=muted)
         for command, value in ((262, 1), (264, 6), (408, 0), (408, 1)):
             validate_policy(current, command, value, options)
-    asleep = {"is_on": 0, "is_mute": 1}
-    validate_policy(supported(**asleep), 256, 1, options)
-    with pytest.raises(ProtocolError, match="Wake while muted"):
-        validate_policy(supported(**asleep, remote_mute=1), 256, 1, options)
-    validate_policy(supported(is_on=0, remote_mute=1), 256, 1, options)
+        asleep = supported(is_on=0, is_mute=muted, remote_mute=1)
+        validate_policy(asleep, 256, 1, options)
+        with pytest.raises(ProtocolError, match="exceeds"):
+            validate_policy(asleep, 256, 1, dict.fromkeys(LIMIT_KEYS, 160))
 
 
 RANGES = [

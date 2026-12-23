@@ -203,7 +203,6 @@ Twelve further selectors and two switches cover the device setup: **Display lang
 - **USB mode** interrupts USB audio, and the computer detects the device again.
 - Turning **Remote control** off disables the infrared remote until it is turned on again here, in the app or on the device.
 - **aptX** restarts the device's Bluetooth. The device accepts the change and then stops answering, so the controls stay unavailable until a new connection confirms it, normally within half a minute. The change is never sent again. If the status does not confirm it, control stays closed for up to 30 seconds after the change, and the switch then shows the reported state.
-- With **Remote mute** set to input-based, waking while muted is rejected, because it has not been tested.
 - **Input switching** cannot be set to Auto Detect while muted, or while volume memory follows the input, or directly after DAC mode, because the device could then change to a louder stored volume by itself.
 - A knob function that was chosen on the device can have a code without a known label. The selector then shows unknown, and any listed function can still be selected.
 
@@ -225,7 +224,7 @@ The 35 **range** switches decide which inputs, outputs, PCM filters, PEQ slots a
 **PEQ**, **PEQ slot**, **Crossfeed**, **Crossfeed C preset** and **Crossfeed S preset** change the sound itself, so they have their own rules:
 
 - **A PEQ slot can boost the signal beyond the volume setting.** The [volume limits](#maximum-volume-limits) include the largest possible boost of the active slot. The filters of another slot are read only after it has been selected, so **selecting a slot can make the sound louder than the limit**. The controls then reject every louder change. Turning PEQ off can also make the sound louder, if the slot lowers the level. Lower the volume before changing them for the first time.
-- Every change needs the limits of all active outputs, and the current volume must be within them. The controls are unavailable in standby and in fixed DAC mode. They work while muted, except Crossfeed C preset, which has not been tested under mute. Each preset control is available only while Crossfeed is set to its presets.
+- Every change needs the limits of all active outputs, and the current volume must be within them. The controls are unavailable in standby and in fixed DAC mode. They work while muted. Each preset control is available only while Crossfeed is set to its presets.
 - PEQ on/off is unknown until the device reports it on the present persistent connection, which it does after a change made here or at the front panel and, for some changes, after an output change. In fresh mode it stays unknown. Changes made while it is unknown are still confirmed by the device's reply. While PEQ is unknown, Home Assistant shows separate on and off buttons (lightning bolts) instead of a toggle.
 - Because the current value is not reliable, a PEQ command is always sent, even when the value looks unchanged. A slot change takes about two seconds longer than other changes, because the device then sends the filters of the new slot, which must arrive before the next command.
 
