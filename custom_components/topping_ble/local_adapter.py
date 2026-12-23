@@ -7,7 +7,6 @@ is not declared stable, so without it the connection goes through BlueZ as befor
 """
 
 import asyncio
-import contextlib
 import logging
 from functools import partial
 from typing import Any
@@ -16,13 +15,13 @@ from bleak import BleakClient
 from bleak.backends.device import BLEDevice
 from bleak.exc import BleakError
 from bleak_retry_connector import device_source
-from bleak_retry_connector.bluez import wait_for_disconnect
 from homeassistant.components import bluetooth
 from homeassistant.core import HomeAssistant
 
 try:
+    from bleak_retry_connector.bluez import wait_for_disconnect
     from habluetooth import get_manager
-    from habluetooth.channels.att import ATTClient
+    from habluetooth.channels.att import ATTClient, uuid_from_bytes
     from habluetooth.channels.l2cap import L2CAPSocket, can_use_l2cap
     from habluetooth.client_mgmt import HaMgmtClient, MgmtClientData
 except ImportError:
@@ -50,6 +49,11 @@ ATT_CONFIRMATION = 0x1E
 ATT_COMMAND_FLAG = 0x40
 ATT_REQUEST_NOT_SUPPORTED = 0x06
 
+UNAVAILABLE = (
+    "Home Assistant cannot use its own Bluetooth adapter in the way that the DAC needs, "
+    "so the connection may fail. An ESPHome Bluetooth proxy works. "
+)
+
 _warned: set[str] = set()
 
 
@@ -61,6 +65,20 @@ def _warn_once(message: str) -> None:
 
 class PeerClient(ATTClient):
     """Answer the requests of the device, which is a GATT client as well."""
+
+    def __init__(self, service: str, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self._service = service
+
+    async def read_by_group_type(
+        self, start: int, end: int, group_uuid: bytes
+    ) -> list[tuple[int, int, bytes]]:
+        """Find only the service in use. Discovering all of them took 6 seconds."""
+        return [
+            found
+            for found in await super().read_by_group_type(start, end, group_uuid)
+            if uuid_from_bytes(found[2]) == self._service
+        ]
 
     def data_received(self, data: bytes) -> None:
         """Keep the device's requests apart from the responses to ours."""
@@ -83,16 +101,21 @@ class PeerClient(ATTClient):
 class KernelClient(HaMgmtClient):
     """A connection that the GATT client of BlueZ does not take part in."""
 
-    def __init__(self, device: BLEDevice, **kwargs: Any) -> None:
+    def __init__(self, device: BLEDevice, *, service: str, **kwargs: Any) -> None:
         super().__init__(device, **kwargs)
         self._device = device
+        self._service = service
         self._address_type = address_type(device)
 
     async def connect(self, pair: bool, **kwargs: Any) -> None:
         """Connect without pairing, which the device does not need."""
         if self._connected:
             raise BleakError("already connected")
-        client = PeerClient(self._send_pdu, self._handle_disconnect)
+        client = PeerClient(
+            self._service,
+            send=self._send_pdu,
+            on_disconnect=self._handle_disconnect,
+        )
         self._att = client
         try:
             with self._scanner.connecting():
@@ -116,15 +139,17 @@ class KernelClient(HaMgmtClient):
         self._connected = True
 
     async def disconnect(self) -> None:
-        """Close the channel, and wait until the kernel has ended the connection."""
+        """Close the channel, and wait up to 5 seconds until the connection has ended.
+
+        The kernel keeps it for about 2 seconds, and a new channel would reuse it.
+        """
         await super().disconnect()
-        with contextlib.suppress(TimeoutError):
-            await wait_for_disconnect(self._device, 0)
+        await wait_for_disconnect(self._device, 0)
 
 
 def address_type(device: BLEDevice) -> int:
     """Return the kernel's number for the address type which BlueZ reports."""
-    return ADDRESS_TYPES.get(device.details["props"].get("AddressType"), 1)
+    return ADDRESS_TYPES.get(device.details.get("props", {}).get("AddressType"), 1)
 
 
 class KernelRoute:
@@ -134,28 +159,33 @@ class KernelRoute:
     the adapter is removed.
     """
 
+    _service: str
     _kernel = False
 
-    def _async_get_backend_for_ble_device(
-        self, manager: Any, scanner: Any, device: BLEDevice
-    ) -> Any:
+    def _async_get_backend_for_ble_device(self, *args: Any) -> Any:
         parent: Any = super()
-        route = parent._async_get_backend_for_ble_device(manager, scanner, device)
-        self._kernel = (
-            route is not None and device_source(device) is None and can_use_l2cap()
+        route = parent._async_get_backend_for_ble_device(*args)
+        self._kernel = False
+        if route is None or device_source(route.device) is not None:
+            return route
+        if not can_use_l2cap():
+            _warn_once(UNAVAILABLE + "Give it the NET_ADMIN and NET_RAW permissions")
+            return route
+        self._kernel = True
+        data = MgmtClientData(
+            adapter_address=route.scanner.source, scanner=route.scanner
         )
-        if self._kernel:
-            data = MgmtClientData(adapter_address=scanner.source, scanner=scanner)
-            route.client = partial(KernelClient, client_data=data)
-            route.backend_name = "kernel"
+        route.client = partial(KernelClient, client_data=data, service=self._service)
+        route.backend_name = "kernel"
         return route
 
-    def _load_conn_params(self, scanner: Any, device: BLEDevice, *args: Any) -> None:
+    def _load_conn_params(self, *args: Any) -> None:
         """Replace the short intervals that are loaded before and after connecting."""
         if not self._kernel:
             parent: Any = super()
-            parent._load_conn_params(scanner, device, *args)
+            parent._load_conn_params(*args)
             return
+        scanner, device = args[:2]
         control = get_manager().get_bluez_mgmt_ctl()
         if control is None or not control.load_conn_params_explicit(
             scanner.adapter_idx,
@@ -174,22 +204,22 @@ class KernelRoute:
 
 
 def client_class(
-    hass: HomeAssistant, address: str, base: type[BleakClient]
+    hass: HomeAssistant, base: type[BleakClient], service: str
 ) -> type[BleakClient]:
-    """Return the client for the address; proxies alone keep the given one."""
-    if not any(
-        found.scanner.adapter_idx is not None
-        for found in bluetooth.async_scanner_devices_by_address(
-            hass, address, connectable=True
-        )
+    """Return the client to connect with, which is the given one without an adapter.
+
+    Whether the adapter sees the device is not known yet: the first advertisement
+    arrives here before the adapter lists the device.
+    """
+    if all(
+        scanner.adapter_idx is None
+        for scanner in bluetooth.async_current_scanners(hass)
     ):
         return base
-    if not AVAILABLE or not can_use_l2cap():
-        _warn_once(
-            "This Home Assistant cannot connect to the DAC through its own Bluetooth "
-            "adapter in the way that the DAC needs. The setup may fail. Give Home "
-            "Assistant the NET_ADMIN and NET_RAW permissions, or use an ESPHome "
-            "Bluetooth proxy"
-        )
+    if not AVAILABLE or not all(
+        hasattr(base, name)
+        for name in ("_async_get_backend_for_ble_device", "_load_conn_params")
+    ):
+        _warn_once(UNAVAILABLE + "This version of Home Assistant is not supported")
         return base
-    return type("LocalClient", (KernelRoute, base), {})
+    return type("LocalClient", (KernelRoute, base), {"_service": service})

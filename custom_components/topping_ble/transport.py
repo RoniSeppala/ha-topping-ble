@@ -301,7 +301,7 @@ class _Transaction:
 
         # Resolve the current Bleak class at runtime: Home Assistant wraps it to
         # route connections through the selected local adapter or remote proxy.
-        base: Any = local_adapter.client_class(hass, address, bleak.BleakClient)
+        base: Any = local_adapter.client_class(hass, bleak.BleakClient, SERVICE_UUID)
 
         class TrackedClient(base):  # type: ignore[misc]
             def __init__(self, *args: Any, **kwargs: Any) -> None:

@@ -6,10 +6,11 @@ import logging
 from collections.abc import AsyncIterator, Callable
 from inspect import signature
 from typing import Any
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import bleak
 import pytest
+from bleak.backends.bluezdbus.client import BleakClientBlueZDBus
 from bleak.backends.device import BLEDevice
 from bleak.backends.scanner import AdvertisementData
 from bleak.exc import BleakError
@@ -17,6 +18,7 @@ from bleak_retry_connector import establish_connection
 from habluetooth import BaseHaScanner, get_manager
 from habluetooth.channels.bluez import MGMTBluetoothCtl
 from habluetooth.channels.l2cap import L2CAPSocket
+from habluetooth.const import ConnectParams
 from homeassistant.components import bluetooth
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
@@ -31,10 +33,10 @@ from custom_components.topping_ble import local_adapter, transport
 from .conftest import (
     ADDRESS,
     REQUEST,
+    SERVICE_UUID,
     WIRE_PARTS,
     Simulation,
     advertise,
-    reached,
     wait_until,
 )
 
@@ -89,6 +91,8 @@ class Kernel:
         self.usable = True
         self.answers = True
         self.closed = 0
+        self.ended: AsyncMock
+        self.scanner: LocalScanner
         self.on_data: Callable[[bytes], None]
         self.on_close: Callable[[Exception | None], None]
 
@@ -183,6 +187,7 @@ async def kernel(hass: HomeAssistant, mock_bluetooth: None) -> AsyncIterator[Ker
     """Provide a local adapter and record what reaches the kernel."""
     assert await async_setup_component(hass, "bluetooth", {})
     simulated = Kernel()
+    simulated.ended = AsyncMock()
     control: Any = get_manager().get_bluez_mgmt_ctl()
     control.load_conn_params_explicit.side_effect = simulated.load
     device = generate_ble_device(
@@ -194,12 +199,13 @@ async def kernel(hass: HomeAssistant, mock_bluetooth: None) -> AsyncIterator[Ker
         },
     )
     advertisement = generate_advertisement_data(local_name=device.name, rssi=-50)
-    scanner = LocalScanner(device, advertisement)
+    scanner = simulated.scanner = LocalScanner(device, advertisement)
     remove = bluetooth.async_register_scanner(hass, scanner)
     inject_advertisement_with_source(hass, device, advertisement, ADAPTER)
     with (
         patch.object(L2CAPSocket, "create_connection", simulated.create_connection),
         patch.object(local_adapter, "can_use_l2cap", lambda: simulated.usable),
+        patch.object(local_adapter, "wait_for_disconnect", simulated.ended),
         patch.object(local_adapter, "_warned", set()),
     ):
         yield simulated
@@ -226,7 +232,25 @@ async def test_status_through_a_local_adapter(
     # The write by BlueZ which silences the device is absent.
     assert kernel.written == [SUBSCRIPTION, WRITE, SUBSCRIPTION]
     assert kernel.closed == 1
+    # The kernel ends the connection later than the channel.
+    kernel.ended.assert_awaited_once()
     assert not hass.data[transport._TRANSACTIONS]
+    # Only the characteristics of the control service were read.
+    ranges = {kernel.range(data)[0] for data in kernel.sent if data[0] == 0x08}
+    assert min(ranges) == 0x0010
+
+
+async def test_first_advertisement(hass: HomeAssistant, kernel: Kernel) -> None:
+    """The setup starts before the adapter lists the device that it reports."""
+    seen, kernel.scanner.seen = kernel.scanner.seen, {}
+
+    async def wait(*_: object) -> None:
+        kernel.scanner.seen = seen
+
+    with patch("bleak_retry_connector.wait_for_disconnect", wait):
+        status = await transport.async_get_status(hass, ADDRESS)
+    assert status.raw["volume"] == RECORDED_VOLUME
+    assert kernel.events == [INTERVAL, CONNECTION, INTERVAL]
 
 
 async def test_proxy_alone_keeps_the_client(
@@ -235,7 +259,7 @@ async def test_proxy_alone_keeps_the_client(
     advertise(hass, source="proxy")
     base = bleak.BleakClient
     with patch.object(local_adapter, "can_use_l2cap") as probe:
-        assert local_adapter.client_class(hass, ADDRESS, base) is base
+        assert local_adapter.client_class(hass, base, SERVICE_UUID) is base
         await transport.async_get_status(hass, ADDRESS)
     probe.assert_not_called()
     (connection,) = simulation.connect.call_args_list
@@ -246,34 +270,56 @@ async def test_proxy_beside_a_local_adapter(
     hass: HomeAssistant, kernel: Kernel
 ) -> None:
     """The path that Home Assistant chooses decides, and a proxy is not changed."""
-    client = local_adapter.client_class(hass, ADDRESS, bleak.BleakClient)
+    client = local_adapter.client_class(hass, bleak.BleakClient, SERVICE_UUID)
     assert issubclass(client, local_adapter.KernelRoute)
     device = generate_ble_device(ADDRESS, "TOPPING-DX5-II", {"source": "proxy"})
     connector = Mock()
-    scanner = Mock(connector=connector, adapter_idx=None)
+    scanner = Mock(connector=connector, adapter_idx=0)
     instance: Any = client(device, _is_retry_client=True)
+    # An earlier attempt went through the local adapter.
+    instance._kernel = True
     route = instance._async_get_backend_for_ble_device(Mock(), scanner, device)
     assert route.client is connector.client
-    instance._load_conn_params(scanner, device, Mock(), False, "")
+    instance._load_conn_params(scanner, device, ConnectParams.FAST, False, "")
+    control: Any = get_manager().get_bluez_mgmt_ctl()
+    control.load_conn_params.assert_called_once()
     assert kernel.events == []
 
 
-@pytest.mark.parametrize("reason", ["permission", "interface"])
-async def test_fallback_to_bluez(
+async def test_missing_permission(
+    hass: HomeAssistant, kernel: Kernel, caplog: pytest.LogCaptureFixture
+) -> None:
+    kernel.usable = False
+    device = bluetooth.async_ble_device_from_address(hass, ADDRESS)
+    assert device is not None
+    client = local_adapter.client_class(hass, bleak.BleakClient, SERVICE_UUID)
+    instance: Any = client(device, _is_retry_client=True)
+    for _ in range(2):
+        route = instance._async_get_backend_for_ble_device(
+            get_manager(), kernel.scanner, device
+        )
+        assert issubclass(route.client, BleakClientBlueZDBus)
+    assert [record.levelno for record in warnings(caplog)] == [logging.WARNING]
+    assert "NET_ADMIN" in caplog.text
+
+
+@pytest.mark.parametrize("missing", ["module", "method"])
+async def test_changed_library(
     hass: HomeAssistant,
     kernel: Kernel,
     caplog: pytest.LogCaptureFixture,
-    reason: str,
+    missing: str,
 ) -> None:
-    kernel.usable = reason != "permission"
-    base = bleak.BleakClient
-    with patch.object(local_adapter, "AVAILABLE", reason != "interface"):
+    """The library is not declared stable, and a change must not break proxies."""
+    base: Any = type("Client", (), {}) if missing == "method" else bleak.BleakClient
+    with patch.object(local_adapter, "AVAILABLE", missing != "module"):
         for _ in range(2):
-            assert local_adapter.client_class(hass, ADDRESS, base) is base
-    warnings = [r for r in caplog.records if r.name == local_adapter.__name__]
-    assert [record.levelno for record in warnings] == [logging.WARNING]
-    assert "NET_ADMIN" in warnings[0].message
-    assert ADDRESS not in caplog.text
+            assert local_adapter.client_class(hass, base, SERVICE_UUID) is base
+    assert [record.levelno for record in warnings(caplog)] == [logging.WARNING]
+
+
+def warnings(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
+    return [r for r in caplog.records if r.name == local_adapter.__name__]
 
 
 async def test_interval_that_cannot_be_loaded(
@@ -287,8 +333,13 @@ async def test_interval_that_cannot_be_loaded(
     assert caplog.text.count("will disconnect after about 50 seconds") == 1
 
 
-async def test_connection_is_tried_again(hass: HomeAssistant, kernel: Kernel) -> None:
-    kernel.connect_errors = [OSError(errno.EBUSY, "Device or resource busy")]
+@pytest.mark.parametrize(
+    "error", [OSError(errno.EBUSY, "Device or resource busy"), TimeoutError()]
+)
+async def test_connection_is_tried_again(
+    hass: HomeAssistant, kernel: Kernel, error: Exception
+) -> None:
+    kernel.connect_errors = [error]
     assert (await transport.async_get_status(hass, ADDRESS)).raw[
         "volume"
     ] == RECORDED_VOLUME
@@ -297,15 +348,28 @@ async def test_connection_is_tried_again(hass: HomeAssistant, kernel: Kernel) ->
 
 async def test_device_disconnects(hass: HomeAssistant, kernel: Kernel) -> None:
     client: Any = await connect(hass)
-    lost = asyncio.Event()
-    client.set_disconnected_callback(lambda _: lost.set())
+    lost = Mock()
+    client.set_disconnected_callback(lost)
     kernel.on_close(ConnectionResetError())
-    await reached(lost)
     assert not client.is_connected
     with pytest.raises(BleakError):
         await client.write_gatt_char(WRITE, b"\x00", response=False)
     await client.disconnect()
+    lost.assert_called_once_with(client)
     assert kernel.closed == 1
+
+
+async def test_device_disconnects_during_discovery(
+    hass: HomeAssistant, kernel: Kernel
+) -> None:
+    kernel.answers = False
+    task = asyncio.create_task(transport.async_get_status(hass, ADDRESS))
+    await wait_until(lambda: len(kernel.sent) >= 2)
+    kernel.answers = True
+    kernel.on_close(None)
+    assert (await task).raw["volume"] == RECORDED_VOLUME
+    assert kernel.events.count(CONNECTION) == 2
+    assert kernel.closed == 2
 
 
 async def test_cancelled_connection_is_released(
@@ -318,6 +382,7 @@ async def test_cancelled_connection_is_released(
     with pytest.raises(asyncio.CancelledError):
         await task
     assert kernel.closed == 1
+    assert kernel.scanner.connecting_count == 0
     assert not hass.data[transport._TRANSACTIONS]
 
 
@@ -343,5 +408,5 @@ def test_address_type() -> None:
 async def connect(hass: HomeAssistant) -> Any:
     device = bluetooth.async_ble_device_from_address(hass, ADDRESS)
     assert device is not None
-    client = local_adapter.client_class(hass, ADDRESS, bleak.BleakClient)
+    client = local_adapter.client_class(hass, bleak.BleakClient, SERVICE_UUID)
     return await establish_connection(client, device, "test", use_services_cache=False)
