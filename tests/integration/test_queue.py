@@ -1,6 +1,7 @@
 """Exercise changes that are requested while another one is running."""
 
 import asyncio
+from collections.abc import Sequence
 from typing import Any
 from unittest.mock import patch
 
@@ -31,7 +32,7 @@ async def later(*requests: Any) -> list[asyncio.Task[None]]:
     return tasks
 
 
-def failures(results: list[Any]) -> list[str | None]:
+def failures(results: Sequence[object]) -> list[str | None]:
     assert all(item is None or isinstance(item, HomeAssistantError) for item in results)
     return [None if item is None else str(item) for item in results]
 
