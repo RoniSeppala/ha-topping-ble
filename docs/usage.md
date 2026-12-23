@@ -105,7 +105,7 @@ To use an entity that is disabled by default, open it on the device page, select
 
 ### Enabled choices
 
-There are two ways to change which inputs, outputs, PCM filters, PEQ slots and crossfeed presets the device offers. Both need **Enable device control** and follow the [same rules](#rules-for-single-controls):
+There are two ways to change which inputs, outputs, PCM filters, PEQ slots and crossfeed presets the device offers. Both need **Device control** and follow the [same rules](#rules-for-single-controls):
 
 - The switches in the table above change one choice each.
 - The action **Set enabled choices** (`topping_ble.set_enabled_choices`) sets all choices of one sensor with a single change. The sensors are enabled by default.
