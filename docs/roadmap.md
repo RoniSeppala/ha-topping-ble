@@ -30,8 +30,8 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 
 | # | Task | Status | Hardware | Depends on |
 | --- | --- | --- | --- | --- |
-| 1.11 | Serve and register the card from the integration | planned | no | 1.10 |
-| 1.12 | Card MVP and visual editor | planned | no | 1.10 |
+| 1.11 | Serve and register the card from the integration | planned | no | none |
+| 1.12 | Card MVP and visual editor | planned | no | none |
 | 1.13 | Card smoke test in a real Home Assistant frontend | planned | no | 1.11, 1.12 |
 | 1.14 | Card documentation and supervised physical acceptance | planned | yes | 1.13; the hardware slot |
 | 1.25 | README and documentation for users | in progress (#117) | no | none |
@@ -55,10 +55,6 @@ Safety invariants for every card task:
 - The card calls only the standard services of the existing entities (switch, number, select, button), and relies only on the [documented keys and attributes](usage.md#what-dashboards-can-rely-on). Firmware, ceiling, step and freshness checks stay in the integration, never in the card.
 - Controls follow the entity state, and show a requested value as unconfirmed while the entity's `pending` attribute is true. An unavailable or unknown entity is shown as such and offers no action, with the reason from **Control state**. The volume range, step and maximum come from the entity's `min`, `max`, `step` and `effective_maximum_db`, never from card configuration.
 - Volume is sent on release or an explicit step press, not while dragging.
-
-### 1.10 Card toolchain, skeleton and CI
-
-Goal: a minimal card that registers its custom element and card-picker metadata and renders a placeholder, plus the Node toolchain and the CI to keep it reproducible. This is a reserved-area PR with maintainer approval: it adds the Node version file, `frontend/package.json`, the lockfile and TypeScript configuration, a `frontend` CI job required by `CI required` (locked install, strict type check, unit tests, clean rebuild with `git diff --exit-code` on the committed bundle), npm audit in the advisory dependency job, `linguist-generated` for the bundle, and the setup and check commands in [development](development.md). It also adds the [ownership-map](agents/parallel-work.md#ownership-map) rows for the new paths in the same PR, because the repository test rejects rows that match no tracked file. Acceptance: CI passes on Windows, Linux and macOS for the Python checks and on Linux for the frontend job; a rebuild from a clean checkout reproduces the committed bundle byte for byte; no runtime network imports.
 
 ### 1.11 Serve and register the card from the integration
 
@@ -147,4 +143,5 @@ The last step, once the features and the card are finished. It adds no features.
 - Options dialog and entity grouping tidied ([PR 89](https://github.com/RoniSeppala/ha-topping-ble/pull/89)), and monitoring and three controls checked through an ESPHome proxy ([PR 91](https://github.com/RoniSeppala/ha-topping-ble/pull/91)).
 - Representative v0.5.0 controls [checked through an ESPHome proxy](verification.md#esphome-proxy-session-v050) before the release (former 1.24, [PR 111](https://github.com/RoniSeppala/ha-topping-ble/pull/111)).
 - Repository review: agent rules trimmed to what is used, outdated documentation corrected and issue forms added ([PR 72](https://github.com/RoniSeppala/ha-topping-ble/pull/72)), control safety tests strengthened and the integration simplified ([PR 73](https://github.com/RoniSeppala/ha-topping-ble/pull/73)), and one status-read path for both connection modes ([PR 74](https://github.com/RoniSeppala/ha-topping-ble/pull/74)).
+- Card toolchain, placeholder card and the CI job that rebuilds the committed bundle (former 1.10, [PR 116](https://github.com/RoniSeppala/ha-topping-ble/pull/116)).
 - Preview releases up to v0.5.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
