@@ -1,7 +1,9 @@
 """Read-only labelled and raw status sensors in Home Assistant."""
 
 import json
+import zlib
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntry
@@ -9,10 +11,24 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry
 
+from custom_components.topping_ble import persistent
 from custom_components.topping_ble.const import DOMAIN
 from custom_components.topping_ble.sensor import RAW_FIELDS
 
-from .conftest import ADDRESS, WIRE, Simulation, advertise, create_entry, status_frame
+from .conftest import (
+    ADDRESS,
+    FRAME,
+    WIRE,
+    SetupControl,
+    Simulation,
+    advertise,
+    create_entry,
+    event_frame,
+    response_frame,
+    status_frame,
+    wait_until,
+)
+from .test_control import ControlDevice
 
 RECORDED = json.loads(
     (Path(__file__).parents[1] / "unit/fixtures/dx5_ii_status_wire.json").read_text()
@@ -326,3 +342,133 @@ async def test_sampling_rate_sensor(
     assert current is not None
     assert current.attributes["unit_of_measurement"] == "kHz"
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+CHOICES = {
+    "enabled_inputs": ["USB", "OPT", "COAX", "BT"],
+    "enabled_outputs": [
+        "ALL",
+        "HPA ALL",
+        "LO ALL",
+        "HPA SE",
+        "HPA BAL",
+        "LO SE",
+        "LO BAL",
+    ],
+    "enabled_filters": ["F-1", "F-2", "F-3", "F-4", "F-5", "F-6", "F-7", "F-8"],
+    "enabled_peq_slots": [
+        "EQ1",
+        "EQ2",
+        "EQ3",
+        "EQ4",
+        "EQ5",
+        "EQ6",
+        "EQ7",
+        "EQ8",
+        "EQ9",
+        "EQ10",
+    ],
+    "enabled_crossfeed_presets": ["C1", "C2", "S1", "S2", "S3", "S4"],
+}
+MASKS = {
+    "enabled_inputs": "input_options",
+    "enabled_outputs": "output_options",
+    "enabled_filters": "pcm_options",
+    "enabled_peq_slots": "peq_options",
+    "enabled_crossfeed_presets": "crossfeed_options",
+}
+
+
+@pytest.mark.parametrize(
+    ("key", "mask", "enabled"),
+    [
+        ("enabled_inputs", 0b0011, ["USB", "OPT"]),
+        ("enabled_inputs", 0b1111, CHOICES["enabled_inputs"]),
+        ("enabled_inputs", 0, []),
+        ("enabled_outputs", 0b1010000, ["HPA BAL", "LO BAL"]),
+        ("enabled_outputs", 0b1111111, CHOICES["enabled_outputs"]),
+        ("enabled_filters", 0b10000001, ["F-1", "F-8"]),
+        ("enabled_filters", 0b11111111, CHOICES["enabled_filters"]),
+        # Bit 0 stands for off, whether or not it is set.
+        ("enabled_peq_slots", 0b10000000011, ["EQ1", "EQ10"]),
+        ("enabled_peq_slots", 0b11111111111, CHOICES["enabled_peq_slots"]),
+        ("enabled_peq_slots", 1, []),
+        ("enabled_peq_slots", 0b10, ["EQ1"]),
+        ("enabled_crossfeed_presets", 0b1001001, ["S1", "S4"]),
+        ("enabled_crossfeed_presets", 0b1111111, CHOICES["enabled_crossfeed_presets"]),
+        ("enabled_crossfeed_presets", 1, []),
+        # One bit beyond the known ones, and values that are no mask.
+        ("enabled_inputs", 0b10001, None),
+        ("enabled_outputs", 0b10000001, None),
+        ("enabled_filters", 0b100000001, None),
+        ("enabled_peq_slots", 0b100000000001, None),
+        ("enabled_crossfeed_presets", 0b10000001, None),
+        ("enabled_inputs", -1, None),
+        ("enabled_inputs", True, None),
+        ("enabled_inputs", 3.0, None),
+        ("enabled_inputs", "3", None),
+        ("enabled_inputs", None, None),
+    ],
+)
+async def test_enabled_choices(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    key: str,
+    mask: object,
+    enabled: list[str] | None,
+) -> None:
+    advertise(hass)
+    simulation.configure = lambda gatt: setattr(
+        gatt, "response", status_frame(**{MASKS[key]: mask})
+    )
+    # Device control is off by default.
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entity = sensor_entities(hass, entry)[key]
+    assert entity.disabled_by is None
+    assert entity.entity_category is None
+    current = hass.states.get(entity.entity_id)
+    assert current is not None
+    expected = "unknown" if enabled is None else ", ".join(enabled) or "None"
+    assert current.state == expected
+    assert current.attributes["enabled"] == enabled
+    assert current.attributes["choices"] == CHOICES[key]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_enabled_choices_missing_from_the_status(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    message = json.loads(zlib.decompress(FRAME[6:-4], wbits=-15))
+    for field in MASKS.values():
+        del message["data"][field]
+    advertise(hass)
+    simulation.configure = lambda gatt: setattr(
+        gatt, "response", response_frame(message)
+    )
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entities = sensor_entities(hass, entry)
+    for key in MASKS:
+        current = hass.states.get(entities[key].entity_id)
+        assert current is not None
+        assert (current.state, current.attributes["enabled"]) == ("unknown", None)
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_enabled_choices_follow_events(
+    hass: HomeAssistant, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    device.settings["input_options"] = 0b1111
+    # The event makes the integration read the full status again.
+    with patch.multiple(persistent, MIN_REQUEST_INTERVAL=0.01, EVENT_DEBOUNCE=0.01):
+        entry = await setup_control(
+            device.configure, "persistent", control_enabled=False
+        )
+        entity = sensor_entities(hass, entry)["enabled_inputs"]
+        assert state(hass, entity) == "USB, OPT, COAX, BT"
+        device.settings["input_options"] = 0b0101
+        simulation.clients[-1].emit(event_frame(364, input_options=0b0101))
+        await wait_until(lambda: state(hass, entity) == "USB, COAX")
+    assert len(simulation.clients) == 1

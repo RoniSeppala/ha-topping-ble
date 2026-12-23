@@ -150,4 +150,5 @@ Goal: people find the integration by searching in the Home Assistant Marketplace
 - The card and its editor tested in a disposable Home Assistant with a real browser, in CI and locally (former 1.13, [PR 123](https://github.com/RoniSeppala/ha-topping-ble/pull/123)).
 - A [format for release notes](releases.md#release-notes) that puts what users notice first ([PR 125](https://github.com/RoniSeppala/ha-topping-ble/pull/125)).
 - Other settings can be changed while a change is still being confirmed, and volume changes in persistent mode need no status read before them (simulated, to be tested in the next supervised session, [#139](https://github.com/RoniSeppala/ha-topping-ble/issues/139)).
+- Readable sensors for the enabled inputs, outputs, PCM filters, PEQ slots and crossfeed presets, next to the raw ones, and an [action](usage.md#enabled-choices) that sets them (simulated, to be compared with the device in the next supervised session, [#130](https://github.com/RoniSeppala/ha-topping-ble/issues/130)).
 - Preview releases up to v0.5.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
