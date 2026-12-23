@@ -8,6 +8,7 @@ One or two sentences: what this release brings, and for whom. For a pre-release,
 ## What's new
 
 - **Name of the feature:** what you can do with it now. ([#1](https://github.com/RoniSeppala/ha-topping-ble/pull/1))
+- **Name of an untested feature:** what you can do with it now. **Not tested in a real Home Assistant yet.** ([#2](https://github.com/RoniSeppala/ha-topping-ble/pull/2))
 
 ## Changed
 
@@ -46,7 +47,7 @@ One or two sentences: what this release brings, and for whom. For a pre-release,
 
 **Not verified**
 
-- Everything that has not been tested on the physical device.
+- Every feature and fix of this release that has not been tested in a real Home Assistant, and what was tested instead. [Full list](https://github.com/RoniSeppala/ha-topping-ble/blob/vX.Y.Z/docs/untested.md)
 
 **Other limitations**
 
