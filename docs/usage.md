@@ -129,7 +129,7 @@ The integration reads the active PEQ slot after connecting and with every status
 | No connection | `no_connection` | The last status read failed |
 | Waiting for confirmation | `confirming` | A standby, wake or aptX change is not confirmed yet |
 | Standby | `standby` | Only **Power control** can be available |
-| Unsupported firmware | `unsupported_firmware` | Control has been tested only with firmware V2.63 and Bluetooth firmware 1.04. With other versions it stays off as a precaution, and it is not known whether it would work. Please [report](<https://github.com/RoniSeppala/ha-topping-ble/issues/new/choose>) your version |
+| Unsupported firmware | `unsupported_firmware` | Control has been tested only with firmware V2.63 and Bluetooth firmware 1.04. With other versions it stays off as a precaution, and it is not known whether it would work. Please [report](https://github.com/RoniSeppala/ha-topping-ble/issues/new/choose) your version |
 | Unsupported setting | `unsupported_setting` | Another setting has a value with which control has not been tested. The `detail` attribute names it |
 
 ## Device control
