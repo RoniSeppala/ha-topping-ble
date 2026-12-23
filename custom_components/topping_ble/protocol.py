@@ -684,6 +684,9 @@ class PersistentDecoder:
         self._received = 0
         self._notifications = 0
         self._first_header: tuple[int, int] | None = None
+        # Whether a message has started on this connection.
+        self._started = False
+        self._leftovers = 0
         # PEQ queries that are no longer waited for, by session identifier.
         self.abandoned: set[object] = set()
 
@@ -761,8 +764,13 @@ class PersistentDecoder:
             if self._first_header is None:
                 self._first_header = header
             sequence, body_length = header
-            if header != _METER_HEADER:
+            # The device finishes a reply to the previous connection on a new one.
+            leftover = not self._started and (
+                0 < sequence < _MAX_RESPONSE_FRAMES or sequence == _FINAL_FRAGMENT
+            )
+            if header != _METER_HEADER and not leftover:
                 self._validate_sequence(sequence)
+                self._started = True
             size = _frame_size(sequence, body_length)
             if len(self._buffer) < size:
                 break
@@ -774,6 +782,11 @@ class PersistentDecoder:
                 _checked_content(body)
                 if self._next_sequence is None:
                     self._generation += 1
+                continue
+            if leftover:
+                self._leftovers += 1
+                if self._leftovers > _MAX_RESPONSE_FRAMES:
+                    raise ProtocolError("frame_limit", "Message frame count exceeded")
                 continue
             complete = self._assemble_body(sequence, body)
             if complete is None:

@@ -343,7 +343,7 @@ async def test_validation_diagnostics(
             await gatt.disconnect()
 
         if fault in ("fragment", "both"):
-            gatt.response = b"\x5e\xc7\x00\x01\x00\x40" + FRAME[6:70]
+            gatt.response = b"\x5e\xc7\xff\xfc\x00\x40" + FRAME[6:70]
         if fault == "checksum":
             gatt.response = FRAME[:-1] + bytes([FRAME[-1] ^ 1])
         if fault == "timeout":

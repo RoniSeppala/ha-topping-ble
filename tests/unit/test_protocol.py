@@ -459,6 +459,57 @@ def test_unsolicited_independent_sequence() -> None:
     assert not decoder.has_partial
 
 
+@pytest.mark.parametrize("first", range(1, len(WIRE_PARTS)))
+@pytest.mark.parametrize("one_notification", [False, True])
+def test_rest_of_an_earlier_reply_is_skipped(
+    first: int, one_notification: bool
+) -> None:
+    """Recorded: the device finishes a reply after a quick reconnection."""
+    decoder = PersistentDecoder()
+    rest = WIRE_PARTS[first:]
+    for data in [b"".join(rest)] if one_notification else rest:
+        assert decoder.feed_messages(data) == []
+        assert not decoder.has_partial
+        assert decoder.incomplete() == "no_response"
+    assert decoder.feed_messages(WIRE) == [WIRE_STATUS]
+
+
+def test_rest_of_an_earlier_reply_split_inside_a_frame() -> None:
+    decoder = PersistentDecoder()
+    data = b"".join(WIRE_PARTS[2:]) + METER + WIRE
+    results = [msg for byte in data for msg in decoder.feed_messages(bytes([byte]))]
+    assert results == [WIRE_STATUS]
+
+
+@pytest.mark.parametrize(
+    ("start", "sequence"),
+    [
+        (FRAME, 4),
+        (FRAME, 0xFFFF),
+        (WIRE, 4),
+        (WIRE, 0xFFFF),
+        (WIRE_PARTS[0] + WIRE_PARTS[1], 4),
+    ],
+)
+def test_only_the_start_of_a_connection_may_skip_fragments(
+    start: bytes, sequence: int
+) -> None:
+    decoder = PersistentDecoder()
+    decoder.feed_messages(start)
+    with pytest.raises(ProtocolError) as failure:
+        decoder.feed_messages(struct.pack(">2sHH", b"\x5e\xc7", sequence, 1) + b"x")
+    assert failure.value.reason == "unsupported_sequence"
+
+
+def test_endless_leftover_fragments_are_rejected() -> None:
+    decoder = PersistentDecoder()
+    part = struct.pack(">2sHH", b"\x5e\xc7", 5, 1) + b"x"
+    assert decoder.feed_messages(part * 128) == []
+    with pytest.raises(ProtocolError) as failure:
+        decoder.feed_messages(part)
+    assert failure.value.reason == "frame_limit"
+
+
 @pytest.mark.parametrize(
     "unexpected", [WIRE_PARTS[0], WIRE_PARTS[1], WIRE_PARTS[3], FRAME]
 )
@@ -586,7 +637,7 @@ def test_meter_marker_with_another_length_is_rejected(length: int) -> None:
     assert failure.value.reason == "unsupported_sequence"
 
 
-@pytest.mark.parametrize("sequence", [1, 0xFFFD, 0xFFFF])
+@pytest.mark.parametrize("sequence", [128, 0xFFFC, 0xFFFD])
 def test_unsupported_first_sequence(sequence: int) -> None:
     with pytest.raises(ProtocolError) as failure:
         PersistentDecoder().feed_messages(
