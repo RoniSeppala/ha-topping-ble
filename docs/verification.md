@@ -1,0 +1,201 @@
+# Verification results
+
+Use this when: checking what has been tested, how and with which revision, or recording a new test session. The procedures are in [hardware-testing.md](hardware-testing.md), and the evidence for single commands is in [control-protocol.md](control-protocol.md).
+
+## Verification status
+
+The safety-relevant column is the physical Home Assistant test.
+
+| Feature | Direct BLE experiments (Windows) | Simulated Home Assistant tests | Physical Home Assistant test | Details |
+| --- | --- | --- | --- | --- |
+| Discovery and read-only status | Done | Done | Done (PR 11, firmware V2.63, exact route and commit unconfirmed); fresh polling retested after its v0.3.1 changes (bridge, PR 75) | [Results](#physical-home-assistant-verification) |
+| Configurable polling and pause | Not applicable | Done | Done (bridge, PR 75) | [Results](#windows-bridge-session-pr-75) |
+| Persistent monitoring | Done (including a 25-minute idle period) | Done | Done (v0.3.0: monitoring and recovery after a proxy power cycle; bridge, PR 75: 45-minute session and Reconnect; ESPHome proxy, v0.4.0: 45-minute session) | [Results](#esphome-proxy-session-v040), [Persistent BLE](persistent-ble.md) |
+| Standby and wake notifications | Done | Done | Done (bridge, PR 75) | [Standby investigation](persistent-ble.md#standby-and-wake-investigation-pr-15) |
+| Remaining status fields (read-only) | Recorded full status and supervised front-panel observations | Done | Yes (bridge, PR 75: stable values and front-panel changes; PR 96: compared with the official app, and roughly with the device menus) | [Entities](usage.md#entities) |
+| Mute control (preview) | Done | Done | Done (v0.3.0, both modes; ESPHome proxy, v0.4.0 and v0.5.0, persistent mode) | [Control protocol](control-protocol.md) |
+| Power control (preview) | Done | Done | Done (v0.3.0; early wake and wake while muted fixed and retested, bridge, PR 75; ESPHome proxy, v0.5.0, persistent mode) | [Results](#windows-bridge-session-pr-75) |
+| Volume control (preview) | Direct BLE and official-app endpoint and step tests | Done | Done (v0.3.0; rapid changes and limit handling fixed and retested, bridge, PR 75; ESPHome proxy, v0.4.0 and v0.5.0, persistent mode) | [Results](#windows-bridge-session-pr-75) |
+| Input and output control (preview) | Direct USB/OPT and HPA BAL/LO BAL round trips; all choices captured using the official app | Done | Done (v0.3.0, including muted routing, memory rules and fixed DAC) | [Results](#v030-control-acceptance-pr-53) |
+| Headphone gain, volume step and balance control (preview) | All offered values sent directly, with full status after each | Done | Done (bridge, PR 87) | [Results](#control-acceptance-session-pr-87) |
+| PEQ and crossfeed control (preview) | All offered values captured using the official app; representative values replayed | Done | Done (bridge, PR 87) | [Results](#control-acceptance-session-pr-87) |
+| Display, VU meter, PCM filter and polarity control (preview) | All values captured using the official app; representative values replayed | Done | Done (bridge, PR 87; ESPHome proxy, v0.4.0: display brightness only) | [Results](#control-acceptance-session-pr-87) |
+| Device setup control: language, inputs, remote, keys, triggers, Bluetooth audio, aptX, USB mode (preview) | All offered values captured using the official app and sent directly | Done | Done (bridge, PR 109; ESPHome proxy, v0.5.0: display language only) | [Results](#v050-acceptance-session-pr-109) |
+| Enabled inputs, outputs and switching ranges (preview) | Each choice captured using the official app and sent directly | Done | Done (bridge, PR 109) | [Results](#v050-acceptance-session-pr-109) |
+| PEQ slot, filters and boost (read-only), and the boost in the volume limits | Query sent directly; units compared with the official app for one slot | Done | Done (bridge, PR 109; ESPHome proxy, v0.5.0: slot and boost shown) | [Results](#v050-acceptance-session-pr-109) |
+| Pending values, waiting requests and control state | Not applicable | Done | Done (bridge, PR 109) | [Results](#v050-acceptance-session-pr-109) |
+| Volume, PEQ and crossfeed memory, line out mode, scenes and remote buttons (preview) | Captured using the official app and sent directly | Done | Done (bridge, PR 109; ESPHome proxy, v0.5.0: volume memory only) | [Results](#v050-acceptance-session-pr-109) |
+
+"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter has not been tested.
+
+## Simulated and direct tests
+
+The direct Windows Bleak experiments retrieved three identical complete status responses with numbered application-level fragments and observed command `413` messages. All four established connections released successfully. Discovery through an ESPHome proxy has also been demonstrated. The Home Assistant integration is tested with synthetic advertisements and simulated GATT connections, including successful repeated transactions, failures, recovery and release of simulated connection resources. The production assembler successfully replays the recorded numbered fragments. Simulated Home Assistant transactions exercise the recorded response through local and proxy discovery paths.
+
+## Physical Home Assistant verification
+
+The maintainer reported successful physical testing of [PR 11](https://github.com/RoniSeppala/ha-topping-ble/pull/11) in the following environment.
+
+| Component | Tested version |
+| --- | --- |
+| Home Assistant OS | 18.4 |
+| Home Assistant Core | 2026.12.2 |
+| Home Assistant Supervisor | 2026.12.4 |
+| ESPHome Device Builder | 2026.12.1 |
+| ESPHome Bluetooth proxy | 2026.12.1 |
+| TOPPING DX5 II firmware | V2.63 |
+| TOPPING Bluetooth firmware | 1.04 |
+| Integration | PR 11 |
+
+Automatic discovery, BLE connection and protocol communication succeeded. All seven entities present in PR 11 functioned and synchronised with the DX5 II. Monitoring worked during device sleep, recovered after Bluetooth obstruction and automatically resumed following a Home Assistant restart. Polling stopped after integration removal. No unexpected physical device state changes were observed.
+
+The exact tested commit and active Bluetooth connection route remain unconfirmed. See [the recorded transaction measurements](protocol.md#home-assistant-transaction-evidence). PR 11 did not include the configurable polling intervals, pausing, the output entity, persistent mode or the manual buttons. The PR 53 sessions below covered part of persistent mode, the output entity with HPA BAL and LO BAL, and **Retrieve status** as recovery in fresh mode. The [Windows bridge session](#windows-bridge-session-pr-75) covered the polling intervals, pausing, **Reconnect** and changes made on the device itself.
+
+### v0.3.0 control acceptance (PR 53)
+
+On 21 December 2026 the maintainer supervised and performed the [acceptance procedure](hardware-testing.md#mute-control-acceptance-test-preview) for revision `78f484ddff63f27351d918dbb303a86b92b25133`, installed through HACS, in two sessions of about 15 and 30 minutes. Environment as above (Home Assistant Core 2026.12.2, Supervisor 2026.12.4, ESPHome 2026.12.1); the maintainer reported an ESP32 ESPHome Bluetooth proxy route, not independently confirmed. All outputs and triggers were disconnected and competing controllers closed. Results are the maintainer's observations of the display, the entities and the debug logs.
+
+| Area | Fresh | Persistent |
+| --- | --- | --- |
+| Monitoring with control disabled | Pass | Pass |
+| Mute on, off and repeated requests | Pass | Pass |
+| Volume steps, configured and reduced maximums, rejection above the maximum | Pass | Pass |
+| Volume unavailable while muted | Pass | Pass |
+| Power off, retained settings, wake after 65 s | Pass | Pass (wake starts after about 2 s, status after about 5 s) |
+| Wake while muted | Rejected as designed | Not repeated |
+| Wake within about 25 s of an integration power-off | Not tested | **Defect:** `state_mismatch`, read-only recovery in about 1 s |
+| 1 dB step and misaligned request rejection | Pass | Not repeated |
+| Input USB/OPT, output HPA BAL/LO BAL, unset-limit rejection | Pass | Pass |
+| Muted routing in all four directions | Pass | Not repeated |
+| Follow Input and Follow Output rejections | Not repeated | Pass |
+| Fixed DAC: volume unavailable, LO ALL and wake gated by 0 dB limits | Not tested | Pass (one wake hit the defect above) |
+| Rapid volume changes | **Defect:** error popups; entities once became unavailable until Retrieve status | **Defect:** error popups; the final value applied |
+| ESPHome proxy power-cycle | Not tested | Pass; an unresolved disconnect stayed fenced until released, then monitoring resumed |
+
+Control latency was about 0.3–0.5 s to the device, with about 1 s (persistent) and 3–5 s (fresh) until Home Assistant showed the confirmed state, which the maintainer judged acceptable.
+
+No unrequested change to volume, mute, gain, input or output was observed; level changes on volume-memory and DAC-to-PRE transitions were device restorations of stored levels.
+
+A Developer tools action on the unavailable Volume entity showed no error because Home Assistant drops unavailable entities from entity actions.
+
+The defects fail safely. PR 55 (v0.3.1) fixes clearing a limit in the options form (the previous value was restored), adds −50 dB default limits for new entries, shows the pending volume target, caps the slider at the active limit and removes the error popups for superseded volume requests. The [Windows bridge session](#windows-bridge-session-pr-75) retested these fixes, except the default limits of new entries, and resolved the wake defect, the fresh-mode unavailability and wake while muted ([issue 56](https://github.com/RoniSeppala/ha-topping-ble/issues/56)).
+
+### Windows bridge session (PR 75)
+
+On 22 December 2026 the maintainer supervised a session with Home Assistant Core 2026.12.2 on Linux. A private test component forwarded its Bluetooth calls to a Windows adapter and allowed only the commands of the current step. The device reported raw firmware versions 611, 611 and 260. All outputs and triggers were disconnected and the volume stayed at −90 dB or quieter. These results do not verify the local-adapter or ESPHome proxy route, or real advertisement expiry.
+
+The monitoring checks and diagnosis used revision `4133e2e`. The fixes were then retested with revision `6ec23ad`.
+
+| Area | Result |
+| --- | --- |
+| Fresh polling at 15, 30 and 60 s | Pass: 3, 3 and 10 cycles, one status request each, every connection released |
+| Pause while idle and during a request, resume, reload, restart while paused | Pass: no requests while paused |
+| **Retrieve status** and **Reconnect** | Pass, including Reconnect during a request and during the retry delay |
+| System polling disabled | Pass in both modes: no periodic requests |
+| Persistent session | Pass: one connection for 46 minutes, then a clean disconnect |
+| Lost connection | Pass: monitoring recovered after about 10 s. A connection lost during a mute request reported an error, recovered by reading and did not resend the command |
+| Front-panel volume, mute, input, gain, standby and wake | Pass: entities and events agreed, confirmed by the next full status |
+| Entry removal | Pass: connection released, no further requests |
+| Volume limits and pending target | Pass: the range stops at the limit, louder and unlimited increases are rejected without a write, clearing a limit unsets it |
+| Wake 2 and 10 s after power-off, persistent | Failed before the fix, passed after it |
+| Wake while muted | Pass after the fix in both modes: awake and unmuted at the stored volume |
+| Rapid volume changes | Persistent passed before the fixes. Fresh failed in one of three bursts before the fix and passed three of three after it, with one connection and one volume write each |
+| Failed fresh-mode write | Before the fix, entities were still unavailable 25 s later. After it, one status read restored them within about 16 s |
+
+One fresh-mode volume request expired because its connection took 8.2 s to open. Nothing was written and monitoring stayed available. This is a known limitation of fresh mode with a slow connection.
+
+The final full status matched the initial status in all 49 fields.
+
+### Control acceptance session (PR 87)
+
+On 22 December 2026 the maintainer supervised a second session with the same bridge, Home Assistant version and device firmware. Volume Memory was Disabled, all outputs and triggers were disconnected, and the volume stayed at −90 dB or quieter. It used revision `f35fc1d` of `main`; the fix and the crossfeed preset controls were then tested with revision `795f141`. The same limits on what a bridge verifies apply.
+
+| Area | Fresh | Persistent |
+| --- | --- | --- |
+| Nine display, PCM filter and polarity selectors: another value and back | Pass | Pass |
+| Headphone gain high and low, with HPA BAL and with HPA ALL | Pass | Pass |
+| Volume step 1 dB and back; refused at −90.5 dB | Pass | Pass |
+| Balance 0.5, −0.5 and 0 dB; the offered maximum follows the offset | Pass | Pass |
+| PEQ off and on, slot EQ2 and EQ1 | **Failed**, passed after the fix | Pass |
+| Crossfeed off, C and S presets; C1, C2, S1 and S2; S preset under mute | Pass | Pass |
+| Gain, PEQ, slot, crossfeed and balance without their limit | Refused, nothing sent | Refused, nothing sent |
+| Repeated values that the status confirms | Nothing sent | Nothing sent |
+| Mute, a display change while muted, volume, USB/OPT, HPA BAL/LO BAL, standby and wake | Pass | Pass |
+| Mute directly after an output change | Pass | Pass |
+| Reload | No setter sent | No setter sent |
+
+- **Defect found and fixed**: in fresh mode, a command sent right after a PEQ slot change failed before it was written. The device sends a long message about 1.5 s after the change, the integration disconnected during it, and the rest arrived on the next connection. The integration now waits for that message, also after a volume step change. Six slot changes and four step changes in a row then passed in each mode.
+- **Front panel, persistent mode**: PEQ on/off, PEQ slot, balance, crossfeed and gain changes were all reported, and the entities matched the device afterwards.
+- Two fresh-mode requests expired because opening the connection took too long. Nothing was sent, and repeating the request worked.
+
+All 49 status fields matched the initial status at the end, except the sampling code, which was not compared. PEQ was on with slot EQ1, as before.
+
+### Status field comparison (PR 96)
+
+On 22 December 2026 the full status was compared with the settings pages of the official app, and every value that the app shows matched. The maintainer also checked the device's own menus and reported that everything seemed to match. The menus are arranged differently, so that check was approximate and not made field by field, and the input switching mode was not found there. Eight settings were then changed at the front panel, and the device reported each one ([details](control-protocol.md#remaining-settings-pr-96)). This session used a direct Windows connection, not Home Assistant.
+
+### ESPHome proxy session (v0.4.0)
+
+On 22 December 2026 the maintainer checked revision `b8c9398` of `main` in their own Home Assistant, with an ESPHome 2026.12.2 Bluetooth proxy as its only Bluetooth adapter. All results are maintainer observations. All outputs and triggers were disconnected and the volume was −90 dB or quieter.
+
+| Area, persistent mode with 60-second polling | Result |
+| --- | --- |
+| Power, mute, input, output and volume entities compared with the display | Pass |
+| Mute on and off | Pass |
+| Volume −90.5 dB and back to −90 dB | Pass |
+| Display brightness changed and restored | Pass |
+| 45 minutes without interaction | Pass: the power entity was never unavailable, and the device settings were unchanged |
+
+The other controls, fresh mode and recovery after a lost connection were not repeated through the proxy. Selecting a previous value again very quickly was sometimes ignored; see the known limitation under [command execution](bluetooth.md#command-execution-and-recovery). PR 89 later changed only the options dialog and the grouping of entities.
+
+### v0.5.0 acceptance session (PR 109)
+
+On 23 December 2026 the maintainer supervised a third session with the same bridge and device firmware. All outputs and triggers were disconnected, so louder levels were recalled without anything connected. The baseline was USB, HPA BAL, PRE, low gain, 0.5 dB steps, −90 dB and volume memory Disabled. It started with revision `8807ef2`; the fixes were then tested with revisions `a2f7f01`, `c7447d3` and `1a9c5bd`. The same limits on what a bridge verifies apply.
+
+| Area | Fresh | Persistent |
+| --- | --- | --- |
+| Every device setup selector and switch: another value and back, under mute except **Input switching** and **Remote mute** | Pass | Pass |
+| One choice of each range off and on; the choice in use | Pass | Pass; refused, nothing sent |
+| USB mode, then another control | Pass | **Failed**, passed after the fix |
+| aptX off and on; controls available again after 23 to 26 s | Pass | Pass |
+| PEQ and crossfeed memory, all settings | Pass | Pass |
+| PEQ slots EQ1 to EQ7: boost, filters and offered maximum | Pass | Pass |
+| Remote button A with mute and brightness; with PEQ | Pass | Pass; **slot not updated**, passed after the fix |
+| Loud changes, only while muted: volume memory, both scenes | Pass | Pass; refused while unmuted, nothing sent |
+| Loud changes within the limits: level above the limit | Pass | Pass: muted first, then left muted with an error |
+| Loud changes within the limits: level below the limit | Pass | Pass: muted, changed and unmuted |
+| Loud changes at any time | Pass | Pass: one command |
+| DAC mode on LO BAL and back, then an output change | Pass | **Unexpected level**, passed after the fix |
+| Quick re-selection, and mute during other changes | Pass | Pass |
+| Standby and wake | **Wake expired** in 3 of 4 first tries; the second try passed | Pass |
+| Volume, and reload without a setter | Pass | Pass |
+| Basic controls, standby and wake with **Power trigger** 12V, **Trigger output** Follow Line Out and **Remote mute** Input-based | Not run | Pass |
+| Crossfeed C preset under mute; wake from muted standby with input-based mute (revision `1a9c5bd`) | Not run | Pass; the wake unmuted at the stored −90 dB |
+| Changes at the front panel while muted: language, volume memory, output, line out mode DAC and back | Not run | Pass: followed, nothing sent |
+| Unmuted output change after the DAC visit at the front panel | Not run | Pass: refused, nothing sent |
+
+- **Defects found and fixed**
+    - After a quick reconnection, the device first sent the rest of an earlier reply, and the connection was closed. This rest is now skipped.
+    - After a USB mode change, repeated sampling reports blocked the next controls for some seconds.
+    - A remote button with the PEQ function selects the next slot. The old slot stayed in place, and with it the old boost in the volume limits.
+    - The first input or output change after DAC mode recalled another level although volume memory was disabled. It now follows the option for loud changes.
+- **Mute held** in every direct test: all four inputs and seven outputs with each volume memory setting, both input switching modes, and all recalls with input-based mute. It also held during the changes at the front panel, including the fixed 0 dB of DAC mode. The rules that refused these changes were removed.
+- **Direct tests of the remote buttons**: all 13 functions with button A under mute, and brightness and mute with button B.
+- **Known limitation, fresh mode**: after standby, the first new connection often took a little more than 10 seconds with this bridge, so the wake request expired before anything was sent. Repeating it worked. Other connections took 0.1 to 4 s. One unmute expired for the same reason. Persistent mode is not affected, because it stays connected.
+
+### ESPHome proxy session (v0.5.0)
+
+On 23 December 2026 the maintainer checked revision `2fd12cc` of `main` in their own Home Assistant, with an ESPHome 2026.12.2 Bluetooth proxy as its only Bluetooth adapter. All results are maintainer observations. All outputs and triggers were disconnected and the baseline was the one of the session above.
+
+| Area, persistent mode | Result |
+| --- | --- |
+| Control state, and entities compared with the display | Pass |
+| PEQ slot and maximum boost shown | Pass |
+| Mute on and off; volume −90.5 dB and back to −90 dB | Pass |
+| Display language changed and restored | Pass |
+| Volume memory changed to Follow output while unmuted | Pass: refused |
+| The same while muted, then back to Disabled | Pass: recalled −55 dB, stayed muted, then returned to −90 dB |
+| Power off and on | Pass |
+| 15 minutes without interaction | Pass: the entities stayed available, and the device settings were unchanged |
+
+The other new controls, fresh mode and recovery after a lost connection were not repeated through the proxy. PR 113 later added two read-only sensors and moved four raw sensors to the diagnostic section, without changing what is sent.

@@ -7,9 +7,9 @@ Use this when: choosing what to work on next, planning a task, or finishing one.
 A TOPPING DX5 II Home Assistant integration over BLE where:
 
 - Every setting that the official TOPPING Home app exposes over BLE is monitored, and controllable where control is verified on hardware ([capability inventory](control-protocol.md#capability-inventory-for-maintainer-review)). Firmware update, factory reset, clearing Bluetooth pairings and changing DC protection are [excluded by decision](control-protocol.md#excluded-by-decision).
-- Every feature has simulated Home Assistant tests and supervised physical Home Assistant verification, recorded in the [README](../README.md) verification table.
+- Every feature has simulated Home Assistant tests and supervised physical Home Assistant verification, recorded in the [verification results](verification.md).
 - A custom Lovelace card ships with the integration and works with its entities.
-- Installation and updates work through HACS, and the documentation matches the behaviour.
+- Installation and updates work through the Home Assistant Marketplace, and the documentation matches the behaviour.
 
 Other TOPPING models are out of scope until this goal is met.
 
@@ -30,31 +30,29 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 
 | # | Task | Status | Hardware | Depends on |
 | --- | --- | --- | --- | --- |
-| 1.2 | orjson dependency advisories | blocked (no fixed upstream release, [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22)) | no | none |
-| 1.10 | Card toolchain, skeleton and CI | in progress (#116) | no | none |
 | 1.11 | Serve and register the card from the integration | planned | no | 1.10 |
 | 1.12 | Card MVP and visual editor | planned | no | 1.10 |
 | 1.13 | Card smoke test in a real Home Assistant frontend | planned | no | 1.11, 1.12 |
 | 1.14 | Card documentation and supervised physical acceptance | planned | yes | 1.13; the hardware slot |
+| 1.25 | README and documentation for users | in progress (#117) | no | none |
+| 1.26 | Native Bluetooth adapter test | planned | yes | 1.13; the hardware slot |
 
-### 1.2 orjson dependency advisories
-
-Goal: resolve [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22) as a dedicated dependency PR once a compatible fixed release exists. The assessment in the issue found none and confirmed that Home Assistant already imports a patched fork instead. Support for that fork currently ends on 31 May 2027, so check the issue again before then and with each Home Assistant update.
+Phase 1 ends with v0.6.0, the first release without the pre-release flag. One supervised session on its release commit covers 1.14 and 1.26.
 
 ### Custom card MVP (1.10 to 1.14)
 
-The architecture follows the maintainer's decision in [#67](https://github.com/RoniSeppala/ha-topping-ble/issues/67): a TypeScript and Lit card bundled in this repository, with its source in `frontend/` and one committed, reproducible ES module bundle at `custom_components/topping_ble/frontend/topping-ble-card.js`. The integration serves and registers the bundle, so one HACS `integration` install and one release cover both. Where the proposal left a choice open, the plan uses the simpler option. The maintainer can still change it in review of 1.10:
+The architecture follows the maintainer's decision in [#67](https://github.com/RoniSeppala/ha-topping-ble/issues/67): a TypeScript and Lit card bundled in this repository, with its source in `frontend/` and one committed, reproducible ES module bundle at `custom_components/topping_ble/frontend/topping-ble-card.js`. The integration serves and registers the bundle, so one Marketplace install and one release cover both. Where the proposal left a choice open, the plan uses the simpler option. The maintainer can still change it in review of 1.10:
 
 - npm with a committed lockfile and `npm ci`, because npm needs no tool beyond Node itself.
 - esbuild as the only bundler, because it adds the fewest dependencies.
-- Configuration by device, with optional entity overrides and the native form editor (`getConfigForm`).
+- Configuration by device, with the native form editor (`getConfigForm`). Optional entity overrides are left for card v2, because the entity keys are fixed by a test.
 - The cache-busting version comes from `manifest.json` at registration (`?v=<version>`), so release preparation never needs a Node rebuild.
 
-Every tool version is checked against its upstream source when 1.10 lands, not taken from the proposal.
+Every tool version was checked against its upstream source, not taken from the proposal.
 
 Safety invariants for every card task:
 
-- The card calls only the standard services of the existing entities (switch, number, select, button), and relies only on the [documented keys and attributes](bluetooth.md#what-dashboards-can-rely-on). Firmware, ceiling, step and freshness checks stay in the integration, never in the card.
+- The card calls only the standard services of the existing entities (switch, number, select, button), and relies only on the [documented keys and attributes](usage.md#what-dashboards-can-rely-on). Firmware, ceiling, step and freshness checks stay in the integration, never in the card.
 - Controls follow the entity state, and show a requested value as unconfirmed while the entity's `pending` attribute is true. An unavailable or unknown entity is shown as such and offers no action, with the reason from **Control state**. The volume range, step and maximum come from the entity's `min`, `max`, `step` and `effective_maximum_db`, never from card configuration.
 - Volume is sent on release or an explicit step press, not while dragging.
 
@@ -64,11 +62,11 @@ Goal: a minimal card that registers its custom element and card-picker metadata 
 
 ### 1.11 Serve and register the card from the integration
 
-Goal: the integration serves the bundle once per Home Assistant process and adds it as an extra frontend module, without making `frontend` a hard dependency. Use `async_setup` with `StaticPathConfig` and `async_register_static_paths`, a guard against duplicate registration, `after_dependencies` for `frontend` and `http` in `manifest.json`, and `async_when_setup` for `frontend.add_extra_js_url`. Touches `__init__.py` (shared) and `manifest.json` (reserved), so no other PR may hold either. Acceptance: simulated Home Assistant tests show the bundle is served with a JavaScript content type, the versioned module URL is registered when `frontend` is set up, reloads and multiple entries register once, the headless BLE tests still pass without the frontend package, and the distribution test confirms the bundle ships in the source archive. Can run in parallel with 1.12, because it does not edit the bundle.
+Goal: the integration serves the bundle once per Home Assistant process and adds it as an extra frontend module, following the [official pattern](https://contributors.home-assistant.io/marketplace/guides/integrations/#bring-your-own-frontend-code): `frontend` and `http` in `dependencies`, `StaticPathConfig` without cache headers, and `frontend.add_extra_js_url` with the version. Unlike the official example, both steps run in `async_setup`, because the entry setup fails while the device is unreachable and the dashboard would then show a missing element instead of an unavailable card. Touches `__init__.py` (shared) and `manifest.json` (reserved), so no other PR may hold either. Acceptance: simulated Home Assistant tests show the bundle is served with a JavaScript content type, the versioned module URL is registered once, also after reloads and while the device is unreachable, the package still imports without Home Assistant, and the distribution test confirms the bundle ships in the source archive. Can run in parallel with 1.12, because it does not edit the bundle.
 
 ### 1.12 Card MVP and visual editor
 
-Goal: power, mute, volume in decibels, input and output selection, and availability and status for one configured DX5 II, using existing entities only. Entities are resolved from the selected device by integration and translation key, plus the `code` attribute for the range switches, with optional explicit entity overrides. Includes the configuration form, the card-picker stub configuration and `setConfig` validation. Acceptance: unit tests with synthetic `hass` objects cover awake, standby, muted, fixed DAC mode (volume unavailable), pending values, every control state, unavailable and unknown states, 0.5 and 1 dB steps, the ceiling taken from the entity, no service call during a drag, step buttons that respect the bounds, and the editor's `config-changed` flow; the rebuilt bundle is committed.
+Goal: power, mute, volume in decibels, input and output selection, and availability and status for one configured DX5 II, using existing entities only. Entities are resolved from the selected device by integration and translation key, as described in [what dashboards can rely on](usage.md#what-dashboards-can-rely-on). Includes the configuration form, the card-picker stub configuration and `setConfig` validation. Acceptance: unit tests with synthetic `hass` objects cover awake, standby, muted, fixed DAC mode (volume unavailable), pending values, every control state, unavailable and unknown states, 0.5 and 1 dB steps, the ceiling taken from the entity, no service call during a drag, step buttons that respect the bounds, and the editor's `config-changed` flow; the rebuilt bundle is committed.
 
 ### 1.13 Card smoke test in a real Home Assistant frontend
 
@@ -76,12 +74,21 @@ Goal: a CI job that starts the Home Assistant container at the version pinned fo
 
 ### 1.14 Card documentation and supervised physical acceptance
 
-Goal: installation and usage documentation for the card in [installation](installation.md) and the README, and a supervised session in which every card control is checked against the device under the existing [acceptance procedure](installation.md#supervised-acceptance-test) and stop conditions. Acceptance: README verification row and [Bluetooth verification](bluetooth.md#verification-status) results recorded; the device is restored and confirmed by a fresh full status.
+Goal: the card in the [README](../README.md) and the [usage reference](usage.md), and a supervised session in which every card control is checked against the device under the existing [acceptance procedure](hardware-testing.md#supervised-acceptance-test) and stop conditions, through an ESPHome proxy and in both connection modes. Acceptance: results recorded in [verification](verification.md#verification-status); the device is restored and confirmed by a fresh full status.
+
+### 1.25 README and documentation for users
+
+Goal: a README for people who want to install and use the integration, with the full reference in [usage](usage.md). Installation follows the Marketplace, which replaced HACS in Home Assistant 2026.11. Test results and test procedures move to [verification](verification.md) and [hardware testing](hardware-testing.md). Acceptance: every step of the installation has been followed in a clean Home Assistant; no evidence is lost; no setup message refers to testing.
+
+### 1.26 Native Bluetooth adapter test
+
+Goal: find out whether the integration works when Home Assistant uses a Bluetooth adapter directly, through Linux and BlueZ. [Another project](https://github.com/facemanfacey/dx5ii-ble-control) reports that BlueZ writes to the Client Supported Features characteristic after connecting and that the device then stops answering. An integration cannot prevent that write. Acceptance: discovery, status and representative controls tested in both connection modes with unmodified BlueZ, or the failure reproduced and its cause shown with a BlueZ build that skips the write; the README states the result. A negative result does not hold back the release.
 
 ## Phase 2: medium term
 
 - **Recover from an unexpected internal error in persistent mode**: an unhandled exception ends the monitoring task, and the entities stay unavailable and Reconnect does nothing until the integration is reloaded. No trigger is known.
-- **Preview releases** per [releases](releases.md) as features land.
+- **orjson dependency advisories** (former 1.2, blocked: no fixed upstream release): resolve [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22) as a dedicated dependency PR once a compatible fixed release exists. The assessment in the issue found none and confirmed that Home Assistant already imports a patched fork instead. Support for that fork currently ends on 31 May 2027, so check the issue again before then and with each Home Assistant update.
+- **Releases** per [releases](releases.md) as features land.
 
 ### App parity
 
@@ -96,26 +103,26 @@ Everything the official app offers that the integration does not control yet.
 
 Coarse and expected to change.
 
-- PEQ band editing, and profile import and export. The filters can already be [read](bluetooth.md#peq-slot-and-filters).
-- Card v2: PEQ and crossfeed panels; VU or FFT display from the [live meter stream](protocol.md#live-meter-stream), which Home Assistant can [start without the app](protocol.md#live-meter-stream).
+- PEQ band editing, and profile import and export. The filters can already be [read](usage.md#peq-slot-and-filters).
+- Card v2: PEQ and crossfeed panels; optional entity overrides; VU or FFT display from the [live meter stream](protocol.md#live-meter-stream), which Home Assistant can [start without the app](protocol.md#live-meter-stream).
 - Translatable text: connection modes, sensor states and error messages are hard-coded in English. The translations in [Phase 4](#phase-4-polish-before-10) need this first.
 - Repair issues and a reconfigure flow.
-- Firmware compatibility beyond V2.63; most controls, fresh mode and recovery not yet tested through an ESPHome proxy, and a local adapter.
+- Firmware compatibility beyond V2.63; most controls not yet tested through an ESPHome proxy; and, if 1.26 fails, support for native Bluetooth adapters.
 - Settle overlapping entities before 1.0: the power and mute sensors duplicate the control switches. The four raw sensors that duplicate readable ones are diagnostic and disabled by default since v0.5.0. Removing entities after 1.0 would break automations.
 
 ## Phase 4: polish before 1.0
 
 The last step, once the features and the card are finished. It adds no features.
 
-- **HACS guidelines**: review the repository against the current [general](https://www.hacs.dev/docs/publish/start/), [integration](https://www.hacs.dev/docs/publish/integration/) and [default repository](https://www.hacs.dev/docs/publish/include/) requirements: README, description and topics, brand images, metadata, releases and both validators without ignored checks.
+- **Marketplace guidelines**: review the repository against the current [Marketplace requirements](https://contributors.home-assistant.io/marketplace/reference/repository-structure/): README, description and topics, brand images, metadata, releases and both validators without ignored checks.
 - **Every language that Home Assistant supports**: translate the integration and the card into each language in the [Home Assistant language list](https://github.com/home-assistant/frontend/blob/master/src/translations/translationMetadata.json) (65 in December 2026, including English). Decide first how translations are checked and how later text changes reach every language. A test should compare the keys and placeholders of each language with English.
 - **Home Assistant guidelines**: review against the [integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) and record why any rule does not apply.
 - **First impression**: consistent names and wording for entities, options and errors; README screenshots; an installation guide tried from scratch; no unused code or outdated documentation.
-- **1.0 readiness**: all features physically verified, card stable, decision on HACS default-repository submission (maintainer).
+- **1.0 readiness**: all features physically verified, card stable, listing in the Marketplace catalogue decided (maintainer; possible from v0.6.0).
 
 ## Done
 
-- Discovery and read-only status, physically verified in Home Assistant ([Bluetooth verification](bluetooth.md#physical-home-assistant-verification)).
+- Discovery and read-only status, physically verified in Home Assistant ([Bluetooth verification](verification.md#physical-home-assistant-verification)).
 - Configurable polling and pause; persistent monitoring; standby and wake notifications (simulated, and physically through a Windows bridge in [PR 75](https://github.com/RoniSeppala/ha-topping-ble/pull/75)).
 - Deferred v0.3.x control findings (former 1.1): early wake, rapid volume changes in fresh mode and wake while muted ([PR 75](https://github.com/RoniSeppala/ha-topping-ble/pull/75)).
 - Power, mute, volume, input and output control previews ([PR 31](https://github.com/RoniSeppala/ha-topping-ble/pull/31), physical acceptance [PR 53](https://github.com/RoniSeppala/ha-topping-ble/pull/53), fixes [PR 55](https://github.com/RoniSeppala/ha-topping-ble/pull/55)).
@@ -131,13 +138,13 @@ The last step, once the features and the card are finished. It adds no features.
 - Evidence for every remaining setting, the PEQ filter units and the start of the meter stream (former 1.16), and the comparison of the status fields that closed the monitoring verification (former 1.3, [PR 96](https://github.com/RoniSeppala/ha-topping-ble/pull/96)).
 - Controls for language, inputs, remote, key functions, triggers, Bluetooth audio, aptX and USB mode (former 1.18, [PR 99](https://github.com/RoniSeppala/ha-topping-ble/pull/99)).
 - Switches for the enabled inputs, outputs and switching ranges (former 1.19, [PR 101](https://github.com/RoniSeppala/ha-topping-ble/pull/101)).
-- Volume, PEQ and crossfeed memory, line out mode, scenes and remote buttons, with an [option](bluetooth.md#changes-that-can-recall-a-louder-level) for changes that can recall a louder level (former 1.20, [PR 103](https://github.com/RoniSeppala/ha-topping-ble/pull/103)).
+- Volume, PEQ and crossfeed memory, line out mode, scenes and remote buttons, with an [option](usage.md#changes-that-can-recall-a-louder-level) for changes that can recall a louder level (former 1.20, [PR 103](https://github.com/RoniSeppala/ha-topping-ble/pull/103)).
 - PEQ slot, gain and filters read from the device, with the largest possible boost as a sensor and in the volume limits (former 1.21, [PR 105](https://github.com/RoniSeppala/ha-topping-ble/pull/105)).
-- Requested values shown until they are confirmed, the newest request kept, a sensor for the reason why control is unavailable, and the [entities and attributes](bluetooth.md#what-dashboards-can-rely-on) that the card may rely on (former 1.22, [PR 107](https://github.com/RoniSeppala/ha-topping-ble/pull/107)).
+- Requested values shown until they are confirmed, the newest request kept, a sensor for the reason why control is unavailable, and the [entities and attributes](usage.md#what-dashboards-can-rely-on) that the card may rely on (former 1.22, [PR 107](https://github.com/RoniSeppala/ha-topping-ble/pull/107)).
 - v0.5.0 controls accepted on the physical device in both connection modes, with fixes for the first route change after DAC mode, quick reconnection and USB mode (former 1.23, [PR 109](https://github.com/RoniSeppala/ha-topping-ble/pull/109)).
 - Labels in the diagnostic status sensors, and a fixed list of entity identifiers (former 1.17, [PR 97](https://github.com/RoniSeppala/ha-topping-ble/pull/97)).
 - Readable volume and headphone gain sensors, with the raw values moved to the diagnostic section ([PR 113](https://github.com/RoniSeppala/ha-topping-ble/pull/113)).
 - Options dialog and entity grouping tidied ([PR 89](https://github.com/RoniSeppala/ha-topping-ble/pull/89)), and monitoring and three controls checked through an ESPHome proxy ([PR 91](https://github.com/RoniSeppala/ha-topping-ble/pull/91)).
-- Representative v0.5.0 controls [checked through an ESPHome proxy](bluetooth.md#esphome-proxy-session-v050) before the release (former 1.24, [PR 111](https://github.com/RoniSeppala/ha-topping-ble/pull/111)).
+- Representative v0.5.0 controls [checked through an ESPHome proxy](verification.md#esphome-proxy-session-v050) before the release (former 1.24, [PR 111](https://github.com/RoniSeppala/ha-topping-ble/pull/111)).
 - Repository review: agent rules trimmed to what is used, outdated documentation corrected and issue forms added ([PR 72](https://github.com/RoniSeppala/ha-topping-ble/pull/72)), control safety tests strengthened and the integration simplified ([PR 73](https://github.com/RoniSeppala/ha-topping-ble/pull/73)), and one status-read path for both connection modes ([PR 74](https://github.com/RoniSeppala/ha-topping-ble/pull/74)).
 - Preview releases up to v0.5.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).

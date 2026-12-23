@@ -34,7 +34,7 @@ Explain and review changes to CI workflows, test requirements and security contr
 
 ## Release policy
 
-[GitHub Releases](https://github.com/RoniSeppala/ha-topping-ble/releases) are the public release history and primary distribution mechanism for HACS and manual installations. Releases are cut from reviewed, verified commits on `main` when meaningful user-facing changes or important fixes warrant a new version.
+[GitHub Releases](https://github.com/RoniSeppala/ha-topping-ble/releases) are the public release history and primary distribution mechanism for the Home Assistant Marketplace and manual installations. Releases are cut from reviewed, verified commits on `main` when meaningful user-facing changes or important fixes warrant a new version.
 
 Use [Semantic Versioning](https://semver.org/) with `vMAJOR.MINOR.PATCH` Git tags and matching numeric `MAJOR.MINOR.PATCH` versions in `manifest.json`, `pyproject.toml` and `uv.lock`. During initial `0.x` development, increment PATCH for bug fixes and MINOR for new functionality or significant changes. Clearly describe compatibility changes, including breaking changes. Reserve `1.0.0` for an established compatibility commitment. Use GitHub's pre-release flag for previews: releases where some behaviour has not yet been verified on physical hardware in Home Assistant, with the limits stated in the notes. A regular release (no pre-release flag) is only made once every feature it claims has been physically verified in Home Assistant on the release commit.
 

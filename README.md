@@ -1,80 +1,157 @@
-# HA TOPPING BLE
+# TOPPING BLE for Home Assistant
 
-A local Home Assistant integration for monitoring and controlling compatible TOPPING audio devices over Bluetooth Low Energy (BLE).
+Monitor and control a TOPPING DX5 II DAC and headphone amplifier from Home Assistant, locally over Bluetooth Low Energy. No cloud and no TOPPING account.
 
-## Project goals
+[![Latest release](https://img.shields.io/github/v/release/RoniSeppala/ha-topping-ble?include_prereleases&label=release)](https://github.com/RoniSeppala/ha-topping-ble/releases)
 
-- Local device monitoring and control
-- Native Home Assistant integration
-- ESPHome Bluetooth proxy compatibility
-- Bidirectional device state synchronisation
-- Installation and updates through HACS
-- Safe handling of volume, gain and output changes
+> [!NOTE]
+> This is beta software. It has been tested with one device model and one firmware version, **V2.63**. Entities and options can still change before version 1.0, and the release notes say when they do.
 
-## Project status
+## Features
 
-This project is in early development and publishes preview releases. The initial implementation targets the TOPPING DX5 II. The custom integration (`topping_ble`) targets Home Assistant 2026.12.2 and uses Home Assistant's Bluetooth infrastructure, and is intended to work with local adapters that support active BLE connections and with compatible ESPHome Bluetooth proxies.
+- **See the state of your DAC**: power, volume in dB, mute, input, output, headphone gain, sampling rate and more.
+- **Control it**: power, mute, volume, inputs and outputs, PEQ on/off and slots, crossfeed, headphone gain, balance, PCM filter, display, scenes and most device settings.
+- **Volume limits**: a maximum for each output, which also counts the largest possible boost of the active PEQ slot.
+- **Follows the device**: changes made with the knob or the remote appear in Home Assistant, in the persistent connection mode usually at once.
+- **Safe by default**: control is off until you turn it on, and starting or reconnecting never changes a setting.
 
-What the integration provides:
+## What you need
 
-- Bluetooth discovery, or manual selection, of a connectable DX5 II, with validation of the expected GATT layout and device model.
-- Recurring status retrieval at a selectable 15, 30 or 60 second interval, with automatic retry and recovery. Fresh connections are the default.
-- Opt-in persistent monitoring that holds a BLE connection, publishes validated state-change notifications immediately and reconnects with bounded backoff.
-- Twelve read-only monitoring entities, including the largest possible boost of the active PEQ slot with its filters and the reason why control is unavailable, and 46 disabled-by-default diagnostic sensors: 42 for the remaining status fields, 28 of them with readable labels, and four with the numbers behind readable sensors, plus **Retrieve status** and **Reconnect** buttons. Monitoring can be paused to release the connection.
-- Opt-in **Mute control** and **Power control** switches, **Volume control** in decibels, and **Input control** and **Output control** selectors. Further controls set the display, VU meter, PCM filter, polarity, headphone gain, volume step, balance, PEQ, crossfeed and the device setup, such as language, triggers, key functions, aptX, USB mode and the enabled inputs and outputs. Device control is disabled by default.
+- A **TOPPING DX5 II**. Control works only with firmware V2.63. Other TOPPING models are not supported.
+- **Home Assistant 2026.12.2** or newer.
+- An **[ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy/)** with active connections, close to the DAC. This is the setup that has been tested.
 
-Verification status of each feature (the safety-relevant column is the last one):
+A Bluetooth adapter connected directly to Home Assistant is [reported not to work](https://github.com/facemanfacey/dx5ii-ble-control) with this DAC. We have not tested it.
 
-| Feature | Direct BLE experiments (Windows) | Simulated Home Assistant tests | Physical Home Assistant test | Details |
-| --- | --- | --- | --- | --- |
-| Discovery and read-only status | Done | Done | Done (PR 11, firmware V2.63, exact route and commit unconfirmed); fresh polling retested after its v0.3.1 changes (bridge, PR 75) | [Bluetooth](docs/bluetooth.md#physical-home-assistant-verification) |
-| Configurable polling and pause | Not applicable | Done | Done (bridge, PR 75) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75) |
-| Persistent monitoring | Done (including a 25-minute idle period) | Done | Done (v0.3.0: monitoring and recovery after a proxy power cycle; bridge, PR 75: 45-minute session and Reconnect; ESPHome proxy, v0.4.0: 45-minute session) | [Bluetooth](docs/bluetooth.md#esphome-proxy-session-v040), [Persistent BLE](docs/persistent-ble.md) |
-| Standby and wake notifications | Done | Done | Done (bridge, PR 75) | [Standby investigation](docs/persistent-ble.md#standby-and-wake-investigation-pr-15) |
-| Remaining status fields (read-only) | Recorded full status and supervised front-panel observations | Done | Yes (bridge, PR 75: stable values and front-panel changes; PR 96: compared with the official app, and roughly with the device menus) | [Bluetooth](docs/bluetooth.md#entities) |
-| Mute control (preview) | Done | Done | Done (v0.3.0, both modes; ESPHome proxy, v0.4.0 and v0.5.0, persistent mode) | [Control protocol](docs/control-protocol.md) |
-| Power control (preview) | Done | Done | Done (v0.3.0; early wake and wake while muted fixed and retested, bridge, PR 75; ESPHome proxy, v0.5.0, persistent mode) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75) |
-| Volume control (preview) | Direct BLE and official-app endpoint and step tests | Done | Done (v0.3.0; rapid changes and limit handling fixed and retested, bridge, PR 75; ESPHome proxy, v0.4.0 and v0.5.0, persistent mode) | [Bluetooth](docs/bluetooth.md#windows-bridge-session-pr-75) |
-| Input and output control (preview) | Direct USB/OPT and HPA BAL/LO BAL round trips; all choices captured using the official app | Done | Done (v0.3.0, including muted routing, memory rules and fixed DAC) | [Bluetooth](docs/bluetooth.md#v030-control-acceptance-pr-53) |
-| Headphone gain, volume step and balance control (preview) | All offered values sent directly, with full status after each | Done | Done (bridge, PR 87) | [Bluetooth](docs/bluetooth.md#control-acceptance-session-pr-87) |
-| PEQ and crossfeed control (preview) | All offered values captured using the official app; representative values replayed | Done | Done (bridge, PR 87) | [Bluetooth](docs/bluetooth.md#control-acceptance-session-pr-87) |
-| Display, VU meter, PCM filter and polarity control (preview) | All values captured using the official app; representative values replayed | Done | Done (bridge, PR 87; ESPHome proxy, v0.4.0: display brightness only) | [Bluetooth](docs/bluetooth.md#control-acceptance-session-pr-87) |
-| Device setup control: language, inputs, remote, keys, triggers, Bluetooth audio, aptX, USB mode (preview) | All offered values captured using the official app and sent directly | Done | Done (bridge, PR 109; ESPHome proxy, v0.5.0: display language only) | [Bluetooth](docs/bluetooth.md#v050-acceptance-session-pr-109) |
-| Enabled inputs, outputs and switching ranges (preview) | Each choice captured using the official app and sent directly | Done | Done (bridge, PR 109) | [Bluetooth](docs/bluetooth.md#v050-acceptance-session-pr-109) |
-| PEQ slot, filters and boost (read-only), and the boost in the volume limits | Query sent directly; units compared with the official app for one slot | Done | Done (bridge, PR 109; ESPHome proxy, v0.5.0: slot and boost shown) | [Bluetooth](docs/bluetooth.md#v050-acceptance-session-pr-109) |
-| Pending values, waiting requests and control state | Not applicable | Done | Done (bridge, PR 109) | [Bluetooth](docs/bluetooth.md#v050-acceptance-session-pr-109) |
-| Volume, PEQ and crossfeed memory, line out mode, scenes and remote buttons (preview) | Captured using the official app and sent directly | Done | Done (bridge, PR 109; ESPHome proxy, v0.5.0: volume memory only) | [Bluetooth](docs/bluetooth.md#v050-acceptance-session-pr-109) |
+<!-- ha-marketplace:exclude-start -->
 
-"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter has not been tested.
+## Installation
 
-Control is restricted to the verified DX5 II firmware and safety settings. Volume accepts −99 to 0 dB at the active device step. Explicit output volume limits are required for volume increases, wake, unmute, routing, high headphone gain, balance, PEQ and crossfeed changes. The limits include the largest possible boost of the active PEQ slot. Selecting another slot can still make the sound louder than the limit, because its filters are read afterwards. Changes that can recall an unknown, louder level are allowed only while muted, unless you [choose otherwise](docs/bluetooth.md#changes-that-can-recall-a-louder-level). Fixed DAC mode supports the measured LO BAL/LO ALL and USB/OPT configuration with explicit 0 dB limits. See [Bluetooth control](docs/bluetooth.md#device-control) for safeguards and limitations.
+### With the Marketplace
 
-## Installation and testing
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=RoniSeppala&repository=ha-topping-ble&category=integration)
 
-Select a published version from [GitHub Releases](https://github.com/RoniSeppala/ha-topping-ble/releases) for installation and updates. Read the release notes for device and Home Assistant compatibility, verification evidence and known limitations. Preview releases are intended for supervised testing and require pre-release selection in HACS.
+1. Select the button above. Or open **Settings > Marketplace** in Home Assistant, select **Add from link** and enter `https://github.com/RoniSeppala/ha-topping-ble`. Home Assistant asks you to connect a GitHub account if you have not done so yet.
+2. All versions so far are previews, so open the menu of TOPPING BLE and turn on **Include pre-releases**.
+3. Install TOPPING BLE.
 
-Follow the [installation and supervised hardware test guide](docs/installation.md) for manual or HACS custom-repository installation, initial configuration and safe physical verification. See [Bluetooth setup and troubleshooting](docs/bluetooth.md) for entity behaviour, requirements and limitations.
+The Marketplace is part of Home Assistant since version 2026.11 and replaces HACS.
 
-## Hardware compatibility
+<details>
+<summary><strong>Without the Marketplace</strong></summary>
 
-The initial target device is the TOPPING DX5 II DAC and headphone amplifier.
+1. Download the source code (zip) of the newest version from [Releases](https://github.com/RoniSeppala/ha-topping-ble/releases).
+2. Copy the folder `custom_components/topping_ble` from it into the `custom_components` folder of your Home Assistant configuration. Create that folder if it does not exist.
+3. Restart Home Assistant.
 
-The integration is intended to work with Home Assistant Bluetooth adapters that support active BLE connections.
+You then have to repeat these steps for every update.
 
-For installations without a suitable local Bluetooth adapter, a compatible ESPHome Bluetooth proxy with active connection support can provide remote Bluetooth connectivity. Persistent monitoring for 45 minutes and three controls were tested through such a proxy. See the verification table above.
+</details>
 
-Additional TOPPING devices may be supported as their compatibility is established.
+<!-- ha-marketplace:exclude-end -->
 
-## Development
+## Setup
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute, [docs/development.md](docs/development.md) for native development, isolated Linux Home Assistant tests and the CI checks, and the [release guide](docs/releases.md) for release preparation and publication.
+1. Turn the DX5 II on and **close the TOPPING app** on your phone. The app and Home Assistant can block each other's connection.
+2. Open **Settings > Devices & services**. The DX5 II should appear as discovered. If it does not, select **Add integration** and search for **TOPPING BLE**.
+3. Confirm the device. Home Assistant now shows its state, and cannot change anything yet.
 
-## AI-assisted development
+To control the device, open the options of the TOPPING BLE entry:
 
-This project supports both traditional and AI-assisted development. Several coding agents may work on the repository at the same time, each on its own issue and branch.
+4. **Set the maximum volume** of the outputs you use. The limits start at −50 dB. Read [Before you turn the volume up](#before-you-turn-the-volume-up) first.
+5. Turn on **Enable device control**.
+6. Choose the **Connection mode**:
+    - **Persistent connection** reacts fastest and is the better choice for control. It always uses one connection of your proxy, and the TOPPING app may not be able to connect.
+    - **Fresh connection** (default) connects only for a moment at a time. Changes take a few seconds, and changes made on the device appear with a delay of up to a minute.
 
-Contributors remain responsible for reviewing, understanding and verifying their contributions. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution policy and [AGENTS.md](AGENTS.md) for the instructions that coding agents follow.
+All options are described in the [reference](docs/usage.md#options).
 
-## Disclaimer
+## Before you turn the volume up
 
-This is an independent community project and is not affiliated with or endorsed by TOPPING, Home Assistant or ESPHome.
+- **The limits apply only to Home Assistant.** The knob, the remote and the TOPPING app can still go louder.
+- **Find your level first.** Turn the volume down, play music and note the loudest level you want for each output. Use that as the limit.
+- **PEQ can make the sound louder.** The limits include the largest possible boost of the active slot, so the volume you can select may be lower than your limit. The filters of another slot are known only after you select it, so lower the volume before you try a slot for the first time.
+- **Some changes recall a stored volume.** Scenes, volume memory, line out mode, and some input and output changes can jump to a much louder level. By default, Home Assistant allows them only while the device is muted. [How this works](docs/usage.md#changes-that-can-recall-a-louder-level).
+
+## Entities
+
+| Group | Entities |
+| --- | --- |
+| Status | Power, Mute, Volume, Input, Output, Headphone gain, Volume step, Volume memory, Output mode, Sampling rate, PEQ maximum boost, Control state |
+| Main controls | Power, mute and volume; input and output; PEQ and its slot; crossfeed and its presets; scenes C1 and C2; remote buttons A and B |
+| Settings | Headphone gain, balance, volume step, memory, line out mode, display, VU meter, PCM filter, polarity, Bluetooth audio, aptX, USB mode, triggers, knob and remote functions |
+| Disabled by default | Switches for the inputs, outputs and presets that the device offers, and 46 diagnostic sensors |
+
+If controls are unavailable, the **Control state** entity says why. The [reference](docs/usage.md#entities) describes every entity and its rules.
+
+### Automation examples
+
+Turn the DAC on together with the TV:
+
+```yaml
+alias: Turn on the DAC with the TV
+triggers:
+    - trigger: state
+      entity_id: media_player.living_room_tv
+      from: "off"
+      not_to:
+          - unavailable
+          - unknown
+actions:
+    - action: switch.turn_on
+      target:
+          entity_id: switch.topping_dx5_ii_power_control
+```
+
+Lower the volume in the evening if it is louder than −60 dB:
+
+```yaml
+alias: Lower the DAC volume in the evening
+triggers:
+    - trigger: time
+      at: "22:30:00"
+conditions:
+    - condition: numeric_state
+      entity_id: sensor.topping_dx5_ii_volume
+      above: -60
+actions:
+    - action: number.set_value
+      target:
+          entity_id: number.topping_dx5_ii_volume_control
+      data:
+          value: -60
+```
+
+Your entity IDs can differ. Nothing happens if a control is unavailable, for example the volume while the DAC is muted.
+
+## Known limitations
+
+- Only the DX5 II is supported, and it can be controlled only with firmware V2.63.
+- Volume cannot be changed while the device is muted, because the device would unmute itself.
+- The device does not tell whether PEQ is on when Home Assistant connects. The PEQ switch is unknown until it changes.
+- PEQ filters are shown, but cannot be edited. Scenes can be recalled, but not saved. Use the TOPPING app or the device for that.
+- In fresh connection mode, a slow connection can make a change fail. Nothing is sent then, and you can try again.
+- The integration is available in English only.
+
+## Troubleshooting
+
+- **The device is not found, or setup fails:** close the TOPPING app, check that the DX5 II is on, and check that your proxy is online, close to the DAC and allows active connections.
+- **Controls are unavailable:** look at **Control state**. Often **Enable device control** is off, or the DAC is in standby.
+- **The volume does not go as high as you want:** check the limit of the active output, and whether the active PEQ slot boosts.
+- **You want to use the TOPPING app:** turn off **Monitoring enabled** in the options while you use it.
+
+More help is in the [troubleshooting reference](docs/usage.md#troubleshooting).
+
+## Updating and removing
+
+The Marketplace shows updates like any other Home Assistant update. Read the release notes, install the update and restart Home Assistant when it asks you to. Your settings and entities stay. To go back, choose **Install another version** in the menu of TOPPING BLE.
+
+To remove the integration, delete the TOPPING BLE entry in **Settings > Devices & services**. Then uninstall it in the Marketplace and restart Home Assistant.
+
+## Getting help and contributing
+
+- [Report a bug or request a feature](https://github.com/RoniSeppala/ha-topping-ble/issues/new/choose). Please attach the [diagnostics download](docs/usage.md#diagnostics-download).
+- See [what has been tested](docs/verification.md), on which firmware and how.
+- To help with code, tests or documentation, start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+This is an independent community project. It is not affiliated with or endorsed by TOPPING, Home Assistant or ESPHome. Available under the [MIT License](LICENSE).
