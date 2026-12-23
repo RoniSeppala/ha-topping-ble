@@ -31,10 +31,10 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 | # | Task | Status | Hardware | Depends on |
 | --- | --- | --- | --- | --- |
 | 1.14 | Card documentation and supervised physical acceptance | documentation done (#127), acceptance planned | yes | the hardware slot |
-| 1.25 | README and documentation for users | written (#117), installation check planned | no | the published v0.6.2 preview |
+| 1.25 | README and documentation for users | written (#117), installation check planned | no | the next published preview |
 | 1.26 | Native Bluetooth adapter test | planned | yes | the hardware slot |
 
-Phase 1 ends with v0.6.2, the first release without the pre-release flag. The first session, on v0.6.1, found that changes in fresh mode often expired through a proxy, so v0.6.1 stays a pre-release. One supervised session on the release commit of v0.6.2 covers 1.14 and 1.26.
+Phase 1 ends with the first release without the pre-release flag. The first session, on v0.6.1, found that changes in fresh mode often expired through a proxy, so v0.6.1 stays a pre-release. One supervised session on the release commit covers 1.14 and 1.26.
 
 ### Custom card MVP (1.10 to 1.14)
 
@@ -67,11 +67,7 @@ Goal: find out whether the integration works when Home Assistant uses a Bluetoot
 
 ## Phase 2: medium term
 
-- **Readable sensors for the enabled choices** ([#130](https://github.com/RoniSeppala/ha-topping-ble/issues/130)): one read-only sensor each for the inputs, outputs, PCM filters, PEQ slots and crossfeed presets that are enabled for switching on the device, with the names as its state, for example "USB, OPT". Today this is shown only by [one switch per choice](usage.md#controls) and by raw numbers, all disabled by default. The status already contains the values, so no new protocol evidence is needed. Acceptance: the sensors show the right names without turning on control, follow changes made on the device, and handle none, all and unknown values; the names are compared with the device in the next supervised session. Decide in the task whether they replace the raw sensors.
 - **Review the default options**: decide again which values suit a new installation, now that the controls and the card are tested. This covers monitoring, connection mode, polling interval, device control, the volume limits and the changes that can recall a louder level. Existing installations keep their settings. The maintainer decides about the defaults that affect safety.
-- **Rename the option "Enable device control"** to "Device control", because the checkbox already says that it is enabled. Update the documentation with it, and check the other options for the same wording.
-- **Change several settings without waiting, and react faster**: accept a change of another setting while one is still being confirmed, and carry the changes out one after another. Today it is refused, so changing mute, volume, input and output means waiting for each. Every queued change must still be checked against the present status and the volume limits just before it is sent, expire as today, and be dropped if an earlier one fails. Mute keeps its priority. Also check whether a recent, confirmed status can replace the full status read before each change, as it already does for mute. That read is a large part of the delay of about a second in persistent mode. Needs simulated tests and a supervised session, because it changes the control path.
-- **Explain a lower maximum volume**: show in the card why the highest offered level is below the configured limit, for example because of the boost of the PEQ slot.
 - **Recover from an unexpected internal error in persistent mode**: an unhandled exception ends the monitoring task, and the entities stay unavailable and Reconnect does nothing until the integration is reloaded. No trigger is known.
 - **orjson dependency advisories** (former 1.2, blocked: no fixed upstream release): resolve [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22) as a dedicated dependency PR once a compatible fixed release exists. The assessment in the issue found none and confirmed that Home Assistant already imports a patched fork instead. Support for that fork currently ends on 31 May 2027, so check the issue again before then and with each Home Assistant update.
 - **Releases** per [releases](releases.md) as features land.
@@ -104,7 +100,7 @@ The last step, once the features and the card are finished. It adds no features.
 - **Every language that Home Assistant supports**: translate the integration and the card into each language in the [Home Assistant language list](https://github.com/home-assistant/frontend/blob/master/src/translations/translationMetadata.json) (65 in December 2026, including English). Decide first how translations are checked and how later text changes reach every language. A test should compare the keys and placeholders of each language with English.
 - **Home Assistant guidelines**: review against the [integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) and record why any rule does not apply.
 - **First impression**: consistent names and wording for entities, options and errors; README screenshots; an installation guide tried from scratch; no unused code or outdated documentation.
-- **1.0 readiness**: all features physically verified, card stable, listing in the Marketplace catalogue decided (maintainer; possible from v0.6.2).
+- **1.0 readiness**: all features physically verified, card stable, listing in the Marketplace catalogue decided (maintainer; possible from the first full release).
 
 ## Done
 
