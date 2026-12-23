@@ -37,13 +37,28 @@ An unchanged preview can be promoted to a regular release once those extra check
 
 ## Release notes
 
-Use these headings. Keep them brief and factual.
+Start from the [template](release-notes-template.md) and keep its order: what users notice comes first, and the evidence is folded away at the end. Home Assistant shows the notes in the update dialog, where many people read only the first lines.
 
-1. **Overview**: version, release type, audience.
-2. **Changes**: user-facing features and fixes, with PR links.
-3. **Compatibility and installation**: tested device and firmware, Home Assistant version, Marketplace or manual install, breaking changes, migration or recovery steps.
-4. **Verification**: checks and results for the exact commit, using the categories in [CONTRIBUTING.md](../CONTRIBUTING.md#testing-and-verification).
-5. **Known limitations**: unsupported or unverified behaviour and outstanding acceptance tests.
+Writing rules:
+
+- **One change, one line.** Start with the name in bold, say what it means for the user, and end with the PR link. Group small related changes in one line.
+- **Keep the visible part under about 250 words.** If it gets longer, move detail to the documentation and link it. For a patch release, a few lines are enough.
+- **Use the words from Home Assistant**, such as entity and option names. Leave out internal names, commands and test methods.
+- **Say it once.** The introduction does not repeat the list.
+- **At most one warning box**, only for louder sound or a broken setup.
+- **Leave out empty sections**, except **Before you update** and **Tested with**, which every release has.
+
+These parts must not get lost for the sake of brevity:
+
+| Information | Where |
+| --- | --- |
+| Breaking changes, and what users have to do | **Before you update**, and the warning box if it breaks a setup |
+| Unverified behaviour that the release offers to users | Introduction of a pre-release, details under **Not verified** |
+| Tested device, firmware, Home Assistant version and connection | **Tested with** |
+| Results by [category](../CONTRIBUTING.md#testing-and-verification) for the exact commit | Folded section |
+| Remaining limitations and acceptance tests | Folded section |
+
+Link to the documentation of the tag, not of `main`. Look at the rendered draft before you hand it over: no paragraph should be longer than three lines.
 
 ## Create the draft
 
