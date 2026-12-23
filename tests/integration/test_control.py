@@ -2296,7 +2296,7 @@ async def test_settings_work_under_mute_but_not_in_standby(
     entry = await setup_control(device.configure, mode)
     entities = entity_ids(hass, entry)
     for field, command, option, value in SETTING_CASES:
-        if command in (362, 408):
+        if command == 362:
             # Not measured under mute, so nothing is written.
             with pytest.raises(HomeAssistantError, match="under mute"):
                 await select(hass, entities[f"{field}_control"], option)

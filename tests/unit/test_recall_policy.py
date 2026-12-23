@@ -190,17 +190,15 @@ def test_a_known_output_needs_its_limit_before_a_temporary_mute(
 
 
 @pytest.mark.parametrize("mode", MODES)
-def test_input_based_mute_rejects_every_recall_that_depends_on_mute(
-    mode: str,
-) -> None:
+def test_input_based_mute_does_not_change_the_rules_of_a_recall(mode: str) -> None:
+    """Recorded: mute holds during every kind of recall with both settings."""
     for command, value, context in LOUD:
         for muted in (0, 1):
             status = supported(**{**context, "is_mute": muted, "remote_mute": 1})
-            if not muted and mode == "any" and command not in (302, 304, 262, 384):
-                # Nothing relies on mute, and the input stays the same.
-                validate_recall(status, command, value, options(mode))
-                continue
-            with pytest.raises(ProtocolError, match="input-based mute"):
+            if not muted and mode == "muted":
+                with pytest.raises(ProtocolError, match="mute the device first"):
+                    validate_recall(status, command, value, options(mode))
+            else:
                 validate_recall(status, command, value, options(mode))
 
 

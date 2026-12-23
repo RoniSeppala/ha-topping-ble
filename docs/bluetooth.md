@@ -203,7 +203,7 @@ Twelve further selectors and two switches cover the device setup: **Display lang
 - **USB mode** interrupts USB audio, and the computer detects the device again.
 - Turning **Remote control** off disables the infrared remote until it is turned on again here, in the app or on the device.
 - **aptX** restarts the device's Bluetooth. The device accepts the change and then stops answering, so the controls stay unavailable until a new connection confirms it, normally within half a minute. The change is never sent again. If the status does not confirm it, control stays closed for up to 30 seconds after the change, and the switch then shows the reported state.
-- With **Remote mute** set to input-based, changing the input, changing the output while muted and waking while muted are rejected, because it is not known how mute then behaves. The setting itself cannot be changed while muted.
+- With **Remote mute** set to input-based, waking while muted is rejected, because it has not been tested.
 - **Input switching** cannot be set to Auto Detect while muted, or while volume memory follows the input, because the device could then change to a louder stored volume by itself.
 - A knob function that was chosen on the device can have a code without a known label. The selector then shows unknown, and any listed function can still be selected.
 
@@ -261,14 +261,13 @@ The option **Allow changes that can recall a louder level** decides what happens
 - Unless changes are allowed without protection, volume memory cannot follow the input while **Input switching** is on Auto Detect, because the device could then recall a level by itself. A scene that ends in this combination stays muted.
 - If a step fails or is interrupted, the device can stay muted. Nothing is repeated. Check the level, then unmute.
 - With the middle choice, the limit of the present output must be set, or of the new output for an output change. A scene can select any output, so its limit is checked afterwards.
-- With **Remote mute** set to input-based, the first two choices reject all of these changes, because it is not known whether mute then holds. The third rejects those that can change the input, and all of them while muted.
 - If the function of a remote button was changed on the device and Home Assistant does not show it yet, the press is rejected. Try again after the next status.
 - **DAC mode** plays at full level on the line outputs. It can be selected only with USB or OPT as input, LO BAL or LO ALL as output, low gain, 0.5 dB steps and disabled volume memory. The first two choices also need 0 dB limits on the line outputs and centred balance. In DAC mode, volume memory, scenes and the remote buttons are unavailable. Returning to **Preamp** recalls the level of that output, which can differ from the level before.
 - After **DAC mode**, the next input or output change recalls another level, even with volume memory disabled and even if you changed the volume in between. It therefore follows this option too. Home Assistant only knows this if it was connected while DAC mode was active, and forgets it when Home Assistant itself restarts. Mute the device before such a change if you used DAC mode without it.
 
 **Scenes** store most settings, and more than the official app says: also volume memory and the enabled inputs and outputs. The device needs about five seconds to apply a scene and report the result. Scenes can only be recalled here, not saved. Save them on the device or in the app.
 
-**Press remote button A** and **B** follow the rules of the function assigned to the button. A button that switches mute, gain, PEQ or crossfeed needs what those controls need. If the function is unknown, the button is unavailable. Button B uses a command captured from the official app that has not been sent directly.
+**Press remote button A** and **B** follow the rules of the function assigned to the button. A button that switches mute, gain, PEQ or crossfeed needs what those controls need. If the function is unknown, the button is unavailable.
 
 ### Maximum volume limits
 

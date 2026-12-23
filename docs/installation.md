@@ -150,8 +150,8 @@ With all physical outputs disconnected and the quiet baseline above, record ever
 
 With all outputs and both triggers disconnected and the quiet baseline above, record every original value first. Work in each connection mode.
 
-1. For each selector and for **Remote control**, choose one other value and then the original, first unmuted and then while muted. **Remote mute** and **Input switching** to Auto Detect must be rejected while muted. Confirm the entity and unchanged volume, mute, gain, input and output after each change.
-2. With the power trigger on 12V and on Off, the trigger output on Follow Line Out, and the remote mute on input-based, one at a time, repeat mute, unmute, one volume step, standby and wake. With input-based mute, an input change must be rejected. Then restore the original values.
+1. For each selector and for **Remote control**, choose one other value and then the original, first unmuted and then while muted. **Input switching** to Auto Detect must be rejected while muted. Confirm the entity and unchanged volume, mute, gain, input and output after each change.
+2. With the power trigger on 12V and on Off, the trigger output on Follow Line Out, and the remote mute on input-based, one at a time, repeat mute, unmute, one volume step, standby and wake. With input-based mute, waking while muted must be rejected, and an input change while muted must keep mute. Then restore the original values.
 3. Turn **aptX** off. Confirm that the controls become unavailable, return without action after a new connection, and show the new state. Turn it on again.
 4. Change **Display language** on the device and confirm that the selector follows.
 
@@ -171,7 +171,7 @@ All headphones, line outputs and triggers must be disconnected, because this tes
 1. **Only while muted:** confirm that a volume memory change, both scenes and an output change with Follow output are rejected without a setter while unmuted. Mute, repeat them, and confirm that the device stays muted throughout. Confirm that unmuting above the limit is rejected.
 2. **Any time, within the volume limits:** repeat the changes unmuted. Confirm on the display that the device mutes before each change and unmutes only when the new level is within the limit. Otherwise it must stay muted, with an error.
 3. **Any time, without protection:** repeat one change and confirm that a single setter is sent.
-4. With isolated LO BAL and disabled volume memory, confirm that DAC mode is rejected without 0 dB limits on the line outputs. Set them, select DAC and return to Preamp.
+4. With isolated LO BAL and disabled volume memory, confirm that DAC mode is rejected without 0 dB limits on the line outputs. Set them, select DAC and return to Preamp. Confirm that the next output change is rejected unless muted, or follows the chosen option.
 5. Assign each function to remote button A in turn and press it from Home Assistant. Confirm the effect, and that a function with a rule is rejected when the rule is not met.
 6. Reload the entry and confirm that no setter is sent. Restore all settings.
 

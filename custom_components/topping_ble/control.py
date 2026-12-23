@@ -25,7 +25,6 @@ from .protocol import (
     CMD_PEQ_RANGE,
     CMD_PEQ_SLOT,
     CMD_POWER,
-    CMD_REMOTE_MUTE,
     CMD_STEP,
     CMD_VOLUME,
     CMD_VOLUME_MEMORY,
@@ -349,16 +348,6 @@ def validate_recall(
             validate_policy(status, *equivalent, options, peq_boost=peq_boost)
         return
     mode = options.get(CONF_LOUD_CHANGES)
-    if status.raw["remote_mute"] != 0 and (
-        muted == 1
-        or mode != LOUD_ANY
-        or command in (CMD_INPUT, *SCENE_COMMANDS)
-        or function == KEY_INPUT
-    ):
-        # Mute was only observed to survive these changes when it is not input-based.
-        raise ProtocolError(
-            "policy_rejected", "This change with input-based mute is unverified"
-        )
     if command in ROUTING_COMMANDS:
         if status.raw["mode"] != 0:
             raise ProtocolError(
@@ -448,9 +437,7 @@ def validate_policy(
     if command == CMD_STEP:
         # Rejects a level that the new step cannot represent exactly.
         project_control(status, command, value)
-    if status.raw["is_mute"] != 0 and (
-        command == CMD_REMOTE_MUTE or (command == CMD_INPUT_SWITCHING and value == 0)
-    ):
+    if status.raw["is_mute"] != 0 and command == CMD_INPUT_SWITCHING and value == 0:
         raise ProtocolError(
             "policy_rejected", "Changing this setting under mute is unverified"
         )
@@ -514,11 +501,6 @@ def validate_policy(
         field = CONTROL_ARGUMENTS[command][0]
         _validate_enabled_route(status, command, value)
         if status.raw[field] != value:
-            if command == CMD_INPUT and status.raw["remote_mute"] != 0:
-                raise ProtocolError(
-                    "policy_rejected",
-                    "Changing the input with input-based mute is unverified",
-                )
             memory = status.raw["volume_memory_mode"]
             if (command == CMD_INPUT and memory == 0) or (
                 command == CMD_OUTPUT and memory == 1
@@ -534,11 +516,7 @@ def validate_policy(
                 )
             # Mute was observed to survive every input and output only with these.
             if status.raw["is_mute"] == 1 and (
-                fixed_dac
-                or gain != 0
-                or step != 0
-                or offset != 0
-                or status.raw["remote_mute"] != 0
+                fixed_dac or gain != 0 or step != 0 or offset != 0
             ):
                 raise ProtocolError(
                     "policy_rejected",
