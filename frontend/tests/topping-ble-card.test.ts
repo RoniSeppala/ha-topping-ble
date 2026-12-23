@@ -59,6 +59,22 @@ describe("configuration", () => {
         expect(() => createCard().setConfig({ type: "custom:topping-ble-card" })).not.toThrow();
     });
 
+    it("accepts frozen configurations again and again, also without hass", async () => {
+        const card = createCard();
+        document.body.append(card);
+        const config = { type: "custom:topping-ble-card", device_id: "device-a" };
+        card.setConfig(Object.freeze({ ...config }));
+        await card.updateComplete;
+        expect(card.shadowRoot?.querySelector("ha-card")).toBeNull();
+        card.hass = createHass();
+        for (const name of ["First", "Second"]) {
+            card.setConfig(Object.freeze({ ...config, name }));
+            await card.updateComplete;
+            expect(card.shadowRoot?.querySelector(".name")?.textContent).toBe(name);
+        }
+        card.remove();
+    });
+
     it("describes the editor form", () => {
         const form = ToppingBleCard.getConfigForm();
         expect(form.schema).toEqual([

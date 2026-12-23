@@ -22,6 +22,10 @@ const ENTITIES = {
 
 export type EntityRole = keyof typeof ENTITIES;
 
+export function isControl(role: EntityRole): boolean {
+    return role.endsWith("Control");
+}
+
 /** The entity IDs of a device. A disabled entity is missing. */
 export type EntityIds = Partial<Record<EntityRole, string>>;
 

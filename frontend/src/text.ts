@@ -29,6 +29,7 @@ export const text = {
     },
 
     notice: {
+        disconnected: "There is no connection to Home Assistant. The values can be out of date.",
         unreachable: "Monitoring is turned off, or the device cannot be reached.",
         muted: "The volume cannot be changed while the device is muted.",
         fixedVolume: "The volume is fixed, because the line out mode is DAC.",

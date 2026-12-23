@@ -6,6 +6,7 @@ import {
     type EntityRole,
     findDevice,
     findEntities,
+    isControl,
     isPending,
     withValue,
 } from "./entities";
@@ -16,6 +17,8 @@ import type { CardConfig, ConfigForm, GridOptions, HassEntity, HomeAssistant } f
 import { type VolumeRange, clampLevel, parseLevel, readStep, readVolume, stepTarget } from "./volume";
 
 const CARD_TYPE = "topping-ble-card";
+/** How long a browser may take to report a released slider. */
+const RELEASE_MS = 100;
 
 /** A slider that the user holds. Its range is frozen, so the thumb stays put. */
 interface Drag {
@@ -48,9 +51,16 @@ export class ToppingBleCard extends LitElement {
 
     private _hass: HomeAssistant | undefined;
     private _ids: EntityIds = {};
+    /** The entities as the card last saw them. */
+    private _seen: (HassEntity | undefined)[] = [];
+    /** The states from before a lost connection, until new ones arrive. */
+    private _staleStates: HomeAssistant["states"] | undefined;
+    /** The options of calls that have not settled yet. */
+    private _requested: Partial<Record<EntityRole, string>> = {};
     private _request: VolumeRequest | undefined;
     /** After a cancelled drag, ignore the slider until the next gesture. */
     private _ignoreSlider = false;
+    private _releaseTimer: ReturnType<typeof setTimeout> | undefined;
 
     static getConfigForm(): ConfigForm {
         return {
@@ -100,17 +110,25 @@ export class ToppingBleCard extends LitElement {
     /** Set on every state change in the home, so skip what the card does not use. */
     set hass(hass: HomeAssistant | undefined) {
         const old = this._hass;
+        const wasLive = this._isLive();
         this._hass = hass;
+        if (hass?.connected === false) {
+            this._staleStates = hass.states;
+        } else if (hass?.states !== this._staleStates) {
+            this._staleStates = undefined;
+        }
         const deviceId = this._config?.device_id;
         if (old?.entities !== hass?.entities) {
             this._findEntities();
         } else if (
+            wasLive === this._isLive() &&
             old?.locale?.language === hass?.locale?.language &&
             (!deviceId || old?.devices[deviceId] === hass?.devices[deviceId]) &&
-            Object.values(this._ids).every((id) => old?.states[id] === hass?.states[id])
+            Object.values(this._ids).every((id, i) => this._seen[i] === hass?.states[id])
         ) {
             return;
         }
+        this._seen = Object.values(this._ids).map((id) => hass?.states[id]);
         this._checkVolume();
         this.requestUpdate();
     }
@@ -123,9 +141,24 @@ export class ToppingBleCard extends LitElement {
     private _findEntities(): void {
         const deviceId = this._config?.device_id;
         this._ids = this._hass && deviceId ? findEntities(this._hass.entities, deviceId) : {};
+        this._seen = [];
+        this._requested = {};
     }
 
+    /**
+     * Whether the states are current. The frontend keeps the old ones while the
+     * connection is lost, and for a moment after it returns. It can also hold a
+     * call back and send it after it reconnects.
+     */
+    private _isLive(): boolean {
+        return this._staleStates === undefined;
+    }
+
+    /** The entity of a role. Without current states, there is nothing to control. */
     private _entity(role: EntityRole): HassEntity | undefined {
+        if (isControl(role) && !this._isLive()) {
+            return undefined;
+        }
         const id = this._ids[role];
         return id === undefined ? undefined : this._hass?.states[id];
     }
@@ -160,14 +193,21 @@ export class ToppingBleCard extends LitElement {
         }
     }
 
-    private _select(role: "inputControl" | "outputControl", event: Event): void {
+    private async _select(role: "inputControl" | "outputControl", event: Event): Promise<void> {
         const option = (event.target as HTMLSelectElement).value;
         const entity = this._entity(role);
-        const options = selectOptions(entity);
-        if (options?.includes(option) && option !== entity?.state) {
-            void this._call(role, "select_option", { option });
-        } else {
+        const present = entity?.state;
+        // The present option also has to be sent if another one is on its way.
+        const wanted = option !== present || option !== (this._requested[role] ?? present);
+        if (!selectOptions(entity)?.includes(option) || !wanted) {
             this.requestUpdate();
+            return;
+        }
+        const requested = this._requested;
+        requested[role] = option;
+        await this._call(role, "select_option", { option });
+        if (requested[role] === option) {
+            delete requested[role];
         }
     }
 
@@ -211,6 +251,8 @@ export class ToppingBleCard extends LitElement {
     }
 
     private _cancelDrag(): void {
+        clearTimeout(this._releaseTimer);
+        window.removeEventListener("pointerup", this._endGesture);
         this._drag = undefined;
         this._ignoreSlider = true;
         this.requestUpdate();
@@ -240,9 +282,26 @@ export class ToppingBleCard extends LitElement {
         }
     }
 
-    private _startGesture(): void {
+    private _startGesture(event: Event): void {
+        clearTimeout(this._releaseTimer);
         this._ignoreSlider = false;
+        if (event.type === "pointerdown") {
+            this._drag = undefined;
+            // The pointer can be released outside the slider.
+            window.addEventListener("pointerup", this._endGesture, { once: true });
+        }
     }
+
+    /**
+     * Browsers can leave out the change event when the thumb is back where it
+     * started. A drag that stays open would hide newer levels.
+     */
+    private _endGesture = (): void => {
+        clearTimeout(this._releaseTimer);
+        this._releaseTimer = setTimeout(() => {
+            this._drag = undefined;
+        }, RELEASE_MS);
+    };
 
     private _dragVolume(event: Event): void {
         const slider = event.target as HTMLInputElement;
@@ -292,9 +351,11 @@ export class ToppingBleCard extends LitElement {
                 </div>
             </ha-card>`;
         }
-        const notice = describeNotice((role) => this._entity(role));
+        const notice = this._isLive()
+            ? describeNotice((role) => this._entity(role))
+            : text.notice.disconnected;
         return html`<ha-card>
-            <div class="content">
+            <div class="content" @keydown=${ignoreHeldKey}>
                 ${this._renderHeader(name)} ${this._renderVolume()}
                 <div class="routes">
                     ${this._renderRoute("input", text.input)}
@@ -372,7 +433,7 @@ export class ToppingBleCard extends LitElement {
                     <div class="secondary">
                         ${text.volume} ${renderUnconfirmed(pending || isPending(mute))}
                     </div>
-                    <div class="level">${level}</div>
+                    <div class="level" aria-live=${this._drag ? "off" : "polite"}>${level}</div>
                     <div class="mute-text secondary">${muteText}</div>
                 </div>
                 ${mute
@@ -402,7 +463,7 @@ export class ToppingBleCard extends LitElement {
                 class=${name}
                 aria-label=${label}
                 title=${label}
-                ?disabled=${stepTarget(range, shown, direction) === undefined}
+                aria-disabled=${stepTarget(range, shown, direction) === undefined ? "true" : "false"}
                 @click=${() => this._stepVolume(direction)}
             >
                 <ha-icon icon="mdi:${name}" aria-hidden="true"></ha-icon>
@@ -422,6 +483,8 @@ export class ToppingBleCard extends LitElement {
                 .value=${live(String(shown))}
                 @pointerdown=${this._startGesture}
                 @keydown=${this._startGesture}
+                @keyup=${this._endGesture}
+                @blur=${this._endGesture}
                 @input=${this._dragVolume}
                 @change=${this._releaseVolume}
                 @pointercancel=${this._cancelDrag}
@@ -450,6 +513,7 @@ export class ToppingBleCard extends LitElement {
             <select
                 id=${role}
                 aria-busy=${pending ? "true" : "false"}
+                @keydown=${openWithKey}
                 @change=${(event: Event) => this._select(controlRole, event)}
             >
                 ${options.map(
@@ -478,6 +542,41 @@ function selectOptions(entity: HassEntity | undefined): string[] | undefined {
         options.some((option) => option === entity?.state)
         ? options
         : undefined;
+}
+
+/** A button that is held down must not repeat its action. */
+function ignoreHeldKey(event: KeyboardEvent): void {
+    if (event.repeat && (event.target as Element).localName === "button") {
+        event.preventDefault();
+    }
+}
+
+/**
+ * On some systems, arrow keys and letters change a closed list right away, which
+ * would switch the device through every option on the way. Open the list instead.
+ */
+function openWithKey(event: KeyboardEvent): void {
+    const select = event.currentTarget as HTMLSelectElement;
+    const changes =
+        /^(Arrow|Page)|^(Home|End)$/.test(event.key) ||
+        (event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.metaKey);
+    if (!changes || typeof select.showPicker !== "function" || isOpen(select)) {
+        return;
+    }
+    event.preventDefault();
+    try {
+        select.showPicker();
+    } catch {
+        // The browser does not allow it here. The space bar still opens the list.
+    }
+}
+
+function isOpen(select: HTMLSelectElement): boolean {
+    try {
+        return select.matches(":open");
+    } catch {
+        return false;
+    }
 }
 
 /** On the line of a label, so that no button moves under a finger. */

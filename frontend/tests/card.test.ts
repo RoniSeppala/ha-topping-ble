@@ -38,14 +38,26 @@ function sliderValue(card: Awaited<ReturnType<typeof mount>>): string {
 }
 
 function isDisabled(card: Awaited<ReturnType<typeof mount>>, name: string): boolean {
-    return find<HTMLButtonElement>(card, `.${name}`).disabled;
+    return find(card, `.${name}`).getAttribute("aria-disabled") === "true";
 }
 
 function click(card: Awaited<ReturnType<typeof mount>>, selector: string): void {
     find(card, selector).click();
 }
 
+/** Press a key and return whether the browser would still act on it. */
+function press(
+    card: Awaited<ReturnType<typeof mount>>,
+    selector: string,
+    init: KeyboardEventInit,
+): boolean {
+    return find(card, selector).dispatchEvent(
+        new KeyboardEvent("keydown", { bubbles: true, composed: true, cancelable: true, ...init }),
+    );
+}
+
 afterEach(() => {
+    vi.useRealTimers();
     document.body.replaceChildren();
 });
 
@@ -367,6 +379,48 @@ describe("power, mute and routes", () => {
         expect(hass.callService).not.toHaveBeenCalled();
     });
 
+    it("sends the present option again while another one is on its way", async () => {
+        const hass = createHass();
+        const calls = holdCalls(hass);
+        const card = await mount(hass);
+        await choose(card, "input", "COAX");
+        await choose(card, "input", "USB");
+        await choose(card, "input", "USB");
+        const options = () => hass.callService.mock.calls.map((call) => call[2].option);
+        expect(options()).toEqual(["COAX", "USB"]);
+        calls.forEach((call) => call.resolve());
+        await settle(card);
+        await choose(card, "input", "USB");
+        expect(options()).toEqual(["COAX", "USB"]);
+    });
+
+    it.each(["ArrowDown", "ArrowUp", "PageDown", "Home", "End", "c"])(
+        "opens the list with %s and does not change the option",
+        async (key) => {
+            const card = await mount(createHass());
+            const select = find<HTMLSelectElement>(card, "#output");
+            select.showPicker = vi.fn();
+            expect(press(card, "#output", { key })).toBe(false);
+            expect(select.showPicker).toHaveBeenCalledOnce();
+        },
+    );
+
+    it.each(["Tab", "Enter", " ", "Escape"])("leaves %j to the browser", async (key) => {
+        const card = await mount(createHass());
+        const select = find<HTMLSelectElement>(card, "#output");
+        select.showPicker = vi.fn();
+        expect(press(card, "#output", { key })).toBe(true);
+        expect(select.showPicker).not.toHaveBeenCalled();
+    });
+
+    it("changes nothing with a key when the list cannot be opened", async () => {
+        const card = await mount(createHass());
+        find<HTMLSelectElement>(card, "#output").showPicker = () => {
+            throw new Error("not allowed");
+        };
+        expect(press(card, "#output", { key: "ArrowDown" })).toBe(false);
+    });
+
     it("returns to the entity value after a failed selection", async () => {
         const hass = createHass();
         const calls = holdCalls(hass);
@@ -389,6 +443,23 @@ describe("volume steps", () => {
         const card = await mount(hass);
         click(card, selector);
         expect(sentLevels(hass)).toEqual([expected]);
+    });
+
+    it("ignores the repeats of a held key, but not on the slider", async () => {
+        const card = await mount(createHass());
+        for (const selector of [".plus", ".minus", ".muteControl", ".powerControl"]) {
+            expect(press(card, selector, { key: "Enter" })).toBe(true);
+            expect(press(card, selector, { key: "Enter", repeat: true })).toBe(false);
+        }
+        expect(press(card, "input", { key: "ArrowUp", repeat: true })).toBe(true);
+    });
+
+    it("sends nothing from a button without a further step", async () => {
+        const hass = createHass(volume("-20"));
+        const card = await mount(hass);
+        expect(isDisabled(card, "plus")).toBe(true);
+        click(card, ".plus");
+        expect(hass.callService).not.toHaveBeenCalled();
     });
 
     it("stops at the effective maximum, not at the maximum of the slider", async () => {
@@ -561,6 +632,68 @@ describe("the volume slider", () => {
         expect(hass.callService).not.toHaveBeenCalled();
     });
 
+    it.each(["pointerup", "keyup", "blur"])(
+        "follows the entity again after %s without a change event",
+        async (type) => {
+            vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+            const hass = createHass();
+            const card = await mount(hass);
+            await fire(card, "input", type === "pointerup" ? "pointerdown" : "keydown");
+            await drag(card, -40);
+            await drag(card, -35.5);
+            if (type === "pointerup") {
+                // Outside the slider.
+                window.dispatchEvent(new Event(type));
+            } else {
+                await fire(card, "input", type);
+            }
+            vi.runAllTimers();
+            await update(card, volume("-60"));
+            expect(textOf(card, ".level")).toBe("−60.0 dB");
+            expect(sliderValue(card)).toBe("-60");
+            click(card, ".plus");
+            expect(sentLevels(hass)).toEqual([-59.5]);
+        },
+    );
+
+    it("still sends a release that is reported shortly after the pointer", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const hass = createHass();
+        const card = await mount(hass);
+        await fire(card, "input", "pointerdown");
+        await drag(card, -40);
+        window.dispatchEvent(new Event("pointerup"));
+        vi.advanceTimersByTime(50);
+        await fire(card, "input", "change");
+        vi.runAllTimers();
+        expect(sentLevels(hass)).toEqual([-40]);
+    });
+
+    it("does not end a new drag with the release of the previous one", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const card = await mount(createHass());
+        await fire(card, "input", "pointerdown");
+        await drag(card, -40);
+        window.dispatchEvent(new Event("pointerup"));
+        await fire(card, "input", "pointerdown");
+        await drag(card, -50);
+        vi.advanceTimersByTime(1000);
+        await card.updateComplete;
+        expect(sliderValue(card)).toBe("-50");
+    });
+
+    it("accepts keys after a cancelled drag", async () => {
+        const hass = createHass();
+        const card = await mount(hass);
+        await fire(card, "input", "pointerdown");
+        await drag(card, -25);
+        await fire(card, "input", "pointercancel");
+        await fire(card, "input", "keydown");
+        await drag(card, -36);
+        await fire(card, "input", "change");
+        expect(sentLevels(hass)).toEqual([-36]);
+    });
+
     it("never asks for more than the maximum", async () => {
         const hass = createHass(volume("-10", limit(-20, -10)));
         const card = await mount(hass);
@@ -647,6 +780,77 @@ describe("the volume slider", () => {
         calls[0]?.reject(new Error("refused"));
         await settle(card);
         expect(sliderValue(card)).toBe("-35.5");
+    });
+});
+
+describe("the connection to Home Assistant", () => {
+    async function connect(
+        card: Awaited<ReturnType<typeof mount>>,
+        changes: Partial<NonNullable<typeof card.hass>>,
+    ): Promise<void> {
+        card.hass = { ...(card.hass as NonNullable<typeof card.hass>), ...changes };
+        await card.updateComplete;
+    }
+
+    it("offers no action without one, and says why", async () => {
+        const card = await mount(createHass());
+        await connect(card, { connected: false });
+        expect(has(card, "button, input, select")).toBe(false);
+        expect(textOf(card, ".level")).toBe("−35.5 dB");
+        expect(textOf(card, ".notice")).toBe(
+            "There is no connection to Home Assistant. The values can be out of date.",
+        );
+    });
+
+    it("waits for new states after it returns", async () => {
+        const hass = createHass();
+        const card = await mount(hass);
+        await connect(card, { connected: false });
+        await connect(card, { connected: true });
+        expect(has(card, "button, input, select")).toBe(false);
+        await update(card, volume("-60"));
+        click(card, ".plus");
+        expect(sentLevels(hass)).toEqual([-59.5]);
+    });
+
+    it("offers the controls again when nothing changed in the meantime", async () => {
+        const card = await mount(createHass());
+        await connect(card, { connected: false });
+        await connect(card, { connected: true });
+        await connect(card, { states: { ...card.hass?.states } });
+        expect(has(card, "input")).toBe(true);
+        expect(textOf(card, ".notice")).toBe("");
+    });
+
+    it("sends nothing from elements that are still on the page", async () => {
+        const hass = createHass();
+        const card = await mount(hass);
+        const slider = find<HTMLInputElement>(card, "input");
+        const elements = [".plus", ".muteControl", ".powerControl"].map((name) => find(card, name));
+        const select = find<HTMLSelectElement>(card, "#input");
+        await drag(card, -25);
+        card.hass = { ...hass, connected: false };
+        // Before the card has rendered again.
+        elements.forEach((element) => element.click());
+        slider.dispatchEvent(new Event("change"));
+        select.value = "COAX";
+        select.dispatchEvent(new Event("change"));
+        await settle(card);
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("starts from the entity after an open call was lost", async () => {
+        const hass = createHass();
+        const calls = holdCalls(hass);
+        const card = await mount(hass);
+        click(card, ".minus");
+        click(card, ".minus");
+        await connect(card, { connected: false });
+        calls.forEach((call) => call.reject(new Error("connection lost")));
+        await settle(card);
+        await connect(card, { connected: true, states: { ...card.hass?.states } });
+        click(card, ".minus");
+        expect(sentLevels(hass)).toEqual([-36, -36.5, -36]);
     });
 });
 

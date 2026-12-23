@@ -20,6 +20,8 @@ export interface RegistryDevice {
 }
 
 export interface HomeAssistant {
+    /** Whether the browser is connected to Home Assistant. */
+    connected?: boolean;
     states: Record<string, HassEntity | undefined>;
     entities: Record<string, RegistryEntity | undefined>;
     devices: Record<string, RegistryDevice | undefined>;

@@ -121,7 +121,7 @@ export const styles = css`
         color: var(--surface);
     }
 
-    button:disabled {
+    button[aria-disabled="true"] {
         opacity: 0.4;
         cursor: default;
     }
