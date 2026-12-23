@@ -73,7 +73,7 @@ If disabling Home Assistant's system polling for a test, verify that independent
 
 ### Mute control acceptance test (preview)
 
-Perform this procedure only after the monitoring tests pass. Keep headphones, all line outputs and triggers physically disconnected, playback stopped and competing automations and controllers disabled throughout. Record the original settings and select USB, HPA BAL, low gain, 0.5 dB volume step and output-based volume, PEQ and crossfeed memory. Establish a quiet baseline of -75.5 dB (raw 151) while awake. Confirm firmware V2.63 and Bluetooth 1.04 (raw 611, 611, 260). The preview requires the supported settings described in [Bluetooth operation](usage.md#device-control).
+Perform this procedure only after the monitoring tests pass. Keep headphones, all line outputs and triggers physically disconnected, playback stopped and competing automations and controllers disabled throughout. Record the original settings and select USB, HPA BAL, low gain, 0.5 dB volume step and output-based volume, PEQ and crossfeed memory. Establish a quiet baseline of -75.5 dB (raw 151) while awake. Confirm firmware V2.63 and Bluetooth 1.04 (raw 611, 611, 260). The preview requires the supported settings described in [Bluetooth operation](bluetooth.md#control-checks).
 
 For each connection mode, complete these steps, confirming each action at the physical display before proceeding.
 

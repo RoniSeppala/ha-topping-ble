@@ -19,7 +19,7 @@ Monitor and control a TOPPING DX5 II DAC and headphone amplifier from Home Assis
 
 - A **TOPPING DX5 II**. Control works only with firmware V2.63. Other TOPPING models are not supported.
 - **Home Assistant 2026.12.2** or newer.
-- An **[ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy/)** with active connections, close to the DAC. This is the setup that has been tested.
+- An **[ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy/)** with active connections, close to the DAC. Monitoring and the main controls have been tested through such a proxy in the persistent connection mode, and most other controls through a test setup on Windows. See [what has been tested](docs/verification.md).
 
 A Bluetooth adapter connected directly to Home Assistant is [reported not to work](https://github.com/facemanfacey/dx5ii-ble-control) with this DAC. We have not tested it.
 
@@ -69,7 +69,7 @@ All options are described in the [reference](docs/usage.md#options).
 ## Before you turn the volume up
 
 - **The limits apply only to Home Assistant.** The knob, the remote and the TOPPING app can still go louder.
-- **Find your level first.** Turn the volume down, play music and note the loudest level you want for each output. Use that as the limit.
+- **Find your level first.** Turn the volume down, play music and note the loudest level you want for each output. Use that as the limit. Headphone outputs have a separate limit for high gain, which is louder at the same volume setting, so find that level separately.
 - **PEQ can make the sound louder.** The limits include the largest possible boost of the active slot, so the volume you can select may be lower than your limit. The filters of another slot are known only after you select it, so lower the volume before you try a slot for the first time.
 - **Some changes recall a stored volume.** Scenes, volume memory, line out mode, and some input and output changes can jump to a much louder level. By default, Home Assistant allows them only while the device is muted. [How this works](docs/usage.md#changes-that-can-recall-a-louder-level).
 
@@ -128,7 +128,7 @@ Your entity IDs can differ. Nothing happens if a control is unavailable, for exa
 
 - Only the DX5 II is supported, and it can be controlled only with firmware V2.63.
 - Volume cannot be changed while the device is muted, because the device would unmute itself.
-- The device does not tell whether PEQ is on when Home Assistant connects. The PEQ switch is unknown until it changes.
+- The device does not tell whether PEQ is on when Home Assistant connects. The PEQ switch is unknown until it changes, and always in fresh connection mode.
 - PEQ filters are shown, but cannot be edited. Scenes can be recalled, but not saved. Use the TOPPING app or the device for that.
 - In fresh connection mode, a slow connection can make a change fail. Nothing is sent then, and you can try again.
 - The integration is available in English only.
@@ -151,7 +151,6 @@ To remove the integration, delete the TOPPING BLE entry in **Settings > Devices 
 ## Getting help and contributing
 
 - [Report a bug or request a feature](https://github.com/RoniSeppala/ha-topping-ble/issues/new/choose). Please attach the [diagnostics download](docs/usage.md#diagnostics-download).
-- See [what has been tested](docs/verification.md), on which firmware and how.
 - To help with code, tests or documentation, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 This is an independent community project. It is not affiliated with or endorsed by TOPPING, Home Assistant or ESPHome. Available under the [MIT License](LICENSE).

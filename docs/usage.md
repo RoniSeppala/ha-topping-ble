@@ -137,7 +137,7 @@ The integration reads the active PEQ slot after connecting and with every status
 - Every change is checked against the status of the device before it is sent, and confirmed afterwards.
 - Starting, reloading, reconnecting and pausing never change a setting on the device.
 - While a change is running, a new value for **the same setting** waits, and only the newest one is used. **Mute** also waits, and goes before everything else. **Any other change** is refused with an error; try again a moment later.
-- A request that has not been sent within 10 seconds expires, and one that waits for another change is dropped after at most 30 seconds. Nothing is sent afterwards.
+- A request that has not been sent within 10 seconds expires, and one that waits for another change is dropped after 30 seconds, or 40 seconds for mute. Nothing is sent afterwards. Changes that can recall a louder level have 30 seconds in total, and can leave the device muted if they do not finish.
 - Changes can also be made on the device at the same time. If something relevant changed there, a request that could make the sound louder is refused, and you can repeat it after checking the new status.
 
 ### Maximum volume limits
@@ -145,12 +145,12 @@ The integration reads the active PEQ slot after connecting and with every status
 The options have a maximum for each physical output, and separate ones for headphones at high gain. Accepted values are −99 to 0 dB in steps of 0.5 dB. New installations start at −50 dB for every output.
 
 - **The limits apply only to changes from Home Assistant**, including automations. They do not affect the knob, the remote or the TOPPING app, and they never turn the device down by themselves.
-- **Volume control** offers nothing louder than the limit. If several outputs are active, the strictest limit counts.
-- Waking the device, unmuting, changing the input or output, high gain, balance, PEQ and crossfeed also need limits, and the level must be within them.
+- **Volume control** offers nothing louder than the limit. If the device is already louder, or no limit is set, the range ends at the present level. If several outputs are active, the strictest limit counts.
+- Waking the device, unmuting, changing the input or output, high gain, balance, PEQ and crossfeed also need limits, and the level must be within them. Changes that can recall a louder level follow [their own option](#changes-that-can-recall-a-louder-level) instead, and with the choice **Any time, without protection** the limits do not apply to them.
 - Clearing a field removes that limit. Home Assistant can then only lower the volume on that output, and cannot wake or unmute the device. Muting and standby always remain possible with supported firmware and settings.
 - If the device is already louder than the limit, a new value must be at or below the limit.
 - With 1 dB steps, a limit of −75.5 dB allows −76 dB and quieter.
-- The limits include the **balance** offset and the [largest possible boost](#peq-slot-and-filters) of the active **PEQ slot**. With a boost of 6 dB and a limit of −50 dB, the loudest accepted volume is −56 dB. PEQ counts as on while it is unknown. An unknown boost counts as none. Turning PEQ off and selecting another slot are not held back by the present boost.
+- The limits include the **balance** offset and the [largest possible boost](#peq-slot-and-filters) of the active **PEQ slot**. With a boost of 6 dB and a limit of −50 dB, the loudest accepted volume is −56 dB. PEQ counts as on while it is unknown. An unknown boost counts as none. Turning PEQ off and selecting another slot are not held back by the present boost. In fixed DAC mode the boost does not count, because that mode already needs limits of 0 dB.
 - The attribute `effective_maximum_db` of **Volume control** shows the loudest level that is accepted now.
 
 ### Changes that can recall a louder level
@@ -169,7 +169,7 @@ The option **Allow changes that can recall a louder level** decides what happens
 | --- | --- |
 | Only while muted (default) | The change is refused unless the device is muted. It stays muted afterwards, and unmuting is only possible within the volume limits |
 | Any time, within the volume limits | The integration mutes the device, makes the change, reads the new level, and unmutes only if it is within the limit of every active output. Otherwise the device stays muted, and the error says why |
-| Any time, without protection | The change is made as it is. **The new level is heard at once** |
+| Any time, without protection | The change is made as it is. **The volume limits are not checked, and the new level is heard at once** |
 
 - The integration never unmutes a device that was muted before the change, or that you mute during it.
 - If a step fails or is interrupted, the device can stay muted. Nothing is repeated. Check the level, then unmute.
@@ -188,7 +188,7 @@ Except for **Power control**, all controls need the device to be awake. If a rul
 
 **Input and output**
 
-- An output change needs limits for the present and the new output.
+- An output change needs limits for the present and the new output, unless it can [recall a louder level](#changes-that-can-recall-a-louder-level). That option then decides.
 - While muted, a change that recalls no other level needs low gain, 0.5 dB steps, centred balance and PRE mode.
 
 **Headphone gain, volume step and balance** are unavailable in DAC mode, and work while muted.
