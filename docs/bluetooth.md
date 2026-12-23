@@ -503,3 +503,38 @@ On 22 December 2026 the maintainer checked revision `b8c9398` of `main` in their
 | 45 minutes without interaction | Pass: the power entity was never unavailable, and the device settings were unchanged |
 
 The other controls, fresh mode and recovery after a lost connection were not repeated through the proxy. Selecting a previous value again very quickly was sometimes ignored; see the known limitation under [command execution](#command-execution-and-recovery). PR 89 later changed only the options dialog and the grouping of entities.
+
+#### v0.5.0 acceptance session (PR 109)
+
+On 23 December 2026 the maintainer supervised a third session with the same bridge and device firmware. All outputs and triggers were disconnected, so louder levels were recalled without anything connected. The baseline was USB, HPA BAL, PRE, low gain, 0.5 dB steps, −90 dB and volume memory Disabled. It started with revision `8807ef2`; the fixes were then tested with revisions `a2f7f01`, `c7447d3` and `1a9c5bd`. The same limits on what a bridge verifies apply.
+
+| Area | Fresh | Persistent |
+| --- | --- | --- |
+| Every device setup selector and switch: another value and back, under mute except **Input switching** and **Remote mute** | Pass | Pass |
+| One choice of each range off and on; the choice in use | Pass | Pass; refused, nothing sent |
+| USB mode, then another control | Pass | **Failed**, passed after the fix |
+| aptX off and on; controls available again after 23 to 26 s | Pass | Pass |
+| PEQ and crossfeed memory, all settings | Pass | Pass |
+| PEQ slots EQ1 to EQ7: boost, filters and offered maximum | Pass | Pass |
+| Remote button A with mute and brightness; with PEQ | Pass | Pass; **slot not updated**, passed after the fix |
+| Loud changes, only while muted: volume memory, both scenes | Pass | Pass; refused while unmuted, nothing sent |
+| Loud changes within the limits: level above the limit | Pass | Pass: muted first, then left muted with an error |
+| Loud changes within the limits: level below the limit | Pass | Pass: muted, changed and unmuted |
+| Loud changes at any time | Pass | Pass: one command |
+| DAC mode on LO BAL and back, then an output change | Pass | **Unexpected level**, passed after the fix |
+| Quick re-selection, and mute during other changes | Pass | Pass |
+| Standby and wake | **Wake expired** in 3 of 4 first tries; the second try passed | Pass |
+| Volume, and reload without a setter | Pass | Pass |
+| Basic controls, standby and wake with **Power trigger** 12V, **Trigger output** Follow Line Out and **Remote mute** Input-based | Not run | Pass |
+| Crossfeed C preset under mute; wake from muted standby with input-based mute (revision `1a9c5bd`) | Not run | Pass; the wake unmuted at the stored −90 dB |
+| Changes at the front panel while muted: language, volume memory, output, line out mode DAC and back | Not run | Pass: followed, nothing sent |
+| Unmuted output change after the DAC visit at the front panel | Not run | Pass: refused, nothing sent |
+
+- **Defects found and fixed**
+    - After a quick reconnection, the device first sent the rest of an earlier reply, and the connection was closed. This rest is now skipped.
+    - After a USB mode change, repeated sampling reports blocked the next controls for some seconds.
+    - A remote button with the PEQ function selects the next slot. The old slot stayed in place, and with it the old boost in the volume limits.
+    - The first input or output change after DAC mode recalled another level although volume memory was disabled. It now follows the option for loud changes.
+- **Mute held** in every direct test: all four inputs and seven outputs with each volume memory setting, both input switching modes, and all recalls with input-based mute. It also held during the changes at the front panel, including the fixed 0 dB of DAC mode. The rules that refused these changes were removed.
+- **Direct tests of the remote buttons**: all 13 functions with button A under mute, and brightness and mute with button B.
+- **Known limitation, fresh mode**: after standby, the first new connection often took a little more than 10 seconds with this bridge, so the wake request expired before anything was sent. Repeating it worked. Other connections took 0.1 to 4 s. One unmute expired for the same reason. Persistent mode is not affected, because it stays connected.
