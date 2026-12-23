@@ -40,7 +40,7 @@ Four dashboard cards are included, and they follow your theme. **[See all cards 
 - **Home Assistant 2026.12.2** or newer.
 - One of these Bluetooth connections, close to the DAC. See [what has been tested](docs/verification.md).
     - An **[ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy/)** with active connections. This is the recommended connection, because it has been tested the most.
-    - A **Bluetooth adapter connected directly to Home Assistant** on Linux. This is new and was tested with one adapter, not yet with Home Assistant OS. If you use it, please [tell us](https://github.com/RoniSeppala/ha-topping-ble/issues) whether it works.
+    - A **Bluetooth adapter connected directly to Home Assistant** on Linux. This is new in v0.8.0 and has had little testing. Read [the note about it](#with-a-direct-bluetooth-adapter) first.
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -83,6 +83,15 @@ To control the device, open the options of the TOPPING BLE entry:
     - **Fresh connection** connects only for a moment at a time. Changes take a few seconds, and changes made on the device appear with a delay of up to a minute.
 
 All options are described in the [reference](docs/usage.md#options).
+
+### With a direct Bluetooth adapter
+
+The steps are the same with a Bluetooth adapter in or on the computer that runs Home Assistant. If Home Assistant runs in a container, first give the container the permissions `NET_ADMIN` and `NET_RAW`, as in the [instructions for Bluetooth](https://www.home-assistant.io/integrations/bluetooth/).
+
+> [!NOTE]
+> **Tried a direct adapter? Please [open an issue](https://github.com/RoniSeppala/ha-topping-ble/issues/new?title=Direct%20Bluetooth%20adapter%3A%20), whether it worked or not.** We could test only one adapter, for a short time and not with Home Assistant OS, so your report shows others what works.
+
+If it does not work for you, use an ESPHome Bluetooth proxy. [More about direct adapters](docs/usage.md#direct-bluetooth-adapter).
 
 ## Before you turn the volume up
 
@@ -171,6 +180,7 @@ Your entity IDs can differ. Nothing happens if a control is unavailable, for exa
 ## Known limitations
 
 - Only the DX5 II is supported so far, and control is available only with the tested firmware, V2.63.
+- A Bluetooth adapter connected directly to Home Assistant is new and was tested with only one adapter. A Home Assistant update could stop it from working. [Details](docs/usage.md#direct-bluetooth-adapter).
 - After the DAC was without power, it may not answer Home Assistant until the TOPPING app has connected to it once.
 - Volume cannot be changed while the device is muted, because the device would unmute itself.
 - The device does not tell whether PEQ is on when Home Assistant connects. The PEQ switch is unknown until it changes, and always in fresh connection mode.
@@ -181,6 +191,7 @@ Your entity IDs can differ. Nothing happens if a control is unavailable, for exa
 ## Troubleshooting
 
 - **The device is not found, or setup fails:** close the TOPPING app, check that the DX5 II is on, and check that your proxy is online, close to the DAC and allows active connections.
+- **It does not work with a direct Bluetooth adapter:** check the [permissions](#with-a-direct-bluetooth-adapter) if Home Assistant runs in a container. Then please [open an issue](https://github.com/RoniSeppala/ha-topping-ble/issues/new?title=Direct%20Bluetooth%20adapter%3A%20). An ESPHome proxy is the alternative.
 - **The DAC does not answer after it was without power:** connect to it once with the TOPPING app, close the app and try again. [More about this](docs/usage.md#after-the-dac-was-without-power).
 - **Controls are unavailable:** look at **Control state**. Often **Device control** is off, or the DAC is in standby.
 - **The volume does not go as high as you want:** check the limit of the active output, and whether the balance is off centre.
@@ -197,6 +208,7 @@ To remove the integration, delete the TOPPING BLE entry in **Settings > Devices 
 ## Getting help and contributing
 
 - [Report a bug or request a feature](https://github.com/RoniSeppala/ha-topping-ble/issues/new/choose). Please attach the [diagnostics download](docs/usage.md#diagnostics-download).
+- [Tell us how a direct Bluetooth adapter works for you](https://github.com/RoniSeppala/ha-topping-ble/issues/new?title=Direct%20Bluetooth%20adapter%3A%20), also if everything is fine.
 - To help with code, tests or documentation, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 This is an independent community project. It is not affiliated with or endorsed by TOPPING, Home Assistant or ESPHome. Available under the [MIT License](LICENSE).
