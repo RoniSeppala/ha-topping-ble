@@ -563,14 +563,52 @@ async def test_coalescing_and_expired_volume_never_write_late(
         await last
     simulation.clients[-1].expected_setters.append((258, 153))
     device.hold = asyncio.Event()
-    with patch.multiple(coordinator, CONTROL_DEADLINE=0.1, VOLUME_COALESCE=0):
+    deadline = "FRESH_DEADLINE" if mode == "fresh" else "CONTROL_DEADLINE"
+    with (
+        patch.object(coordinator, "VOLUME_COALESCE", 0),
+        patch.object(coordinator, deadline, 0.1),
+    ):
         expired = asyncio.create_task(runtime.async_set_volume(-76))
         await reached(device.entered)
         await asyncio.sleep(0.15)
         device.hold.set()
-        with pytest.raises(HomeAssistantError, match="authorisation ended"):
+        with pytest.raises(HomeAssistantError, match="expired before it was sent"):
             await expired
     assert device.settings["volume"] == 153
+
+
+@pytest.mark.parametrize(
+    "command,value,field",
+    [(258, 153, "volume"), (260, 1, "is_mute"), (262, 1, "input_type")],
+    ids=["volume", "mute", "input"],
+)
+async def test_fresh_mode_allows_for_a_slow_connection(
+    simulation: Simulation,
+    setup_control: SetupControl,
+    command: int,
+    value: int,
+    field: str,
+) -> None:
+    """Opening a connection through a proxy can take longer than a persistent write."""
+    device = ControlDevice()
+    entry = await setup_control(
+        device.configure, max_volume_hpa_bal=151, max_volume_lo_bal=151
+    )
+    runtime = entry.runtime_data
+    device.hold = asyncio.Event()
+    with patch.multiple(coordinator, CONTROL_DEADLINE=0.1, VOLUME_COALESCE=0):
+        if command == 258:
+            request = asyncio.create_task(runtime.async_set_volume(-value / 2))
+        elif command == 260:
+            request = asyncio.create_task(runtime.async_set_mute(value))
+        else:
+            request = asyncio.create_task(runtime.async_set_route(command, value))
+        await reached(device.entered)
+        await asyncio.sleep(0.15)
+        device.hold.set()
+        await request
+    simulation.clients[-1].expected_setters.append((command, value))
+    assert entry.runtime_data.data.raw[field] == value
 
 
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])
@@ -1056,7 +1094,7 @@ async def test_fresh_burst_outlives_the_replaced_request_deadline(
     entry = await setup_control(device.configure, max_volume_hpa_bal=151)
     runtime = entry.runtime_data
     device.hold = asyncio.Event()
-    with patch.multiple(coordinator, CONTROL_DEADLINE=0.3, VOLUME_COALESCE=0):
+    with patch.multiple(coordinator, FRESH_DEADLINE=0.3, VOLUME_COALESCE=0):
         first = asyncio.create_task(runtime.async_set_volume(-76))
         await reached(device.entered)
         await asyncio.sleep(0.2)
@@ -2698,7 +2736,7 @@ async def test_level_settings_are_unavailable_outside_their_measured_context(
 ) -> None:
     for changes, unavailable in (
         ({}, set()),
-        ({"output_type": 6}, {"headphone_gain"}),
+        ({"output_type": 6}, set()),
         (
             {"mode": 1, "output_type": 6, "volume": 0},
             {"headphone_gain", "step", "balance"},

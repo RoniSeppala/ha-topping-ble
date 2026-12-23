@@ -178,12 +178,6 @@ def validate_setting_context(status: DeviceStatus, command: int) -> None:
         raise ProtocolError("policy_rejected", "The C presets are not active")
     if command == CMD_CROSSFEED_SIMPLE and status.raw.get("crossfeed_type") != 1:
         raise ProtocolError("policy_rejected", "The S presets are not active")
-    if command == CMD_GAIN and not any(
-        port.startswith("hpa_") for port in _OUTPUT_PORTS[status.output_name or ""]
-    ):
-        raise ProtocolError(
-            "policy_rejected", "Headphone gain needs an active headphone output"
-        )
 
 
 def _active_choice(

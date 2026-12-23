@@ -92,6 +92,9 @@ from .transport import (
 _LOGGER = logging.getLogger(__name__)
 _FAILURE_BACKOFF = (60, 120, 240, 300)
 CONTROL_DEADLINE = 10
+# Includes a poll in progress, a new connection and the reads before the change.
+# Connecting alone has taken longer than 10 s.
+FRESH_DEADLINE = 30
 # Muting, a scene, unmuting and a full status after each take about 12 s.
 RECALL_DEADLINE = 30
 # Delay before one read-only status after a temporary control connection failed.
@@ -462,11 +465,16 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         if not self.available_for(command) or not self._control_authorised():
             raise HomeAssistantError("Device control is unavailable")
         recalls = self._recalls(self.data, command, value)
+        if recalls:
+            allowed = RECALL_DEADLINE
+        elif self._persistent_monitor is None:
+            allowed = FRESH_DEADLINE
+        else:
+            allowed = CONTROL_DEADLINE
         return ControlIntent(
             command,
             value,
-            asyncio.get_running_loop().time()
-            + (RECALL_DEADLINE if recalls else CONTROL_DEADLINE),
+            asyncio.get_running_loop().time() + allowed,
             self.data,
             recalls,
             self._shown_peq,
@@ -960,6 +968,15 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 return
             if muting and request.submitted:
                 raise HomeAssistantError(f"The device stays muted: {error}") from None
+            if (
+                not request.submitted
+                and not request.cancelled
+                and asyncio.get_running_loop().time() >= request.deadline
+            ):
+                raise HomeAssistantError(
+                    "The request expired before it was sent, because the connection "
+                    "took too long. Nothing was changed"
+                ) from None
             raise HomeAssistantError(str(error)) from None
         except CommunicationError as error:
             cleanup_failed = error.cleanup_failed
