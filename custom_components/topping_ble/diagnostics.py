@@ -107,6 +107,7 @@ async def async_get_config_entry_diagnostics(
             "stopping": coordinator.stopping,
             "manual_available": coordinator.manual_available,
             "control_available": coordinator.control_available,
+            "control_state": coordinator.control_state[0],
             "effective_volume_limit": coordinator.effective_volume_limit,
             "volume_target": coordinator.volume_target,
         }

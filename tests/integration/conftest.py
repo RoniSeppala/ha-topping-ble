@@ -474,7 +474,7 @@ def hass_config_dir(hass_tmp_config_dir: str) -> str:
 def peq_queries(request: pytest.FixtureRequest) -> Iterator[None]:
     """Query the PEQ only where the simulated device answers; others count requests."""
     module = request.module.__name__.rpartition(".")[2]
-    attempts = 3 if module in ("test_peq", "test_recall") else 0
+    attempts = 3 if module in ("test_peq", "test_recall", "test_requests") else 0
     with patch.object(transport, "PEQ_ATTEMPTS", attempts):
         yield
 

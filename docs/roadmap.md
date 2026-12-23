@@ -31,8 +31,7 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 | # | Task | Status | Hardware | Depends on |
 | --- | --- | --- | --- | --- |
 | 1.2 | orjson dependency advisories | blocked (no fixed upstream release, [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22)) | no | none |
-| 1.22 | Card readiness: pending values and the reason control is unavailable | planned | yes | none |
-| 1.23 | v0.5.0 acceptance | planned | yes | 1.22; the hardware slot |
+| 1.23 | v0.5.0 acceptance | planned | yes | the hardware slot |
 | 1.24 | v0.5.0 preview release | planned | no | 1.23 |
 | 1.10 | Card toolchain, skeleton and CI | planned | no | 1.24 |
 | 1.11 | Serve and register the card from the integration | planned | no | 1.10 |
@@ -44,11 +43,10 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 
 Goal: resolve [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22) as a dedicated dependency PR once a compatible fixed release exists. The assessment in the issue found none and confirmed that Home Assistant already imports a patched fork instead. Support for that fork currently ends on 31 May 2027, so check the issue again before then and with each Home Assistant update.
 
-### v0.5.0: complete sensors and controls (1.22 to 1.24)
+### v0.5.0: complete sensors and controls (1.23 and 1.24)
 
 Goal: every setting that the official app offers over BLE is readable in Home Assistant, and controllable where the evidence allows it, so that the card starts on a complete and stable set of entities. The [app parity](#app-parity) table lists the settings. Not included, by maintainer decision: PEQ band editing and profile import and export (moved to [Phase 3](#phase-3-later)), cloud presets and Auto EQ.
 
-- **1.22 Card readiness**: show the requested value while a change is pending and keep the newest request, which removes the [known limitation](bluetooth.md#command-execution-and-recovery) on quick repeated changes. Say why control is unavailable. Document the entities and attributes that the card may rely on.
 - **1.23 Acceptance**: every new control in both connection modes, including the plain settings under mute, which were only tested unmuted, plus a short check through an ESPHome proxy.
 
 ### Custom card MVP (1.10 to 1.14)
@@ -64,8 +62,8 @@ Every tool version is checked against its upstream source when 1.10 lands, not t
 
 Safety invariants for every card task:
 
-- The card calls only the standard services of the existing entities (switch, number, select, button). Firmware, ceiling, step and freshness checks stay in the integration, never in the card.
-- Controls follow the entity state. An unavailable or unknown entity is shown as such and offers no action. The volume range, step and maximum come from the entity's `min`, `max`, `step` and `effective_maximum_db`, never from card configuration.
+- The card calls only the standard services of the existing entities (switch, number, select, button), and relies only on the [documented keys and attributes](bluetooth.md#what-dashboards-can-rely-on). Firmware, ceiling, step and freshness checks stay in the integration, never in the card.
+- Controls follow the entity state, and show a requested value as unconfirmed while the entity's `pending` attribute is true. An unavailable or unknown entity is shown as such and offers no action, with the reason from **Control state**. The volume range, step and maximum come from the entity's `min`, `max`, `step` and `effective_maximum_db`, never from card configuration.
 - Volume is sent on release or an explicit step press, not while dragging.
 
 ### 1.10 Card toolchain, skeleton and CI
@@ -78,7 +76,7 @@ Goal: the integration serves the bundle once per Home Assistant process and adds
 
 ### 1.12 Card MVP and visual editor
 
-Goal: power, mute, volume in decibels, input and output selection, and availability and status for one configured DX5 II, using existing entities only. Entities are resolved from the selected device by integration and translation key, with optional explicit entity overrides. Includes the configuration form, the card-picker stub configuration and `setConfig` validation. Acceptance: unit tests with synthetic `hass` objects cover awake, standby, muted, fixed DAC mode (volume unavailable), control disabled, unavailable and unknown states, 0.5 and 1 dB steps, the ceiling taken from the entity, no service call during a drag, step buttons that respect the bounds, and the editor's `config-changed` flow; the rebuilt bundle is committed.
+Goal: power, mute, volume in decibels, input and output selection, and availability and status for one configured DX5 II, using existing entities only. Entities are resolved from the selected device by integration and translation key, plus the `code` attribute for the range switches, with optional explicit entity overrides. Includes the configuration form, the card-picker stub configuration and `setConfig` validation. Acceptance: unit tests with synthetic `hass` objects cover awake, standby, muted, fixed DAC mode (volume unavailable), pending values, every control state, unavailable and unknown states, 0.5 and 1 dB steps, the ceiling taken from the entity, no service call during a drag, step buttons that respect the bounds, and the editor's `config-changed` flow; the rebuilt bundle is committed.
 
 ### 1.13 Card smoke test in a real Home Assistant frontend
 
@@ -134,6 +132,7 @@ Coarse and expected to change.
 - Switches for the enabled inputs, outputs and switching ranges (former 1.19, simulated, [PR 101](https://github.com/RoniSeppala/ha-topping-ble/pull/101)); physical acceptance follows in 1.23.
 - Volume, PEQ and crossfeed memory, line out mode, scenes and remote buttons, with an [option](bluetooth.md#changes-that-can-recall-a-louder-level) for changes that can recall a louder level (former 1.20, simulated, [PR 103](https://github.com/RoniSeppala/ha-topping-ble/pull/103)); physical acceptance follows in 1.23.
 - PEQ slot, gain and filters read from the device, with the largest possible boost as a sensor and in the volume limits (former 1.21, simulated, [PR 105](https://github.com/RoniSeppala/ha-topping-ble/pull/105)); physical acceptance follows in 1.23.
+- Requested values shown until they are confirmed, the newest request kept, a sensor for the reason why control is unavailable, and the [entities and attributes](bluetooth.md#what-dashboards-can-rely-on) that the card may rely on (former 1.22, simulated, [PR 107](https://github.com/RoniSeppala/ha-topping-ble/pull/107)); physical acceptance follows in 1.23.
 - Labels in the diagnostic status sensors, and a fixed list of entity identifiers (former 1.17, [PR 97](https://github.com/RoniSeppala/ha-topping-ble/pull/97)).
 - Options dialog and entity grouping tidied ([PR 89](https://github.com/RoniSeppala/ha-topping-ble/pull/89)), and monitoring and three controls checked through an ESPHome proxy ([PR 91](https://github.com/RoniSeppala/ha-topping-ble/pull/91)).
 - Repository review: agent rules trimmed to what is used, outdated documentation corrected and issue forms added ([PR 72](https://github.com/RoniSeppala/ha-topping-ble/pull/72)), control safety tests strengthened and the integration simplified ([PR 73](https://github.com/RoniSeppala/ha-topping-ble/pull/73)), and one status-read path for both connection modes ([PR 74](https://github.com/RoniSeppala/ha-topping-ble/pull/74)).

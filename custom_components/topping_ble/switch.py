@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
-from .entity import ToppingEntity
+from .entity import ToppingControl
 from .protocol import (
     CMD_MUTE,
     CMD_PEQ_ENABLE,
@@ -61,8 +61,8 @@ async def async_setup_entry(
     )
 
 
-class ToppingSwitch(ToppingEntity, SwitchEntity):
-    """Reflect a confirmed setting and issue explicit commands."""
+class ToppingSwitch(ToppingControl, SwitchEntity):
+    """Reflect a setting and issue explicit commands."""
 
     def __init__(
         self,
@@ -72,19 +72,15 @@ class ToppingSwitch(ToppingEntity, SwitchEntity):
         setter: Callable[[int], Awaitable[None]],
         category: EntityCategory | None = None,
     ) -> None:
-        super().__init__(coordinator, key)
-        self._command = command
+        super().__init__(coordinator, key, command)
         self._field = CONTROL_ARGUMENTS[command][0]
         self._setter = setter
         self._attr_entity_category = category
 
     @property
-    def available(self) -> bool:
-        return super().available and self.coordinator.available_for(self._command)
-
-    @property
     def is_on(self) -> bool | None:
-        return self._flag(self._field)
+        value = self._shown(self._field)
+        return bool(value) if value in (0, 1) else None
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self._setter(1)
@@ -93,7 +89,7 @@ class ToppingSwitch(ToppingEntity, SwitchEntity):
         await self._setter(0)
 
 
-class RangeSwitch(ToppingEntity, SwitchEntity):
+class RangeSwitch(ToppingControl, SwitchEntity):
     """Enable or disable one input, output, filter, PEQ slot or crossfeed preset."""
 
     _attr_entity_category = EntityCategory.CONFIG
@@ -107,24 +103,26 @@ class RangeSwitch(ToppingEntity, SwitchEntity):
         bit: int,
         label: str,
     ) -> None:
-        super().__init__(coordinator, f"{field}_{bit}_control")
+        super().__init__(coordinator, f"{field}_{bit}_control", command)
         self._attr_translation_key = f"{field}_control"
         self._attr_translation_placeholders = {"choice": label}
-        self._command = command
         self._field = field
-        self._bit = bit
-
-    @property
-    def available(self) -> bool:
-        return super().available and self.coordinator.available_for(self._command)
+        self._choice: int = bit
 
     @property
     def is_on(self) -> bool | None:
+        if (requested := self._requested) is not None:
+            return bool(requested)
         mask = self.coordinator.reported(self._field)
-        return bool(mask & (1 << self._bit)) if type(mask) is int else None
+        return bool(mask & (1 << self._choice)) if type(mask) is int else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        # All switches of a range share a translation key, so this tells them apart.
+        return {**super().extra_state_attributes, "code": self._choice}
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        await self.coordinator.async_set_range(self._command, self._bit, True)
+        await self.coordinator.async_set_range(self._command, self._choice, True)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        await self.coordinator.async_set_range(self._command, self._bit, False)
+        await self.coordinator.async_set_range(self._command, self._choice, False)

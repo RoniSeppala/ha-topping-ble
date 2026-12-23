@@ -8,7 +8,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .control import volume_in_half_db
 from .coordinator import ToppingConfigEntry
-from .entity import ToppingEntity
+from .entity import ToppingControl
 from .protocol import BALANCE_VALUES, CMD_BALANCE, CMD_VOLUME, ProtocolError
 
 
@@ -20,22 +20,18 @@ async def async_setup_entry(
     """Register both numbers regardless of the control option."""
     async_add_entities(
         [
-            VolumeControl(entry.runtime_data, "volume_control"),
-            BalanceControl(entry.runtime_data, "balance_control"),
+            VolumeControl(entry.runtime_data, "volume_control", CMD_VOLUME),
+            BalanceControl(entry.runtime_data, "balance_control", CMD_BALANCE),
         ]
     )
 
 
-class VolumeControl(ToppingEntity, NumberEntity):
+class VolumeControl(ToppingControl, NumberEntity):
     """Express measured absolute volume settings in decibels."""
 
     _attr_native_min_value = -99
     _attr_native_unit_of_measurement = "dB"
     _attr_mode = NumberMode.SLIDER
-
-    @property
-    def available(self) -> bool:
-        return super().available and self.coordinator.available_for(CMD_VOLUME)
 
     @property
     def native_step(self) -> float:
@@ -75,14 +71,17 @@ class VolumeControl(ToppingEntity, NumberEntity):
             return None
 
     @property
-    def extra_state_attributes(self) -> dict[str, float | None]:
-        return {"effective_maximum_db": self.coordinator.effective_volume_limit}
+    def extra_state_attributes(self) -> dict[str, object]:
+        return {
+            "effective_maximum_db": self.coordinator.effective_volume_limit,
+            "pending": self.coordinator.volume_target is not None,
+        }
 
     async def async_set_native_value(self, value: float) -> None:
         await self.coordinator.async_set_volume(value)
 
 
-class BalanceControl(ToppingEntity, NumberEntity):
+class BalanceControl(ToppingControl, NumberEntity):
     """Express the channel balance in decibels: negative left, positive right."""
 
     _attr_entity_category = EntityCategory.CONFIG
@@ -93,13 +92,8 @@ class BalanceControl(ToppingEntity, NumberEntity):
     _attr_mode = NumberMode.BOX
 
     @property
-    def available(self) -> bool:
-        return super().available and self.coordinator.available_for(CMD_BALANCE)
-
-    @property
     def native_value(self) -> float | None:
-        status = self.coordinator.data_or_none
-        value = None if status is None else status.raw.get("balance")
+        value = self._shown("balance")
         return value / 10 if type(value) is int and value in BALANCE_VALUES else None
 
     async def async_set_native_value(self, value: float) -> None:

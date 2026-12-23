@@ -63,7 +63,7 @@ Proceed in order, checking the physical settings and the transaction diagnostics
 | BLE connectivity | Confirm the intended address and inspect the validation transaction. | Connection succeeds, expected GATT layout and properties pass, reported write capacity is at least 74 bytes. |
 | Protocol communication | Check subscription, request and reception diagnostics. | Status response validates, framing is identifiable, settings unchanged. |
 | Cleanup | Check unsubscribe and disconnect outcomes before further testing. | Cleanup succeeds, resources resolve and the proxy connection slot is released. |
-| Initial integration operation | Open the registered DX5 II device after the initial refresh. | Initial refresh and cleanup succeed; thirteen monitoring entities, two communication-management buttons and the control entities appear, with every control unavailable. 42 diagnostic sensors and 35 range switches are registered but disabled. Settings unchanged. |
+| Initial integration operation | Open the registered DX5 II device after the initial refresh. | Initial refresh and cleanup succeed; fourteen monitoring entities, two communication-management buttons and the control entities appear, with every control unavailable and **Control state** showing that control is turned off in the options. 42 diagnostic sensors and 35 range switches are registered but disabled. Settings unchanged. |
 | Idle monitoring | Leave the isolated device untouched for ten successful polling cycles at the default interval. | Available states and baseline settings stay consistent. |
 | Polling intervals | In the entry's options select 15, 30 and 60 seconds in turn. Observe at least three completed transactions per interval. | One fresh retrieval after each change, then approximately the selected delay after each cleanup before the next connection. No overlapping transactions or unexpected state changes. |
 | Pause while idle | Clear Monitoring enabled in the entry options. Wait longer than the selected interval and invoke Home Assistant's update entity action. | The device and all its entities remain registered and unavailable. No new status retrieval occurs. |
@@ -122,7 +122,7 @@ Use the same isolated device, firmware, quiet settings and explicit HPA BAL limi
 1. Establish awake, unmuted status at −75.5 dB. Set **Volume control** to −76.0 dB and then −76.5 dB. Verify the physical display, number, raw sensor and unchanged safety settings after each confirmed response.
 2. Restore −75.5 dB through the control and verify that the configured maximum is respected. Change the configured maximum to −76.5 dB without transmitting any setter; verify the louder setting remains reported, a −76.0 dB request is rejected, and an explicit −76.5 dB reduction is accepted. Restore the test limit of −75.5 dB.
 3. Explicitly turn **Power control** off. Confirm standby, continued read-only monitoring, and unavailable volume and mute controls. Wait at least 65 seconds and confirm the retained settings.
-4. Explicitly turn power on. Verify that acknowledgement alone does not publish awake; the switch and sensor should agree with confirmed full status and the physical device. No additional setter is issued during the transition.
+4. Explicitly turn power on. Verify that acknowledgement alone does not publish awake; the switch shows the request with `pending`, and the sensor changes only after confirmed full status and must agree with the physical device. No additional setter is issued during the transition.
 5. With isolated, quiet LO BAL in PRE mode, verify step 1 and a 1 dB volume reduction, then attempt a half-dB request while step 1 is active. The invalid request must be rejected without a setter. Verify that volume adjustment while muted is rejected and mute remains on. Restore PRE, step 0, quiet volume and USB/HPA BAL.
 
 ### Input and output control acceptance test (preview)
@@ -195,6 +195,15 @@ With all physical outputs disconnected, use −90 dB, PRE, low gain, USB and HPA
 5. Reload the entry and confirm that no setter is sent, that **PEQ slot** shows the active slot and that PEQ on/off is unknown.
 6. Select a slot that boosts. Confirm that the filters in the attributes of **PEQ maximum boost** match the app, that the maximum of **Volume control** drops by the boost, and that a louder request is rejected without a setter. In persistent mode, turn PEQ off and confirm that the maximum returns.
 7. Change the slot at the front panel. Confirm that the slot and boost follow, in fresh mode after the next status read.
+
+### Pending request acceptance test (preview)
+
+With all physical outputs disconnected and the quiet baseline above, work in each connection mode.
+
+1. Select another **Display brightness** and, before `pending` ends, the original value. Confirm that the selector shows each choice at once, and that the device ends at the original value without an error.
+2. Start a brightness change and mute at once. Confirm that both are carried out and that the device is muted. Unmute.
+3. Start a brightness change and change **Display theme** at once. Confirm that the second change is rejected with an error, and that the selector returns to the reported value.
+4. Confirm that **Control state** shows Standby in standby, No connection while the Bluetooth route is interrupted, and Available afterwards.
 
 Outstanding device tests are tracked in the [roadmap](roadmap.md).
 

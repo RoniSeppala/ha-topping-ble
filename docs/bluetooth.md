@@ -22,7 +22,7 @@ Establishing the concurrent BLE connection limit would require a separately auth
 
 ## Entities
 
-The integration creates one device for each configured Bluetooth address. Its entities share status retrieval and have stable identifiers across restarts and reloads. Thirteen read-only monitoring entities report status:
+The integration creates one device for each configured Bluetooth address. Its entities share status retrieval and have stable identifiers across restarts and reloads. Fourteen read-only monitoring entities report status:
 
 | Entity | Recorded example | Interpretation |
 | --- | --- | --- |
@@ -39,6 +39,7 @@ The integration creates one device for each configured Bluetooth address. Its en
 | Output mode | PRE | `mode`: PRE (adjustable volume) or DAC (fixed level), as observed on the line outputs |
 | Sampling rate | 48.0 kHz | `sampling`: the eight measured PCM rates from 44.1 to 384 kHz |
 | PEQ maximum boost | 6.5 dB | The most that the active PEQ slot can add at any frequency, see [PEQ slot and filters](#peq-slot-and-filters) |
+| Control state | Available | Whether the device can be controlled, and why not, see [control state](#control-state) |
 
 Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. Input and output labels use the [verified code mappings](protocol.md#status-interpretation). Unknown codes remain visible in the corresponding raw sensor or `code` attribute. Raw values have no assigned unit or conversion. Volume step, volume memory and output mode use the read semantics recorded in [additional supervised status observations](control-protocol.md#additional-supervised-status-observations) on firmware V2.63; other codes, missing fields and invalid values are shown as unknown. Sampling rate uses the [measured codes](protocol.md#sampling-codes). It keeps the last rate after playback stops, so it does not show that audio is playing, and it is unknown in standby, without a signal and for DSD or rates above 384 kHz.
 
@@ -52,8 +53,23 @@ The full status does not hold the PEQ, so the integration reads it with a second
 - **PEQ on/off is not part of the reply.** It stays unknown after connecting until the device reports it. The only known way to read it is to send a setting again, and the integration never sends settings by itself.
 - The reply also holds your preset names. They are never logged, stored or shown.
 - If the device does not answer the query, the slot and boost are unknown until a later query succeeds, and the last known boost still counts for the limits. After three failures in a row the integration stops asking until it is reloaded. Monitoring continues.
-- Muting, standby and other changes that do not need the PEQ wait at most two seconds for a query that is not answered.
+- Muting, standby and other changes that do not need the PEQ wait at most two seconds for a query that is not answered. A control that was still waiting for that query is then rejected, because the present boost is unknown.
+- A volume, unmute or wake request, and other changes that can make the sound louder, are refused if the slot or its boost differs from what Home Assistant showed at the time of the request. The new slot is then shown, so a second request can rely on it.
 - With **Any time, within the volume limits**, a [change that can recall a louder level](#changes-that-can-recall-a-louder-level) unmutes only if the filters of the active slot are certain. If another slot is reported meanwhile, or the filters cannot be read, the device stays muted. If the device has stopped answering the query, the change is rejected before anything is sent.
+
+### Control state
+
+**Control state** says why the control entities are unavailable. It keeps a value while the device cannot be reached, and is unavailable only while monitoring is paused.
+
+| State | Code | Meaning |
+| --- | --- | --- |
+| Available | `available` | The device can be controlled. A single control can still be unavailable because of its own [rules](#device-control), for example **Volume control** while muted |
+| Turned off in the options | `disabled` | **Enable device control** is off |
+| No connection | `no_connection` | The last status retrieval failed |
+| Waiting for confirmation | `confirming` | A standby, wake or aptX change is not confirmed yet |
+| Standby | `standby` | Only **Power control** can be available |
+| Unsupported firmware | `unsupported_firmware` | The firmware differs from the [verified one](#device-control) |
+| Unsupported setting | `unsupported_setting` | Another setting has a value for which control has not been verified. The `detail` attribute names it |
 
 Two buttons manage communication with the device: **Retrieve status** in fresh mode and **Reconnect** in persistent mode (see [connection lifecycle](#connection-lifecycle-and-polling)).
 
@@ -94,6 +110,22 @@ The preview control entities below change the device. They are unavailable until
 | PCM filter range, PEQ range, Crossfeed range (one for each choice) | Switch | Include a choice when switching with the knob or the remote; disabled by default in Home Assistant |
 
 Home Assistant lists PEQ, crossfeed, the scenes and the remote buttons with the main controls on the device page, and the other settings under Configuration.
+
+### What dashboards can rely on
+
+A dashboard card finds an entity by device, integration (`topping_ble`) and translation key, because users can rename entity IDs. The translation key is the last part of the unique ID, `<address>_<key>`. The switches of one range are the exception: they share a key, such as `pcm_options_control`, and their `code` attribute tells them apart. A test fixes the list of keys, and none of them is renamed or removed without a release note.
+
+| Entities | Attribute | Meaning |
+| --- | --- | --- |
+| Switches, selectors, **Volume control** and **Balance** | `pending` | True while the shown value is requested and not confirmed. Not recorded |
+| **Volume control** | `effective_maximum_db` | The loudest level that the configured limits accept now, or none without a limit |
+| Range switches, and diagnostic sensors with labels | `code` | The number that the device uses |
+| **PEQ maximum boost** | `slot`, `left`, `right` | See [PEQ slot and filters](#peq-slot-and-filters) |
+| **Control state** | `detail` | The unsupported setting, or none |
+
+- The control entities show a requested value at once. The read-only sensors, for example **Mute** and **Input**, show only what the device reported.
+- An unavailable control offers no action, and **Control state** says why.
+- The choices of a selector and the range and step of a number can change while it is in use, for example after an output is disabled.
 
 ## Connection lifecycle and polling
 
@@ -159,7 +191,9 @@ The integration communicates only with the selected address. It uses a status qu
 
 ## Device control
 
-Enable **Enable device control** in the integration options to activate the preview control entities. Control is disabled by default on new and existing entries. **Mute control** explicitly mutes when turned on and unmutes when turned off. **Power control** represents awake and standby, **Volume control** uses decibels, shows a pending request's target until it completes or fails, and offers no level louder than the effective configured maximum (or the reported level, when it is louder or the limit is unset), and **Input control** and **Output control** expose the confirmed device-enabled choices.
+Enable **Enable device control** in the integration options to activate the preview control entities. Control is disabled by default on new and existing entries. **Mute control** explicitly mutes when turned on and unmutes when turned off. **Power control** represents awake and standby, **Volume control** uses decibels and offers no level louder than the effective configured maximum (or the reported level, when it is louder or the limit is unset), and **Input control** and **Output control** expose the confirmed device-enabled choices.
+
+Every switch, selector and number shows the requested value while a change is running, with the attribute `pending`. If the change fails, it returns to the reported value and the action reports an error. The read-only sensors always show the confirmed state.
 
 The nine display, PCM filter and polarity selectors offer exactly the values and labels of the official app. They need no volume limit, because they do not change the volume setting. They are unavailable in standby. They work while muted, and do not cancel mute. Each change reads the status before and after, and fails if the setting is not confirmed or if volume, mute, gain, input, output or another safety setting changed. The front panel can also change these settings. In persistent mode the display mode and VU reference level follow at once from recorded notifications; the others follow at the next status read at the latest.
 
@@ -274,9 +308,15 @@ Rapid absolute volume requests coalesce for 150 ms, retaining at most one submit
 
 A newer invalid request reaching the integration invalidates earlier unsent volume requests. In fresh mode, the connection already being opened for a volume request carries the newest requested value. A volume request replaced by a newer volume request before its setter was written finishes without an error, and the newest request reports the outcome. Invalidation for any other reason is reported as an error.
 
-Conflicting requests, external changes, invalidated sessions, option changes and lifecycle interruption discard pending volume. The deadline and authorisation are checked immediately before handing a setter to the Bluetooth backend. Only volume requests are queued; any other request is rejected while another control is running.
+Conflicting requests, external changes, invalidated sessions, option changes and lifecycle interruption discard pending volume. The deadline and authorisation are checked immediately before handing a setter to the Bluetooth backend.
 
-**Known limitation:** the device shows a new value before the integration has confirmed it and updated the entity. If you select the previous value again in that short time, the Home Assistant interface still sees it as the current value. It ignores the selection without an error or a log entry, and the integration receives nothing. Wait until the entity shows the new value, then select again.
+While a control is running, another request is handled as follows:
+
+- **The same setting:** the newest value waits, and replaces an earlier value that was still waiting. The replaced request ends without an error. If the running request already sets that value, nothing more is sent, and both report the same result.
+- **Mute:** waits for the running control, goes before every other waiting request, and replaces a waiting unmute. A temporary mute from a [change that can recall a louder level](#changes-that-can-recall-a-louder-level) then stays on.
+- **Everything else**, including repeated scenes and remote buttons, is rejected with an error.
+
+A request waits for at most 30 seconds. It is checked against the status at the time when it is sent. A request that can make the sound louder is rejected if anything relevant changed on the device since the request was made. Nothing is sent if the connection was lost, the options changed or the integration was unloaded while it waited.
 
 If a control request fails or is cancelled in fresh mode and leaves the entities unavailable, the integration reads the status once, 5 seconds later, instead of waiting for the next poll. This recovery read sends no setter and never repeats the failed request.
 

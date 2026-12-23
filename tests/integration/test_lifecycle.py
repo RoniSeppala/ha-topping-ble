@@ -1,8 +1,11 @@
 """Exercise the coordinator and entry lifecycle through Home Assistant."""
 
 import asyncio
+import json
 import logging
+import re
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
@@ -129,6 +132,7 @@ ENTITY_KEYS = {
         "output_mode",
         "sampling_rate",
         "peq_boost",
+        "control_state",
     },
     "switch": {
         "mute_control",
@@ -229,6 +233,61 @@ SETTING_CONTROLS = (
 )
 
 
+# Status fields whose entities are not named after the field.
+SENSOR_NAMES = {
+    "is_on": "power",
+    "is_mute": "mute",
+    "input_type": "input_code_raw",
+    "output_type": "output_code_raw",
+    "headphone_gain": "headphone_gain_code_raw",
+}
+CONTROL_NAMES = {
+    "is_on": "power",
+    "is_mute": "mute",
+    "input_type": "input",
+    "output_type": "output",
+}
+# Fields without a control, see the inventory in docs/control-protocol.md.
+READ_ONLY_FIELDS = {
+    "device_name",
+    "xmos_version",
+    "mcu_version",
+    "bt_version",
+    "sampling",
+    "dc_detection_sensitivity",
+}
+
+
+def test_every_status_field_has_a_sensor_and_a_control() -> None:
+    # The complete status, recorded from the device.
+    recorded = Path(__file__).parents[1] / "unit/fixtures/dx5_ii_status_wire.json"
+    fields = set(json.loads(recorded.read_text(encoding="utf-8"))["data"])
+    assert len(fields) == 49
+    sensors = {
+        *ENTITY_KEYS["sensor"],
+        *ENTITY_KEYS["binary_sensor"],
+        *DISABLED_SENSOR_KEYS,
+    }
+    # The name of the model is an identifier.
+    assert {
+        field
+        for field in fields
+        if SENSOR_NAMES.get(field, f"{field}_raw") not in sensors
+    } == {"device_name"}
+    controls = {
+        *ENTITY_KEYS["switch"],
+        *ENTITY_KEYS["select"],
+        *ENTITY_KEYS["number"],
+        # The switches of a range, such as input_options_0_control.
+        *(re.sub(r"_\d+_control$", "_control", key) for key in RANGE_KEYS),
+    }
+    assert {
+        field
+        for field in fields
+        if f"{CONTROL_NAMES.get(field, field)}_control" not in controls
+    } == READ_ONLY_FIELDS
+
+
 def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:
     registry = entity_registry.async_get(hass)
     devices = device_registry.async_entries_for_config_entry(
@@ -282,6 +341,8 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
         for entity in entities
         if entity.domain not in ("button", "switch", "number", "select")
         and entity.disabled_by is None
+        # Available without a status, unlike the measurements; see test_requests.py.
+        and entity.translation_key != "control_state"
     }
 
 

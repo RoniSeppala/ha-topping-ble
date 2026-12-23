@@ -1350,7 +1350,9 @@ async def test_control_waits_for_status_and_rejects_concurrent_requests(
         control = asyncio.create_task(entry.runtime_data.async_set_mute(1))
         await asyncio.sleep(0)
         with pytest.raises(HomeAssistantError, match="in progress"):
-            await entry.runtime_data.async_set_mute(1)
+            await entry.runtime_data.async_set_setting(274, 0)
+        with pytest.raises(HomeAssistantError, match="in progress"):
+            await entry.runtime_data.async_set_volume(-80)
         device.hold.set()
         await refresh
         await control
@@ -1903,16 +1905,23 @@ async def test_mute_event_does_not_replace_ack_and_full_verification(
 ) -> None:
     device = ControlDevice()
     entry = await setup_control(device.configure, mode)
-    entity = entity_ids(hass, entry)["mute_control"]
+    entities = entity_ids(hass, entry)
+    entity, reported = entities["mute_control"], entities["mute"]
     device.ack_hold = asyncio.Event()
     operation = asyncio.create_task(turn(hass, entity, 1))
     await reached(device.setter_entered)
     simulation.clients[-1].expected_setters.append((260, 1))
     assert device.mute == 1
-    assert hass.states.is_state(entity, "off")
+    # The switch shows the request, and the sensor only what is confirmed.
+    assert hass.states.is_state(reported, "off")
+    state = hass.states.get(entity)
+    assert state is not None and state.state == "on" and state.attributes["pending"]
     device.ack_hold.set()
     await operation
-    assert hass.states.is_state(entity, "on")
+    assert hass.states.is_state(reported, "on")
+    state = hass.states.get(entity)
+    assert state is not None and state.state == "on"
+    assert not state.attributes["pending"]
 
 
 @pytest.mark.parametrize("trigger", ["disconnect", "reconnect_button"])

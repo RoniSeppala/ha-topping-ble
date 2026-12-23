@@ -408,12 +408,17 @@ def project_control(before: DeviceStatus, command: int, value: int) -> DeviceSta
     return DeviceStatus(MappingProxyType(raw))
 
 
-def answers_peq(status: DeviceStatus) -> bool:
-    """Whether the PEQ query was recorded in this state: awake, known firmware."""
+def known_firmware(status: DeviceStatus) -> bool:
+    """Whether the evidence for this integration comes from the same firmware."""
     return all(
         status.raw.get(field) in _CONTROL_SETTINGS[field]
-        for field in ("xmos_version", "mcu_version", "bt_version", "is_on")
+        for field in ("xmos_version", "mcu_version", "bt_version")
     )
+
+
+def answers_peq(status: DeviceStatus) -> bool:
+    """Whether the PEQ query was recorded in this state: awake, known firmware."""
+    return known_firmware(status) and status.raw.get("is_on") == 1
 
 
 def verify_control(
