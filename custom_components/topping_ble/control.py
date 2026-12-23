@@ -6,12 +6,17 @@ from decimal import Decimal, InvalidOperation
 from .protocol import (
     CMD_BALANCE,
     CMD_CROSSFEED_CONVOLUTION,
+    CMD_CROSSFEED_RANGE,
     CMD_CROSSFEED_SIMPLE,
+    CMD_FILTER_RANGE,
     CMD_GAIN,
     CMD_INPUT,
+    CMD_INPUT_RANGE,
     CMD_INPUT_SWITCHING,
     CMD_MUTE,
     CMD_OUTPUT,
+    CMD_OUTPUT_RANGE,
+    CMD_PEQ_RANGE,
     CMD_POWER,
     CMD_REMOTE_MUTE,
     CMD_STEP,
@@ -20,6 +25,7 @@ from .protocol import (
     OUTPUT_NAMES,
     PEQ_COMMANDS,
     PLAIN_COMMANDS,
+    RANGE_OPTIONS,
     ROUTING_COMMANDS,
     DeviceStatus,
     ProtocolError,
@@ -154,6 +160,49 @@ def validate_setting_context(status: DeviceStatus, command: int) -> None:
         )
 
 
+def _active_choice(
+    status: DeviceStatus, command: int, peq_index: object
+) -> object | None:
+    """Return the range bit of the choice in use, or None while it is unknown."""
+    if command == CMD_PEQ_RANGE:
+        return peq_index
+    if command == CMD_CROSSFEED_RANGE:
+        kind = status.raw.get("crossfeed_type")
+        if kind == 2:
+            return 0
+        field, first = {0: ("convolution", 1), 1: ("simple", 3)}.get(
+            kind if type(kind) is int else -1, ("", 0)
+        )
+        preset = status.raw.get(field)
+        return first + preset if type(preset) is int else None
+    return status.raw.get(
+        {
+            CMD_INPUT_RANGE: "input_type",
+            CMD_OUTPUT_RANGE: "output_type",
+            CMD_FILTER_RANGE: "filter",
+        }[command]
+    )
+
+
+def _validate_range(
+    status: DeviceStatus, command: int, value: int, peq_index: object
+) -> None:
+    """Refuse to disable the choice in use, which makes the device pick another."""
+    mask = status.raw[CONTROL_ARGUMENTS[command][0]]
+    assert type(mask) is int
+    if not (removed := mask & ~value):
+        return
+    active = _active_choice(status, command, peq_index)
+    if type(active) is not int or active < 0:
+        raise ProtocolError(
+            "policy_rejected", "The choice in use is unknown, so none can be disabled"
+        )
+    if removed & (1 << active):
+        raise ProtocolError(
+            "policy_rejected", "The choice in use cannot be disabled; change it first"
+        )
+
+
 def validate_request(command: int, value: int) -> None:
     """Reject every setter or value without independent outgoing evidence."""
     if (
@@ -166,9 +215,17 @@ def validate_request(command: int, value: int) -> None:
 
 
 def validate_policy(
-    status: DeviceStatus, command: int, value: int, options: Mapping[str, object]
+    status: DeviceStatus,
+    command: int,
+    value: int,
+    options: Mapping[str, object],
+    *,
+    peq_index: object = None,
 ) -> None:
-    """Check the live, verified configuration and applicable volume ceiling."""
+    """Check the live, verified configuration and applicable volume ceiling.
+
+    The status does not hold the PEQ slot, so it is given separately if known.
+    """
     validate_request(command, value)
     validate_control_status(status, power=command == CMD_POWER)
     validate_setting_context(status, command)
@@ -190,6 +247,9 @@ def validate_policy(
             "policy_rejected",
             "Automatic input changes could restore a louder volume from memory",
         )
+    if command in RANGE_OPTIONS:
+        _validate_range(status, command, value, peq_index)
+        return
     if command in PLAIN_COMMANDS or command == CMD_STEP:
         return
     if command == CMD_GAIN and value == 0:

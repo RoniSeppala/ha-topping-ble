@@ -53,6 +53,7 @@ from .protocol import (
     EFFECT_COMMANDS,
     LEVEL_OPTIONS,
     PLAIN_COMMANDS,
+    RANGE_OPTIONS,
     ROUTING_COMMANDS,
     DeviceStatus,
     ProtocolError,
@@ -268,6 +269,17 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         ):
             raise HomeAssistantError("Unsupported setting command")
         await self._set_non_volume(command, value)
+
+    async def async_set_range(self, command: int, bit: int, enabled: bool) -> None:
+        """Enable or disable one choice of a range, keeping the others."""
+        if command not in RANGE_OPTIONS:
+            raise HomeAssistantError("Unsupported range command")
+        mask = self.reported(RANGE_OPTIONS[command][0])
+        if type(mask) is not int:
+            raise HomeAssistantError("Unknown enabled choices")
+        await self._set_non_volume(
+            command, mask | (1 << bit) if enabled else mask & ~(1 << bit)
+        )
 
     def reported(self, field: str) -> object:
         """Return the last reported setting, or None while it is unknown."""
@@ -524,19 +536,27 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             )
 
         def policy(status: DeviceStatus) -> None:
-            validate_policy(status, request.command, request.value, self._options)
+            validate_policy(
+                status,
+                request.command,
+                request.value,
+                self._options,
+                peq_index=self.peq_state.get("peq_index"),
+            )
             if request.command in (
                 CMD_VOLUME,
                 CMD_STEP,
                 CMD_BALANCE,
                 *EFFECT_COMMANDS,
                 *ROUTING_COMMANDS,
+                # A mask is written as a whole and must not undo another change.
+                *RANGE_OPTIONS,
             ) or (
                 (request.command == CMD_POWER and request.value == 1)
                 or (request.command == CMD_MUTE and request.value == 0)
                 or (request.command == CMD_GAIN and request.value == 1)
             ):
-                # Never apply an intent capable of raising output to a changed context.
+                # Never apply an intent that depends on the shown state to another one.
                 field = CONTROL_ARGUMENTS[request.command][0]
                 # PEQ settings are not in the status, so only their context counts.
                 previous = request.context.raw.get(field, request.value)

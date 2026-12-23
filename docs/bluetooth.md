@@ -45,7 +45,7 @@ Two buttons manage communication with the device: **Retrieve status** in fresh m
 
 Every other integer field of the recorded 49-field status has a diagnostic sensor named after the protocol field. These 42 sensors are disabled by default; enable them individually in the entity settings. 28 of them have [documented codes](control-protocol.md#setters-for-the-remaining-settings-pr-77) and show the label of the official app, for example **Filter** or **Power trigger**, with the number in the `code` attribute. A code without a label is shown as unknown and remains visible in `code`. The other 14, for example **XMOS version (raw)**, show the integer without interpretation, and the firmware fields are not converted to version strings. A field missing from the device status, or carrying a non-integer value, is shown as unknown. The device name field is not exposed. These sensors are read-only and send no setters.
 
-Thirty-six preview control entities change the device. They are unavailable until **Enable device control** is turned on in the integration options, and remain unavailable whenever the current status does not meet the safety requirements in [device control](#device-control).
+The preview control entities below change the device. They are unavailable until **Enable device control** is turned on in the integration options, and remain unavailable whenever the current status does not meet the safety requirements in [device control](#device-control).
 
 | Entity | Platform | Action |
 | --- | --- | --- |
@@ -71,6 +71,8 @@ Thirty-six preview control entities change the device. They are unavailable unti
 | Crossfeed | Select | Selects off, the C presets or the S presets |
 | Crossfeed C preset | Select | Selects C1 or C2 while the C presets are active |
 | Crossfeed S preset | Select | Selects S1 to S4 while the S presets are active |
+| Enabled input, Enabled output (one for each input and output) | Switch | Enable or disable a choice on the device; disabled by default in Home Assistant |
+| PCM filter range, PEQ range, Crossfeed range (one for each choice) | Switch | Include a choice when switching with the knob or the remote; disabled by default in Home Assistant |
 
 Home Assistant lists PEQ and crossfeed with the main controls on the device page, and the other settings, from the display to balance, under Configuration.
 
@@ -151,6 +153,14 @@ Twelve further selectors and two switches cover the device setup: **Display lang
 - With **Remote mute** set to input-based, changing the input, changing the output while muted and waking while muted are rejected, because it is not known how mute then behaves. The setting itself cannot be changed while muted.
 - **Input switching** cannot be set to Auto Detect while muted, or while volume memory follows the input, because the device could then change to a louder stored volume by itself.
 - A knob function that was chosen on the device can have a code without a known label. The selector then shows unknown, and any listed function can still be selected.
+
+The 35 **range** switches decide which inputs, outputs, PCM filters, PEQ slots and crossfeed presets the device offers. Enable the ones you need in the entity settings. They need PRE mode, and no volume limit:
+
+- The choice in use cannot be disabled, because the device would switch to another one at once. Select another choice first. At least one choice therefore always stays enabled.
+- The PEQ slot in use is unknown until the device reports it, so disabling a PEQ range is rejected until then. Enabling is always possible.
+- **Input control** and **Output control** offer only the enabled inputs and outputs.
+- The device stores each range as a whole. If it changed on the device since the last status, the request is rejected, so that it cannot undo that change.
+- EQ8 to EQ10 can be included in the range, but **PEQ slot** cannot select them, because no such selection has been captured.
 
 **Headphone gain**, **Volume step control** and **Balance** can affect loudness, so they have extra rules. They are unavailable in standby and in fixed DAC mode, and they also work while muted:
 

@@ -771,3 +771,45 @@ def test_input_based_mute_rejects_unmeasured_input_changes_and_wakes() -> None:
     with pytest.raises(ProtocolError, match="Wake while muted"):
         validate_policy(supported(**asleep, remote_mute=1), 256, 1, options)
     validate_policy(supported(is_on=0, remote_mute=1), 256, 1, options)
+
+
+RANGES = [
+    # Command, field, full mask, status that selects a choice, and its bit.
+    (364, "input_options", 15, {"input_type": 2}, 2),
+    (366, "output_options", 127, {"output_type": 6}, 6),
+    (410, "pcm_options", 255, {"filter": 7}, 7),
+    (411, "crossfeed_options", 127, {"crossfeed_type": 0, "convolution": 1}, 2),
+    (411, "crossfeed_options", 127, {"crossfeed_type": 1, "simple": 3}, 6),
+]
+
+
+@pytest.mark.parametrize("command,field,full,active,bit", RANGES)
+def test_a_range_keeps_the_choice_in_use(
+    command: int, field: str, full: int, active: dict[str, object], bit: int
+) -> None:
+    current = supported(**{field: full, **active})
+    only = (1 << bit) | (1 if command == 411 else 0)
+    validate_policy(current, command, only, {})
+    validate_policy(supported(**{**active, field: only}), command, full, {})
+    with pytest.raises(ProtocolError, match="in use cannot be disabled"):
+        validate_policy(current, command, full - (1 << bit), {})
+    for changes in ({"is_on": 0}, {"mode": 1}, {field: None}):
+        with pytest.raises(ProtocolError):
+            validate_policy(
+                supported(**{field: full, **active, **changes}), command, only, {}
+            )
+
+
+def test_an_unknown_choice_in_use_only_allows_enabling() -> None:
+    full = supported(peq_options=2047)
+    partial = supported(peq_options=1023)
+    for slot in (None, True, -1, "1"):
+        validate_policy(partial, 409, 2047, {}, peq_index=slot)
+        with pytest.raises(ProtocolError, match="in use is unknown"):
+            validate_policy(full, 409, 1023, {}, peq_index=slot)
+    validate_policy(full, 409, 1023, {}, peq_index=1)
+    with pytest.raises(ProtocolError, match="in use cannot be disabled"):
+        validate_policy(full, 409, 1023, {}, peq_index=10)
+    for crossfeed in ({"crossfeed_type": None}, {"crossfeed_type": 3}):
+        with pytest.raises(ProtocolError, match="in use is unknown"):
+            validate_policy(supported(crossfeed_options=127, **crossfeed), 411, 63, {})
