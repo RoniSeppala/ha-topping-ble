@@ -1,0 +1,35 @@
+# Not tested in a real Home Assistant
+
+Use this when: preparing a release, adding something that the maintainer cannot test, or checking whether a feature has been tested in everyday use.
+
+This is the one list of everything that is released, or about to be, without a recorded test in a **real Home Assistant**: an installation in normal use, with its own Bluetooth connection to the device. A test installation that exists only for one session does not count, and neither does the private Windows bridge, even with the real device. Such tests are still good evidence, so the list names them. The results are in [verification.md](verification.md), and the rules are in the [release guide](releases.md#features-that-were-not-tested).
+
+**Have you used something from this list?** Please [open an issue](https://github.com/RoniSeppala/ha-topping-ble/issues/new?title=Tested%3A%20), whether it worked or not.
+
+## Features and fixes
+
+| What | Since | Tested instead | Missing | Permission |
+| --- | --- | --- | --- | --- |
+| Bluetooth adapter connected directly ([PR 165](https://github.com/RoniSeppala/ha-topping-ble/pull/165)) | v0.8.0 | Simulated, and with the real device in a test installation in WSL ([results](verification.md#local-adapter-session-v080)) | Home Assistant OS, a normal Linux installation, other adapters, an adapter together with a proxy, several Bluetooth devices, more than 15 minutes | Maintainer, 23 December 2026, for the regular release v0.8.0 |
+| Setup of a DAC that was turned off and on after its discovery ([PR 159](https://github.com/RoniSeppala/ha-topping-ble/pull/159)) | v0.8.0 | Simulated | Any test with the real device | Maintainer, 23 December 2026, for the regular release v0.8.0 |
+| Steps for a DAC that does not answer after it was without power ([PR 161](https://github.com/RoniSeppala/ha-topping-ble/pull/161)) | v0.8.0 | The behaviour was observed on the real device | Following the steps as they are written | Maintainer, 23 December 2026, for the regular release v0.8.0 |
+| Inputs other than USB and OPT, and outputs other than HPA BAL and LO BAL | v0.3.0 | Direct tests with the real device, and some through the bridge ([results](verification.md#v050-acceptance-session-pr-109)) | A recorded result for each choice | Before this rule |
+| Headphone gain, volume step and balance | v0.4.0 | Bridge ([results](verification.md#control-acceptance-session-pr-87)) | A recorded result for each control | Before this rule |
+| PEQ, crossfeed, display settings except brightness and language, VU meter, PCM filter and polarity | v0.4.0 | Bridge ([results](verification.md#control-acceptance-session-pr-87)) | A recorded result for each control | Before this rule |
+| Device setup except the display language, enabled choices, PEQ and crossfeed memory, line out mode, scenes, and remote buttons | v0.5.0 | Bridge ([results](verification.md#v050-acceptance-session-pr-109)) | A recorded result for each control | Before this rule |
+| Action `topping_ble.set_enabled_choices` and its sensors | v0.7.0 | Bridge ([results](verification.md#v070-acceptance-sessions)) | A recorded result | Before this rule |
+
+## Situations
+
+| What | Tested instead |
+| --- | --- |
+| Update from v0.7.1 to v0.8.0 | Updates between earlier versions. Allowed by the maintainer on 23 December 2026 for the regular release v0.8.0 |
+| New installation of v0.7.0 or newer | Updates, and a new installation of v0.6.1 |
+| Cards with a screen reader | The cards were used without one, and tested in real browsers |
+| Firmware other than V2.63, and other models | Nothing. Control stays off with other firmware |
+
+## Keeping the list
+
+- **Add a row** in the pull request that adds or changes the feature, if it will not be tested in a real Home Assistant before it is merged.
+- **Permission** names who allowed the release, when, and for which version and release type. Leave it as "Not given" until the maintainer has said so.
+- **Remove a row** in the pull request that records the test in [verification.md](verification.md). A report from a user counts if it names the versions, the connection and what was tried. Link the report there.

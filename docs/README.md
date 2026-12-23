@@ -14,6 +14,7 @@ Read only what your task needs. Always start with [AGENTS.md](../AGENTS.md), the
 | [cards.md](cards.md) | Pictures of the dashboard cards in two themes. Written for users |
 | [bluetooth.md](bluetooth.md) | Discovery, config flow, connection lifecycle, how control requests are checked and sent, debug messages |
 | [verification.md](verification.md) | What has been tested, how and with which revision |
+| [untested.md](untested.md) | What has not been tested in a real Home Assistant, and who allowed its release |
 | [hardware-testing.md](hardware-testing.md) | Supervised testing on hardware: preparation, acceptance tests, stop conditions |
 | [releases.md](releases.md) | Release preparation, drafts, publication checks |
 | [release-notes-template.md](release-notes-template.md) | Writing release notes, together with the rules in releases.md |

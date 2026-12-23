@@ -4,7 +4,7 @@ Use this when: checking what has been tested, how and with which revision, or re
 
 ## Verification status
 
-The safety-relevant column is the physical Home Assistant test.
+The safety-relevant column is the physical Home Assistant test. It includes test installations. What has not been tested in an installation in normal use is in [a separate list](untested.md).
 
 | Feature | Direct BLE experiments (Windows) | Simulated Home Assistant tests | Physical Home Assistant test | Details |
 | --- | --- | --- | --- | --- |
