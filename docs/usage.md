@@ -318,6 +318,7 @@ If a card is missing or shows "Custom element doesn't exist":
 | Problem | What to do |
 | --- | --- |
 | The DX5 II is not discovered | Check that the device has power, that Bluetooth is available and that a proxy is close to it. Close the TOPPING app on all phones and disconnect the DX5 II from other Bluetooth devices. Then use **Add integration > TOPPING BLE** |
+| The DX5 II is still not discovered after you turned it on | Just after power-on it advertises for about two seconds as `QCC5125`, the name of its Bluetooth chip, and Home Assistant can keep that name. Restart Home Assistant while the device is on |
 | "No Bluetooth adapter capable of active connections is available" | Set up Home Assistant's Bluetooth integration, and check that your ESPHome proxy has [active connections](https://esphome.io/components/bluetooth_proxy/) turned on |
 | Setup fails, or the entities become unavailable | See [another connection](#another-bluetooth-connection). Check that the proxy is online, close to the device and has a free connection slot |
 | Setup says that the device did not answer in time, or the entities stay unavailable after the DAC was without power | Connect to it once with the TOPPING app. See [after the DAC was without power](#after-the-dac-was-without-power) |
