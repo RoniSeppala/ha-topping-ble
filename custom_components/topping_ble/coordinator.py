@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
@@ -106,10 +106,13 @@ CONFIRMATION_WINDOW = 2 * POWER_TRANSITION_TIMEOUT
 _PENDING: HassKey[dict[str, tuple[DeviceStatus, int, int, float]]] = HassKey(
     "topping_ble_pending"
 )
-# The input and output last seen in DAC mode, by address. Recorded: after returning to
-# Preamp, the level belongs to that output, and the next input or output change recalls
-# another one, even with volume memory disabled. Outlives a reload, but not a restart.
-_DAC_ROUTE: HassKey[dict[str, tuple[object, object]]] = HassKey("topping_ble_dac_route")
+# Devices that were seen in DAC mode, with the input and output of the first Preamp status
+# after it. Recorded: the level then belongs to that output, and the next input or output
+# change recalls another one, even with volume memory disabled. Outlives a reload, but
+# not a restart.
+_DAC_ROUTE: HassKey[dict[str, tuple[object, object] | None]] = HassKey(
+    "topping_ble_dac_route"
+)
 
 
 @dataclass
@@ -474,23 +477,36 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         return self.peq.state if self.peq.current else None
 
     def _recalls(self, status: DeviceStatus, command: int, value: int) -> bool:
-        left_dac = self.address in self.hass.data.get(_DAC_ROUTE, {})
+        left_dac = self._left_dac(status)
         return is_recall(status, command, value, left_dac=left_dac)
 
-    def _note_dac_route(self, status: DeviceStatus) -> None:
-        """Remember that DAC mode was used until another input or output is selected."""
-        routes = self.hass.data.setdefault(_DAC_ROUTE, {})
+    def _left_dac(self, status: DeviceStatus) -> bool:
+        """Whether the next input or output change recalls a level because of DAC mode."""
+        routes = self.hass.data.get(_DAC_ROUTE, {})
+        route = (status.raw["input_type"], status.raw["output_type"])
+        return (
+            status.raw["mode"] == 0
+            and self.address in routes
+            and routes[self.address] in (None, route)
+        )
+
+    def note_dac_mode(self) -> None:
+        """Remember that the device was in DAC mode, however briefly."""
+        self.hass.data.setdefault(_DAC_ROUTE, {})[self.address] = None
+
+    def note_dac_route(self, status: DeviceStatus) -> None:
+        """Forget DAC mode once a full status shows a later input or output change."""
+        routes = self.hass.data.get(_DAC_ROUTE, {})
         route = (status.raw["input_type"], status.raw["output_type"])
         if status.raw["mode"] == 1:
+            self.note_dac_mode()
+        elif self.address not in routes:
+            return
+        elif routes[self.address] is None:
+            # A change before this status cannot be ordered, so it does not count.
             routes[self.address] = route
-        elif routes.get(self.address) != route:
-            routes.pop(self.address, None)
-
-    @callback
-    def async_set_updated_data(self, data: DeviceStatus) -> None:
-        """Publish a status, and keep what a later change depends on."""
-        self._note_dac_route(data)
-        super().async_set_updated_data(data)
+        elif routes[self.address] != route:
+            del routes[self.address]
 
     async def _set_non_volume(
         self, command: int, value: int, choice: int | None = None
@@ -698,7 +714,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         self.last_success = datetime.now(UTC)
         self.reconcile_volume_context(status)
         self.confirm_pending(status)
-        self._note_dac_route(status)
+        self.note_dac_route(status)
 
     async def _execute(self, request: ControlIntent) -> None:
         """Run one control, reporting failure through the request that owns it."""
@@ -738,7 +754,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 raise ProtocolError(
                     "policy_rejected", "The boost of the active PEQ slot is not known"
                 )
-            validate_recalled(status, self._options, peq_boost=self.peq.boost())
+            validate_recalled(
+                status,
+                self._options,
+                peq_boost=self.peq.boost(),
+                left_dac=self._left_dac(status),
+            )
 
         recall: Recall | None = None
         if request.recalls:
@@ -774,6 +795,10 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 assert type(mute) is int
                 verify_control(request.context, status, CMD_MUTE, mute)
                 return
+            if self._recalls(status, request.command, request.value):
+                raise ProtocolError(
+                    "state_mismatch", "The device has changed since the request"
+                )
             validate_policy(
                 status,
                 request.command,
@@ -781,6 +806,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 self._options,
                 peq_index=self.peq.reported.get("peq_index"),
                 peq_boost=self.peq.boost(turning_on=request.command == CMD_PEQ_ENABLE),
+                left_dac=self._left_dac(status),
             )
             if request.command in (
                 CMD_VOLUME,
@@ -905,6 +931,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 # power fence; a persistent mute result is projected state.
                 self.last_success = datetime.now(UTC)
                 self.confirm_pending(status)
+                self.note_dac_route(status)
             if request.command == CMD_VOLUME and self._pending_volume is not None:
                 pending = self._pending_volume
                 try:

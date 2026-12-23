@@ -301,21 +301,32 @@ def mutes_first(
     )
 
 
-def _validate_input_memory(status: DeviceStatus) -> None:
+def _validate_input_memory(status: DeviceStatus, *, left_dac: bool = False) -> None:
     """Refuse a state in which the device can recall a level by itself."""
-    if status.raw["volume_memory_mode"] == 0 and status.raw.get("input_option") == 0:
+    if status.raw.get("input_option") != 0:
+        return
+    if status.raw["volume_memory_mode"] == 0:
         raise ProtocolError(
             "policy_rejected",
             "Volume memory follows the input while the device switches inputs "
             "automatically, which could restore a louder volume",
         )
+    if left_dac:
+        raise ProtocolError(
+            "policy_rejected",
+            "After DAC mode, an automatic input change could restore a louder volume",
+        )
 
 
 def validate_recalled(
-    status: DeviceStatus, options: Mapping[str, object], *, peq_boost: int = 0
+    status: DeviceStatus,
+    options: Mapping[str, object],
+    *,
+    peq_boost: int = 0,
+    left_dac: bool = False,
 ) -> None:
     """Decide whether the reported result of a recall may be unmuted."""
-    _validate_input_memory(status)
+    _validate_input_memory(status, left_dac=left_dac)
     validate_policy(status, CMD_MUTE, 0, options, peq_boost=peq_boost)
 
 
@@ -422,6 +433,7 @@ def validate_policy(
     *,
     peq_index: object = None,
     peq_boost: int = 0,
+    left_dac: bool = False,
 ) -> None:
     """Check the live, verified configuration and applicable volume ceiling.
 
@@ -441,14 +453,9 @@ def validate_policy(
         raise ProtocolError(
             "policy_rejected", "Changing this setting under mute is unverified"
         )
-    if (
-        command == CMD_INPUT_SWITCHING
-        and value == 0
-        and status.raw["volume_memory_mode"] == 0
-    ):
-        raise ProtocolError(
-            "policy_rejected",
-            "Automatic input changes could restore a louder volume from memory",
+    if command == CMD_INPUT_SWITCHING and value == 0:
+        _validate_input_memory(
+            DeviceStatus({**status.raw, "input_option": 0}), left_dac=left_dac
         )
     if command in RANGE_OPTIONS:
         _validate_range(status, command, value, peq_index)

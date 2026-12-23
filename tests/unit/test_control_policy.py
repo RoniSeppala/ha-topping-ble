@@ -751,10 +751,13 @@ def test_peq_changes_verify_every_safety_setting(command: int, value: int) -> No
 
 def test_automatic_input_switching_cannot_recall_a_volume_or_run_under_mute() -> None:
     validate_policy(supported(), 362, 0, {})
-    with pytest.raises(ProtocolError, match="louder volume from memory"):
+    with pytest.raises(ProtocolError, match="restore a louder volume"):
         validate_policy(supported(volume_memory_mode=0), 362, 0, {})
     with pytest.raises(ProtocolError, match="under mute"):
         validate_policy(supported(is_mute=1), 362, 0, {})
+    # The first input change after DAC mode recalls a level as well.
+    with pytest.raises(ProtocolError, match="After DAC mode"):
+        validate_policy(supported(), 362, 0, {}, left_dac=True)
     # Manual selection only stops automatic changes.
     validate_policy(supported(volume_memory_mode=0, is_mute=1), 362, 1, {})
 

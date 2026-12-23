@@ -383,12 +383,11 @@ def test_limits_include_the_boost() -> None:
         assert refused(supported(), 258, 150, boost - 1) is expected
         assert refused(supported(), 336, 1, boost) is expected
         assert refused(supported(), 396, 1, boost) is expected
-        with_boost = {"peq_boost": boost}
         if expected:
             with pytest.raises(ProtocolError, match=r"boost of 6 dB"):
-                validate_recalled(muted, LIMIT, **with_boost)
+                validate_recalled(muted, LIMIT, peq_boost=boost)
         else:
-            validate_recalled(muted, LIMIT, **with_boost)
+            validate_recalled(muted, LIMIT, peq_boost=boost)
     # A level that includes the boost stays possible, as does everything that ends it.
     assert not refused(supported(), 258, 180, 40)
     assert refused(supported(), 258, 179, 40)

@@ -238,6 +238,9 @@ class PersistentMonitor:
             if event.field == "enable":
                 # Never in the full status, so a refresh could not confirm it.
                 return
+        if event.field == "mode" and event.value == 1:
+            # The device may return to Preamp before the next full status.
+            self.coordinator.note_dac_mode()
         status = self.coordinator.data
         input_options = status.raw.get("input_options") if status is not None else None
         coupled_route = event.field in ROUTING_FIELDS and (
@@ -585,6 +588,7 @@ class PersistentMonitor:
                 _LOGGER.debug("Persistent monitoring validated and available")
             self.coordinator.last_success = datetime.now(UTC)
             self.coordinator.reconcile_volume_context(result)
+            self.coordinator.note_dac_route(result)
             recovered = (
                 not self._control_dirty
                 and self._event_due is None
