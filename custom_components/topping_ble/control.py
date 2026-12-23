@@ -25,7 +25,6 @@ from .protocol import (
     CMD_PEQ_RANGE,
     CMD_PEQ_SLOT,
     CMD_POWER,
-    CMD_REMOTE_MUTE,
     CMD_STEP,
     CMD_VOLUME,
     CMD_VOLUME_MEMORY,
@@ -175,13 +174,8 @@ def validate_setting_context(status: DeviceStatus, command: int) -> None:
         raise ProtocolError(
             "policy_rejected", "Changing this setting in fixed DAC mode is unverified"
         )
-    if command == CMD_CROSSFEED_CONVOLUTION:
-        if status.raw["is_mute"] != 0:
-            raise ProtocolError(
-                "policy_rejected", "Changing this setting under mute is unverified"
-            )
-        if status.raw.get("crossfeed_type") != 0:
-            raise ProtocolError("policy_rejected", "The C presets are not active")
+    if command == CMD_CROSSFEED_CONVOLUTION and status.raw.get("crossfeed_type") != 0:
+        raise ProtocolError("policy_rejected", "The C presets are not active")
     if command == CMD_CROSSFEED_SIMPLE and status.raw.get("crossfeed_type") != 1:
         raise ProtocolError("policy_rejected", "The S presets are not active")
     if command == CMD_GAIN and not any(
@@ -263,25 +257,31 @@ def depends_on_peq(command: int, value: int) -> bool:
 
 
 def recalls_peq(status: DeviceStatus, command: int) -> bool:
-    """Whether a command can select another PEQ slot from memory."""
+    """Whether a command can select another PEQ slot without naming it."""
     memory = status.raw.get("peq_memory_mode")
     function = button_function(status, command)
     return (
         command in (CMD_PEQ_MEMORY, *SCENE_COMMANDS)
+        # Recorded: this function steps to the next slot.
+        or function == KEY_PEQ
         or ((command == CMD_INPUT or function == KEY_INPUT) and memory == 0)
         or ((command == CMD_OUTPUT or function == KEY_OUTPUT) and memory == 1)
     )
 
 
-def is_recall(status: DeviceStatus, command: int, value: int) -> bool:
+def is_recall(
+    status: DeviceStatus, command: int, value: int, *, left_dac: bool = False
+) -> bool:
     """Whether the level after a command cannot be known before it is sent."""
     if command not in ROUTING_COMMANDS:
         return command in (CMD_LINE_OUT, CMD_VOLUME_MEMORY, *ACTION_COMMANDS)
     if status.raw.get(CONTROL_ARGUMENTS[command][0]) == value:
         return False
     memory = status.raw.get("volume_memory_mode")
-    return memory == (0 if command == CMD_INPUT else 1) or (
-        status.raw.get("headphone_gain") == 1 and memory != 2
+    return (
+        left_dac
+        or memory == (0 if command == CMD_INPUT else 1)
+        or (status.raw.get("headphone_gain") == 1 and memory != 2)
     )
 
 
@@ -296,21 +296,32 @@ def mutes_first(
     )
 
 
-def _validate_input_memory(status: DeviceStatus) -> None:
+def _validate_input_memory(status: DeviceStatus, *, left_dac: bool = False) -> None:
     """Refuse a state in which the device can recall a level by itself."""
-    if status.raw["volume_memory_mode"] == 0 and status.raw.get("input_option") == 0:
+    if status.raw.get("input_option") != 0:
+        return
+    if status.raw["volume_memory_mode"] == 0:
         raise ProtocolError(
             "policy_rejected",
             "Volume memory follows the input while the device switches inputs "
             "automatically, which could restore a louder volume",
         )
+    if left_dac:
+        raise ProtocolError(
+            "policy_rejected",
+            "After DAC mode, an automatic input change could restore a louder volume",
+        )
 
 
 def validate_recalled(
-    status: DeviceStatus, options: Mapping[str, object], *, peq_boost: int = 0
+    status: DeviceStatus,
+    options: Mapping[str, object],
+    *,
+    peq_boost: int = 0,
+    left_dac: bool = False,
 ) -> None:
     """Decide whether the reported result of a recall may be unmuted."""
-    _validate_input_memory(status)
+    _validate_input_memory(status, left_dac=left_dac)
     validate_policy(status, CMD_MUTE, 0, options, peq_boost=peq_boost)
 
 
@@ -335,7 +346,7 @@ def validate_recall(
         equivalent = {
             KEY_MUTE: (CMD_MUTE, 1 - muted),
             KEY_GAIN: (CMD_GAIN, 1 - gain),
-            # It can also turn PEQ on.
+            # It selects the next slot, and may turn PEQ on.
             KEY_PEQ: (CMD_PEQ_ENABLE, 1),
             KEY_CROSSFEED: (CMD_CROSSFEED, 2),
         }.get(-1 if function is None else function)
@@ -343,16 +354,6 @@ def validate_recall(
             validate_policy(status, *equivalent, options, peq_boost=peq_boost)
         return
     mode = options.get(CONF_LOUD_CHANGES)
-    if status.raw["remote_mute"] != 0 and (
-        muted == 1
-        or mode != LOUD_ANY
-        or command in (CMD_INPUT, *SCENE_COMMANDS)
-        or function == KEY_INPUT
-    ):
-        # Mute was only observed to survive these changes when it is not input-based.
-        raise ProtocolError(
-            "policy_rejected", "This change with input-based mute is unverified"
-        )
     if command in ROUTING_COMMANDS:
         if status.raw["mode"] != 0:
             raise ProtocolError(
@@ -427,6 +428,7 @@ def validate_policy(
     *,
     peq_index: object = None,
     peq_boost: int = 0,
+    left_dac: bool = False,
 ) -> None:
     """Check the live, verified configuration and applicable volume ceiling.
 
@@ -442,20 +444,13 @@ def validate_policy(
     if command == CMD_STEP:
         # Rejects a level that the new step cannot represent exactly.
         project_control(status, command, value)
-    if status.raw["is_mute"] != 0 and (
-        command == CMD_REMOTE_MUTE or (command == CMD_INPUT_SWITCHING and value == 0)
-    ):
+    if status.raw["is_mute"] != 0 and command == CMD_INPUT_SWITCHING and value == 0:
         raise ProtocolError(
             "policy_rejected", "Changing this setting under mute is unverified"
         )
-    if (
-        command == CMD_INPUT_SWITCHING
-        and value == 0
-        and status.raw["volume_memory_mode"] == 0
-    ):
-        raise ProtocolError(
-            "policy_rejected",
-            "Automatic input changes could restore a louder volume from memory",
+    if command == CMD_INPUT_SWITCHING and value == 0:
+        _validate_input_memory(
+            DeviceStatus({**status.raw, "input_option": 0}), left_dac=left_dac
         )
     if command in RANGE_OPTIONS:
         _validate_range(status, command, value, peq_index)
@@ -508,11 +503,6 @@ def validate_policy(
         field = CONTROL_ARGUMENTS[command][0]
         _validate_enabled_route(status, command, value)
         if status.raw[field] != value:
-            if command == CMD_INPUT and status.raw["remote_mute"] != 0:
-                raise ProtocolError(
-                    "policy_rejected",
-                    "Changing the input with input-based mute is unverified",
-                )
             memory = status.raw["volume_memory_mode"]
             if (command == CMD_INPUT and memory == 0) or (
                 command == CMD_OUTPUT and memory == 1
@@ -526,24 +516,9 @@ def validate_policy(
                     "policy_rejected",
                     "High-gain routing with volume memory is unverified",
                 )
+            # Mute was observed to survive every input and output only with these.
             if status.raw["is_mute"] == 1 and (
-                fixed_dac
-                or memory != 2
-                or gain != 0
-                or step != 0
-                or offset != 0
-                # With input-based mute, another output is not measured either.
-                or status.raw["remote_mute"] != 0
-                or status.input_name not in ("USB", "OPT")
-                or status.output_name not in ("HPA BAL", "LO BAL")
-                or (
-                    command == CMD_INPUT
-                    and (value not in (0, 1) or status.output_name != "HPA BAL")
-                )
-                or (
-                    command == CMD_OUTPUT
-                    and (value not in (4, 6) or status.input_name != "USB")
-                )
+                fixed_dac or gain != 0 or step != 0 or offset != 0
             ):
                 raise ProtocolError(
                     "policy_rejected",
@@ -584,10 +559,10 @@ def validate_policy(
         command == CMD_POWER
         and value == 1
         and status.raw["is_mute"] == 1
-        and (fixed_dac or gain != 0 or offset != 0 or status.raw["remote_mute"] != 0)
+        and (fixed_dac or gain != 0 or offset != 0)
     ):
         # Waking clears mute, so the ceiling above must hold. Only low-gain
-        # preamplifier operation with centred balance and device mute has been measured.
+        # preamplifier operation with centred balance has been measured.
         raise ProtocolError(
             "policy_rejected", "Wake while muted is unverified for this configuration"
         )

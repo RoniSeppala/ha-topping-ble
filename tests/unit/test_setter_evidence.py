@@ -495,7 +495,7 @@ def test_no_recorded_setting_cancels_mute() -> None:
     }
     # Only the explicit unmute does.
     assert cancelled == {260}
-    # Command 400 was sent under mute in a later session; 398 is refused there.
+    # Command 400 was sent under mute in a later session; 398 in the one after it.
     assert muted == IMPLEMENTED - LATER - {398, 400}
 
 

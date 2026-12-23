@@ -541,6 +541,133 @@ async def test_line_out_mode_needs_a_zero_limit_and_returns(
     assert hass.states.is_state(entities["volume_raw"], "151")
 
 
+@MODES
+@pytest.mark.parametrize("loud", ["muted", "limits", "any"])
+@pytest.mark.parametrize(
+    "key,option,change,way_back",
+    [
+        ("output_control", "HPA BAL", (264, 4), ("LO BAL", (264, 6))),
+        ("input_control", "OPT", (262, 1), ("USB", (262, 0))),
+    ],
+)
+async def test_the_route_change_after_dac_mode_recalls_a_level(
+    hass: HomeAssistant,
+    mode: str,
+    setup_control: SetupControl,
+    loud: str,
+    key: str,
+    option: str,
+    change: Step,
+    way_back: tuple[str, Step],
+) -> None:
+    """Recorded: this happens with volume memory disabled, after any volume change."""
+    device = RecallDevice()
+    device.settings |= {"output_type": 6, "mode": 1, "volume": 0}
+    device.mute = 1
+    device.recalled[288] = {"volume": 151}
+    device.recalled[change[0]] = {"volume": LOUD}
+    entry = await setup_control(device.configure, mode, loud_changes=loud, **LIMITS)
+    entities = entity_ids(hass, entry)
+    await select(hass, entities["mode_control"], "Preamp")
+    await entry.runtime_data.async_set_mute(0)
+    await entry.runtime_data.async_set_volume(-76)
+    # A reload does not change what the device recalls.
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await wait_until(lambda: entry.runtime_data.control_available)
+    device.sent.clear()
+
+    if loud == "any":
+        await select(hass, entities[key], option)
+        assert device.sent == [change]
+    elif loud == "limits":
+        with pytest.raises(HomeAssistantError, match="stays muted"):
+            await select(hass, entities[key], option)
+        assert device.sent == [MUTE, change]
+        assert device.mute == 1
+    else:
+        with pytest.raises(HomeAssistantError, match="mute the device first"):
+            await select(hass, entities[key], option)
+        assert device.sent == []
+        await entry.runtime_data.async_set_mute(1)
+        await select(hass, entities[key], option)
+        assert device.sent == [MUTE, change]
+    assert hass.states.is_state(entities["volume_raw"], str(LOUD))
+
+    # The level is the general one again, so later changes keep it.
+    device.recalled.clear()
+    device.settings["volume"] = 151
+    await entry.runtime_data.async_request_refresh()
+    await wait_until(lambda: hass.states.is_state(entities["volume_raw"], "151"))
+    if device.mute:
+        await entry.runtime_data.async_set_mute(0)
+    device.sent.clear()
+    await select(hass, entities[key], way_back[0])
+    assert device.sent == [way_back[1]]
+
+
+@MODES
+async def test_routes_stay_available_in_dac_mode(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    """Every level in DAC mode is the fixed one, so nothing unknown is recalled."""
+    device = RecallDevice()
+    device.settings |= {"output_type": 6, "mode": 1, "volume": 0}
+    entry = await setup_control(
+        device.configure, mode, max_volume_lo_se=0, max_volume_lo_bal=0
+    )
+    entities = entity_ids(hass, entry)
+    await select(hass, entities["output_control"], "LO ALL")
+    await select(hass, entities["input_control"], "OPT")
+    assert device.sent == [(264, 2), (262, 1)]
+
+
+@MODES
+async def test_a_route_changed_before_leaving_dac_mode_does_not_end_the_protection(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    """The device can be changed between two status reads."""
+    device = RecallDevice()
+    device.settings |= {"output_type": 6, "mode": 1, "volume": 0}
+    entry = await setup_control(device.configure, mode, **LIMITS)
+    entities = entity_ids(hass, entry)
+    device.settings |= {"input_type": 1, "mode": 0, "volume": 151}
+    await entry.runtime_data.async_request_refresh()
+    await wait_until(lambda: hass.states.is_state(entities["volume_raw"], "151"))
+    with pytest.raises(HomeAssistantError, match="mute the device first"):
+        await select(hass, entities["output_control"], "HPA BAL")
+    assert device.sent == []
+
+
+@pytest.mark.parametrize("requested_before", [False, True])
+async def test_a_short_visit_to_dac_mode_counts(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    setup_control: SetupControl,
+    requested_before: bool,
+) -> None:
+    """The device returns to Preamp before the status is read again."""
+    device = RecallDevice()
+    entry = await setup_control(device.configure, "persistent", **LIMITS)
+    entity = entity_ids(hass, entry)["output_control"]
+
+    def visit() -> None:
+        for value in (1, 0):
+            simulation.clients[-1].emit(event_frame(288, mode=value))
+
+    if requested_before:
+        async with entry.runtime_data._persistent_monitor._operation:
+            task = hass.async_create_task(select(hass, entity, "LO BAL"))
+            await wait_until(lambda: entry.runtime_data._intent is not None)
+            visit()
+        with pytest.raises(HomeAssistantError, match="changed since the request"):
+            await task
+    else:
+        visit()
+        with pytest.raises(HomeAssistantError, match="mute the device first"):
+            await select(hass, entity, "LO BAL")
+    assert device.sent == []
+
+
 async def test_line_out_mode_is_refused_without_a_zero_limit(
     hass: HomeAssistant, setup_control: SetupControl
 ) -> None:

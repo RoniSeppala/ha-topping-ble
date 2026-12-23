@@ -138,7 +138,7 @@ The [PR 13 captures](persistent-ble.md#physical-state-change-notifications) and 
 | 264 | `output_type` | Integer | Reconcile full status including associated volume |
 | 288 | `mode` | Integer | Reconcile full status and associated volume |
 | 354 | `headphone_gain` | Integer | Publish observed codes 0, 1; reconcile other codes |
-| 298 | `sampling` | Integer | Trigger reconciliation |
+| 298 | `sampling` | Integer | Update state. Repeated for some seconds after a USB mode change |
 | 330 | `peq_index` | Integer | Publish the slot and trigger reconciliation |
 | 336 | `enable` | Boolean | Normalise to integer 0 or 1 and publish PEQ on/off; the full status cannot confirm it. A [`378` that repeats the current mode](control-protocol.md#setters-for-the-remaining-settings-pr-77) makes the device report it |
 | 344 | `display_mode` | Integer | Publish the code |

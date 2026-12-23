@@ -259,12 +259,19 @@ def test_muted_routing_only_in_verified_context() -> None:
     for changed in (
         {"step": 1, "volume": 82},
         {"headphone_gain": 1},
-        {"volume_memory_mode": 0},
+        {"balance": 5},
     ):
         with pytest.raises(ProtocolError, match="unverified"):
             validate_policy(DeviceStatus({**muted.raw, **changed}), 264, 6, options)
-    with pytest.raises(ProtocolError, match="Muted routing"):
-        validate_policy(muted, 262, 2, options)
+    for memory, command, values in (
+        (2, 262, (1, 2, 3)),
+        (1, 262, (1, 2, 3)),
+        (2, 264, (0, 1, 2, 3, 5, 6)),
+        (0, 264, (0, 1, 2, 3, 5, 6)),
+    ):
+        current = DeviceStatus({**muted.raw, "volume_memory_mode": memory})
+        for value in values:
+            validate_policy(current, command, value, dict.fromkeys(LIMIT_KEYS, 164))
 
 
 def test_muted_wake_requires_the_limits_of_an_unmute() -> None:
@@ -362,16 +369,12 @@ def test_high_gain_routing_requires_memory_to_follow_output(
 @pytest.mark.parametrize(
     "command,value,changes",
     [
-        (262, 1, {"volume_memory_mode": 1}),
         (262, 1, {"headphone_gain": 1}),
         (262, 1, {"step": 1, "volume": 82}),
-        (262, 1, {"input_type": 2}),
-        (262, 1, {"output_type": 6}),
-        (262, 3, {}),
-        (264, 6, {"input_type": 1}),
-        (264, 6, {"output_type": 3}),
-        (264, 5, {}),
-        (264, 6, {"remote_mute": 1}),
+        (262, 1, {"balance": 5}),
+        (264, 6, {"headphone_gain": 1}),
+        (264, 6, {"step": 1, "volume": 82}),
+        (264, 6, {"balance": -5}),
     ],
 )
 def test_muted_routing_rejects_every_unmeasured_change(
@@ -721,18 +724,17 @@ def test_a_crossfeed_preset_needs_its_active_type(
         validate_policy(status, command, 1, dict.fromkeys(LIMIT_KEYS, 100))
 
 
-def test_only_the_untested_effect_is_refused_under_mute() -> None:
+def test_effects_can_change_under_mute() -> None:
     options = dict.fromkeys(LIMIT_KEYS, 0)
     for command, value, crossfeed in (
         (330, 2, 2),
         (336, 0, 2),
         (396, 1, 2),
+        (398, 1, 0),
         (400, 1, 1),
     ):
         status = supported(is_mute=1, crossfeed_type=crossfeed)
         validate_policy(status, command, value, options)
-    with pytest.raises(ProtocolError, match="under mute"):
-        validate_policy(supported(is_mute=1, crossfeed_type=0), 398, 1, options)
 
 
 @pytest.mark.parametrize("command,value", [(330, 2), (336, 0)])
@@ -748,31 +750,28 @@ def test_peq_changes_verify_every_safety_setting(command: int, value: int) -> No
 
 def test_automatic_input_switching_cannot_recall_a_volume_or_run_under_mute() -> None:
     validate_policy(supported(), 362, 0, {})
-    with pytest.raises(ProtocolError, match="louder volume from memory"):
+    with pytest.raises(ProtocolError, match="restore a louder volume"):
         validate_policy(supported(volume_memory_mode=0), 362, 0, {})
     with pytest.raises(ProtocolError, match="under mute"):
         validate_policy(supported(is_mute=1), 362, 0, {})
+    # The first input change after DAC mode recalls a level as well.
+    with pytest.raises(ProtocolError, match="After DAC mode"):
+        validate_policy(supported(), 362, 0, {}, left_dac=True)
     # Manual selection only stops automatic changes.
     validate_policy(supported(volume_memory_mode=0, is_mute=1), 362, 1, {})
 
 
-@pytest.mark.parametrize("value", [0, 1])
-def test_remote_mute_cannot_change_under_mute(value: int) -> None:
-    validate_policy(supported(), 408, value, {})
-    with pytest.raises(ProtocolError, match="under mute"):
-        validate_policy(supported(is_mute=1), 408, value, {})
-
-
-def test_input_based_mute_rejects_unmeasured_input_changes_and_wakes() -> None:
+def test_input_based_mute_follows_the_rules_of_device_mute() -> None:
     options = dict.fromkeys(LIMIT_KEYS, 0)
-    with pytest.raises(ProtocolError, match="input-based mute"):
-        validate_policy(supported(remote_mute=1), 262, 1, options)
-    validate_policy(supported(remote_mute=1), 264, 6, options)
-    asleep = {"is_on": 0, "is_mute": 1}
-    validate_policy(supported(**asleep), 256, 1, options)
-    with pytest.raises(ProtocolError, match="Wake while muted"):
-        validate_policy(supported(**asleep, remote_mute=1), 256, 1, options)
-    validate_policy(supported(is_on=0, remote_mute=1), 256, 1, options)
+    for muted in (0, 1):
+        # Recorded: these keep mute, and only waking clears it, with both settings.
+        current = supported(remote_mute=1, is_mute=muted)
+        for command, value in ((262, 1), (264, 6), (408, 0), (408, 1)):
+            validate_policy(current, command, value, options)
+        asleep = supported(is_on=0, is_mute=muted, remote_mute=1)
+        validate_policy(asleep, 256, 1, options)
+        with pytest.raises(ProtocolError, match="exceeds"):
+            validate_policy(asleep, 256, 1, dict.fromkeys(LIMIT_KEYS, 160))
 
 
 RANGES = [

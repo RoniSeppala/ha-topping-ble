@@ -159,7 +159,7 @@ Validated power, volume, mute, known input and known gain events update monitori
 
 Power changes also schedule full status reconciliation, since associated settings can change without separate notifications. The [standby and wake investigation](persistent-ble.md#standby-and-wake-investigation-pr-15) confirmed power events and successful status retrieval on retained connections throughout standby. Output changes schedule a full status refresh because the output selection can also change volume without a separate notification. While output reconciliation is pending, the previous coherent output/volume pair is retained, including when a volume notification arrives.
 
-Sampling and PEQ-index events and unrecognised input or gain codes also cause reconciliation. Independent events arriving during a request are retained when a response could otherwise overwrite them, with a follow-up refresh for ambiguous ordering. The full response remains the source for unreported changes.
+PEQ-index events and unrecognised input or gain codes also cause reconciliation. Independent events arriving during a request are retained when a response could otherwise overwrite them, with a follow-up refresh for ambiguous ordering. The full response remains the source for unreported changes.
 
 Refresh triggers are coalesced with a 500 ms debounce and a maximum two-second debounce window, with at least two seconds between a completed request and the next request.
 
@@ -203,8 +203,7 @@ Twelve further selectors and two switches cover the device setup: **Display lang
 - **USB mode** interrupts USB audio, and the computer detects the device again.
 - Turning **Remote control** off disables the infrared remote until it is turned on again here, in the app or on the device.
 - **aptX** restarts the device's Bluetooth. The device accepts the change and then stops answering, so the controls stay unavailable until a new connection confirms it, normally within half a minute. The change is never sent again. If the status does not confirm it, control stays closed for up to 30 seconds after the change, and the switch then shows the reported state.
-- With **Remote mute** set to input-based, changing the input, changing the output while muted and waking while muted are rejected, because it is not known how mute then behaves. The setting itself cannot be changed while muted.
-- **Input switching** cannot be set to Auto Detect while muted, or while volume memory follows the input, because the device could then change to a louder stored volume by itself.
+- **Input switching** cannot be set to Auto Detect while muted, or while volume memory follows the input, or directly after DAC mode, because the device could then change to a louder stored volume by itself.
 - A knob function that was chosen on the device can have a code without a known label. The selector then shows unknown, and any listed function can still be selected.
 
 The 35 **range** switches decide which inputs, outputs, PCM filters, PEQ slots and crossfeed presets the device offers. Enable the ones you need in the entity settings. They need PRE mode, and no volume limit:
@@ -225,7 +224,7 @@ The 35 **range** switches decide which inputs, outputs, PCM filters, PEQ slots a
 **PEQ**, **PEQ slot**, **Crossfeed**, **Crossfeed C preset** and **Crossfeed S preset** change the sound itself, so they have their own rules:
 
 - **A PEQ slot can boost the signal beyond the volume setting.** The [volume limits](#maximum-volume-limits) include the largest possible boost of the active slot. The filters of another slot are read only after it has been selected, so **selecting a slot can make the sound louder than the limit**. The controls then reject every louder change. Turning PEQ off can also make the sound louder, if the slot lowers the level. Lower the volume before changing them for the first time.
-- Every change needs the limits of all active outputs, and the current volume must be within them. The controls are unavailable in standby and in fixed DAC mode. They work while muted, except Crossfeed C preset, which has not been tested under mute. Each preset control is available only while Crossfeed is set to its presets.
+- Every change needs the limits of all active outputs, and the current volume must be within them. The controls are unavailable in standby and in fixed DAC mode. They work while muted. Each preset control is available only while Crossfeed is set to its presets.
 - PEQ on/off is unknown until the device reports it on the present persistent connection, which it does after a change made here or at the front panel and, for some changes, after an output change. In fresh mode it stays unknown. Changes made while it is unknown are still confirmed by the device's reply. While PEQ is unknown, Home Assistant shows separate on and off buttons (lightning bolts) instead of a toggle.
 - Because the current value is not reliable, a PEQ command is always sent, even when the value looks unchanged. A slot change takes about two seconds longer than other changes, because the device then sends the filters of the new slot, which must arrive before the next command.
 
@@ -246,6 +245,7 @@ The device stores more than one volume. Some changes recall a stored one, and no
 - **Volume memory control** and **Line out mode**
 - **Recall scene C1** and **Recall scene C2**
 - **Input control** while volume memory follows the input, and **Output control** while it follows the output. With high gain, both count unless volume memory is disabled.
+- The first input or output change after DAC mode
 - **Press remote button A** or **B**, when its function is Input Select or Output Select
 
 The option **Allow changes that can recall a louder level** decides what happens:
@@ -260,13 +260,13 @@ The option **Allow changes that can recall a louder level** decides what happens
 - Unless changes are allowed without protection, volume memory cannot follow the input while **Input switching** is on Auto Detect, because the device could then recall a level by itself. A scene that ends in this combination stays muted.
 - If a step fails or is interrupted, the device can stay muted. Nothing is repeated. Check the level, then unmute.
 - With the middle choice, the limit of the present output must be set, or of the new output for an output change. A scene can select any output, so its limit is checked afterwards.
-- With **Remote mute** set to input-based, the first two choices reject all of these changes, because it is not known whether mute then holds. The third rejects those that can change the input, and all of them while muted.
 - If the function of a remote button was changed on the device and Home Assistant does not show it yet, the press is rejected. Try again after the next status.
-- **DAC mode** plays at full level on the line outputs. It can be selected only with USB or OPT as input, LO BAL or LO ALL as output, low gain, 0.5 dB steps and disabled volume memory. The first two choices also need 0 dB limits on the line outputs and centred balance. In DAC mode, volume memory, scenes and the remote buttons are unavailable. Returning to **Preamp** recalls the earlier volume.
+- **DAC mode** plays at full level on the line outputs. It can be selected only with USB or OPT as input, LO BAL or LO ALL as output, low gain, 0.5 dB steps and disabled volume memory. The first two choices also need 0 dB limits on the line outputs and centred balance. In DAC mode, volume memory, scenes and the remote buttons are unavailable. Returning to **Preamp** recalls the level of that output, which can differ from the level before.
+- After **DAC mode**, the next input or output change recalls another level, even with volume memory disabled and even if you changed the volume in between. It therefore follows this option too. Home Assistant only knows this if it saw DAC mode: in persistent mode while connected, in fresh mode if a status was read during it. It forgets it when Home Assistant itself restarts. In other cases, mute the device before the first input or output change after DAC mode.
 
 **Scenes** store most settings, and more than the official app says: also volume memory and the enabled inputs and outputs. The device needs about five seconds to apply a scene and report the result. Scenes can only be recalled here, not saved. Save them on the device or in the app.
 
-**Press remote button A** and **B** follow the rules of the function assigned to the button. A button that switches mute, gain, PEQ or crossfeed needs what those controls need. If the function is unknown, the button is unavailable. Button B uses a command captured from the official app that has not been sent directly.
+**Press remote button A** and **B** follow the rules of the function assigned to the button. A button that switches mute, gain, PEQ or crossfeed needs what those controls need. If the function is unknown, the button is unavailable.
 
 ### Maximum volume limits
 
@@ -284,7 +284,7 @@ The volume entity reports its effective maximum as an attribute. Limits are enfo
 
 Volume memory following an output or input can restore a different volume and headphone gain. Input changes with Follow Input, output changes with Follow Output, and high-gain routing without disabled volume memory therefore follow the option for [changes that can recall a louder level](#changes-that-can-recall-a-louder-level). Disabled memory permits both directions in PRE mode, subject to the live safety settings, enabled choices and applicable caps.
 
-Output changes require configured limits on both the present and destination physical outputs. Muted routing that recalls no other level is available in both directions for the measured low-gain, 0.5 dB, disabled-memory USB/OPT and HPA BAL/LO BAL route pairs; all four directions were physically observed.
+Output changes require configured limits on both the present and destination physical outputs. While muted, a change that recalls no other level needs low gain, 0.5 dB steps, centred balance and PRE mode. Mute was observed to hold for every input and output in this configuration, with each volume memory setting.
 
 Waking the device from muted standby also unmutes it (see [control protocol](control-protocol.md#home-assistant-acceptance-observations-pr-53)). Wake while muted is therefore accepted only when the stored volume is within the configured limits, and completes only when full status reports the device awake and unmuted. It is rejected for fixed DAC output, high gain and balance off centre, where it is unverified.
 
@@ -503,3 +503,38 @@ On 22 December 2026 the maintainer checked revision `b8c9398` of `main` in their
 | 45 minutes without interaction | Pass: the power entity was never unavailable, and the device settings were unchanged |
 
 The other controls, fresh mode and recovery after a lost connection were not repeated through the proxy. Selecting a previous value again very quickly was sometimes ignored; see the known limitation under [command execution](#command-execution-and-recovery). PR 89 later changed only the options dialog and the grouping of entities.
+
+#### v0.5.0 acceptance session (PR 109)
+
+On 23 December 2026 the maintainer supervised a third session with the same bridge and device firmware. All outputs and triggers were disconnected, so louder levels were recalled without anything connected. The baseline was USB, HPA BAL, PRE, low gain, 0.5 dB steps, −90 dB and volume memory Disabled. It started with revision `8807ef2`; the fixes were then tested with revisions `a2f7f01`, `c7447d3` and `1a9c5bd`. The same limits on what a bridge verifies apply.
+
+| Area | Fresh | Persistent |
+| --- | --- | --- |
+| Every device setup selector and switch: another value and back, under mute except **Input switching** and **Remote mute** | Pass | Pass |
+| One choice of each range off and on; the choice in use | Pass | Pass; refused, nothing sent |
+| USB mode, then another control | Pass | **Failed**, passed after the fix |
+| aptX off and on; controls available again after 23 to 26 s | Pass | Pass |
+| PEQ and crossfeed memory, all settings | Pass | Pass |
+| PEQ slots EQ1 to EQ7: boost, filters and offered maximum | Pass | Pass |
+| Remote button A with mute and brightness; with PEQ | Pass | Pass; **slot not updated**, passed after the fix |
+| Loud changes, only while muted: volume memory, both scenes | Pass | Pass; refused while unmuted, nothing sent |
+| Loud changes within the limits: level above the limit | Pass | Pass: muted first, then left muted with an error |
+| Loud changes within the limits: level below the limit | Pass | Pass: muted, changed and unmuted |
+| Loud changes at any time | Pass | Pass: one command |
+| DAC mode on LO BAL and back, then an output change | Pass | **Unexpected level**, passed after the fix |
+| Quick re-selection, and mute during other changes | Pass | Pass |
+| Standby and wake | **Wake expired** in 3 of 4 first tries; the second try passed | Pass |
+| Volume, and reload without a setter | Pass | Pass |
+| Basic controls, standby and wake with **Power trigger** 12V, **Trigger output** Follow Line Out and **Remote mute** Input-based | Not run | Pass |
+| Crossfeed C preset under mute; wake from muted standby with input-based mute (revision `1a9c5bd`) | Not run | Pass; the wake unmuted at the stored −90 dB |
+| Changes at the front panel while muted: language, volume memory, output, line out mode DAC and back | Not run | Pass: followed, nothing sent |
+| Unmuted output change after the DAC visit at the front panel | Not run | Pass: refused, nothing sent |
+
+- **Defects found and fixed**
+    - After a quick reconnection, the device first sent the rest of an earlier reply, and the connection was closed. This rest is now skipped.
+    - After a USB mode change, repeated sampling reports blocked the next controls for some seconds.
+    - A remote button with the PEQ function selects the next slot. The old slot stayed in place, and with it the old boost in the volume limits.
+    - The first input or output change after DAC mode recalled another level although volume memory was disabled. It now follows the option for loud changes.
+- **Mute held** in every direct test: all four inputs and seven outputs with each volume memory setting, both input switching modes, and all recalls with input-based mute. It also held during the changes at the front panel, including the fixed 0 dB of DAC mode. The rules that refused these changes were removed.
+- **Direct tests of the remote buttons**: all 13 functions with button A under mute, and brightness and mute with button B.
+- **Known limitation, fresh mode**: after standby, the first new connection often took a little more than 10 seconds with this bridge, so the wake request expired before anything was sent. Repeating it worked. Other connections took 0.1 to 4 s. One unmute expired for the same reason. Persistent mode is not affected, because it stays connected.

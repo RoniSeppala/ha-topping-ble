@@ -383,12 +383,11 @@ def test_limits_include_the_boost() -> None:
         assert refused(supported(), 258, 150, boost - 1) is expected
         assert refused(supported(), 336, 1, boost) is expected
         assert refused(supported(), 396, 1, boost) is expected
-        with_boost = {"peq_boost": boost}
         if expected:
             with pytest.raises(ProtocolError, match=r"boost of 6 dB"):
-                validate_recalled(muted, LIMIT, **with_boost)
+                validate_recalled(muted, LIMIT, peq_boost=boost)
         else:
-            validate_recalled(muted, LIMIT, **with_boost)
+            validate_recalled(muted, LIMIT, peq_boost=boost)
     # A level that includes the boost stays possible, as does everything that ends it.
     assert not refused(supported(), 258, 180, 40)
     assert refused(supported(), 258, 179, 40)
@@ -404,7 +403,7 @@ def test_fixed_level_ignores_the_boost() -> None:
         validate_policy(fixed, 260, 0, LIMIT, peq_boost=0)
 
 
-def test_button_that_toggles_peq_counts_as_turning_it_on() -> None:
+def test_button_that_steps_the_peq_counts_as_turning_it_on() -> None:
     status = supported(remote_a_key_function=6)
     validate_recall(status, 384, 0, LIMIT, peq_boost=11)
     with pytest.raises(ProtocolError, match="possible PEQ boost"):
@@ -450,6 +449,9 @@ def test_commands_that_recall_a_slot() -> None:
             assert recalls_peq(status, command) is (route == needed)
         for command in (258, 260, 330, 336, 376):
             assert not recalls_peq(status, command)
+    for function in range(15):
+        status = supported(peq_memory_mode=2, remote_a_key_function=function)
+        assert recalls_peq(status, 384) is (function == 6)
 
 
 def test_a_reply_overtaken_by_an_event_is_ignored() -> None:

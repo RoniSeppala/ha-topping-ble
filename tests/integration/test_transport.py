@@ -539,7 +539,7 @@ async def test_independent_retrieval_and_cleanup_diagnostics(
 
     def configure(gatt: SimulatedGatt) -> None:
         if invalid:
-            gatt.response = struct.pack(">2sHH", b"\x5e\xc7", 1, 64) + FRAME[6:70]
+            gatt.response = struct.pack(">2sHH", b"\x5e\xc7", 0xFFFC, 64) + FRAME[6:70]
         if cleanup_failure:
             gatt.client.disconnect.side_effect = BleakError(private)
 
@@ -554,7 +554,7 @@ async def test_independent_retrieval_and_cleanup_diagnostics(
     assert any(
         (
             "failed stage=response reason=unsupported_sequence "
-            "notifications=4 bytes=15 first_header=0x0001/64"
+            "notifications=4 bytes=15 first_header=0xFFFC/64"
             if invalid
             else "correlated response validated"
         )
@@ -685,6 +685,25 @@ async def test_delayed_write_capacity_diagnostics(
     simulation.clients[0].assert_released()
 
 
+async def test_rest_of_an_earlier_reply_does_not_fail_the_read(
+    hass: HomeAssistant, simulation: Simulation, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Recorded: a reload during a status reply receives the rest of that reply."""
+    advertise(hass)
+
+    def configure(gatt: SimulatedGatt) -> None:
+        async def transmit(*args: object, **kwargs: object) -> None:
+            for part in WIRE_PARTS[2:]:
+                gatt.emit(part)
+            gatt.emit(FRAME)
+
+        gatt.client.write_gatt_char.side_effect = transmit
+
+    simulation.configure = configure
+    assert (await transport.async_get_status(hass, ADDRESS)).raw["volume"] == 100
+    simulation.clients[0].assert_released()
+
+
 async def test_invalid_response_is_reported_despite_simultaneous_disconnect(
     hass: HomeAssistant, simulation: Simulation, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -693,7 +712,7 @@ async def test_invalid_response_is_reported_despite_simultaneous_disconnect(
 
     def configure(gatt: SimulatedGatt) -> None:
         async def transmit(*args: object, **kwargs: object) -> None:
-            gatt.emit(b"\x5e\xc7\x00\x01\x00\x40" + FRAME[6:70])
+            gatt.emit(b"\x5e\xc7\xff\xfc\x00\x40" + FRAME[6:70])
             await gatt.disconnect()
 
         gatt.client.write_gatt_char.side_effect = transmit

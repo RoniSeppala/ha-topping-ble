@@ -420,6 +420,32 @@ async def test_a_recalled_slot_is_read_before_unmuting(
 
 
 @MODES
+@pytest.mark.parametrize("reported", [False, True])
+async def test_the_slot_selected_by_a_button_is_read(
+    hass: HomeAssistant, mode: str, reported: bool, setup_control: SetupControl
+) -> None:
+    """Recorded: a button with the PEQ function selects the next slot."""
+    device = PeqDevice()
+    device.settings |= {"remote_a_key_function": 6, "volume": 180}
+    device.recalled_slot[384] = 2
+    device.boosts[2] = 100
+    if reported:
+        device.events_after[384] = [(330, {"peq_index": 2}), (336, {"enable": True})]
+    entry = await setup_control(
+        device.configure, mode, loud_changes="muted", max_volume_hpa_bal=140
+    )
+    entities = entity_ids(hass, entry)
+    await known_slot(entry, 1)
+    await hass.services.async_call(
+        "button", "press", {"entity_id": entities["button_a"]}, blocking=True
+    )
+    await known_slot(entry, 2)
+    assert hass.states.is_state(entities["peq_boost"], "10.0")
+    volume = hass.states.get(entities["volume_control"])
+    assert volume is not None and volume.attributes["max"] == -80
+
+
+@MODES
 async def test_the_active_slot_cannot_leave_the_range(
     hass: HomeAssistant, mode: str, setup_control: SetupControl
 ) -> None:
