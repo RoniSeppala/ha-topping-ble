@@ -1,43 +1,16 @@
-# Install and safely test TOPPING BLE
+# Supervised hardware testing
 
-Use this when: installing the integration, or planning or running a supervised physical test. Agents never start a physical test on their own: ask the maintainer first (see [parallel work](agents/parallel-work.md#5-hardware-testing)). Follow the stop conditions at the end of this guide.
+Use this when: planning or running a supervised physical test. Agents never start a physical test on their own: ask the maintainer first (see [parallel work](agents/parallel-work.md#5-hardware-testing)). Follow the [stop conditions](#stop-conditions) at the end of this guide. Results are recorded in [verification.md](verification.md).
 
-## Requirements
-
-- Home Assistant 2026.12.2 with Bluetooth configured.
-- A TOPPING DX5 II within range of a connectable Bluetooth adapter. An ESPHome Bluetooth proxy must support active connections.
-- Access to Home Assistant's configuration directory for manual installation, or HACS for custom-repository installation.
-
-Monitoring in both connection modes and all control entities have been tested on a physical DX5 II, with the limits recorded in the [verification results](bluetooth.md#physical-home-assistant-verification). Most of these results come from a private Windows bridge; an [ESPHome proxy](bluetooth.md#esphome-proxy-session-v050) has been tested in persistent mode with a few controls, and a local adapter has not been tested. The [README](../README.md#project-status) shows the status of each feature.
+## Install a test revision
 
 Before installing or updating a test revision, disable any existing TOPPING BLE configuration entry and follow the physical isolation procedure below. An enabled existing entry can start polling automatically when Home Assistant restarts. Keep the entry disabled until the device is isolated and you have confirmed the intended Bluetooth address.
 
-## Install
+1. Back up the Home Assistant configuration and any existing installation of the integration.
+2. Install the release through the Marketplace, or copy `custom_components/topping_ble` from the source archive of the exact pull request or merged commit into the Home Assistant configuration directory.
+3. Restart Home Assistant and confirm that the installed version is the intended one.
 
-### Manual installation
-
-1. Select the intended version on [GitHub Releases](https://github.com/RoniSeppala/ha-topping-ble/releases), review its release notes and download its source archive. For supervised development testing, use the source archive of the exact pull request or merged commit instead.
-2. Extract it and copy the entire `custom_components/topping_ble` directory into your Home Assistant configuration directory under `custom_components`. The resulting manifest must be at `custom_components/topping_ble/manifest.json`. Back up any existing installation before replacing it.
-3. Restart Home Assistant.
-
-### HACS custom repository
-
-Select a published release when available:
-
-1. Open HACS, choose **Custom repositories** from the menu and enter `https://github.com/RoniSeppala/ha-topping-ble`.
-2. Select the Integration category and add the repository.
-3. Open TOPPING BLE and select the intended release when downloading. For an early preview, enable **Show beta versions** using the HACS repository's beta switch and select the pre-release explicitly.
-4. Restart Home Assistant.
-
-See the [HACS custom repositories guide](https://www.hacs.xyz/docs/faq/custom_repositories/) and [beta versions switch](https://www.hacs.xyz/docs/use/entities/switch/) for details.
-
-### Updates and rollback
-
-Read the release notes for compatibility, migration steps and verification limits before updating. Back up the Home Assistant configuration and existing integration, disable the existing entry and follow the physical isolation procedure below before testing the new version.
-
-In HACS, download or redownload the intended version using the repository's version selector. For manual installations, replace the integration directory with the complete directory from the intended release archive. Restart Home Assistant and confirm that the installed version is the intended one before supervised testing.
-
-If an update fails, disable the entry, select the last working release by the same installation method and restart Home Assistant. Restore the configuration backup if a release has introduced incompatible configuration changes. Keep the device isolated until safe behaviour is confirmed. See the [HACS repository controls](https://www.hacs.xyz/docs/use/repositories/dashboard/) for selecting versions.
+If an update fails, disable the entry, install the last working release by the same method and restart Home Assistant. Restore the configuration backup if a release has introduced incompatible configuration changes. Keep the device isolated until safe behaviour is confirmed.
 
 ## Prepare the isolated test device
 
@@ -53,7 +26,7 @@ Keep the audio equipment isolated throughout testing. The DX5 II supports fixed-
 
 ## Supervised acceptance test
 
-Before enabling an existing entry or confirming a new device, enable [integration diagnostic logging](bluetooth.md#diagnostic-logging). Record the exact integration revision, Home Assistant and ESPHome versions and firmware labels privately. Close competing TOPPING control applications and disconnect active Bluetooth audio and control links to the DX5 II on PCs and phones, preserving existing pairings. See [competing Bluetooth connections](bluetooth.md#competing-bluetooth-connections). Verify the intended proxy is active and has an available connection slot. Confirm the connection path using Home Assistant's Bluetooth information and the test environment; an advertisement through a proxy does not establish that the active connection used that proxy. If the route cannot be confirmed, record it as unverified. Avoid interrupting other equipment.
+Before enabling an existing entry or confirming a new device, enable [integration diagnostic logging](usage.md#diagnostic-logging). Record the exact integration revision, Home Assistant and ESPHome versions and firmware labels privately. Close competing TOPPING control applications and disconnect active Bluetooth audio and control links to the DX5 II on PCs and phones, preserving existing pairings. See [competing Bluetooth connections](bluetooth.md#competing-bluetooth-connections). Verify the intended proxy is active and has an available connection slot. Confirm the connection path using Home Assistant's Bluetooth information and the test environment; an advertisement through a proxy does not establish that the active connection used that proxy. If the route cannot be confirmed, record it as unverified. Avoid interrupting other equipment.
 
 Proceed in order, checking the physical settings and the transaction diagnostics at each stage. Configuration validation automatically initiates the connection, status retrieval and cleanup. Successful validation creates the entry, whose initial refresh immediately performs another transaction. Observe these successive checkpoints in the logs.
 
@@ -100,7 +73,7 @@ If disabling Home Assistant's system polling for a test, verify that independent
 
 ### Mute control acceptance test (preview)
 
-Perform this procedure only after the monitoring tests pass. Keep headphones, all line outputs and triggers physically disconnected, playback stopped and competing automations and controllers disabled throughout. Record the original settings and select USB, HPA BAL, low gain, 0.5 dB volume step and output-based volume, PEQ and crossfeed memory. Establish a quiet baseline of -75.5 dB (raw 151) while awake. Confirm firmware V2.63 and Bluetooth 1.04 (raw 611, 611, 260). The preview requires the supported settings described in [Bluetooth operation](bluetooth.md#device-control).
+Perform this procedure only after the monitoring tests pass. Keep headphones, all line outputs and triggers physically disconnected, playback stopped and competing automations and controllers disabled throughout. Record the original settings and select USB, HPA BAL, low gain, 0.5 dB volume step and output-based volume, PEQ and crossfeed memory. Establish a quiet baseline of -75.5 dB (raw 151) while awake. Confirm firmware V2.63 and Bluetooth 1.04 (raw 611, 611, 260). The preview requires the supported settings described in [Bluetooth operation](bluetooth.md#control-checks).
 
 For each connection mode, complete these steps, confirming each action at the physical display before proceeding.
 

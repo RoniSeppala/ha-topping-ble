@@ -4,32 +4,32 @@
         "step": {
             "bluetooth_confirm": {
                 "title": "Confirm TOPPING DX5 II",
-                "description": "Monitor DX5 II at Bluetooth address {address}? Confirm the intended device before starting read-only status retrieval."
+                "description": "Add the DX5 II with Bluetooth address {address}? Close the TOPPING app first. Home Assistant only reads the status of the device, until you enable device control in the options."
             },
             "user": {
                 "title": "Select a TOPPING DX5 II",
-                "description": "Select the device to validate and monitor over Bluetooth.",
+                "description": "Close the TOPPING app first. Home Assistant only reads the status of the device, until you enable device control in the options.",
                 "data": {
                     "address": "Device"
                 }
             }
         },
         "error": {
-            "validation_in_progress": "Device validation is already in progress.",
-            "device_unavailable": "The selected device is unavailable. Check its power and Bluetooth reachability.",
-            "incompatible_device": "Could not validate the expected DX5 II model, GATT layout or write capacity. Check the integration debug logs.",
-            "cannot_connect": "Bluetooth communication failed. Check device reachability and the integration debug logs.",
-            "response_timeout": "No complete matching status response arrived before the deadline. Check the integration debug logs.",
-            "unsupported_fragmentation": "The device sent an unsupported protocol sequence. Stop testing and review the integration debug logs.",
-            "invalid_response": "The received device status failed validation. Check the integration debug logs.",
-            "cleanup_failed": "Bluetooth cleanup failed. Stop testing and review the integration logs before retrying."
+            "validation_in_progress": "The device is already being checked. Wait a moment and try again.",
+            "device_unavailable": "The device is not available. Check that it is on and in range of a Bluetooth proxy or adapter.",
+            "incompatible_device": "This device does not answer like a DX5 II, or the Bluetooth connection does not support the messages it needs. The debug log has the details.",
+            "cannot_connect": "Could not connect, or the connection was lost. Check that the device is on and in range, that the TOPPING app is closed and that your Bluetooth proxy has a free connection. Then try again.",
+            "response_timeout": "The device did not answer in time. Check that it is in range and that the TOPPING app is closed. Then try again.",
+            "unsupported_fragmentation": "The device sent an answer that this integration does not understand. If this happens again, report it with a debug log.",
+            "invalid_response": "The device sent an invalid status. Try again. If this happens again, report it with a debug log.",
+            "cleanup_failed": "The Bluetooth connection could not be closed. Wait a minute and try again. If that does not help, restart the Bluetooth proxy."
         },
         "abort": {
             "no_adapters": "No Bluetooth adapter capable of active connections is available.",
-            "no_devices": "No connectable TOPPING DX5 II devices were found.",
+            "no_devices": "No DX5 II was found. Check that it is on and in range, and that the TOPPING app is closed.",
             "already_configured": "This device is already configured.",
-            "incompatible_device": "The advertised device is not a recognised DX5 II.",
-            "no_connectable_path": "No active Bluetooth connection path is available for this device."
+            "incompatible_device": "The device is not a DX5 II.",
+            "no_connectable_path": "No Bluetooth proxy or adapter in range can connect to this device."
         }
     },
     "options": {

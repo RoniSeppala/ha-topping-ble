@@ -122,7 +122,7 @@ If you need unmerged work from another PR, set `Depends on: #<M>`, keep your PR 
 - Target at most **one** in-flight `Hardware: yes` (label `hardware`) PR at a time, checked with the [state check](#state-check). All other concurrent tasks must be testable offline (`Hardware: no`) against recorded fixtures and simulated GATT/Home Assistant harnesses.
 - All DX5 II testing is supervised, with one active test session at a time. Concurrent BLE connections remain experimentally unverified, and volume, mute and power state are shared physical state.
 - When your task needs the device: finish all offline work (mocks, recorded fixtures, simulated tests) first. Then ask the maintainer "Are you ready to supervise hardware testing for `#<N>`?" and wait for an explicit yes. Another agent may already be using it.
-- Follow the acceptance and stop procedures in [../installation.md](../installation.md) and the safety rules in [../control-protocol.md](../control-protocol.md).
+- Follow the acceptance and stop procedures in [../hardware-testing.md](../hardware-testing.md) and the safety rules in [../control-protocol.md](../control-protocol.md).
 - Do not retry in a loop if the device is busy or disconnects unexpectedly. Stop and report. If you already know another agent is using it, tell the maintainer instead of waiting silently.
 - Approval applies to one supervised session. Ask again for a new session or after the maintainer ends one.
 - When finished, record in your PR (below the preserved 6-line metadata header) when testing started and ended and the device state you left (power, input, output, volume, mute).

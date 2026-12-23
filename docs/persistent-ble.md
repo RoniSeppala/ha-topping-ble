@@ -11,7 +11,7 @@ Use this when: changing connection lifecycle, polling, reconnection, unsolicited
 | State-change events | Volume, mute, input, output, gain, sampling and PEQ index notifications. Output changes also change volume without a volume event, so reconcile full status | Recorded |
 | Standby and wake | Power events (command 256) arrive. The BLE connection stays up during standby. Status works in standby and `sampling` changes 2 to 0 | Recorded (Windows) |
 | Bluetooth audio coexistence | BLE status requests worked during phone Bluetooth playback, judged visually on the DAC display | Verified (hardware), audible quality unknown |
-| Persistence through Home Assistant | Monitoring and recovery after a proxy power cycle worked in sessions of up to 30 minutes | Verified (hardware): v0.3.0 on V2.63, with a reported but unconfirmed ESPHome proxy route ([PR 53](bluetooth.md#v030-control-acceptance-pr-53)). A [45-minute session](bluetooth.md#esphome-proxy-session-v040) through a confirmed ESPHome proxy also stayed connected. A local adapter is unknown |
+| Persistence through Home Assistant | Monitoring and recovery after a proxy power cycle worked in sessions of up to 30 minutes | Verified (hardware): v0.3.0 on V2.63, with a reported but unconfirmed ESPHome proxy route ([PR 53](verification.md#v030-control-acceptance-pr-53)). A [45-minute session](verification.md#esphome-proxy-session-v040) through a confirmed ESPHome proxy also stayed connected. A local adapter is unknown |
 | Other firmware, longer sessions, concurrent BLE users | | Unknown |
 
 Implementation rules: persistent mode is opt-in and fresh connections stay the default. Treat unsolicited events as partial updates or refresh triggers. Validate each event schema, debounce rapid events and reconcile full status after power and output changes.
@@ -82,7 +82,7 @@ The [sanitised capture](../tests/unit/fixtures/dx5_ii_persistent_capture.json) c
 
 Persistent monitoring is implemented as an optional connection mode, with fresh connections as the default. See [Bluetooth operation](bluetooth.md#connection-lifecycle-and-polling) for configuration, event handling, retry policy and connection release. See [protocol decoding](protocol.md#continuous-notification-decoding) for the receive-side schema and correlation limits.
 
-The production decoder replays every recorded notification window. Simulated GATT and Home Assistant tests exercise persistent subscriptions, repeated reads, unsolicited events, connection recovery and cleanup. All application writes are audited against the independent 74-byte command `278` fixture. Physical testing is required to establish behaviour through Home Assistant with the actual local adapter or ESPHome proxy. Follow the [supervised acceptance test](installation.md#persistent-mode-acceptance-test) with the audio outputs and triggers isolated.
+The production decoder replays every recorded notification window. Simulated GATT and Home Assistant tests exercise persistent subscriptions, repeated reads, unsolicited events, connection recovery and cleanup. All application writes are audited against the independent 74-byte command `278` fixture. Physical testing is required to establish behaviour through Home Assistant with the actual local adapter or ESPHome proxy. Follow the [supervised acceptance test](hardware-testing.md#persistent-mode-acceptance-test) with the audio outputs and triggers isolated.
 
 ## Standby and wake investigation (PR 15)
 

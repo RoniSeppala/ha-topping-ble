@@ -6,7 +6,7 @@ HA TOPPING BLE is a Home Assistant custom integration (`custom_components/toppin
 
 ## Required reading
 
-- [README.md](README.md): project scope and status. [CONTRIBUTING.md](CONTRIBUTING.md): contribution, release and hardware safety policy. Both are written for people and also bind agents.
+- [README.md](README.md): what the integration does, for its users. [CONTRIBUTING.md](CONTRIBUTING.md): contribution, release and hardware safety policy. Both are written for people and also bind agents.
 - [docs/agents/parallel-work.md](docs/agents/parallel-work.md): worktrees, claiming tasks, file ownership.
 - [docs/README.md](docs/README.md): which technical document to read for your task. [docs/development.md](docs/development.md): environment and verification commands.
 
