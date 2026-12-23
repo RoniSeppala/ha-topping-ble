@@ -441,7 +441,8 @@ async def test_the_slot_selected_by_a_button_is_read(
     )
     await known_slot(entry, 2)
     assert hass.states.is_state(entities["peq_boost"], "10.0")
-    assert hass.states.get(entities["volume_control"]).attributes["max"] == -80
+    volume = hass.states.get(entities["volume_control"])
+    assert volume is not None and volume.attributes["max"] == -80
 
 
 @MODES
