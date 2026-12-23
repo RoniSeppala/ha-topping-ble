@@ -60,6 +60,12 @@ export const styles = css`
         line-height: 40px;
     }
 
+    .level ha-icon {
+        --mdc-icon-size: 32px;
+        margin-inline-end: 8px;
+        vertical-align: top;
+    }
+
     .slider {
         margin-top: 8px;
     }

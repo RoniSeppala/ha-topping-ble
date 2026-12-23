@@ -138,8 +138,11 @@ describe("content", () => {
             "binary_sensor.mute": { state: "on" },
         });
         const card = await mount(hass);
-        expect(textOf(card, ".level")).toBe("−35.5 dB");
-        expect(textOf(card, ".mute-text")).toBe("Muted");
+        // The level stays visible, because unmuting returns to it.
+        expect(textOf(card, ".level")).toBe("Muted");
+        expect(find(card, ".level ha-icon").getAttribute("icon")).toBe("mdi:volume-off");
+        expect(textOf(card, ".muted-level")).toBe("−35.5 dB");
+        expect(has(card, ".mute-text")).toBe(false);
         expect(has(card, "input")).toBe(false);
         expect(textOf(card, ".notice")).toBe(
             "The volume cannot be changed while the device is muted.",
@@ -204,6 +207,19 @@ describe("content", () => {
         expect(textOf(await mount(createHass(missing)), ".notice")).toBe("");
     });
 
+    it("shows mute in place of the level without controls", async () => {
+        const card = await mount(
+            createHass({
+                ...unavailable(...CONTROLS),
+                "binary_sensor.mute": { state: "on" },
+                "sensor.control_state": { state: "disabled" },
+            }),
+        );
+        expect(textOf(card, ".level")).toBe("Muted");
+        expect(textOf(card, ".muted-level")).toBe("−35.5 dB");
+        expect(has(card, "button, input, select")).toBe(false);
+    });
+
     it("explains a single unavailable control", async () => {
         const card = await mount(createHass(unavailable("select.input_control")));
         expect(textOf(card, ".notice")).toBe("Some controls are not available at the moment.");
@@ -239,7 +255,7 @@ describe("content", () => {
         expect(has(card, "button, input, select")).toBe(false);
         expect(textOf(card, ".status")).toBe("Power: On");
         expect(textOf(card, ".level")).toBe("−35.5 dB");
-        expect(textOf(card, ".mute-text")).toBe("Not muted");
+        expect(has(card, ".mute-text, .muted-level")).toBe(false);
         expect(textOf(card, ".output .value")).toBe("HPA BAL");
         expect(textOf(card, ".notice")).toBe("");
     });

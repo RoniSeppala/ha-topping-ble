@@ -33,6 +33,7 @@ describe("registration", () => {
                 name: "TOPPING BLE",
                 description: "Controls a TOPPING DX5 II.",
                 documentationURL: "https://github.com/RoniSeppala/ha-topping-ble",
+                preview: true,
             },
         ]);
     });

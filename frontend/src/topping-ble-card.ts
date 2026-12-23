@@ -418,23 +418,24 @@ export class ToppingBleCard extends LitElement {
                 : formatDb(shown, readStep(control), this._hass?.locale?.language);
         const mute = switchEntity(this._entity("muteControl"));
         const muteState = (mute ?? this._entity("mute"))?.state;
-        const muteText =
-            muteState === "on"
-                ? text.muted
-                : mute
-                  ? nothing
-                  : muteState === "off"
-                    ? text.notMuted
-                    : text.muteUnknown;
+        const muted = muteState === "on";
         const pending = range !== undefined && (this._request !== undefined || isPending(control));
         return html`<div class="volume" role="group" aria-label=${text.volume}>
             <div class="row">
                 <div class="grow">
                     <div class="secondary">
-                        ${text.volume} ${renderUnconfirmed(pending || isPending(mute))}
+                        ${text.volume}${muted ? html` <span class="muted-level">${level}</span>` : nothing}
+                        ${renderUnconfirmed(pending || isPending(mute))}
                     </div>
-                    <div class="level" aria-live=${this._drag ? "off" : "polite"}>${level}</div>
-                    <div class="mute-text secondary">${muteText}</div>
+                    <div class="level" aria-live=${this._drag ? "off" : "polite"}>${
+                        muted
+                            ? html`<ha-icon icon="mdi:volume-off" aria-hidden="true"></ha-icon
+                                  >${text.muted}`
+                            : level
+                    }</div>
+                    ${muted || muteState === "off"
+                        ? nothing
+                        : html`<div class="mute-text secondary">${text.muteUnknown}</div>`}
                 </div>
                 ${mute
                     ? this._renderToggle(
@@ -593,5 +594,7 @@ if (!customElements.get(CARD_TYPE)) {
         name: "TOPPING BLE",
         description: "Controls a TOPPING DX5 II.",
         documentationURL: "https://github.com/RoniSeppala/ha-topping-ble",
+        // The picker shows the card with the configuration of getStubConfig().
+        preview: true,
     });
 }

@@ -62,6 +62,7 @@ export interface CustomCard {
     name: string;
     description: string;
     documentationURL: string;
+    preview: boolean;
 }
 
 declare global {

@@ -2,7 +2,7 @@
 
 Monitor and control a TOPPING DX5 II DAC and headphone amplifier from Home Assistant, locally over Bluetooth Low Energy. No cloud and no TOPPING account.
 
-<img src="docs/images/card.png" alt="The dashboard card with power, volume, mute, input and output" width="480">
+<img src="docs/images/card-waves.png" alt="The dashboard card with power, volume, mute, input and output, in a dark blue theme" width="400"> <img src="docs/images/card-liquid-glass.png" alt="The same card in a theme with a glass effect and orange buttons" width="400">
 
 [![Latest release](https://img.shields.io/github/v/release/RoniSeppala/ha-topping-ble?label=release)](https://github.com/RoniSeppala/ha-topping-ble/releases)
 
@@ -77,14 +77,19 @@ All options are described in the [reference](docs/usage.md#options).
 
 ## Dashboard card
 
-The card comes with the integration. Nothing else has to be installed.
+The card comes with the integration, so there is nothing else to install. It uses the colours of your Home Assistant theme.
 
-1. Open a dashboard, select the pencil to edit it, and add a card.
-2. Select **By card**, search for **TOPPING** and choose **TOPPING BLE**.
-3. The card already shows your DX5 II. Enter another name if you like, and save.
+**Add the card to a dashboard:**
 
-<img src="docs/images/card-editor.png" alt="The visual editor of the card with the selected device and a preview" width="640">
+1. Open the dashboard and select the **pencil** in the top right corner.
+2. Select the **plus** where you want the card.
+3. Open the **By card** tab and search for **TOPPING**. A preview shows your DAC with its present values. Select it.
+4. The next window has the settings of the card. Your DX5 II is already selected. **Name** is optional and changes the title.
+5. Select **Save**, then **Done** in the top right corner.
 
+**Good to know:**
+
+- **While the DAC is muted**, the card shows "Muted" in large text and the volume above it. Unmute it to change the volume.
 - **Volume** changes when you let go of the slider, not while you drag it. A tap on the slider goes straight to that level, but never above your limit.
 - **"Waiting for confirmation"** means that the device has not confirmed the change yet.
 - **If something cannot be controlled**, the card says why, for example because the DAC is in standby.
