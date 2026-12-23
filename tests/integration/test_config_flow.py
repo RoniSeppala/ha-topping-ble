@@ -162,6 +162,58 @@ async def test_discovery_disappears_before_confirmation(
     hass.config_entries.flow.async_abort(result["flow_id"])
 
 
+@pytest.mark.parametrize("discovered", [True, False])
+async def test_confirm_after_temporary_name(
+    hass: HomeAssistant, simulation: Simulation, discovered: bool
+) -> None:
+    # Only the names in the manifest start a discovery.
+    name = "DX5 II" if discovered else "DX5-II"
+    advertise(hass, name=name)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    if discovered:
+        flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+        assert len(flows) == 1
+        result = await hass.config_entries.flow.async_configure(flows[0]["flow_id"])
+        selection = {}
+    else:
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": config_entries.SOURCE_USER}
+        )
+        selection = {CONF_ADDRESS: ADDRESS}
+    assert result["type"] is FlowResultType.FORM
+    # The DAC is turned off and on, which shows its Bluetooth chip's name first.
+    advertise(hass, name="QCC5125")
+    advertise(hass, name=name)
+    info = next(
+        info
+        for info in bluetooth.async_discovered_service_info(hass, connectable=True)
+        if info.address == ADDRESS
+    )
+    assert info.name == "QCC5125"
+    simulation.configure = keep_connected
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], selection
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["result"].unique_id == ADDRESS
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_unload(result["result"].entry_id)
+
+
+async def test_temporary_name_alone_is_not_offered(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    # Other products with this Bluetooth chip can have the same name.
+    advertise(hass, name="QCC5125")
+    advertise(hass, name="DX5 II")
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "no_devices"
+    simulation.connect.assert_not_called()
+
+
 async def test_bluetooth_dependency_alignment(hass: HomeAssistant) -> None:
     integration = await loader.async_get_integration(hass, "bluetooth")
     for requirement in integration.manifest["requirements"]:

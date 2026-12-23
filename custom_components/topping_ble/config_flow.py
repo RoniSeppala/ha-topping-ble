@@ -97,6 +97,19 @@ class ToppingBleConfigFlow(ConfigFlow, domain=DOMAIN):
             and (_matches_name(info.name) or _matches_name(info.device.name))
         }
 
+    def _is_connectable(self, address: str) -> bool:
+        """Check a device that was already recognised, whatever its name is now.
+
+        Just after power-on the DX5 II advertises as QCC5125, and the Bluetooth
+        integration keeps the longer of two names.
+        """
+        return any(
+            info.connectable and info.address.upper() == address
+            for info in bluetooth.async_discovered_service_info(
+                self.hass, connectable=True
+            )
+        )
+
     async def _validate(self, address: str) -> str | None:
         """Validate only the confirmed address and translate failures."""
         _LOGGER.debug("Confirmed device: starting validation")
@@ -189,7 +202,7 @@ class ToppingBleConfigFlow(ConfigFlow, domain=DOMAIN):
             errors["base"] = "validation_in_progress"
         elif user_input is not None:
             self._abort_if_unique_id_configured()
-            if address not in self._connectable_candidates():
+            if not self._is_connectable(address):
                 _LOGGER.debug("Confirmed discovery no longer connectable")
                 errors["base"] = "device_unavailable"
             elif (error := await self._validate(address)) is not None:
@@ -220,7 +233,7 @@ class ToppingBleConfigFlow(ConfigFlow, domain=DOMAIN):
             if (
                 not isinstance(address, str)
                 or address not in self._candidates
-                or address not in candidates
+                or not self._is_connectable(address)
             ):
                 _LOGGER.debug("Manual selection unavailable or invalid")
                 errors["base"] = "device_unavailable"
