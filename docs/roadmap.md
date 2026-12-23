@@ -42,7 +42,7 @@ The architecture follows the maintainer's decision in [#67](https://github.com/R
 
 - npm with a committed lockfile and `npm ci`, because npm needs no tool beyond Node itself.
 - esbuild as the only bundler, because it adds the fewest dependencies.
-- Configuration by device, with the native form editor (`getConfigForm`). Optional entity overrides are left for card v2, because the entity keys are fixed by a test.
+- Configuration by device, with the native form editor (`getConfigForm`). Optional entity overrides are left for later, because the entity keys are fixed by a test.
 - The cache-busting version comes from `manifest.json` at registration (`?v=<version>`), so release preparation never needs a Node rebuild.
 
 Every tool version was checked against its upstream source, not taken from the proposal.
@@ -68,6 +68,10 @@ Goal: find out whether the integration works when Home Assistant uses a Bluetoot
 ## Phase 2: medium term
 
 - **Review the default options**: decide again which values suit a new installation, now that the controls and the card are tested. This covers monitoring, polling interval, device control, the volume limits and the changes that can recall a louder level. New installations already start in persistent mode ([#147](https://github.com/RoniSeppala/ha-topping-ble/issues/147)). Existing installations keep their settings. The maintainer decides about the defaults that affect safety.
+- **One design for all cards, and two new ones** ([#152](https://github.com/RoniSeppala/ha-topping-ble/issues/152)): the issue lists where the cards differ today.
+    - The same header on every card: icon, name, power button, and a status line with the online dot, input and sampling rate in the same place. Controls that look the same behave the same, built from shared parts.
+    - A **remote** card that works like a remote control, and a minimal **dial** card with the large volume dial of the expanded card.
+    - The buttons A, B, C1 and C2 on the remote card and some of the others, with their function and the reason if they cannot be used.
 - **Recover from an unexpected internal error in persistent mode**: an unhandled exception ends the monitoring task, and the entities stay unavailable and Reconnect does nothing until the integration is reloaded. No trigger is known.
 - **orjson dependency advisories** (former 1.2, blocked: no fixed upstream release): resolve [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22) as a dedicated dependency PR once a compatible fixed release exists. The assessment in the issue found none and confirmed that Home Assistant already imports a patched fork instead. Support for that fork currently ends on 31 May 2027, so check the issue again before then and with each Home Assistant update.
 - **Releases** per [releases](releases.md) as features land.
@@ -86,7 +90,7 @@ Everything the official app offers that the integration does not control yet.
 Coarse and expected to change.
 
 - PEQ band editing, and profile import and export. The filters can already be [read](usage.md#peq-slot-and-filters).
-- Card v2: PEQ and crossfeed panels; optional entity overrides; VU or FFT display from the [live meter stream](protocol.md#live-meter-stream), which Home Assistant can [start without the app](protocol.md#live-meter-stream).
+- More for the cards: optional entity overrides; VU or FFT display from the [live meter stream](protocol.md#live-meter-stream), which Home Assistant can [start without the app](protocol.md#live-meter-stream).
 - Translatable text: connection modes, sensor states and error messages are hard-coded in English. The translations in [Phase 4](#phase-4-polish-before-10) need this first.
 - Repair issues and a reconfigure flow.
 - **Other firmware versions of the DX5 II**: control is allowed only with V2.63 (Bluetooth firmware 1.04), because nothing else has been tested. This is a precaution, not a known limit of the device. Collect the versions and status fields that users report, compare them with the known ones, and decide how a version is added: after a supervised test, or with an option that states the risk (maintainer decision, because it affects safety). TOPPING offers a downgrade to V2.31, so an older version could also be tested on the maintainer's device, if the maintainer decides that this is worth the risk ([#150](https://github.com/RoniSeppala/ha-topping-ble/issues/150)).
