@@ -4,7 +4,20 @@ Monitor and control TOPPING audio devices from Home Assistant, locally over Blue
 
 The first supported device is the **DX5 II** DAC and headphone amplifier. The goal is an integration for TOPPING devices in general, so other models can follow.
 
-<img src="docs/images/card-waves.png" alt="The dashboard card with power, volume, mute, input and output, in a dark blue theme" width="400"> <img src="docs/images/card-liquid-glass.png" alt="The same card in a theme with a glass effect and orange buttons" width="400">
+Four dashboard cards are included, and they follow your theme. **[See all cards in another theme](docs/cards.md).**
+
+<table>
+<tr>
+<td valign="top">
+<img src="docs/images/card-liquid-glass.png" alt="The TOPPING BLE card with power, volume, mute, input and output" width="400"><br>
+<img src="docs/images/card-liquid-glass-compact.png" alt="The compact card with a button for each input and output" width="400"><br>
+<img src="docs/images/card-liquid-glass-medium.png" alt="The medium card, which also has the PEQ with its curve, high gain and crossfeed" width="400">
+</td>
+<td valign="top">
+<img src="docs/images/card-liquid-glass-expanded.png" alt="The expanded card with a volume dial, sound and display settings, and the choices on the device" width="300">
+</td>
+</tr>
+</table>
 
 [![Latest release](https://img.shields.io/github/v/release/RoniSeppala/ha-topping-ble?label=release)](https://github.com/RoniSeppala/ha-topping-ble/releases)
 
@@ -80,9 +93,9 @@ All options are described in the [reference](docs/usage.md#options).
 
 ## Dashboard card
 
-The cards come with the integration, so there is nothing else to install. They use the colours of your Home Assistant theme. Choose the one that fits your dashboard:
+The cards come with the integration, so there is nothing else to install. They use the colours of your Home Assistant theme. Choose the one that fits your dashboard ([pictures of each card](docs/cards.md)):
 
-- **TOPPING BLE**: power, volume, mute, input and output, as in the pictures above.
+- **TOPPING BLE**: power, volume, mute, input and output.
 - **TOPPING BLE compact**: the same in less space.
 - **TOPPING BLE medium**: also the PEQ with its curve, high gain and crossfeed.
 - **TOPPING BLE expanded**: a full control panel with a volume dial, sound and display settings.

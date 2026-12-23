@@ -258,7 +258,7 @@ Except for **Power control**, all controls need the device to be awake. If a rul
 
 ## Dashboard card
 
-The cards are part of the integration and load by themselves. The [README](../README.md#dashboard-card) shows how to add one. There are four:
+The cards are part of the integration and load by themselves. The [README](../README.md#dashboard-card) shows how to add one. There are four ([pictures](cards.md)):
 
 | Card | Type | What it shows |
 | --- | --- | --- |
@@ -310,7 +310,7 @@ The expanded card has a menu with this name. It sets which inputs, outputs, PEQ 
 
 If a card is missing or shows "Custom element doesn't exist":
 
-- Reload the page, or close the app and open it again. This is needed once after the installation and after an update.
+- Reload the page, or close the app and open it again. This is needed once after the installation, after an update, and after you enable a disabled TOPPING BLE entry.
 - Check that Home Assistant was restarted after the installation, and that the TOPPING BLE entry is not disabled. If the device is only unreachable, the card still appears.
 
 ## Troubleshooting
