@@ -56,9 +56,10 @@ def test_installation_metadata() -> None:
     playwright = package_json["devDependencies"]["@playwright/test"]
     assert f"home-assistant:{hacs['homeassistant']}@sha256:" in browser_test
     assert f"playwright:v{playwright}-" in browser_test
-    icon = (component / "brand/icon.png").read_bytes()
-    assert icon.startswith(b"\x89PNG\r\n\x1a\n")
-    assert struct.unpack(">II", icon[16:24]) == (256, 256)
+    for name, size in (("icon.png", 256), ("icon@2x.png", 512)):
+        icon = (component / "brand" / name).read_bytes()
+        assert icon.startswith(b"\x89PNG\r\n\x1a\n")
+        assert struct.unpack(">II", icon[16:24]) == (size, size)
 
 
 def reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:

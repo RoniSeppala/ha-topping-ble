@@ -31,10 +31,10 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 | # | Task | Status | Hardware | Depends on |
 | --- | --- | --- | --- | --- |
 | 1.14 | Card documentation and supervised physical acceptance | documentation done (#127), acceptance planned | yes | the hardware slot |
-| 1.25 | README and documentation for users | written (#117), installation check planned | no | the published v0.6.0 preview |
+| 1.25 | README and documentation for users | written (#117), installation check planned | no | the published v0.6.1 preview |
 | 1.26 | Native Bluetooth adapter test | planned | yes | the hardware slot |
 
-Phase 1 ends with v0.6.0, the first release without the pre-release flag. One supervised session on its release commit covers 1.14 and 1.26.
+Phase 1 ends with v0.6.1, the first release without the pre-release flag. One supervised session on its release commit covers 1.14 and 1.26.
 
 ### Custom card MVP (1.10 to 1.14)
 
@@ -99,7 +99,7 @@ The last step, once the features and the card are finished. It adds no features.
 - **Every language that Home Assistant supports**: translate the integration and the card into each language in the [Home Assistant language list](https://github.com/home-assistant/frontend/blob/master/src/translations/translationMetadata.json) (65 in December 2026, including English). Decide first how translations are checked and how later text changes reach every language. A test should compare the keys and placeholders of each language with English.
 - **Home Assistant guidelines**: review against the [integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) and record why any rule does not apply.
 - **First impression**: consistent names and wording for entities, options and errors; README screenshots; an installation guide tried from scratch; no unused code or outdated documentation.
-- **1.0 readiness**: all features physically verified, card stable, listing in the Marketplace catalogue decided (maintainer; possible from v0.6.0).
+- **1.0 readiness**: all features physically verified, card stable, listing in the Marketplace catalogue decided (maintainer; possible from v0.6.1).
 
 ## Done
 

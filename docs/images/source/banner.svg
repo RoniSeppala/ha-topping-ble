@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="1100"
+   height="256"
+   viewBox="0 0 291.04166 67.733333"
+   version="1.1"
+   id="svg1"
+   sodipodi:docname="topping_ble_banner.svg"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="px"
+     inkscape:zoom="1.7238005"
+     inkscape:cx="507.30929"
+     inkscape:cy="152.85992"
+     inkscape:window-width="3840"
+     inkscape:window-height="2137"
+     inkscape:window-x="2152"
+     inkscape:window-y="1072"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer3" />
+  <defs
+     id="defs1" />
+  <g
+     inkscape:groupmode="layer"
+     id="layer3"
+     inkscape:label="base banner">
+    <rect
+       style="fill:#18222b;fill-opacity:1;stroke-width:0.264583"
+       id="rect1"
+       width="291.04166"
+       height="67.73333"
+       x="2.8417697e-17"
+       y="0"
+       rx="6.3499999"
+       ry="5.2916665" />
+    <text
+       xml:space="preserve"
+       style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:9.87778px;line-height:0;font-family:Verdana;-inkscape-font-specification:Verdana;letter-spacing:0px;writing-mode:lr-tb;direction:ltr;fill:#f0f6fc;fill-opacity:1;stroke-width:0.264583"
+       x="123.82398"
+       y="46.917377"
+       id="text6"><tspan
+         sodipodi:role="line"
+         id="tspan6"
+         style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:9.87778px;font-family:Verdana;-inkscape-font-specification:Verdana;letter-spacing:0px;stroke-width:0.264583"
+         x="123.82398"
+         y="46.917377">Home Assistant Integration</tspan></text>
+    <text
+       xml:space="preserve"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:9.87777px;line-height:0;font-family:Verdana;-inkscape-font-specification:'Verdana Bold';letter-spacing:0px;writing-mode:lr-tb;direction:ltr;fill:#f0f6fc;fill-opacity:1;stroke-width:0.264583"
+       x="190.47484"
+       y="60.995361"
+       id="text7"><tspan
+         sodipodi:role="line"
+         id="tspan7"
+         style="stroke-width:0.264583;-inkscape-font-specification:'Verdana Bold';font-family:Verdana;font-weight:bold;font-style:normal;font-stretch:normal;font-variant:normal"
+         x="190.47484"
+         y="60.995361" /></text>
+  </g>
+  <g
+     inkscape:groupmode="layer"
+     id="layer5"
+     inkscape:label="text">
+    <rect
+       style="fill:#f0f6fc;fill-opacity:0.661442;stroke-width:0.26458333;stroke-dasharray:none"
+       id="rect5"
+       width="171.97916"
+       height="0.79374999"
+       x="105.83333"
+       y="33.469791"
+       rx="0.5291667"
+       ry="0.52916664" />
+    <text
+       xml:space="preserve"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:17.6389px;line-height:0;font-family:Verdana;-inkscape-font-specification:'Verdana Bold';letter-spacing:1.05833px;writing-mode:lr-tb;direction:ltr;fill:#f0f6fc;fill-opacity:1;stroke-width:0.264583;stroke-dasharray:none"
+       x="119.67483"
+       y="26.916101"
+       id="text5"><tspan
+         sodipodi:role="line"
+         id="tspan5"
+         style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:17.6389px;line-height:0;font-family:Verdana;-inkscape-font-specification:'Verdana Bold';letter-spacing:1.05833px;fill:#f0f6fc;fill-opacity:1;stroke-width:0.264583;stroke-dasharray:none"
+         x="119.67483"
+         y="26.916101">TOPPING BLE</tspan></text>
+  </g>
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1">
+    <rect
+       style="fill:#3b4a57;fill-opacity:1;stroke-width:0.308553"
+       id="rect2"
+       width="89.958336"
+       height="31.75"
+       x="7.9375"
+       y="17.991667"
+       rx="5.2916665"
+       ry="5.2916665" />
+    <rect
+       style="fill:#4f6677;fill-opacity:1;stroke-width:0.308553"
+       id="rect2-6"
+       width="87.3125"
+       height="29.104166"
+       x="9.260417"
+       y="19.314585"
+       rx="5.2916665"
+       ry="5.2916665" />
+    <g
+       inkscape:groupmode="layer"
+       id="layer2"
+       inkscape:label="non chaning components of dac"
+       style="display:inline">
+      <circle
+         style="fill:#101418;fill-opacity:1;stroke-width:0.264582"
+         id="path6"
+         cx="18.468218"
+         cy="33.866669"
+         r="4.7098837" />
+      <circle
+         style="fill:#ffc83d;fill-opacity:1;stroke-width:0.183333"
+         id="circle7"
+         cx="29.834785"
+         cy="29.986208"
+         r="1.4711435" />
+      <circle
+         style="display:inline;fill:#000000;fill-opacity:1;stroke-width:0.15625"
+         id="circle7-2"
+         cx="29.831316"
+         cy="29.992472"
+         r="1.2538154" />
+      <circle
+         style="fill:#ffc83d;fill-opacity:1;stroke-width:0.264584"
+         id="path7"
+         cx="29.74481"
+         cy="37.371086"
+         r="2.1789412" />
+      <circle
+         style="display:inline;fill:#000000;fill-opacity:1;stroke-width:0.239583"
+         id="circle7-2-2"
+         cx="29.741581"
+         cy="37.385231"
+         r="1.9730572" />
+      <rect
+         style="fill:#12212f;fill-opacity:1;stroke-width:0.264583"
+         id="rect3"
+         width="34.395832"
+         height="25.4"
+         x="35.718754"
+         y="21.166668"
+         rx="2.1166666"
+         ry="2.1166666" />
+      <circle
+         style="fill:#9ab1c0;fill-opacity:1;stroke-width:0.69453"
+         id="path4"
+         cx="84.137497"
+         cy="33.866669"
+         r="7.9375" />
+      <circle
+         style="display:inline;fill:#c3d0d9;fill-opacity:1;stroke-width:0.661457"
+         id="path4-1"
+         cx="84.137497"
+         cy="33.866669"
+         r="7.0114584" />
+      <rect
+         style="display:inline;fill:#9ab1c0;fill-opacity:1;stroke-width:0.264582"
+         id="rect6"
+         width="1.3229166"
+         height="5.2916665"
+         x="83.476036"
+         y="27.78125"
+         rx="0.26458332"
+         ry="0.26458332" />
+      <rect
+         style="display:inline;fill:#58d0c4;fill-opacity:1;stroke-width:0.264583"
+         id="rect4"
+         width="26.458332"
+         x="39.687504"
+         y="31.750002"
+         rx="0.79374999"
+         height="4.2333331"
+         ry="0.79374999" />
+    </g>
+  </g>
+  <g
+     inkscape:groupmode="layer"
+     id="layer4"
+     inkscape:label="text" />
+</svg>
