@@ -28,6 +28,7 @@ from .protocol import (
 )
 from .transport import (
     BACKOFF,
+    BLUETOOTH_RESTART_DELAY,
     CONTROL_WAIT_TIMEOUT,
     RESPONSE_TIMEOUT,
     CommunicationError,
@@ -478,7 +479,7 @@ class PersistentMonitor:
             recovered = (
                 not self._control_dirty
                 and self._event_due is None
-                and self.coordinator.confirm_power_recovery(result)
+                and self.coordinator.confirm_pending(result)
             )
             if recovered:
                 self.coordinator.async_set_updated_data(result)
@@ -558,8 +559,15 @@ class PersistentMonitor:
                     and session.failure.reason == "manual_reconnect"
                 ):
                     continue
-                delay = BACKOFF[self._failures]
-                self._failures = min(self._failures + 1, len(BACKOFF) - 1)
+                if (
+                    session.failure is not None
+                    and session.failure.reason == "bluetooth_restart"
+                ):
+                    # Expected, so it does not count as a failure.
+                    delay = BLUETOOTH_RESTART_DELAY
+                else:
+                    delay = BACKOFF[self._failures]
+                    self._failures = min(self._failures + 1, len(BACKOFF) - 1)
                 _LOGGER.debug(
                     "Persistent monitoring failed (%s); retry in %ds",
                     error.reason,

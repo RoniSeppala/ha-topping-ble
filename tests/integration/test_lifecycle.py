@@ -94,6 +94,18 @@ ENTITY_KEYS = {
         "crossfeed_type_control",
         "convolution_control",
         "simple_control",
+        "audio_bt_enable_control",
+        "usb_mode_control",
+        "power_trigger_control",
+        "trigger_out_control",
+        "language_control",
+        "input_option_control",
+        "spdif_select_control",
+        "remote_mute_control",
+        "multifunction_key_control",
+        "multifunction_double_key_control",
+        "remote_a_key_function_control",
+        "remote_b_key_function_control",
     },
     "sensor": {
         "volume_raw",
@@ -111,6 +123,8 @@ ENTITY_KEYS = {
         "mute_control",
         "power_control",
         "peq_control",
+        "aptx_enable_control",
+        "remote_enable_control",
     },
 }
 DISABLED_SENSOR_KEYS = {
@@ -173,6 +187,18 @@ SETTING_CONTROLS = (
     "crossfeed_type_control",
     "convolution_control",
     "simple_control",
+    "audio_bt_enable_control",
+    "usb_mode_control",
+    "power_trigger_control",
+    "trigger_out_control",
+    "language_control",
+    "input_option_control",
+    "spdif_select_control",
+    "remote_mute_control",
+    "multifunction_key_control",
+    "multifunction_double_key_control",
+    "remote_a_key_function_control",
+    "remote_b_key_function_control",
 )
 
 
@@ -210,7 +236,12 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
         entity.unique_id.removeprefix(f"{entry.unique_id}_")
         for entity in entities
         if entity.entity_category is EntityCategory.CONFIG
-    } == {"balance_control", *SETTING_CONTROLS} - {
+    } == {
+        "balance_control",
+        "aptx_enable_control",
+        "remote_enable_control",
+        *SETTING_CONTROLS,
+    } - {
         "peq_index_control",
         "crossfeed_type_control",
         "convolution_control",

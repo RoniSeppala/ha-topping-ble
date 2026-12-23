@@ -43,9 +43,9 @@ Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown.
 
 Two buttons manage communication with the device: **Retrieve status** in fresh mode and **Reconnect** in persistent mode (see [connection lifecycle](#connection-lifecycle-and-polling)).
 
-Every other integer field of the recorded 49-field status has a diagnostic sensor named after the protocol field. These 42 sensors are disabled by default; enable them individually in the entity settings. 27 of them have [documented codes](control-protocol.md#setters-for-the-remaining-settings-pr-77) and show the label of the official app, for example **Filter** or **Power trigger**, with the number in the `code` attribute. A code without a label is shown as unknown and remains visible in `code`. The other 15, for example **XMOS version (raw)**, show the integer without interpretation, and the firmware fields are not converted to version strings. A field missing from the device status, or carrying a non-integer value, is shown as unknown. The device name field is not exposed. These sensors are read-only and send no setters.
+Every other integer field of the recorded 49-field status has a diagnostic sensor named after the protocol field. These 42 sensors are disabled by default; enable them individually in the entity settings. 28 of them have [documented codes](control-protocol.md#setters-for-the-remaining-settings-pr-77) and show the label of the official app, for example **Filter** or **Power trigger**, with the number in the `code` attribute. A code without a label is shown as unknown and remains visible in `code`. The other 14, for example **XMOS version (raw)**, show the integer without interpretation, and the firmware fields are not converted to version strings. A field missing from the device status, or carrying a non-integer value, is shown as unknown. The device name field is not exposed. These sensors are read-only and send no setters.
 
-Twenty-two preview control entities change the device. They are unavailable until **Enable device control** is turned on in the integration options, and remain unavailable whenever the current status does not meet the safety requirements in [device control](#device-control).
+Thirty-six preview control entities change the device. They are unavailable until **Enable device control** is turned on in the integration options, and remain unavailable whenever the current status does not meet the safety requirements in [device control](#device-control).
 
 | Entity | Platform | Action |
 | --- | --- | --- |
@@ -58,6 +58,12 @@ Twenty-two preview control entities change the device. They are unavailable unti
 | VU meter display, VU meter reference level | Select | Set where the VU meter is shown and its reference level |
 | Dim screen delay, Dim screen style | Select | Set when and how the display dims |
 | PCM filter, Polarity | Select | Set the digital filter and the output polarity |
+| Display language, S/PDIF input, Input switching | Select | Set the language, the active S/PDIF input, and automatic or manual input switching |
+| Bluetooth audio, USB mode | Select | Set Bluetooth audio to off, on or input only, and USB to UAC 1.0 or 2.0 |
+| Power trigger, Trigger output | Select | Set what switches the device on, and what the trigger output follows |
+| Remote mute | Select | Set whether mute applies to the device or to each input |
+| Knob press function, Knob double press function, Remote button A function, Remote button B function | Select | Assign one of 13 functions |
+| Remote control, aptX | Switch | Turn the infrared remote and the aptX codec on or off |
 | Headphone gain, Volume step control | Select | Select low or high headphone gain, and 0.5 or 1 dB volume steps |
 | Balance | Number (dB) | Sets the channel balance from −9.5 (left) to 9.5 dB (right) in 0.5 dB steps |
 | PEQ | Switch | Turns the parametric equaliser on or off |
@@ -136,6 +142,16 @@ Enable **Enable device control** in the integration options to activate the prev
 
 The nine display, PCM filter and polarity selectors offer exactly the values and labels of the official app. They need no volume limit, because they do not change the volume setting. They are unavailable in standby. They work while muted, and do not cancel mute. Each change reads the status before and after, and fails if the setting is not confirmed or if volume, mute, gain, input, output or another safety setting changed. The front panel can also change these settings. In persistent mode the display mode and VU reference level follow at once from recorded notifications; the others follow at the next status read at the latest.
 
+Twelve further selectors and two switches cover the device setup: **Display language**, **S/PDIF input**, **Input switching**, **Bluetooth audio**, **USB mode**, **Power trigger**, **Trigger output**, **Remote mute**, the functions of the knob press, the knob double press and the remote buttons A and B, **Remote control** and **aptX**. The same rules and checks apply, except where noted. Some of them affect more than the DX5 II:
+
+- **Power trigger** and **Trigger output** can switch connected equipment on or off.
+- **USB mode** interrupts USB audio, and the computer detects the device again.
+- Turning **Remote control** off disables the infrared remote until it is turned on again here, in the app or on the device.
+- **aptX** restarts the device's Bluetooth. The device accepts the change and then stops answering, so the controls stay unavailable until a new connection confirms it, normally within half a minute. The change is never sent again. If the status does not confirm it, control stays closed for up to 30 seconds after the change, and the switch then shows the reported state.
+- With **Remote mute** set to input-based, changing the input, changing the output while muted and waking while muted are rejected, because it is not known how mute then behaves. The setting itself cannot be changed while muted.
+- **Input switching** cannot be set to Auto Detect while muted, or while volume memory follows the input, because the device could then change to a louder stored volume by itself.
+- A knob function that was chosen on the device can have a code without a known label. The selector then shows unknown, and any listed function can still be selected.
+
 **Headphone gain**, **Volume step control** and **Balance** can affect loudness, so they have extra rules. They are unavailable in standby and in fixed DAC mode, and they also work while muted:
 
 - High gain is accepted only when the high-gain limit of every active headphone output is configured and the current volume is within it. The volume setting itself does not change, so the sound becomes louder. Low gain is always accepted. Gain needs an active headphone output.
@@ -152,7 +168,7 @@ The nine display, PCM filter and polarity selectors offer exactly the values and
 
 Existing read-only sensors retain their identifiers. Setup, reload, restart, pause, recovery and entity restoration send no setters.
 
-The preview requires DX5 II firmware with raw versions 611, 611 and 260, known input/output, gain, volume step, balance and memory codes, power trigger, trigger output and remote mute code 0, and output-based PEQ and crossfeed memory (code 1). All controls except power require awake status. Volume adjustment under mute is rejected because the verified BLE behaviour cancels mute.
+The preview requires DX5 II firmware with raw versions 611, 611 and 260, known input/output, gain, volume step, balance, memory, power trigger, trigger output and remote mute codes, and output-based PEQ and crossfeed memory (code 1). All controls except power require awake status. Volume adjustment under mute is rejected because the verified BLE behaviour cancels mute.
 
 PRE volume uses −99 to 0 dB at the active 0.5 or 1 dB step, with exact validation and no rounding toward a louder output.
 
@@ -202,7 +218,7 @@ If a control request fails or is cancelled in fresh mode and leaves the entities
 
 Uncertain submitted writes invalidate the session. A backend may complete a previously submitted write after cancellation; the existing cleanup fence prevents replacement communication until that operation settles.
 
-A deferred power command remains fenced across entry reload within the Home Assistant process until fresh full status confirms the requested power and unchanged safety settings, or until a full status read is taken more than 30 seconds after the command was submitted. The 30-second window is a design bound (twice the 15-second transition wait), not a measured device limit; a wake completing later than this is unverified.
+A deferred power or aptX command remains fenced across entry reload within the Home Assistant process until fresh full status confirms the requested setting and unchanged safety settings, or until a full status read is taken more than 30 seconds after the command was submitted. The 30-second window is a design bound (twice the 15-second transition wait), not a measured device limit; a wake completing later than this is unverified.
 
 After the window, every further command validates against that fresh status and the configured limits. Until then, keep equipment isolated and reconcile the physical settings before attempting further control. Restarting Home Assistant alone cannot establish that an operation submitted to the device completed. Commands are never automatically retransmitted.
 

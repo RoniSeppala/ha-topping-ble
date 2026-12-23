@@ -60,6 +60,18 @@ SETTING_FIELDS = {
     "vu_display_mode": 0,
     "dim_screen_timeout": 0,
     "dim_screen_type": 0,
+    "audio_bt_enable": 1,
+    "usb_mode": 1,
+    "power_trigger": 0,
+    "trigger_out": 0,
+    "language": 0,
+    "input_option": 1,
+    "spdif_select": 0,
+    "remote_mute": 0,
+    "multifunction_key": 1,
+    "multifunction_double_key": 3,
+    "remote_a_key_function": 6,
+    "remote_b_key_function": 4,
 }
 SETTING_CASES = [
     ("brightness_type", 274, "Low", 0),
@@ -71,6 +83,18 @@ SETTING_CASES = [
     ("vu_display_mode", 374, "All off", 3),
     ("dim_screen_timeout", 403, "60 Seconds", 60),
     ("dim_screen_type", 404, "Completely Off", 1),
+    ("audio_bt_enable", 266, "Bluetooth Input Only", 2),
+    ("usb_mode", 272, "UAC 1.0", 0),
+    ("power_trigger", 348, "12V", 1),
+    ("trigger_out", 405, "Follow Line Out", 1),
+    ("language", 358, "Traditional Chinese", 3),
+    ("input_option", 362, "Auto Detect", 0),
+    ("spdif_select", 390, "2", 1),
+    ("remote_mute", 408, "Input-based", 1),
+    ("multifunction_key", 356, "Previous Track", 14),
+    ("multifunction_double_key", 406, "Input Select", 0),
+    ("remote_a_key_function", 380, "Crossfeed", 11),
+    ("remote_b_key_function", 382, "Play/Pause", 13),
 ]
 
 
@@ -83,8 +107,8 @@ class ControlDevice:
         self.settings: dict[str, object] = {
             "step": 0,
             "volume": 151,
-            "trigger_out": 0,
-            "remote_mute": 0,
+            "aptx_enable": 1,
+            "remote_enable": 1,
             "dc_detection_sensitivity": 1,
             **SETTING_FIELDS,
         }
@@ -107,6 +131,8 @@ class ControlDevice:
         self.late_gatt: SimulatedGatt | None = None
         # Never part of the full status.
         self.peq: dict[str, object] = {"enable": 1, "peq_index": 1}
+        # Recorded: this link stays up but is not answered after an aptX change.
+        self.silent: SimulatedGatt | None = None
 
     def configure(self, gatt: SimulatedGatt) -> None:
         gatt.control = True
@@ -117,6 +143,8 @@ class ControlDevice:
         ) -> None:
             assert characteristic is gatt.write and response is False
             request = decode_request(payload)
+            if gatt is self.silent:
+                return
             if self.late_step_status is not None and gatt is not self.late_gatt:
                 # Recorded: the rest of a message which the disconnection cut off
                 # arrives on the next connection.
@@ -237,6 +265,17 @@ class ControlDevice:
                             self.step_status_delay, emit_peq
                         )
                     )
+                return
+            if request["cmd"] in (268, 270):
+                field = {268: "aptx_enable", 270: "remote_enable"}[request["cmd"]]
+                value = request["data"]["enable"]
+                if self.fault != "ignored_setting":
+                    self.settings[field] = value
+                if self.fault != "missing":
+                    data = {field: value}
+                    gatt.emit(response_frame({**request, "type": 1, "data": data}))
+                if request["cmd"] == 268:
+                    self.silent = gatt
                 return
             if request["cmd"] != 260:
                 ((field, value),) = request["data"].items()
@@ -926,7 +965,7 @@ async def test_unconfirmed_wake_fence_clears_on_full_status_after_window(
     ):
         await entry.runtime_data.async_set_power(1)
     simulation.clients[-1].expected_setters.append((256, 1))
-    pending = hass.data[coordinator._POWER_PENDING]
+    pending = hass.data[coordinator._PENDING]
     assert entry.runtime_data.address in pending
     # The wake never takes effect and the knob is turned while still fenced.
     device.settings["volume"] = 160
@@ -936,8 +975,8 @@ async def test_unconfirmed_wake_fence_clears_on_full_status_after_window(
     assert entry.runtime_data.address in pending
     assert not entry.runtime_data.available_for(256)
     # A full status read after the window clears the fence despite the change.
-    before, value, _ = pending[entry.runtime_data.address]
-    pending[entry.runtime_data.address] = (before, value, hass.loop.time() - 1)
+    before, command, value, _ = pending[entry.runtime_data.address]
+    pending[entry.runtime_data.address] = (before, command, value, hass.loop.time() - 1)
     await entry.runtime_data.async_request_refresh()
     await wait_until(lambda: entry.runtime_data.available_for(256))
     assert entry.runtime_data.address not in pending
@@ -1015,8 +1054,8 @@ async def test_muted_wake_with_louder_volume_is_reported_as_mismatch(
     assert not runtime.available_for(256)
     await runtime.async_request_refresh()
     assert not runtime.available_for(256)
-    before, value, _ = hass.data[coordinator._POWER_PENDING][runtime.address]
-    hass.data[coordinator._POWER_PENDING][runtime.address] = (before, value, 0)
+    before, command, value, _ = hass.data[coordinator._PENDING][runtime.address]
+    hass.data[coordinator._PENDING][runtime.address] = (before, command, value, 0)
     await runtime.async_request_refresh()
     assert runtime.available_for(256)
 
@@ -1130,7 +1169,7 @@ async def test_unload_cancels_the_pending_recovery_read(
 
 
 def test_power_fence_window_exceeds_transition_wait() -> None:
-    assert coordinator.POWER_FENCE_WINDOW > transport.POWER_TRANSITION_TIMEOUT
+    assert coordinator.CONFIRMATION_WINDOW > transport.POWER_TRANSITION_TIMEOUT
 
 
 @pytest.mark.parametrize("latest_valid", [True, False])
@@ -2213,11 +2252,149 @@ async def test_settings_work_under_mute_but_not_in_standby(
     entry = await setup_control(device.configure, mode)
     entities = entity_ids(hass, entry)
     for field, command, option, value in SETTING_CASES:
+        if command in (362, 408):
+            # Not measured under mute, so nothing is written.
+            with pytest.raises(HomeAssistantError, match="under mute"):
+                await select(hass, entities[f"{field}_control"], option)
+            continue
         await select(hass, entities[f"{field}_control"], option)
         simulation.clients[-1].expected_setters.append((command, value))
         assert device.settings[field] == value
         assert device.mute == 1
     assert hass.states.is_state(entities["mute_control"], "on")
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_remote_control_switch(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    entry = await setup_control(device.configure, mode)
+    entity = entity_ids(hass, entry)["remote_enable_control"]
+    assert hass.states.is_state(entity, "on")
+    for value, state in ((0, "off"), (1, "on")):
+        await turn(hass, entity, value)
+        simulation.clients[-1].expected_setters.append((270, value))
+        assert device.settings["remote_enable"] == value
+        assert hass.states.is_state(entity, state)
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+@pytest.mark.parametrize("fault", ["", "ignored_setting", "missing"])
+async def test_aptx_is_confirmed_on_a_new_connection_and_never_resent(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    fault: str,
+    setup_control: SetupControl,
+) -> None:
+    device = ControlDevice()
+    device.fault = fault
+    entry = await setup_control(device.configure, mode)
+    runtime = entry.runtime_data
+    entities = entity_ids(hass, entry)
+    aptx = entities["aptx_enable_control"]
+    assert hass.states.is_state(aptx, "on")
+    with (
+        patch.object(coordinator, "BLUETOOTH_RESTART_DELAY", 0.05),
+        patch.object(persistent, "BLUETOOTH_RESTART_DELAY", 0.05),
+        patch.object(coordinator, "CONTROL_RECOVERY_DELAY", 0.05),
+        patch.object(transport, "RESPONSE_TIMEOUT", 0.05),
+        patch.object(persistent, "BACKOFF", (0.05,)),
+    ):
+        if fault == "missing":
+            with pytest.raises(HomeAssistantError):
+                await turn(hass, aptx, 0)
+        else:
+            await turn(hass, aptx, 0)
+        written = simulation.clients[-1]
+        written.expected_setters.append((268, 0))
+        # Nothing may be sent or shown as changed before a full status confirms it.
+        assert hass.states.is_state(aptx, "unavailable")
+        assert not runtime.control_available
+        with pytest.raises(HomeAssistantError):
+            await runtime.async_set_mute(1)
+        await wait_until(lambda: simulation.clients[-1] is not written)
+        await wait_until(lambda: runtime.last_update_success)
+    if fault == "ignored_setting":
+        # The old value keeps control closed until the confirmation window ends.
+        assert not runtime.control_available
+        pending = hass.data[coordinator._PENDING]
+        pending[runtime.address] = (*pending[runtime.address][:3], hass.loop.time() - 1)
+        await runtime.async_request_refresh()
+    await wait_until(lambda: runtime.control_available)
+    assert hass.states.is_state(aptx, "on" if fault == "ignored_setting" else "off")
+    sent = [command for client in simulation.commands for command in client]
+    assert sent.count(268) == 1
+    assert set(sent) == {268, 278}
+    assert (device.settings["volume"], device.mute) == (151, 0)
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_aptx_restart_is_neither_a_failure_nor_unsubscribed(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+
+    def configure(gatt: SimulatedGatt) -> None:
+        device.configure(gatt)
+
+        async def stop_notify(_: object) -> None:
+            if gatt is device.silent:
+                await asyncio.Event().wait()
+
+        gatt.client.stop_notify.side_effect = stop_notify
+
+    entry = await setup_control(configure, mode)
+    runtime = entry.runtime_data
+    aptx = entity_ids(hass, entry)["aptx_enable_control"]
+    with (
+        patch.object(coordinator, "BLUETOOTH_RESTART_DELAY", 0.05),
+        patch.object(persistent, "BLUETOOTH_RESTART_DELAY", 0.05),
+        # An ordinary failure would wait longer than the test does.
+        patch.object(persistent, "BACKOFF", (300,)),
+    ):
+        for value, state in ((0, "off"), (1, "on")):
+            await turn(hass, aptx, value)
+            simulation.clients[-1].expected_setters.append((268, value))
+            await wait_until(lambda: runtime.control_available)
+            assert hass.states.is_state(aptx, state)
+
+
+async def test_aptx_recovery_read_outlasts_a_failing_poll(
+    hass: HomeAssistant, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    entry = await setup_control(device.configure)
+    runtime = entry.runtime_data
+    with (
+        patch.object(coordinator, "BLUETOOTH_RESTART_DELAY", 0.05),
+        patch.object(coordinator, "CONTROL_RECOVERY_DELAY", 0.05),
+        patch.object(transport, "RESPONSE_TIMEOUT", 0.15),
+    ):
+        await runtime.async_set_setting(268, 0)
+        simulation.clients[-1].expected_setters.append((268, 0))
+        # A poll overlaps the restart and is not answered.
+        device.silent = None
+        with patch.object(device, "hold", asyncio.Event()):
+            await runtime.async_refresh()
+        assert not runtime.last_update_success
+        await wait_until(lambda: runtime.control_available)
+    assert runtime.data.raw["aptx_enable"] == 0
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_aptx_confirmation_survives_a_reload(
+    hass: HomeAssistant, simulation: Simulation, mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    entry = await setup_control(device.configure, mode)
+    await entry.runtime_data.async_set_setting(268, 0)
+    simulation.clients[-1].expected_setters.append((268, 0))
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await wait_until(lambda: entry.runtime_data.control_available)
+    sent = [command for client in simulation.commands for command in client]
+    assert sent.count(268) == 1
 
 
 async def test_front_panel_display_changes_update_the_controls(

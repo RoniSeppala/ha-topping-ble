@@ -18,6 +18,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.util.hass_dict import HassKey
 
 from .protocol import (
+    CMD_APTX,
     CMD_INPUT,
     CMD_MUTE,
     CMD_OUTPUT,
@@ -65,6 +66,8 @@ FOLLOW_UP_EVENTS = {CMD_STEP: CMD_STATUS, CMD_PEQ_SLOT: CMD_PEQ_STATE}
 FOLLOW_UP_TIMEOUT = 3
 UNSUBSCRIBE_TIMEOUT = 5
 DISCONNECT_TIMEOUT = 10
+# The device needed about 11 s to answer a new connection after an aptX change.
+BLUETOOTH_RESTART_DELAY = 15
 # Delays between attempts to reconnect or to release a failed connection.
 BACKOFF = (5, 15, 30, 60, 120, 300)
 
@@ -125,6 +128,7 @@ class _Transaction:
         self.client: BleakClient | None = None
         self.notify: BleakGATTCharacteristic | None = None
         self.pending: asyncio.Future[Any] | None = None
+        self.unsubscribe = True
         self.active = True
         self.connected = False
         self.cleanup_timer: asyncio.TimerHandle | None = None
@@ -421,7 +425,7 @@ class _Transaction:
         notified = True
         if subscribed is not None:
             try:
-                if client.is_connected:
+                if client.is_connected and self.unsubscribe:
                     await self._step(
                         "unsubscribe",
                         client.stop_notify(subscribed),
@@ -862,6 +866,13 @@ class PersistentSession(_Transaction):
                     "state_mismatch", "Routing acknowledgement changed volume or step"
                 )
             self._check_control_events(expected, command=command)
+            if command == CMD_APTX:
+                # The device restarts its Bluetooth without closing this link, so
+                # only a new connection can confirm the change. It would not answer
+                # an unsubscription either, which the disconnection makes redundant.
+                self.unsubscribe = False
+                self.invalidate("bluetooth_restart")
+                return expected
             if command == CMD_MUTE and not verify_on_session:
                 # Persistent mode reconciles full status in the background after ack.
                 return expected

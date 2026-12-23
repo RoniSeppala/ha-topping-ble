@@ -16,6 +16,7 @@ from custom_components.topping_ble.protocol import (
     LEVEL_OPTIONS,
     MONITORED_OPTIONS,
     SETTING_OPTIONS,
+    SETTING_SWITCHES,
     CommandAcknowledgement,
     DeviceStatus,
     PersistentDecoder,
@@ -27,6 +28,13 @@ from custom_components.topping_ble.protocol import (
 EVIDENCE: dict[str, Any] = json.loads(
     (Path(__file__).parent / "fixtures/dx5_ii_setter_evidence.json").read_bytes()
 )
+# A later session, with the settings and values that the first one left out.
+REMAINING: dict[str, Any] = json.loads(
+    (
+        Path(__file__).parent / "fixtures/dx5_ii_remaining_settings_evidence.json"
+    ).read_bytes()
+)
+APP_SETTERS = [*EVIDENCE["app_setters"], *REMAINING["app_setters"]]
 LEVEL_STEPS: list[dict[str, Any]] = json.loads(
     (
         Path(__file__).parent / "fixtures/dx5_ii_level_settings_evidence.json"
@@ -225,17 +233,39 @@ def test_fixture_holds_no_free_text_or_addresses() -> None:
 # Settings offered as controls, split by whether they can affect loudness.
 LEVEL = {350, 354, 370}
 EFFECTS = {330, 336, 396, 398, 400}
-IMPLEMENTED = {274, 284, 344, 346, 368, 372, 374, 403, 404} | LEVEL | EFFECTS
+SWITCHES = {268, 270}
+KEYS = {356, 380, 382, 406}
+SELECTORS = {266, 272, 274, 284, 344, 346, 348, 358, 362, 368, 372, 374, 390} | {
+    *(403, 404, 405, 408),
+    *KEYS,
+}
+# Sent directly in the later session, and not yet under mute.
+LATER = {266, 272, 348, 358, 362, 390, 405, 408} | KEYS | SWITCHES
+IMPLEMENTED = SELECTORS | SWITCHES | LEVEL | EFFECTS
+
+
+LANGUAGES = {
+    "简体中文": "Simplified Chinese",
+    "日本語": "Japanese",
+    "繁體中文": "Traditional Chinese",
+}
 
 
 def test_offered_settings_have_complete_evidence() -> None:
-    assert set(SETTING_OPTIONS) == IMPLEMENTED - LEVEL - EFFECTS
+    assert set(SETTING_OPTIONS) == SELECTORS
+    assert {command: RENAMED[command] for command in SWITCHES} == SETTING_SWITCHES
     assert set(EFFECT_OPTIONS) == EFFECTS - {336}
     assert CONTROL_ARGUMENTS[336] == ("enable", (0, 1))
     assert set(LEVEL_OPTIONS) == LEVEL - {350}
     assert CONTROL_ARGUMENTS[350] == ("balance", BALANCE_VALUES)
     replayed = {
-        record["cmd"] for record in [*EVIDENCE["direct_replay"], *CROSSFEED_STEPS]
+        record["cmd"]
+        for record in [
+            *EVIDENCE["direct_replay"],
+            *CROSSFEED_STEPS,
+            *REMAINING["direct"],
+        ]
+        if "cmd" in record
     }
     assert replayed >= IMPLEMENTED
     for command, (field, labels) in (
@@ -243,9 +273,15 @@ def test_offered_settings_have_complete_evidence() -> None:
     ).items():
         captured = {
             record["data"][field]: record["app_label"]
-            for record in EVIDENCE["app_setters"]
+            for record in APP_SETTERS
             if record["cmd"] == command
         }
+        if command == 272:
+            captured = {value: f"UAC {label}" for value, label in captured.items()}
+        if command == 358:
+            captured = {
+                value: LANGUAGES.get(label, label) for value, label in captured.items()
+            }
         if command == 396:
             captured = {
                 value: label.split(" (")[0].replace("OFF", "Off")
@@ -263,67 +299,62 @@ def test_offered_settings_have_complete_evidence() -> None:
         assert len(set(labels.values())) == len(labels)
 
 
-def test_monitored_settings_show_the_captured_labels_and_cannot_be_sent() -> None:
-    languages = {
-        "简体中文": "Simplified Chinese",
-        "日本語": "Japanese",
-        "繁體中文": "Traditional Chinese",
-    }
+def test_other_labels_come_from_the_app() -> None:
     memory = {"Input": "Follow input", "Output": "Follow output"}
     captured: dict[str, dict[int, str]] = {}
     for record in EVIDENCE["app_setters"]:
-        if record["cmd"] in IMPLEMENTED or record["cmd"] == 376:
+        if record["cmd"] not in SWITCHES | {378, 392}:
             continue
         ((field, value),) = record["data"].items()
         field = RENAMED.get(record["cmd"], field)
         label = record["app_label"]
-        if record["cmd"] in (378, 392):
-            label = memory.get(label, label)
-        captured.setdefault(field, {})[value] = languages.get(label, label)
-    keys = {field for field in captured if "key" in field}
-    assert len(keys) == 4
-    # The keys share one list of functions; each code was captured on some key.
-    functions = {
-        code: label for field in keys for code, label in captured[field].items()
-    }
-    assert captured | dict.fromkeys(keys, functions) == MONITORED_OPTIONS
-    for field in keys:
-        assert captured[field].items() <= functions.items()
+        captured.setdefault(field, {})[value] = memory.get(label, label)
+    assert captured == MONITORED_OPTIONS
     assert set(MONITORED_OPTIONS) <= set(STATUS)
     assert set(CONTROL_ARGUMENTS) == IMPLEMENTED | {256, 258, 260, 262, 264}
 
 
-@pytest.mark.parametrize("source", ["app_setters", "direct_replay"])
-def test_requests_and_replies_match_the_captured_frames(source: str) -> None:
-    checked = set()
-    for record in EVIDENCE[source]:
+def test_requests_and_replies_match_the_captured_frames() -> None:
+    checked: dict[int, set[int]] = {}
+    for record in [*APP_SETTERS, *EVIDENCE["direct_replay"]]:
         if record["cmd"] not in IMPLEMENTED:
             continue
-        checked.add(record["cmd"])
+        ((_, value),) = record["data"].items()
+        checked.setdefault(record["cmd"], set()).add(value)
         captured = decode_frame(record["request"])
         session_id = captured["session_id"]
+        arguments = {CONTROL_ARGUMENTS[record["cmd"]][0]: value}
         # The app also uses session identifiers above the encoder's own limit.
-        request = build_request(record["cmd"], 1, record["data"])
+        request = build_request(record["cmd"], 1, arguments)
         assert decode_frame(request.hex()) == {**captured, "session_id": 1}
         assert PersistentDecoder().feed_messages(
             bytes.fromhex(record["reply"]),
             session_id=session_id,
             command=record["cmd"],
-            arguments=record["data"],
+            arguments=arguments,
             strict=True,
         ) == [CommandAcknowledgement(record["cmd"], session_id)]
-    # Command 398 was sent directly in a later session.
-    assert checked == IMPLEMENTED - ({398} if source == "direct_replay" else set())
+    # Balance was captured for some values and sent directly for all of them.
+    assert checked.pop(350) <= set(CONTROL_ARGUMENTS[350][1])
+    assert checked == {
+        command: set(CONTROL_ARGUMENTS[command][1]) for command in IMPLEMENTED - {350}
+    }
 
 
 def test_uncaptured_values_and_settings_cannot_be_encoded() -> None:
     for command in IMPLEMENTED:
         field = CONTROL_ARGUMENTS[command][0]
-        for value in (-1, max(VALUES[command]) + 1, True, 1.0, "1", None):
+        for value in (-1, max(CONTROL_ARGUMENTS[command][1]) + 1, True, 1.0, "1", None):
             with pytest.raises(ProtocolError):
                 build_request(command, 1, {field: value})
     with pytest.raises(ProtocolError):
         build_request(403, 1, {"dim_screen_timeout": 20})
+    for code in (10, 12, 15):
+        with pytest.raises(ProtocolError):
+            build_request(356, 1, {"multifunction_key": code})
+    # The request name is internal; callers use the reported field.
+    with pytest.raises(ProtocolError):
+        build_request(268, 1, {"enable": 1})
     for command in set(VALUES) - IMPLEMENTED:
         assert command not in CONTROL_ARGUMENTS
 
@@ -371,7 +402,7 @@ def test_no_recorded_setting_cancels_mute() -> None:
     # Only the explicit unmute does.
     assert cancelled == {260}
     # Command 400 was sent under mute in a later session; 398 is refused there.
-    assert muted == IMPLEMENTED - {398, 400}
+    assert muted == IMPLEMENTED - LATER - {398, 400}
 
 
 def test_policy_accepts_the_recorded_level_changes_and_results() -> None:
@@ -401,7 +432,23 @@ def test_policy_accepts_the_recorded_level_changes_and_results() -> None:
         validate_policy(old, step["cmd"], value, limits)
         verify_control(old, new, step["cmd"], value)
         checked[step["cmd"]] = checked.get(step["cmd"], 0) + 1
-    assert checked.keys() == IMPLEMENTED - {398, 400} | {256, 258, 260, 264}
+    assert checked.keys() == IMPLEMENTED - LATER - {398, 400} | {256, 258, 260, 264}
+
+
+def test_policy_accepts_the_recorded_plain_changes_and_results() -> None:
+    checked = set()
+    for step in REMAINING["direct"]:
+        if step.get("cmd") not in LATER:
+            continue
+        ((_, value),) = step["data"].items()
+        before = {field: change[0] for field, change in step["changed"].items()}
+        after = {field: change[1] for field, change in step["changed"].items()}
+        assert after in ({}, {CONTROL_ARGUMENTS[step["cmd"]][0]: value})
+        old = DeviceStatus({**STATUS, **before})
+        validate_policy(old, step["cmd"], value, {})
+        verify_control(old, DeviceStatus({**old.raw, **after}), step["cmd"], value)
+        checked.add(step["cmd"])
+    assert checked == LATER
 
 
 def test_step_change_is_followed_by_an_unsolicited_full_status() -> None:
