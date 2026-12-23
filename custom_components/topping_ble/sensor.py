@@ -3,6 +3,7 @@
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import EntityCategory, UnitOfFrequency
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .control import volume_in_half_db
@@ -10,11 +11,17 @@ from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingEntity
 from .peq import FILTER_TYPES, PeqChannel
 from .protocol import (
+    CMD_CROSSFEED_RANGE,
+    CMD_FILTER_RANGE,
     CMD_GAIN,
+    CMD_INPUT_RANGE,
+    CMD_OUTPUT_RANGE,
+    CMD_PEQ_RANGE,
     EFFECT_OPTIONS,
     LEVEL_OPTIONS,
     MEMORY_OPTIONS,
     MONITORED_OPTIONS,
+    RANGE_OPTIONS,
     SETTING_OPTIONS,
     ProtocolError,
 )
@@ -29,6 +36,15 @@ LABELLED_FIELDS: dict[str, tuple[str, dict[int, str]]] = {
     ),
     "output_mode": ("mode", {0: "PRE", 1: "DAC"}),
     "headphone_gain": LEVEL_OPTIONS[CMD_GAIN],
+}
+
+# The choices that the knob and the remote switch between.
+ENABLED_CHOICES = {
+    "enabled_inputs": CMD_INPUT_RANGE,
+    "enabled_outputs": CMD_OUTPUT_RANGE,
+    "enabled_filters": CMD_FILTER_RANGE,
+    "enabled_peq_slots": CMD_PEQ_RANGE,
+    "enabled_crossfeed_presets": CMD_CROSSFEED_RANGE,
 }
 
 # Codes measured with PCM over USB; see docs/protocol.md, "Sampling codes".
@@ -121,6 +137,10 @@ async def async_setup_entry(
                 ToppingLabelSensor(coordinator, key, field, labels)
                 for key, (field, labels) in LABELLED_FIELDS.items()
             ),
+            *(
+                ToppingEnabledChoicesSensor(coordinator, key, command)
+                for key, command in ENABLED_CHOICES.items()
+            ),
             ToppingSamplingRateSensor(coordinator, "sampling_rate"),
             ToppingPeqBoostSensor(coordinator, "peq_boost"),
             ToppingControlStateSensor(coordinator, "control_state"),
@@ -201,6 +221,62 @@ class ToppingLabelSensor(ToppingEntity, SensorEntity):
             return None
         value = status.raw.get(self._field)
         return self._labels.get(value) if type(value) is int else None
+
+
+class ToppingEnabledChoicesSensor(ToppingEntity, SensorEntity):
+    """The enabled choices of one range, which an action can set together."""
+
+    def __init__(self, coordinator: ToppingCoordinator, key: str, command: int) -> None:
+        super().__init__(coordinator, key)
+        self._command = command
+        self._field, self._labels = RANGE_OPTIONS[command]
+
+    @property
+    def _mask(self) -> int | None:
+        """Return the reported mask, unless it holds a bit without a meaning."""
+        mask = self.coordinator.reported(self._field)
+        # Bit 0 is either a labelled choice or stands for off.
+        known = 1 | sum(1 << bit for bit in self._labels)
+        return mask if type(mask) is int and mask >= 0 and not mask & ~known else None
+
+    @property
+    def _enabled(self) -> list[str] | None:
+        mask = self._mask
+        if mask is None:
+            return None
+        return [label for bit, label in self._labels.items() if mask & (1 << bit)]
+
+    @property
+    def native_value(self) -> str | None:
+        enabled = self._enabled
+        # The text "None" is a known state, unlike the value None.
+        return None if enabled is None else ", ".join(enabled) or "None"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, list[str] | None]:
+        return {"enabled": self._enabled, "choices": list(self._labels.values())}
+
+    def mask_of(self, choices: list[str]) -> int:
+        """Return the mask that enables only these choices, keeping the off bit."""
+        labels = self._labels.values()
+        if unknown := [choice for choice in choices if choice not in labels]:
+            raise ServiceValidationError(
+                f"{self.entity_id} has no choice {', '.join(unknown)}; "
+                f"use {', '.join(labels)}"
+            )
+        if not choices and 0 in self._labels:
+            raise ServiceValidationError(
+                f"At least one choice of {self.entity_id} must stay enabled"
+            )
+        if (mask := self._mask) is None:
+            raise HomeAssistantError("Unknown enabled choices")
+        for bit, label in self._labels.items():
+            mask = mask | (1 << bit) if label in choices else mask & ~(1 << bit)
+        return mask
+
+    async def async_set_mask(self, mask: int) -> None:
+        """Request the whole mask."""
+        await self.coordinator.async_set_enabled(self._command, mask)
 
 
 class ToppingSamplingRateSensor(ToppingEntity, SensorEntity):

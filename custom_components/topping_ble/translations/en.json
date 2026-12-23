@@ -57,6 +57,18 @@
         },
         "error": {"invalid_volume_limit": "Enter a value from -99 to 0 dB in steps of 0.5."}
     },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Set enabled choices",
+            "description": "Sets which inputs, outputs, PCM filters, PEQ slots or crossfeed presets the DX5 II offers. Target one of its sensors for enabled choices. Needs device control, and the choice in use must stay enabled.",
+            "fields": {
+                "choices": {
+                    "name": "Choices",
+                    "description": "All choices that are to be enabled. Every other choice of the targeted sensor is disabled. Use only choices of that sensor, which are listed in its choices attribute."
+                }
+            }
+        }
+    },
     "entity": {
         "switch": {
             "mute_control": {"name": "Mute control"},
@@ -133,6 +145,11 @@
             "volume_step": {"name": "Volume step"},
             "volume_memory": {"name": "Volume memory"},
             "output_mode": {"name": "Output mode"},
+            "enabled_inputs": {"name": "Enabled inputs"},
+            "enabled_outputs": {"name": "Enabled outputs"},
+            "enabled_filters": {"name": "Enabled PCM filters"},
+            "enabled_peq_slots": {"name": "Enabled PEQ slots"},
+            "enabled_crossfeed_presets": {"name": "Enabled crossfeed presets"},
             "sampling_rate": {"name": "Sampling rate"},
             "peq_boost": {"name": "PEQ maximum boost"},
             "control_state": {

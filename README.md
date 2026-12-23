@@ -103,7 +103,7 @@ If the card is missing after an installation or update, reload the page. In the 
 
 | Group | Entities |
 | --- | --- |
-| Status | Power, Mute, Volume, Input, Output, Headphone gain, Volume step, Volume memory, Output mode, Sampling rate, PEQ maximum boost, Control state |
+| Status | Power, Mute, Volume, Input, Output, Headphone gain, Volume step, Volume memory, Output mode, Enabled inputs, outputs, PCM filters, PEQ slots and crossfeed presets, Sampling rate, PEQ maximum boost, Control state |
 | Main controls | Power, mute and volume; input and output; PEQ and its slot; crossfeed and its presets; scenes C1 and C2; remote buttons A and B |
 | Settings | Headphone gain, balance, volume step, memory, line out mode, display, VU meter, PCM filter, polarity, Bluetooth audio, aptX, USB mode, triggers, knob and remote functions |
 | Disabled by default | Switches for the inputs, outputs and presets that the device offers, and 46 diagnostic sensors |

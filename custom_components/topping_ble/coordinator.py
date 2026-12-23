@@ -401,6 +401,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             raise HomeAssistantError("Unsupported range command")
         await self._set_non_volume(command, int(enabled), bit)
 
+    async def async_set_enabled(self, command: int, mask: int) -> None:
+        """Set all enabled choices of a range at once."""
+        if command not in RANGE_OPTIONS:
+            raise HomeAssistantError("Unsupported range command")
+        await self._set_non_volume(command, mask)
+
     def reported(self, field: str) -> object:
         """Return the last reported setting, or None while it is unknown."""
         status = self.data_or_none

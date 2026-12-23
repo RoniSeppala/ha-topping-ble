@@ -53,6 +53,8 @@ These entities show only what the device has reported.
 | Volume step | 0.5 dB | 0.5 dB or 1 dB |
 | Volume memory | Follow output | Whether the device keeps one volume for each input or output: Follow input, Follow output or Disabled |
 | Output mode | PRE | PRE has adjustable volume, DAC plays at a fixed full level on the line outputs |
+| Enabled inputs, Enabled outputs | USB, OPT | The inputs and outputs that the device offers |
+| Enabled PCM filters, Enabled PEQ slots, Enabled crossfeed presets | F-1, F-3 | The choices that the knob and the remote switch between. None if no slot or preset is enabled. To change them, see [enabled choices](#enabled-choices) |
 | Sampling rate | 48.0 kHz | PCM rates from 44.1 to 384 kHz. It keeps the last rate after playback stops, so it does not show that music is playing. It is unknown in standby, without a signal, for DSD and above 384 kHz |
 | PEQ maximum boost | 6.5 dB | The most that the active PEQ slot can add at any frequency, see [PEQ slot and filters](#peq-slot-and-filters) |
 | Control state | Available | Whether the device can be controlled, and why not, see [control state](#control-state) |
@@ -100,6 +102,29 @@ These are listed under **Configuration** on the device page:
 | PCM filter range, PEQ range, Crossfeed range | Switches | Which choices the knob and the remote switch between. Disabled by default |
 
 To use an entity that is disabled by default, open it on the device page, select its settings and enable it.
+
+### Enabled choices
+
+There are two ways to change which inputs, outputs, PCM filters, PEQ slots and crossfeed presets the device offers. Both need **Enable device control** and follow the [same rules](#rules-for-single-controls):
+
+- The switches in the table above change one choice each.
+- The action **Set enabled choices** (`topping_ble.set_enabled_choices`) sets all choices of one sensor with a single change. The sensors are enabled by default.
+
+```yaml
+action: topping_ble.set_enabled_choices
+target:
+    entity_id: sensor.topping_dx5_ii_enabled_inputs
+data:
+    choices:
+        - USB
+        - OPT
+```
+
+- `choices` is the complete list. Every other choice of that sensor is disabled.
+- Use the names in the `choices` attribute of the sensor. If a name belongs to another sensor, nothing is changed.
+- An empty list disables all PEQ slots or crossfeed presets. At least one input, output and PCM filter must stay enabled.
+- If the list is already set, nothing is sent.
+- The sensor shows the new list when the device has confirmed it.
 
 ### Diagnostic sensors
 
@@ -320,6 +345,7 @@ A dashboard card finds an entity by device, integration (`topping_ble`) and tran
 | **Volume control** | `effective_maximum_db` | The loudest level that the configured limits accept now, or none without a limit |
 | Range switches, and diagnostic sensors with labels | `code` | The number that the device uses |
 | **PEQ maximum boost** | `slot`, `left`, `right` | See [PEQ slot and filters](#peq-slot-and-filters) |
+| **Enabled inputs**, **Enabled outputs**, **Enabled PCM filters**, **Enabled PEQ slots**, **Enabled crossfeed presets** | `enabled`, `choices` | Lists of the enabled choices and of all choices. `enabled` is none while it is unknown |
 | **Control state** | `detail` | The unsupported setting, or none |
 
 - The control entities show a requested value at once. The read-only sensors, for example **Mute**, **Volume** and **Input**, show only what the device reported.
