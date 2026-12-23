@@ -38,6 +38,8 @@ export interface CardConfig {
     type: string;
     device_id?: string;
     name?: string;
+    /** Own names of the PEQ slots, by EQ1 to EQ7. */
+    peq_names?: Record<string, string>;
     [key: string]: unknown;
 }
 
@@ -52,8 +54,16 @@ export interface FormField {
     selector: Record<string, unknown>;
 }
 
-export interface ConfigForm {
+/** Fields that the editor shows in a section, and stores under its name. */
+export interface FormSection {
+    name: string;
+    type: "expandable";
+    title: string;
     schema: FormField[];
+}
+
+export interface ConfigForm {
+    schema: (FormField | FormSection)[];
     computeLabel: (field: { name: string }) => string | undefined;
 }
 

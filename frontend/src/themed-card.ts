@@ -1,0 +1,518 @@
+/** What the compact, medium and expanded cards have in common. */
+
+import { type TemplateResult, html, nothing } from "lit";
+import { live } from "lit/directives/live.js";
+
+import { BaseCard, openWithKey, selectOptions, switchEntity } from "./base-card";
+import { CROSSFEED_PRESETS, OFF, shortName } from "./crossfeed";
+import { BASIC_ROLES, type EntityRole, isPending, withValue } from "./entities";
+import { text } from "./text";
+import { themedStyles } from "./themed-styles";
+import type { CardConfig, ConfigForm, HassEntity } from "./types";
+import { parseLevel } from "./volume";
+
+const INPUT_ICONS: Record<string, string> = {
+    USB: "mdi:usb",
+    OPT: "mdi:toslink",
+    COAX: "mdi:audio-input-rca",
+    BT: "mdi:bluetooth",
+};
+const PEQ_SLOTS = ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7"];
+
+/** The entities of the smallest card. */
+export const THEMED_ROLES = [
+    ...BASIC_ROLES,
+    "samplingRate",
+    "enabledInputs",
+    "enabledOutputs",
+] as const satisfies readonly EntityRole[];
+
+type Route = "input" | "output";
+type EnabledRole = keyof typeof text.choiceGroups;
+
+/** One choice of a group of buttons. */
+export interface Choice {
+    label: string;
+    active: boolean;
+    pending: boolean;
+    usable: boolean;
+    icon?: string;
+    title?: string;
+    choose: () => void;
+}
+
+export function routeIcon(route: Route, name: string): string {
+    if (route === "input") {
+        return INPUT_ICONS[name] ?? "mdi:login-variant";
+    }
+    return name.startsWith("HPA")
+        ? "mdi:headphones"
+        : name.startsWith("LO")
+          ? "mdi:speaker"
+          : "mdi:speaker-multiple";
+}
+
+export abstract class ThemedCard extends BaseCard {
+    static override styles = themedStyles;
+
+    protected override readonly roles: readonly EntityRole[] = THEMED_ROLES;
+
+    /** The kind of crossfeed that was active last, for the switch. */
+    private _crossfeedType = "C presets";
+    /** The crossfeed that a running change asks for. */
+    private _wantedCrossfeed: string | undefined;
+
+    /** Whether the entity exists. One without a value stays visible, but dimmed. */
+    protected _has(role: EntityRole): boolean {
+        return this._ids[role] !== undefined;
+    }
+
+    protected get _power(): string | undefined {
+        return (switchEntity(this._entity("powerControl")) ?? withValue(this._entity("power")))
+            ?.state;
+    }
+
+    protected override contentClass(): string {
+        return `content${this._power === "on" ? "" : " off"}`;
+    }
+
+    protected _value(role: EntityRole): string | undefined {
+        return withValue(this._entity(role))?.state;
+    }
+
+    /** The names that are enabled for switching on the device, if they are known. */
+    protected _enabled(role: EnabledRole): string[] | undefined {
+        return names(this._entity(role), "enabled");
+    }
+
+    /** Leave out what the device does not offer, but never the present option. */
+    protected _offered(options: string[], role: EnabledRole, active: string | undefined): string[] {
+        const enabled = this._enabled(role);
+        return enabled
+            ? options.filter((option) => enabled.includes(shortName(option)) || option === active)
+            : options;
+    }
+
+    /** The input and the sampling rate, or why there is none. */
+    protected _stream(): string {
+        const power = this._power;
+        if (power !== "on") {
+            return power === "off" ? text.powerOff : text.offline;
+        }
+        const rate = parseLevel(this._value("samplingRate"));
+        return [
+            this._value("input") ?? this._value("inputControl"),
+            rate === undefined ? undefined : `${this._number(rate)}\u00a0kHz`,
+        ]
+            .filter(Boolean)
+            .join(" · ");
+    }
+
+    private _number(value: number): string {
+        try {
+            return new Intl.NumberFormat(this.hass?.locale?.language).format(value);
+        } catch {
+            // The language is not a valid tag.
+            return String(value);
+        }
+    }
+
+    protected _renderBadge(): TemplateResult {
+        return html`<div class="badge" aria-hidden="true">
+            <ha-icon icon="mdi:audio-video"></ha-icon>
+        </div>`;
+    }
+
+    protected _renderDot(): TemplateResult {
+        return html`<span class="dot" aria-hidden="true"></span>`;
+    }
+
+    protected _renderPowerButton(): TemplateResult | typeof nothing {
+        return this._renderRoundButton("powerControl", this._power, text.power, "mdi:power");
+    }
+
+    protected _renderMuteButton(): TemplateResult | typeof nothing {
+        const state = this._volumeView().muteState;
+        const icon = state === "on" ? "mdi:volume-off" : "mdi:volume-high";
+        return this._renderRoundButton("muteControl", state, text.mute, icon);
+    }
+
+    private _renderRoundButton(
+        role: "powerControl" | "muteControl",
+        state: string | undefined,
+        label: string,
+        icon: string,
+    ): TemplateResult | typeof nothing {
+        if (!this._has(role)) {
+            return nothing;
+        }
+        const control = switchEntity(this._entity(role));
+        return html`<button
+            type="button"
+            class="round ${role}"
+            aria-label=${label}
+            title=${label}
+            aria-pressed=${state === "on" ? "true" : "false"}
+            aria-busy=${isPending(control) ? "true" : "false"}
+            ?disabled=${!control}
+            @click=${() => this._toggle(role)}
+        >
+            <ha-icon icon=${icon} aria-hidden="true"></ha-icon>
+        </button>`;
+    }
+
+    /** The volume in words: the level, or that the device is muted. */
+    protected _renderLevel(): TemplateResult {
+        const { level, muted, pending, mute } = this._volumeView();
+        const busy = pending || isPending(mute);
+        return html`<span
+            class="level"
+            aria-live=${this._drag ? "off" : "polite"}
+            aria-busy=${busy ? "true" : "false"}
+            title=${busy ? text.unconfirmed : nothing}
+            >${muted
+                ? html`${text.muted} <span class="muted-level">${level}</span>`
+                : level}</span
+        >`;
+    }
+
+    /** How far the volume control is turned up, from 0 to 1. */
+    protected _share(): number {
+        const { range, shown } = this._volumeView();
+        const top = this._drag?.top ?? Math.max(range?.ceiling ?? -Infinity, shown ?? -Infinity);
+        return range && shown !== undefined && top > range.min
+            ? (shown - range.min) / (top - range.min)
+            : 0;
+    }
+
+    /** Every choice of an input or output, or only the present one if none can be made. */
+    protected _routes(route: Route): Choice[] {
+        const role = `${route}Control` as const;
+        const control = this._entity(role);
+        const options = selectOptions(control);
+        const active = options ? control?.state : (this._value(route) ?? control?.state);
+        const known = active !== undefined && !["unavailable", "unknown"].includes(active);
+        const shown =
+            options ??
+            this._enabled(route === "input" ? "enabledInputs" : "enabledOutputs") ??
+            (known ? [active] : []);
+        return shown.map((name) => ({
+            label: name,
+            icon: routeIcon(route, name),
+            active: name === active,
+            pending: name === active && isPending(control),
+            usable: options !== undefined,
+            choose: () => void this._selectOption(role, name),
+        }));
+    }
+
+    /** The choices of a list as buttons, for lists with a few short options. */
+    protected _optionChoices(role: EntityRole): Choice[] {
+        const control = this._entity(role);
+        return (selectOptions(control) ?? []).map((label) => ({
+            label,
+            active: label === control?.state,
+            pending: label === control?.state && isPending(control),
+            usable: true,
+            choose: () => void this._selectOption(role, label),
+        }));
+    }
+
+    protected _renderChoices(
+        kind: "pills" | "segments" | "tiles",
+        label: string,
+        choices: Choice[],
+        extra = "",
+    ): TemplateResult {
+        // Two even rows, before a row gets too full.
+        const columns = choices.length > 4 ? Math.ceil(choices.length / 2) : choices.length || 1;
+        return html`<div
+            class="${kind} ${extra} ${columns > 3 ? "tight" : ""}"
+            style="--columns: ${columns}"
+            role="group"
+            aria-label=${label}
+        >
+            ${choices.length === 0
+                ? html`<span class="empty">${text.unavailable}</span>`
+                : choices.map(
+                      (choice) =>
+                          html`<button
+                              type="button"
+                              aria-pressed=${choice.active ? "true" : "false"}
+                              aria-busy=${choice.pending ? "true" : "false"}
+                              title=${choice.title ?? nothing}
+                              ?disabled=${!choice.usable}
+                              @click=${choice.choose}
+                          >
+                              ${choice.icon
+                                  ? html`<ha-icon icon=${choice.icon} aria-hidden="true"></ha-icon>`
+                                  : nothing}
+                              <span>${choice.label}</span>
+                              ${kind === "tiles" && choice.active
+                                  ? html`<ha-icon
+                                        class="check"
+                                        icon="mdi:check"
+                                        aria-hidden="true"
+                                    ></ha-icon>`
+                                  : nothing}
+                          </button>`,
+                  )}
+        </div>`;
+    }
+
+    /** An on and off switch. While the state is unknown, both can be chosen. */
+    protected _renderSwitch(role: "powerControl" | "peqControl", label: string): TemplateResult {
+        const entity = this._entity(role);
+        if (entity?.state === "unknown") {
+            const set = (service: "turn_on" | "turn_off", name: string): Choice => ({
+                label: name,
+                active: false,
+                pending: isPending(entity),
+                usable: true,
+                choose: () => void this._call(role, service),
+            });
+            return this._renderChoices(
+                "segments",
+                `${label}: ${text.unknown}`,
+                [set("turn_off", text.off), set("turn_on", text.on)],
+                `small ${role}`,
+            );
+        }
+        const control = switchEntity(entity);
+        return renderSwitch(role, label, control?.state === "on", control, () =>
+            this._toggle(role),
+        );
+    }
+
+    protected _renderList(
+        id: string,
+        label: string,
+        options: [value: string, label: string][],
+        active: string | undefined,
+        usable: boolean,
+        pending: boolean,
+        choose: (option: string) => void,
+    ): TemplateResult {
+        const known = options.some(([value]) => value === active);
+        return html`<select
+            id=${id}
+            aria-label=${label}
+            aria-busy=${pending ? "true" : "false"}
+            ?disabled=${!usable}
+            @keydown=${openWithKey}
+            @change=${(event: Event) => {
+                choose((event.currentTarget as HTMLSelectElement).value);
+                this.requestUpdate();
+            }}
+        >
+            ${known
+                ? nothing
+                : html`<option value="" disabled .selected=${live(true)}>
+                      ${usable ? text.unknown : text.unavailable}
+                  </option>`}
+            ${options.map(
+                ([value, name]) =>
+                    html`<option value=${value} .selected=${live(value === active)}>
+                        ${name}
+                    </option>`,
+            )}
+        </select>`;
+    }
+
+    /** A list for one selector, without what the device does not offer. */
+    protected _renderEntityList(
+        role: EntityRole,
+        label: string,
+        enabled: EnabledRole,
+        name: (option: string) => string = (option) => option,
+    ): TemplateResult {
+        const control = this._entity(role);
+        // A slot can be unknown and still be selected.
+        const all = names(control, "options");
+        const usable = control !== undefined && control.state !== "unavailable" && all !== undefined;
+        const active = withValue(control)?.state;
+        const options = usable ? this._offered(all, enabled, active) : [];
+        return this._renderList(
+            role,
+            label,
+            options.map((option) => [option, name(option)]),
+            active,
+            usable,
+            isPending(control),
+            (option) => {
+                if (active === undefined && all?.includes(option)) {
+                    void this._call(role, "select_option", { option });
+                } else {
+                    void this._selectOption(role, option);
+                }
+            },
+        );
+    }
+
+    protected _renderPeqList(label: string): TemplateResult {
+        const own = this._config?.peq_names;
+        return this._renderEntityList("peqSlotControl", label, "enabledPeqSlots", (slot) => {
+            const name = own?.[slot]?.trim();
+            return name ? text.peqName(name, slot) : slot;
+        });
+    }
+
+    protected _renderFilterList(): TemplateResult {
+        return this._renderEntityList("filterControl", text.filter, "enabledFilters");
+    }
+
+    /** Off, the name of the preset, or nothing if it is not known. */
+    protected _crossfeed(): string | undefined {
+        const type = this._value("crossfeedTypeControl");
+        if (type === OFF) {
+            return OFF;
+        }
+        if (type !== undefined) {
+            this._crossfeedType = type;
+        }
+        return CROSSFEED_PRESETS.find(
+            (preset) => preset.type === type && this._value(preset.role) === preset.label,
+        )?.name;
+    }
+
+    protected get _crossfeedPending(): boolean {
+        return (
+            this._wantedCrossfeed !== undefined ||
+            (["crossfeedTypeControl", "crossfeedCControl", "crossfeedSControl"] as const).some(
+                (role) => isPending(this._entity(role)),
+            )
+        );
+    }
+
+    protected _renderCrossfeedList(): TemplateResult {
+        const active = this._wantedCrossfeed ?? this._crossfeed();
+        const enabled = this._enabled("enabledCrossfeed");
+        const options = CROSSFEED_PRESETS.filter(
+            ({ name, role }) =>
+                this._has(role) && (!enabled || enabled.includes(name) || name === active),
+        ).map(({ name, label }): [string, string] => [name, label]);
+        const usable = this._value("crossfeedTypeControl") !== undefined;
+        return this._renderList(
+            "crossfeed",
+            text.crossfeed,
+            usable ? [[OFF, text.off], ...options] : [],
+            active,
+            usable,
+            this._crossfeedPending,
+            (name) => void this._chooseCrossfeed(name),
+        );
+    }
+
+    /** Select the kind first, and then the preset, which exists only with its kind. */
+    private async _chooseCrossfeed(name: string): Promise<void> {
+        const present = this._wantedCrossfeed ?? this._crossfeed();
+        const type = this._value("crossfeedTypeControl");
+        const preset = CROSSFEED_PRESETS.find((item) => item.name === name);
+        if (name === present || type === undefined || (!preset && name !== OFF)) {
+            return;
+        }
+        const newer = this._wantedCrossfeed !== undefined;
+        const ids = this._ids;
+        this._wantedCrossfeed = name;
+        this.requestUpdate();
+        const wantedType = preset?.type ?? OFF;
+        let going = true;
+        if (type !== wantedType || newer) {
+            going = await this._call("crossfeedTypeControl", "select_option", {
+                option: wantedType,
+            });
+        }
+        // Another choice or another device can have replaced this one in the meantime.
+        const current = this._wantedCrossfeed === name && this._ids === ids && this._isLive();
+        if (going && preset && current) {
+            await this._call(preset.role, "select_option", { option: preset.label });
+        }
+        if (this._wantedCrossfeed === name) {
+            this._wantedCrossfeed = undefined;
+        }
+        this.requestUpdate();
+    }
+
+    /** Turn the crossfeed on with the preset that the device kept, or off. */
+    protected _toggleCrossfeed(): void {
+        const type = this._value("crossfeedTypeControl");
+        // Reads the present kind, which is the one to return to.
+        this._crossfeed();
+        if (type !== undefined) {
+            void this._selectOption(
+                "crossfeedTypeControl",
+                type === OFF ? this._crossfeedType : OFF,
+            );
+        }
+    }
+
+    protected _toggleGain(): void {
+        void this._selectOption("gainControl", this._value("gainControl") === "High" ? "Low" : "High");
+    }
+}
+
+/** The switch of the cards. Home Assistant loads its own one only when it needs it. */
+export function renderSwitch(
+    name: string,
+    label: string,
+    on: boolean,
+    control: HassEntity | undefined,
+    toggle: () => void,
+    pending = isPending(control),
+): TemplateResult {
+    return html`<button
+        type="button"
+        role="switch"
+        class="switch ${name}"
+        aria-label=${label}
+        title=${label}
+        aria-checked=${on ? "true" : "false"}
+        aria-busy=${pending ? "true" : "false"}
+        ?disabled=${!control}
+        @click=${toggle}
+    >
+        <span class="knob"></span>
+    </button>`;
+}
+
+/** A list of names in an attribute, or nothing for anything else. */
+export function names(entity: HassEntity | undefined, attribute: string): string[] | undefined {
+    const value = entity?.state === "unavailable" ? undefined : entity?.attributes[attribute];
+    return Array.isArray(value) && value.every((item): item is string => typeof item === "string")
+        ? value
+        : undefined;
+}
+
+/** The part of the configuration that names the PEQ slots. */
+export function checkPeqNames({ peq_names: own }: CardConfig): void {
+    if (own === undefined) {
+        return;
+    }
+    if (typeof own !== "object" || own === null || Array.isArray(own)) {
+        throw new Error("The card option peq_names must list names by slot, such as EQ1");
+    }
+    for (const [slot, name] of Object.entries(own)) {
+        if (!PEQ_SLOTS.includes(slot)) {
+            throw new Error(`The card option peq_names has the unknown slot ${slot}`);
+        }
+        if (typeof name !== "string") {
+            throw new Error(`The name of ${slot} in the card option peq_names must be text`);
+        }
+    }
+}
+
+/** The editor with a section for the names of the PEQ slots. */
+export function withPeqNames(form: ConfigForm): ConfigForm {
+    return {
+        schema: [
+            ...form.schema,
+            {
+                name: "peq_names",
+                type: "expandable",
+                title: text.peqNames,
+                schema: PEQ_SLOTS.map((name) => ({ name, selector: { text: {} } })),
+            },
+        ],
+        computeLabel: (field) => (PEQ_SLOTS.includes(field.name) ? field.name : form.computeLabel(field)),
+    };
+}

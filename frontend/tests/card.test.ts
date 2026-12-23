@@ -178,7 +178,7 @@ describe("content", () => {
     });
 
     it.each([
-        ["disabled", null, "turn on “Enable device control” in the options of TOPPING BLE"],
+        ["disabled", null, "turn on “Device control” in the options of TOPPING BLE"],
         ["no_connection", null, "There is no connection to the device."],
         ["confirming", null, "Waiting for the device to confirm a change."],
         ["standby", null, "The device is in standby."],

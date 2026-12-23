@@ -27,13 +27,35 @@ describe("registration", () => {
         const reloaded = await import("../src/topping-ble-card");
         expect(reloaded.ToppingBleCard).not.toBe(ToppingBleCard);
         expect(customElements.get("topping-ble-card")).toBe(ToppingBleCard);
+        const shared = {
+            documentationURL: "https://github.com/RoniSeppala/ha-topping-ble",
+            preview: true,
+        };
         expect(window.customCards).toEqual([
             {
                 type: "topping-ble-card",
                 name: "TOPPING BLE",
                 description: "Controls a TOPPING DX5 II.",
-                documentationURL: "https://github.com/RoniSeppala/ha-topping-ble",
-                preview: true,
+                ...shared,
+            },
+            {
+                type: "topping-ble-compact-card",
+                name: "TOPPING BLE compact",
+                description: "Power, volume, input and output in little space.",
+                ...shared,
+            },
+            {
+                type: "topping-ble-medium-card",
+                name: "TOPPING BLE medium",
+                description: "Adds the PEQ with its curve, high gain and crossfeed.",
+                ...shared,
+            },
+            {
+                type: "topping-ble-expanded-card",
+                name: "TOPPING BLE expanded",
+                description:
+                    "A full control panel with a volume dial, sound and display settings.",
+                ...shared,
             },
         ]);
     });

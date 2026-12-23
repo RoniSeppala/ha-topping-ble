@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-import type { ToppingBleCard } from "../src/topping-ble-card";
+import type { BaseCard } from "../src/base-card";
 import type { CardConfig, HassEntity, HomeAssistant, RegistryEntity } from "../src/types";
 
 export const DEVICE = "device-a";
@@ -10,9 +10,15 @@ export const OTHER_DEVICE = "device-b";
 export type Changes = Record<string, { state?: unknown; attributes?: object } | null>;
 
 const AWAKE: Record<string, HassEntity> = {};
+/** What only the compact, medium and expanded cards use. */
+const SOUND: Record<string, HassEntity> = {};
 
 function add(key: string, state: string, attributes: Record<string, unknown> = {}): void {
     AWAKE[key] = { entity_id: "", state, attributes };
+}
+
+function addSound(key: string, state: string, attributes: Record<string, unknown> = {}): void {
+    SOUND[key] = { entity_id: "", state, attributes };
 }
 
 add("switch.power_control", "on", { pending: false });
@@ -34,6 +40,70 @@ add("sensor.output", "HPA BAL");
 add("sensor.output_mode", "PRE");
 add("sensor.control_state", "available", { detail: null });
 
+/** A response of -2 dB at 1 kHz: a gain of 4 dB and one filter of -6 dB. */
+export const CHANNEL = {
+    gain_enabled: true,
+    gain_db: 4,
+    filters: [
+        { enabled: true, type: "Peaking", type_code: 1, gain_db: -6, frequency_hz: 1000, q: 1 },
+        { enabled: false, type: null, type_code: 9, gain_db: 0, frequency_hz: 50, q: 1 },
+    ],
+};
+
+addSound("sensor.sampling_rate", "96");
+addSound("sensor.headphone_gain", "Low");
+addSound("sensor.peq_boost", "4", { slot: 2, left: CHANNEL, right: CHANNEL });
+addSound("switch.peq_control", "on", { pending: false });
+addSound("select.peq_index_control", "EQ2", {
+    options: ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7"],
+    pending: false,
+});
+addSound("select.headphone_gain_control", "Low", { options: ["Low", "High"], pending: false });
+addSound("select.filter_control", "F-3: Linear Phase Fast Roll-Off", {
+    options: [
+        "F-1: Minimum Phase (Default)",
+        "F-2: Linear Phase Fast Roll-Off Apodizing",
+        "F-3: Linear Phase Fast Roll-Off",
+    ],
+    pending: false,
+});
+addSound("select.crossfeed_type_control", "S presets", {
+    options: ["Off", "C presets", "S presets"],
+    pending: false,
+});
+addSound("select.convolution_control", "unavailable");
+addSound("select.simple_control", "S2: bs2b-Default", {
+    options: ["S1: Improved", "S2: bs2b-Default", "S3: bs2b-ChuMoy", "S4: bs2b-JanMeier"],
+    pending: false,
+});
+addSound("select.brightness_type_control", "Medium", {
+    options: ["Low", "Medium", "High"],
+    pending: false,
+});
+addSound("select.theme_control", "Aurora", { options: ["Aurora", "Blue"], pending: false });
+addSound("sensor.enabled_inputs", "USB, OPT, COAX", {
+    enabled: ["USB", "OPT", "COAX"],
+    choices: ["USB", "OPT", "COAX", "BT"],
+});
+addSound("sensor.enabled_outputs", "HPA SE, HPA BAL", {
+    enabled: ["HPA SE", "HPA BAL"],
+    choices: ["ALL", "HPA ALL", "LO ALL", "HPA SE", "HPA BAL", "LO SE", "LO BAL"],
+});
+addSound("sensor.enabled_filters", "F-1, F-3", {
+    enabled: ["F-1", "F-3"],
+    choices: ["F-1", "F-2", "F-3"],
+});
+addSound("sensor.enabled_peq_slots", "EQ1, EQ2", {
+    enabled: ["EQ1", "EQ2"],
+    choices: ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7", "EQ8", "EQ9", "EQ10"],
+});
+addSound("sensor.enabled_crossfeed_presets", "C1, S2", {
+    enabled: ["C1", "S2"],
+    choices: ["C1", "C2", "S1", "S2", "S3", "S4"],
+});
+
+export const SOUND_KEYS = Object.keys(SOUND);
+
 export const CONTROLS = [
     "switch.power_control",
     "switch.mute_control",
@@ -54,8 +124,13 @@ export function unavailable(...keys: string[]): Changes {
     );
 }
 
-function addDevice(hass: HomeAssistant, device: string, changes: Changes): void {
-    for (const [key, entity] of Object.entries(AWAKE)) {
+function addDevice(
+    hass: HomeAssistant,
+    device: string,
+    changes: Changes,
+    entities: Record<string, HassEntity>,
+): void {
+    for (const [key, entity] of Object.entries(entities)) {
         const change = changes[key];
         if (change === null) {
             continue;
@@ -79,7 +154,7 @@ function addDevice(hass: HomeAssistant, device: string, changes: Changes): void 
 export type FakeHass = HomeAssistant & { callService: ReturnType<typeof vi.fn> };
 
 /** An awake device that can be controlled, with changes. A null removes an entity. */
-export function createHass(changes: Changes = {}, other?: Changes): FakeHass {
+export function createHass(changes: Changes = {}, other?: Changes, entities = AWAKE): FakeHass {
     const hass: FakeHass = {
         states: {},
         entities: {
@@ -97,14 +172,19 @@ export function createHass(changes: Changes = {}, other?: Changes): FakeHass {
     };
     if (other) {
         hass.devices[OTHER_DEVICE] = { name: "Second DX5 II", name_by_user: null };
-        addDevice(hass, OTHER_DEVICE, other);
+        addDevice(hass, OTHER_DEVICE, other, entities);
     }
-    addDevice(hass, DEVICE, changes);
+    addDevice(hass, DEVICE, changes, entities);
     return hass;
 }
 
+/** The same with the entities for sound, display and enabled choices. */
+export function createFullHass(changes: Changes = {}): FakeHass {
+    return createHass(changes, undefined, { ...AWAKE, ...SOUND });
+}
+
 /** Give the card a new hass object, as the frontend does after a state change. */
-export async function update(card: ToppingBleCard, changes: Changes): Promise<void> {
+export async function update(card: BaseCard, changes: Changes): Promise<void> {
     const hass = card.hass as HomeAssistant;
     const states = { ...hass.states };
     for (const [key, change] of Object.entries(changes)) {
@@ -123,16 +203,17 @@ export async function update(card: ToppingBleCard, changes: Changes): Promise<vo
 export async function mount(
     hass: HomeAssistant,
     config: Partial<CardConfig> = { device_id: DEVICE },
-): Promise<ToppingBleCard> {
-    const card = document.createElement("topping-ble-card") as ToppingBleCard;
-    card.setConfig({ type: "custom:topping-ble-card", ...config });
+    type = "topping-ble-card",
+): Promise<BaseCard> {
+    const card = document.createElement(type) as BaseCard;
+    card.setConfig({ type: `custom:${type}`, ...config });
     card.hass = hass;
     document.body.append(card);
     await card.updateComplete;
     return card;
 }
 
-export function find<T extends Element = HTMLElement>(card: ToppingBleCard, selector: string): T {
+export function find<T extends Element = HTMLElement>(card: BaseCard, selector: string): T {
     const element = card.shadowRoot?.querySelector<T>(selector);
     if (!element) {
         throw new Error(`${selector} is not in the card`);
@@ -140,33 +221,33 @@ export function find<T extends Element = HTMLElement>(card: ToppingBleCard, sele
     return element;
 }
 
-export function has(card: ToppingBleCard, selector: string): boolean {
+export function has(card: BaseCard, selector: string): boolean {
     return Boolean(card.shadowRoot?.querySelector(selector));
 }
 
-export function textOf(card: ToppingBleCard, selector: string): string {
+export function textOf(card: BaseCard, selector: string): string {
     return (find(card, selector).textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
 /** Move the thumb without releasing it. */
-export async function drag(card: ToppingBleCard, value: number): Promise<void> {
+export async function drag(card: BaseCard, value: number): Promise<void> {
     const slider = find<HTMLInputElement>(card, "input");
     slider.value = String(value);
     slider.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
     await card.updateComplete;
 }
 
-export async function fire(card: ToppingBleCard, selector: string, type: string): Promise<void> {
+export async function fire(card: BaseCard, selector: string, type: string): Promise<void> {
     find(card, selector).dispatchEvent(new Event(type, { bubbles: true }));
     await card.updateComplete;
 }
 
-export async function choose(card: ToppingBleCard, id: string, option: string): Promise<void> {
+export async function choose(card: BaseCard, id: string, option: string): Promise<void> {
     find<HTMLSelectElement>(card, `#${id}`).value = option;
     await fire(card, `#${id}`, "change");
 }
 
-export async function settle(card: ToppingBleCard): Promise<void> {
+export async function settle(card: BaseCard): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve));
     await card.updateComplete;
 }

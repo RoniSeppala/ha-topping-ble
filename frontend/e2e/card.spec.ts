@@ -16,7 +16,7 @@ test("adds the card with the visual editor", async ({ page }) => {
     await page.goto("/profile");
     await waitForHass(page);
     await setStates(page, AWAKE);
-    await saveDashboard(page, false);
+    await saveDashboard(page, []);
     await page.goto("/card-test/0?edit=1");
     await page.locator("hui-section .add").click();
     await page.locator("hui-dialog-create-card").getByText("By card").click();
@@ -24,7 +24,7 @@ test("adds the card with the visual editor", async ({ page }) => {
     await picker.locator("ha-input-search input").fill("topping");
     await expect(picker.locator("topping-ble-card .level")).toHaveText("−40.0 dB");
     await page.screenshot({ path: "screenshots/picker.png" });
-    await picker.getByRole("button", { name: "TOPPING BLE" }).click();
+    await picker.getByRole("button", { name: "TOPPING BLE", exact: true }).click();
 
     // The only device is selected already, so the preview shows it.
     const dialog = page.locator("hui-dialog-edit-card");
