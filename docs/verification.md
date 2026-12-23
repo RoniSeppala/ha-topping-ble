@@ -13,10 +13,10 @@ The safety-relevant column is the physical Home Assistant test.
 | Persistent monitoring | Done (including a 25-minute idle period) | Done | Done (v0.3.0: monitoring and recovery after a proxy power cycle; bridge, PR 75: 45-minute session and Reconnect; ESPHome proxy, v0.4.0: 45-minute session) | [Results](#esphome-proxy-session-v040), [Persistent BLE](persistent-ble.md) |
 | Standby and wake notifications | Done | Done | Done (bridge, PR 75) | [Standby investigation](persistent-ble.md#standby-and-wake-investigation-pr-15) |
 | Remaining status fields (read-only) | Recorded full status and supervised front-panel observations | Done | Yes (bridge, PR 75: stable values and front-panel changes; PR 96: compared with the official app, and roughly with the device menus) | [Entities](usage.md#entities) |
-| Mute control (preview) | Done | Done | Done (v0.3.0, both modes; ESPHome proxy, v0.4.0 and v0.5.0, persistent mode) | [Control protocol](control-protocol.md) |
-| Power control (preview) | Done | Done | Done (v0.3.0; early wake and wake while muted fixed and retested, bridge, PR 75; ESPHome proxy, v0.5.0, persistent mode) | [Results](#windows-bridge-session-pr-75) |
-| Volume control (preview) | Direct BLE and official-app endpoint and step tests | Done | Done (v0.3.0; rapid changes and limit handling fixed and retested, bridge, PR 75; ESPHome proxy, v0.4.0 and v0.5.0, persistent mode) | [Results](#windows-bridge-session-pr-75) |
-| Input and output control (preview) | Direct USB/OPT and HPA BAL/LO BAL round trips; all choices captured using the official app | Done | Done (v0.3.0, including muted routing, memory rules and fixed DAC) | [Results](#v030-control-acceptance-pr-53) |
+| Mute control (preview) | Done | Done | Done (v0.3.0, both modes; ESPHome proxy, v0.4.0, v0.5.0 and v0.6.1, persistent mode) | [Control protocol](control-protocol.md) |
+| Power control (preview) | Done | Done | Done (v0.3.0; early wake and wake while muted fixed and retested, bridge, PR 75; ESPHome proxy, v0.5.0 and v0.6.1, persistent mode) | [Results](#windows-bridge-session-pr-75) |
+| Volume control (preview) | Direct BLE and official-app endpoint and step tests | Done | Done (v0.3.0; rapid changes and limit handling fixed and retested, bridge, PR 75; ESPHome proxy, v0.4.0, v0.5.0 and v0.6.1, persistent mode) | [Results](#windows-bridge-session-pr-75) |
+| Input and output control (preview) | Direct USB/OPT and HPA BAL/LO BAL round trips; all choices captured using the official app | Done | Done (v0.3.0, including muted routing, memory rules and fixed DAC; ESPHome proxy, v0.6.1, persistent mode: USB, OPT, HPA BAL and LO BAL) | [Results](#v030-control-acceptance-pr-53) |
 | Headphone gain, volume step and balance control (preview) | All offered values sent directly, with full status after each | Done | Done (bridge, PR 87) | [Results](#control-acceptance-session-pr-87) |
 | PEQ and crossfeed control (preview) | All offered values captured using the official app; representative values replayed | Done | Done (bridge, PR 87) | [Results](#control-acceptance-session-pr-87) |
 | Display, VU meter, PCM filter and polarity control (preview) | All values captured using the official app; representative values replayed | Done | Done (bridge, PR 87; ESPHome proxy, v0.4.0: display brightness only) | [Results](#control-acceptance-session-pr-87) |
@@ -25,6 +25,8 @@ The safety-relevant column is the physical Home Assistant test.
 | PEQ slot, filters and boost (read-only), and the boost in the volume limits | Query sent directly; units compared with the official app for one slot | Done | Done (bridge, PR 109; ESPHome proxy, v0.5.0: slot and boost shown) | [Results](#v050-acceptance-session-pr-109) |
 | Pending values, waiting requests and control state | Not applicable | Done | Done (bridge, PR 109) | [Results](#v050-acceptance-session-pr-109) |
 | Volume, PEQ and crossfeed memory, line out mode, scenes and remote buttons (preview) | Captured using the official app and sent directly | Done | Done (bridge, PR 109; ESPHome proxy, v0.5.0: volume memory only) | [Results](#v050-acceptance-session-pr-109) |
+| Control in fresh mode through an ESPHome proxy | Not applicable | Done | **Failed** in v0.6.1: about half of the changes were not sent in time | [Results](#esphome-proxy-session-v061) |
+| Dashboard card of v0.6.1 | Not applicable | Done, in a real browser | Done in persistent mode (ESPHome proxy, v0.6.1) | [Results](#esphome-proxy-session-v061) |
 
 "Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter has not been tested.
 
@@ -199,3 +201,20 @@ On 23 December 2026 the maintainer checked revision `2fd12cc` of `main` in their
 | 15 minutes without interaction | Pass: the entities stayed available, and the device settings were unchanged |
 
 The other new controls, fresh mode and recovery after a lost connection were not repeated through the proxy. PR 113 later added two read-only sensors and moved four raw sensors to the diagnostic section, without changing what is sent.
+
+### ESPHome proxy session (v0.6.1)
+
+On 23 December 2026 the maintainer checked the published v0.6.1 (`a500b85`) in their own Home Assistant, with an ESPHome Bluetooth proxy as its only Bluetooth adapter. All results are maintainer observations. All outputs and triggers were disconnected, the baseline was the one of the sessions above, and all volume limits were −82 dB. The integration had been removed and installed again before the session, so this was not a test of an update.
+
+| Area | Persistent | Fresh, 15-second polling |
+| --- | --- | --- |
+| Adding the card on a computer and showing it on a phone, with control turned off | Pass, before the mode was set | Not repeated |
+| Card: mute, volume by steps and by dragging, input, output, power | Pass: all matched the display, and nothing was sent while dragging | **Failed**: about half of the changes ended with "Control authorisation ended", from the card and from the device page |
+| Highest level that the card offered | −83.5 dB with a limit of −82 dB, because the active PEQ slot could add 1.3 dB | Not repeated |
+| Changes made on the device: volume, mute, input, output, headphone gain, standby and wake | Pass: followed almost at once | Not run |
+| Proxy without power, then back | Unavailable after 42 s, recovered 48 s after power returned | Unavailable after about 30 s, recovered after about 45 s |
+| Settings of the device at the end | As at the start | As at the start |
+
+- **Changes in fresh mode expired before they were sent.** The most likely cause, inferred from the code and earlier timings, is that a change had 10 seconds for waiting, connecting and reading the status. The message means that nothing was sent, and at the end the device showed the expected settings. Because of this, v0.6.1 stayed a pre-release.
+- **Delay in persistent mode:** about one second from Home Assistant to the device.
+- **Not completed:** the 45 minutes without interaction were ended early by agreement and are not a result. The tests through the Windows bridge and with a native Bluetooth adapter were moved to the next version.
