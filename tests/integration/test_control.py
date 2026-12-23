@@ -1464,7 +1464,6 @@ async def test_fresh_post_ack_mismatch_fences_and_recovers_read_only(
         [(264, {"output_type": 4})],
         [(256, {"is_on": False}), (256, {"is_on": True})],
         [(330, {"peq_index": 1})],
-        [(298, {"sampling": 0})],
         [(262, {"input_type": 2})],
         [(390, {"unknown_setting": 1})],
         [(278, {"volume": 0})],
@@ -1488,6 +1487,46 @@ async def test_persistent_dirty_session_reconciles_before_control(
         assert gatt.client.is_connected
         assert entry.runtime_data.last_update_success
         assert gatt.commands == [278, 278]
+
+
+@pytest.mark.parametrize("dirty", [False, True])
+async def test_sampling_reports_do_not_block_control(
+    dirty: bool, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    """Recorded: the device repeats its sampling rate for seconds after a USB change."""
+    device = ControlDevice()
+    with patch.object(persistent, "EVENT_DEBOUNCE", 5):
+        entry = await setup_control(device.configure, "persistent")
+        gatt = simulation.clients[-1]
+        if dirty:
+            gatt.emit(event_frame(330, peq_index=1))
+        device.entered.clear()
+        device.hold = asyncio.Event()
+        # Without a pending check, this setting still reads the full status first.
+        gatt.expected_setters.append((274, 2))
+        control = asyncio.create_task(entry.runtime_data.async_set_setting(274, 2))
+        await reached(device.entered)
+        for code in (0, 1):
+            gatt.emit(event_frame(298, sampling=code))
+        device.hold.set()
+        await control
+    assert device.settings["brightness_type"] == 2
+    assert len(simulation.clients) == 1
+    assert gatt.client.is_connected
+
+
+async def test_sampling_report_updates_the_sensor_without_a_refresh(
+    simulation: Simulation, setup_control: SetupControl
+) -> None:
+    entry = await setup_control(ControlDevice().configure, "persistent")
+    gatt = simulation.clients[-1]
+    sent = list(gatt.commands)
+    gatt.emit(event_frame(298, sampling=5))
+    await asyncio.sleep(0)
+    assert entry.runtime_data.data.raw["sampling"] == 5
+    assert entry.runtime_data._persistent_monitor is not None
+    assert entry.runtime_data._persistent_monitor._event_due is None
+    assert gatt.commands == sent
 
 
 async def test_unsolicited_status_during_control_reconciliation_fences_control(

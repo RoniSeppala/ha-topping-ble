@@ -925,7 +925,6 @@ class PersistentDecoder:
                 field
                 in (
                     "output_type",
-                    "sampling",
                     "peq_index",
                     "mode",
                     "step",

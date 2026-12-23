@@ -263,11 +263,13 @@ def depends_on_peq(command: int, value: int) -> bool:
 
 
 def recalls_peq(status: DeviceStatus, command: int) -> bool:
-    """Whether a command can select another PEQ slot from memory."""
+    """Whether a command can select another PEQ slot without naming it."""
     memory = status.raw.get("peq_memory_mode")
     function = button_function(status, command)
     return (
         command in (CMD_PEQ_MEMORY, *SCENE_COMMANDS)
+        # Recorded: this function steps to the next slot.
+        or function == KEY_PEQ
         or ((command == CMD_INPUT or function == KEY_INPUT) and memory == 0)
         or ((command == CMD_OUTPUT or function == KEY_OUTPUT) and memory == 1)
     )
@@ -335,7 +337,7 @@ def validate_recall(
         equivalent = {
             KEY_MUTE: (CMD_MUTE, 1 - muted),
             KEY_GAIN: (CMD_GAIN, 1 - gain),
-            # It can also turn PEQ on.
+            # It selects the next slot, and may turn PEQ on.
             KEY_PEQ: (CMD_PEQ_ENABLE, 1),
             KEY_CROSSFEED: (CMD_CROSSFEED, 2),
         }.get(-1 if function is None else function)

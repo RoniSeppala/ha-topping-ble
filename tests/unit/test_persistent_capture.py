@@ -239,7 +239,7 @@ def test_continuous_decoder_recorded_window(window: dict[str, Any]) -> None:
                 StatusEvent(
                     field,
                     int(message["data"][field]),
-                    field in ("output_type", "sampling", "peq_index"),
+                    field in ("output_type", "peq_index"),
                 )
             )
     received = []

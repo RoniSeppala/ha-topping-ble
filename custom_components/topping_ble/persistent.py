@@ -522,7 +522,9 @@ class PersistentMonitor:
                     else:
                         raw.pop(field, None)
             for field, value in self._request_events.items():
-                if raw.get(field) != value:
+                # Every change of the sampling rate is reported, sometimes in a
+                # burst, so another read is not needed and would hold up controls.
+                if raw.get(field) != value and field != "sampling":
                     self._schedule_event_refresh()
                 if field not in ("volume", "headphone_gain") or not self._routing_dirty:
                     raw[field] = value

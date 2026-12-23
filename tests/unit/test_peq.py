@@ -404,7 +404,7 @@ def test_fixed_level_ignores_the_boost() -> None:
         validate_policy(fixed, 260, 0, LIMIT, peq_boost=0)
 
 
-def test_button_that_toggles_peq_counts_as_turning_it_on() -> None:
+def test_button_that_steps_the_peq_counts_as_turning_it_on() -> None:
     status = supported(remote_a_key_function=6)
     validate_recall(status, 384, 0, LIMIT, peq_boost=11)
     with pytest.raises(ProtocolError, match="possible PEQ boost"):
@@ -450,6 +450,9 @@ def test_commands_that_recall_a_slot() -> None:
             assert recalls_peq(status, command) is (route == needed)
         for command in (258, 260, 330, 336, 376):
             assert not recalls_peq(status, command)
+    for function in range(15):
+        status = supported(peq_memory_mode=2, remote_a_key_function=function)
+        assert recalls_peq(status, 384) is (function == 6)
 
 
 def test_a_reply_overtaken_by_an_event_is_ignored() -> None:
