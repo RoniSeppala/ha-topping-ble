@@ -31,7 +31,6 @@ from custom_components.topping_ble.const import (
     DOMAIN,
 )
 from custom_components.topping_ble.coordinator import ToppingCoordinator
-from custom_components.topping_ble.sensor import RAW_FIELDS
 
 from .conftest import (
     ADDRESS,
@@ -61,6 +60,102 @@ EXPECTED_STATES = {
     "volume_memory": "Follow output",
     "output_mode": "PRE",
     "sampling_rate": "48.0",
+}
+# Every entity of the integration, by platform. Entity identifiers build on these
+# keys, so renaming or removing one breaks existing automations and dashboards.
+ENTITY_KEYS = {
+    "binary_sensor": {
+        "power",
+        "mute",
+    },
+    "button": {
+        "retrieve_status",
+        "reconnect",
+    },
+    "number": {
+        "volume_control",
+        "balance_control",
+    },
+    "select": {
+        "input_control",
+        "output_control",
+        "brightness_type_control",
+        "filter_control",
+        "display_mode_control",
+        "theme_control",
+        "polarity_control",
+        "vu_meter_level_control",
+        "vu_display_mode_control",
+        "dim_screen_timeout_control",
+        "dim_screen_type_control",
+        "headphone_gain_control",
+        "step_control",
+        "peq_index_control",
+        "crossfeed_type_control",
+        "convolution_control",
+        "simple_control",
+    },
+    "sensor": {
+        "volume_raw",
+        "input",
+        "input_code_raw",
+        "output",
+        "output_code_raw",
+        "headphone_gain_code_raw",
+        "volume_step",
+        "volume_memory",
+        "output_mode",
+        "sampling_rate",
+    },
+    "switch": {
+        "mute_control",
+        "power_control",
+        "peq_control",
+    },
+}
+DISABLED_SENSOR_KEYS = {
+    "aptx_enable_raw",
+    "audio_bt_enable_raw",
+    "balance_raw",
+    "brightness_type_raw",
+    "bt_version_raw",
+    "convolution_raw",
+    "crossfeed_memory_mode_raw",
+    "crossfeed_options_raw",
+    "crossfeed_type_raw",
+    "dc_detection_sensitivity_raw",
+    "dim_screen_timeout_raw",
+    "dim_screen_type_raw",
+    "display_mode_raw",
+    "filter_raw",
+    "input_option_raw",
+    "input_options_raw",
+    "language_raw",
+    "mcu_version_raw",
+    "mode_raw",
+    "multifunction_double_key_raw",
+    "multifunction_key_raw",
+    "output_options_raw",
+    "pcm_options_raw",
+    "peq_memory_mode_raw",
+    "peq_options_raw",
+    "polarity_raw",
+    "power_trigger_raw",
+    "remote_a_key_function_raw",
+    "remote_b_key_function_raw",
+    "remote_enable_raw",
+    "remote_mute_raw",
+    "sampling_raw",
+    "simple_raw",
+    "spdif_select_raw",
+    "step_raw",
+    "theme_raw",
+    "trigger_out_raw",
+    "usb_mode_raw",
+    "volume_memory_mode_raw",
+    "vu_display_mode_raw",
+    "vu_meter_level_raw",
+    "xmos_version_raw",
 }
 SETTING_CONTROLS = (
     "brightness_type_control",
@@ -92,31 +187,25 @@ def registered_entities(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, st
     assert device.manufacturer == "TOPPING"
     assert device.model == "DX5 II"
     entities = entity_registry.async_entries_for_config_entry(registry, entry.entry_id)
-    assert len(entities) == 15 + 6 + len(SETTING_CONTROLS) + len(RAW_FIELDS)
+    keys = [
+        (entity.domain, entity.unique_id.removeprefix(f"{entry.unique_id}_"))
+        for entity in entities
+    ]
+    assert sorted(keys) == sorted(
+        [
+            *(
+                (domain, key)
+                for domain, values in ENTITY_KEYS.items()
+                for key in values
+            ),
+            *(("sensor", key) for key in DISABLED_SENSOR_KEYS),
+        ]
+    )
     assert {
         entity.unique_id.removeprefix(f"{entry.unique_id}_")
         for entity in entities
         if entity.disabled_by is not None
-    } == {f"{field}_raw" for field in RAW_FIELDS}
-    assert {entity.unique_id for entity in entities if entity.domain == "switch"} == {
-        f"{entry.unique_id}_mute_control",
-        f"{entry.unique_id}_power_control",
-        f"{entry.unique_id}_peq_control",
-    }
-    assert {entity.unique_id for entity in entities if entity.domain == "number"} == {
-        f"{entry.unique_id}_volume_control",
-        f"{entry.unique_id}_balance_control",
-    }
-    assert {entity.unique_id for entity in entities if entity.domain == "select"} == {
-        f"{entry.unique_id}_input_control",
-        f"{entry.unique_id}_output_control",
-        *(f"{entry.unique_id}_{key}" for key in SETTING_CONTROLS),
-    }
-    assert {
-        entity.unique_id.removeprefix(f"{entry.unique_id}_")
-        for entity in entities
-        if entity.domain == "button"
-    } == {"retrieve_status", "reconnect"}
+    } == DISABLED_SENSOR_KEYS
     assert {
         entity.unique_id.removeprefix(f"{entry.unique_id}_")
         for entity in entities

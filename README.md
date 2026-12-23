@@ -20,7 +20,7 @@ What the integration provides:
 - Bluetooth discovery, or manual selection, of a connectable DX5 II, with validation of the expected GATT layout and device model.
 - Recurring status retrieval at a selectable 15, 30 or 60 second interval, with automatic retry and recovery. Fresh connections are the default.
 - Opt-in persistent monitoring that holds a BLE connection, publishes validated state-change notifications immediately and reconnects with bounded backoff.
-- Twelve read-only monitoring entities and 42 disabled-by-default diagnostic raw sensors for the remaining status fields, plus **Retrieve status** and **Reconnect** buttons. Monitoring can be paused to release the connection.
+- Twelve read-only monitoring entities and 42 disabled-by-default diagnostic sensors for the remaining status fields, 27 of them with readable labels, plus **Retrieve status** and **Reconnect** buttons. Monitoring can be paused to release the connection.
 - Opt-in **Mute control** and **Power control** switches, **Volume control** in decibels, and **Input control** and **Output control** selectors. Further controls set the display, VU meter, PCM filter, polarity, headphone gain, volume step, balance, PEQ and crossfeed. Device control is disabled by default.
 
 Verification status of each feature (the safety-relevant column is the last one):

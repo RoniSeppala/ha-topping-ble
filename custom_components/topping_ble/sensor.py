@@ -7,6 +7,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingEntity
+from .protocol import EFFECT_OPTIONS, MONITORED_OPTIONS, SETTING_OPTIONS
 
 # Read semantics recorded under supervision on firmware V2.63; see
 # docs/control-protocol.md, "Additional supervised status observations".
@@ -31,8 +32,8 @@ SAMPLING_RATES = {
     8: 384.0,
 }
 
-# Remaining integer fields of the recorded 49-field status, exposed without
-# inferred meaning. `device_name` is an identifier and is not exposed.
+# Remaining integer fields of the recorded 49-field status. `device_name` is an
+# identifier and is not exposed.
 RAW_FIELDS = (
     "aptx_enable",
     "audio_bt_enable",
@@ -77,6 +78,12 @@ RAW_FIELDS = (
     "vu_meter_level",
     "xmos_version",
 )
+
+# Fields above that show the label of the official app instead of the code.
+RAW_FIELD_LABELS = {
+    **dict((SETTING_OPTIONS | EFFECT_OPTIONS).values()),
+    **MONITORED_OPTIONS,
+}
 
 
 async def async_setup_entry(
@@ -168,7 +175,10 @@ class ToppingSamplingRateSensor(ToppingEntity, SensorEntity):
 
 
 class ToppingRawSensor(ToppingEntity, SensorEntity):
-    """An uninterpreted integer status field, disabled by default."""
+    """One further status field, disabled by default.
+
+    Shows the label where the codes are known, and the integer otherwise.
+    """
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_entity_registry_enabled_default = False
@@ -176,11 +186,22 @@ class ToppingRawSensor(ToppingEntity, SensorEntity):
     def __init__(self, coordinator: ToppingCoordinator, field: str) -> None:
         super().__init__(coordinator, f"{field}_raw")
         self._field = field
+        self._labels = RAW_FIELD_LABELS.get(field)
 
     @property
-    def native_value(self) -> int | None:
+    def _code(self) -> int | None:
         status = self.coordinator.data_or_none
-        if status is None:
-            return None
-        value = status.raw.get(self._field)
+        value = None if status is None else status.raw.get(self._field)
         return value if type(value) is int else None
+
+    @property
+    def native_value(self) -> int | str | None:
+        code = self._code
+        if self._labels is None or code is None:
+            return code
+        return self._labels.get(code)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, int | None] | None:
+        """Keep the code, which is all that is known for an unlabelled value."""
+        return None if self._labels is None else {"code": self._code}
