@@ -15,6 +15,7 @@ Read only what your task needs. Always start with [AGENTS.md](../AGENTS.md), the
 | [verification.md](verification.md) | What has been tested, how and with which revision |
 | [hardware-testing.md](hardware-testing.md) | Supervised testing on hardware: preparation, acceptance tests, stop conditions |
 | [releases.md](releases.md) | Release preparation, drafts, publication checks |
+| [release-notes-template.md](release-notes-template.md) | Writing release notes, together with the rules in releases.md |
 
 ## Conventions
 
