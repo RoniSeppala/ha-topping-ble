@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 import { readFileSync } from "node:fs";
 
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { ToppingBleCard } from "../src/topping-ble-card";
 import type { CardConfig } from "../src/types";
+import { createHass } from "./helpers";
 
 // npm runs the tests from frontend/.
 const bundle = readFileSync(
@@ -15,10 +16,6 @@ const bundle = readFileSync(
 function createCard(): ToppingBleCard {
     return document.createElement("topping-ble-card") as ToppingBleCard;
 }
-
-afterEach(() => {
-    document.body.replaceChildren();
-});
 
 describe("registration", () => {
     it("registers the custom element", () => {
@@ -48,23 +45,63 @@ describe("configuration", () => {
         );
     });
 
-    it("accepts an object", () => {
+    it.each([{ device_id: 1 }, { device_id: null }, { name: 5 }, { name: {} }])(
+        "rejects %j",
+        (options) => {
+            const config = { type: "custom:topping-ble-card", ...options };
+            expect(() => createCard().setConfig(config as unknown as CardConfig)).toThrow(
+                "must be text",
+            );
+        },
+    );
+
+    it("accepts a configuration without a device", () => {
         expect(() => createCard().setConfig({ type: "custom:topping-ble-card" })).not.toThrow();
     });
-});
 
-describe("layout", () => {
-    it("reports its size", () => {
-        expect(createCard().getCardSize()).toBe(1);
-        expect(createCard().getGridOptions()).toEqual({ columns: 12, min_columns: 6 });
+    it("accepts frozen configurations again and again, also without hass", async () => {
+        const card = createCard();
+        document.body.append(card);
+        const config = { type: "custom:topping-ble-card", device_id: "device-a" };
+        card.setConfig(Object.freeze({ ...config }));
+        await card.updateComplete;
+        expect(card.shadowRoot?.querySelector("ha-card")).toBeNull();
+        card.hass = createHass();
+        for (const name of ["First", "Second"]) {
+            card.setConfig(Object.freeze({ ...config, name }));
+            await card.updateComplete;
+            expect(card.shadowRoot?.querySelector(".name")?.textContent).toBe(name);
+        }
+        card.remove();
     });
 
-    it("renders the placeholder", async () => {
-        const card = createCard();
-        card.setConfig({ type: "custom:topping-ble-card" });
-        document.body.append(card);
-        await card.updateComplete;
-        expect(card.shadowRoot?.querySelector("ha-card")?.textContent).toBe("TOPPING DX5 II");
+    it("describes the editor form", () => {
+        const form = ToppingBleCard.getConfigForm();
+        expect(form.schema).toEqual([
+            {
+                name: "device_id",
+                required: true,
+                selector: { device: { filter: { integration: "topping_ble" } } },
+            },
+            { name: "name", selector: { text: {} } },
+        ]);
+        expect(form.schema.map((field) => form.computeLabel(field))).toEqual(["Device", "Name"]);
+        expect(form.computeLabel({ name: "other" })).toBeUndefined();
+    });
+
+    it("suggests the first device of the integration", () => {
+        expect(ToppingBleCard.getStubConfig(createHass({}, {}))).toEqual({
+            device_id: "device-b",
+        });
+        const hass = createHass();
+        expect(ToppingBleCard.getStubConfig(hass)).toEqual({ device_id: "device-a" });
+        hass.entities = { "number.decoy": hass.entities["number.decoy"] };
+        expect(ToppingBleCard.getStubConfig(hass)).toEqual({});
+    });
+
+    it("reports its size", () => {
+        expect(createCard().getCardSize()).toBe(6);
+        expect(createCard().getGridOptions()).toEqual({ columns: 12, min_columns: 9 });
     });
 });
 
