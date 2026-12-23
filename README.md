@@ -1,4 +1,4 @@
-# TOPPING BLE for Home Assistant
+<h1><img src="docs/images/banner.svg" alt="TOPPING BLE for Home Assistant" width="830"></h1>
 
 Monitor and control a TOPPING DX5 II DAC and headphone amplifier from Home Assistant, locally over Bluetooth Low Energy. No cloud and no TOPPING account.
 
