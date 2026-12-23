@@ -31,10 +31,10 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 | # | Task | Status | Hardware | Depends on |
 | --- | --- | --- | --- | --- |
 | 1.14 | Card documentation and supervised physical acceptance | documentation done (#127), acceptance planned | yes | the hardware slot |
-| 1.25 | README and documentation for users | written (#117), installation check planned | no | the published v0.6.1 preview |
+| 1.25 | README and documentation for users | written (#117), installation check planned | no | the next published preview |
 | 1.26 | Native Bluetooth adapter test | planned | yes | the hardware slot |
 
-Phase 1 ends with v0.6.1, the first release without the pre-release flag. One supervised session on its release commit covers 1.14 and 1.26.
+Phase 1 ends with the first release without the pre-release flag. The first session, on v0.6.1, found that changes in fresh mode often expired through a proxy, so v0.6.1 stays a pre-release. One supervised session on the release commit covers 1.14 and 1.26.
 
 ### Custom card MVP (1.10 to 1.14)
 
@@ -67,7 +67,7 @@ Goal: find out whether the integration works when Home Assistant uses a Bluetoot
 
 ## Phase 2: medium term
 
-- **Readable sensors for the enabled choices** ([#130](https://github.com/RoniSeppala/ha-topping-ble/issues/130)): one read-only sensor each for the inputs, outputs, PCM filters, PEQ slots and crossfeed presets that are enabled for switching on the device, with the names as its state, for example "USB, OPT". Today this is shown only by [one switch per choice](usage.md#controls) and by raw numbers, all disabled by default. The status already contains the values, so no new protocol evidence is needed. Acceptance: the sensors show the right names without turning on control, follow changes made on the device, and handle none, all and unknown values; the names are compared with the device in the next supervised session. Decide in the task whether they replace the raw sensors.
+- **Review the default options**: decide again which values suit a new installation, now that the controls and the card are tested. This covers monitoring, connection mode, polling interval, device control, the volume limits and the changes that can recall a louder level. Existing installations keep their settings. The maintainer decides about the defaults that affect safety.
 - **Recover from an unexpected internal error in persistent mode**: an unhandled exception ends the monitoring task, and the entities stay unavailable and Reconnect does nothing until the integration is reloaded. No trigger is known.
 - **orjson dependency advisories** (former 1.2, blocked: no fixed upstream release): resolve [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22) as a dedicated dependency PR once a compatible fixed release exists. The assessment in the issue found none and confirmed that Home Assistant already imports a patched fork instead. Support for that fork currently ends on 31 May 2027, so check the issue again before then and with each Home Assistant update.
 - **Releases** per [releases](releases.md) as features land.
