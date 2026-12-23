@@ -246,6 +246,7 @@ The device stores more than one volume. Some changes recall a stored one, and no
 - **Volume memory control** and **Line out mode**
 - **Recall scene C1** and **Recall scene C2**
 - **Input control** while volume memory follows the input, and **Output control** while it follows the output. With high gain, both count unless volume memory is disabled.
+- The first input or output change after DAC mode
 - **Press remote button A** or **B**, when its function is Input Select or Output Select
 
 The option **Allow changes that can recall a louder level** decides what happens:
@@ -262,7 +263,8 @@ The option **Allow changes that can recall a louder level** decides what happens
 - With the middle choice, the limit of the present output must be set, or of the new output for an output change. A scene can select any output, so its limit is checked afterwards.
 - With **Remote mute** set to input-based, the first two choices reject all of these changes, because it is not known whether mute then holds. The third rejects those that can change the input, and all of them while muted.
 - If the function of a remote button was changed on the device and Home Assistant does not show it yet, the press is rejected. Try again after the next status.
-- **DAC mode** plays at full level on the line outputs. It can be selected only with USB or OPT as input, LO BAL or LO ALL as output, low gain, 0.5 dB steps and disabled volume memory. The first two choices also need 0 dB limits on the line outputs and centred balance. In DAC mode, volume memory, scenes and the remote buttons are unavailable. Returning to **Preamp** recalls the earlier volume.
+- **DAC mode** plays at full level on the line outputs. It can be selected only with USB or OPT as input, LO BAL or LO ALL as output, low gain, 0.5 dB steps and disabled volume memory. The first two choices also need 0 dB limits on the line outputs and centred balance. In DAC mode, volume memory, scenes and the remote buttons are unavailable. Returning to **Preamp** recalls the level of that output, which can differ from the level before.
+- After **DAC mode**, the next input or output change recalls another level, even with volume memory disabled and even if you changed the volume in between. It therefore follows this option too. Home Assistant only knows this if it was connected while DAC mode was active, and forgets it when Home Assistant itself restarts. Mute the device before such a change if you used DAC mode without it.
 
 **Scenes** store most settings, and more than the official app says: also volume memory and the enabled inputs and outputs. The device needs about five seconds to apply a scene and report the result. Scenes can only be recalled here, not saved. Save them on the device or in the app.
 
@@ -284,7 +286,7 @@ The volume entity reports its effective maximum as an attribute. Limits are enfo
 
 Volume memory following an output or input can restore a different volume and headphone gain. Input changes with Follow Input, output changes with Follow Output, and high-gain routing without disabled volume memory therefore follow the option for [changes that can recall a louder level](#changes-that-can-recall-a-louder-level). Disabled memory permits both directions in PRE mode, subject to the live safety settings, enabled choices and applicable caps.
 
-Output changes require configured limits on both the present and destination physical outputs. Muted routing that recalls no other level is available in both directions for the measured low-gain, 0.5 dB, disabled-memory USB/OPT and HPA BAL/LO BAL route pairs; all four directions were physically observed.
+Output changes require configured limits on both the present and destination physical outputs. While muted, a change that recalls no other level needs low gain, 0.5 dB steps, centred balance and PRE mode. Mute was observed to hold for every input and output in this configuration, with each volume memory setting.
 
 Waking the device from muted standby also unmutes it (see [control protocol](control-protocol.md#home-assistant-acceptance-observations-pr-53)). Wake while muted is therefore accepted only when the stored volume is within the configured limits, and completes only when full status reports the device awake and unmuted. It is rejected for fixed DAC output, high gain and balance off centre, where it is unverified.
 

@@ -9,7 +9,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
@@ -106,6 +106,10 @@ CONFIRMATION_WINDOW = 2 * POWER_TRANSITION_TIMEOUT
 _PENDING: HassKey[dict[str, tuple[DeviceStatus, int, int, float]]] = HassKey(
     "topping_ble_pending"
 )
+# The input and output last seen in DAC mode, by address. Recorded: after returning to
+# Preamp, the level belongs to that output, and the next input or output change recalls
+# another one, even with volume memory disabled. Outlives a reload, but not a restart.
+_DAC_ROUTE: HassKey[dict[str, tuple[object, object]]] = HassKey("topping_ble_dac_route")
 
 
 @dataclass
@@ -114,6 +118,8 @@ class ControlIntent:
     value: int
     deadline: float
     context: DeviceStatus
+    # The resulting level cannot be known before the command is sent.
+    recalls: bool
     # The filters shown at the time of the request, or None if they were not certain.
     peq: PeqState | None = None
     cancelled: bool = False
@@ -452,16 +458,14 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             raise HomeAssistantError(str(error)) from None
         if not self.available_for(command) or not self._control_authorised():
             raise HomeAssistantError("Device control is unavailable")
+        recalls = self._recalls(self.data, command, value)
         return ControlIntent(
             command,
             value,
             asyncio.get_running_loop().time()
-            + (
-                RECALL_DEADLINE
-                if is_recall(self.data, command, value)
-                else CONTROL_DEADLINE
-            ),
+            + (RECALL_DEADLINE if recalls else CONTROL_DEADLINE),
             self.data,
+            recalls,
             self._shown_peq,
         )
 
@@ -469,9 +473,24 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     def _shown_peq(self) -> PeqState | None:
         return self.peq.state if self.peq.current else None
 
-    @staticmethod
-    def _recalls(request: ControlIntent) -> bool:
-        return is_recall(request.context, request.command, request.value)
+    def _recalls(self, status: DeviceStatus, command: int, value: int) -> bool:
+        left_dac = self.address in self.hass.data.get(_DAC_ROUTE, {})
+        return is_recall(status, command, value, left_dac=left_dac)
+
+    def _note_dac_route(self, status: DeviceStatus) -> None:
+        """Remember that DAC mode was used until another input or output is selected."""
+        routes = self.hass.data.setdefault(_DAC_ROUTE, {})
+        route = (status.raw["input_type"], status.raw["output_type"])
+        if status.raw["mode"] == 1:
+            routes[self.address] = route
+        elif routes.get(self.address) != route:
+            routes.pop(self.address, None)
+
+    @callback
+    def async_set_updated_data(self, data: DeviceStatus) -> None:
+        """Publish a status, and keep what a later change depends on."""
+        self._note_dac_route(data)
+        super().async_set_updated_data(data)
 
     async def _set_non_volume(
         self, command: int, value: int, choice: int | None = None
@@ -495,6 +514,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if waited is not None:
                 # Not what the device reports now, which the user has not seen yet.
                 request.context, request.peq = waited
+                request.recalls = self._recalls(request.context, command, value)
             await self._execute(request)
         finally:
             if not self._stopping:
@@ -577,7 +597,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         """Return the shown status with the change that has just been made."""
         if finished.error is not None or finished.command in PEQ_COMMANDS:
             return shown
-        if self._recalls(finished):
+        if finished.recalls:
             # Its result cannot be known beforehand, and has been checked and shown.
             return self.data
         try:
@@ -678,6 +698,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         self.last_success = datetime.now(UTC)
         self.reconcile_volume_context(status)
         self.confirm_pending(status)
+        self._note_dac_route(status)
 
     async def _execute(self, request: ControlIntent) -> None:
         """Run one control, reporting failure through the request that owns it."""
@@ -720,7 +741,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             validate_recalled(status, self._options, peq_boost=self.peq.boost())
 
         recall: Recall | None = None
-        if self._recalls(request):
+        if request.recalls:
             recall = Recall(
                 unmute_policy
                 if mutes_first(request.context, request.command, self._options)

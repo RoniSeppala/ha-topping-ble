@@ -275,15 +275,19 @@ def recalls_peq(status: DeviceStatus, command: int) -> bool:
     )
 
 
-def is_recall(status: DeviceStatus, command: int, value: int) -> bool:
+def is_recall(
+    status: DeviceStatus, command: int, value: int, *, left_dac: bool = False
+) -> bool:
     """Whether the level after a command cannot be known before it is sent."""
     if command not in ROUTING_COMMANDS:
         return command in (CMD_LINE_OUT, CMD_VOLUME_MEMORY, *ACTION_COMMANDS)
     if status.raw.get(CONTROL_ARGUMENTS[command][0]) == value:
         return False
     memory = status.raw.get("volume_memory_mode")
-    return memory == (0 if command == CMD_INPUT else 1) or (
-        status.raw.get("headphone_gain") == 1 and memory != 2
+    return (
+        left_dac
+        or memory == (0 if command == CMD_INPUT else 1)
+        or (status.raw.get("headphone_gain") == 1 and memory != 2)
     )
 
 
@@ -528,24 +532,13 @@ def validate_policy(
                     "policy_rejected",
                     "High-gain routing with volume memory is unverified",
                 )
+            # Mute was observed to survive every input and output only with these.
             if status.raw["is_mute"] == 1 and (
                 fixed_dac
-                or memory != 2
                 or gain != 0
                 or step != 0
                 or offset != 0
-                # With input-based mute, another output is not measured either.
                 or status.raw["remote_mute"] != 0
-                or status.input_name not in ("USB", "OPT")
-                or status.output_name not in ("HPA BAL", "LO BAL")
-                or (
-                    command == CMD_INPUT
-                    and (value not in (0, 1) or status.output_name != "HPA BAL")
-                )
-                or (
-                    command == CMD_OUTPUT
-                    and (value not in (4, 6) or status.input_name != "USB")
-                )
             ):
                 raise ProtocolError(
                     "policy_rejected",

@@ -259,12 +259,19 @@ def test_muted_routing_only_in_verified_context() -> None:
     for changed in (
         {"step": 1, "volume": 82},
         {"headphone_gain": 1},
-        {"volume_memory_mode": 0},
+        {"balance": 5},
     ):
         with pytest.raises(ProtocolError, match="unverified"):
             validate_policy(DeviceStatus({**muted.raw, **changed}), 264, 6, options)
-    with pytest.raises(ProtocolError, match="Muted routing"):
-        validate_policy(muted, 262, 2, options)
+    for memory, command, values in (
+        (2, 262, (1, 2, 3)),
+        (1, 262, (1, 2, 3)),
+        (2, 264, (0, 1, 2, 3, 5, 6)),
+        (0, 264, (0, 1, 2, 3, 5, 6)),
+    ):
+        current = DeviceStatus({**muted.raw, "volume_memory_mode": memory})
+        for value in values:
+            validate_policy(current, command, value, dict.fromkeys(LIMIT_KEYS, 164))
 
 
 def test_muted_wake_requires_the_limits_of_an_unmute() -> None:
@@ -362,15 +369,12 @@ def test_high_gain_routing_requires_memory_to_follow_output(
 @pytest.mark.parametrize(
     "command,value,changes",
     [
-        (262, 1, {"volume_memory_mode": 1}),
         (262, 1, {"headphone_gain": 1}),
         (262, 1, {"step": 1, "volume": 82}),
-        (262, 1, {"input_type": 2}),
-        (262, 1, {"output_type": 6}),
-        (262, 3, {}),
-        (264, 6, {"input_type": 1}),
-        (264, 6, {"output_type": 3}),
-        (264, 5, {}),
+        (262, 1, {"balance": 5}),
+        (264, 6, {"headphone_gain": 1}),
+        (264, 6, {"step": 1, "volume": 82}),
+        (264, 6, {"balance": -5}),
         (264, 6, {"remote_mute": 1}),
     ],
 )
