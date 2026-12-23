@@ -210,7 +210,7 @@ async def test_default_option_only_allows_loud_changes_under_mute(
     assert device.sent == [MUTE, step]
     assert device.mute == 1
     assert hass.states.is_state(entities["mute_control"], "on")
-    assert hass.states.is_state(entities["volume_raw"], str(LOUD))
+    assert hass.states.is_state(entities["volume"], str(-LOUD / 2))
     with pytest.raises(HomeAssistantError, match="exceeds the configured maximum"):
         await entry.runtime_data.async_set_mute(0)
     assert device.sent == [MUTE, step]
@@ -247,7 +247,7 @@ async def test_within_limits_the_result_decides_about_unmuting(
     assert hass.states.is_state(
         entities["mute_control"], "on" if device.mute else "off"
     )
-    assert hass.states.is_state(entities["volume_raw"], str(volume))
+    assert hass.states.is_state(entities["volume"], str(-volume / 2))
     assert entry.runtime_data.control_available
     if volume == LOUD:
         # Mute can be ended as soon as the level is allowed again.
@@ -277,7 +277,7 @@ async def test_without_protection_one_command_is_sent(
     await request(hass, entities[key], option)
     assert device.sent == [step]
     assert device.mute == 0
-    assert hass.states.is_state(entities["volume_raw"], str(LOUD))
+    assert hass.states.is_state(entities["volume"], str(-LOUD / 2))
 
 
 @MODES
@@ -477,7 +477,7 @@ async def test_a_scene_is_read_after_it_was_applied_completely(
         ("input_control", "OPT"),
         ("output_control", "LO BAL"),
         ("volume_memory_mode_control", "Follow output"),
-        ("volume_raw", "110"),
+        ("volume", "-55.0"),
     ):
         assert hass.states.is_state(entities[key], state)
 
@@ -538,7 +538,7 @@ async def test_line_out_mode_needs_a_zero_limit_and_returns(
     device.recalled[288] = {"volume": 151}
     await select(hass, entities["mode_control"], "Preamp")
     assert device.sent[3:] == [MUTE, (288, 0), UNMUTE]
-    assert hass.states.is_state(entities["volume_raw"], "151")
+    assert hass.states.is_state(entities["volume"], "-75.5")
 
 
 @MODES
@@ -591,13 +591,13 @@ async def test_the_route_change_after_dac_mode_recalls_a_level(
         await entry.runtime_data.async_set_mute(1)
         await select(hass, entities[key], option)
         assert device.sent == [MUTE, change]
-    assert hass.states.is_state(entities["volume_raw"], str(LOUD))
+    assert hass.states.is_state(entities["volume"], str(-LOUD / 2))
 
     # The level is the general one again, so later changes keep it.
     device.recalled.clear()
     device.settings["volume"] = 151
     await entry.runtime_data.async_request_refresh()
-    await wait_until(lambda: hass.states.is_state(entities["volume_raw"], "151"))
+    await wait_until(lambda: hass.states.is_state(entities["volume"], "-75.5"))
     if device.mute:
         await entry.runtime_data.async_set_mute(0)
     device.sent.clear()
@@ -632,7 +632,7 @@ async def test_a_route_changed_before_leaving_dac_mode_does_not_end_the_protecti
     entities = entity_ids(hass, entry)
     device.settings |= {"input_type": 1, "mode": 0, "volume": 151}
     await entry.runtime_data.async_request_refresh()
-    await wait_until(lambda: hass.states.is_state(entities["volume_raw"], "151"))
+    await wait_until(lambda: hass.states.is_state(entities["volume"], "-75.5"))
     with pytest.raises(HomeAssistantError, match="mute the device first"):
         await select(hass, entities["output_control"], "HPA BAL")
     assert device.sent == []

@@ -31,6 +31,7 @@ from custom_components.topping_ble.const import (
     CONF_CONTROL_ENABLED,
     DOMAIN,
 )
+from custom_components.topping_ble.sensor import ToppingCodeSensor
 
 ADDRESS = "AA:BB:CC:DD:EE:01"
 SECOND = "AA:BB:CC:DD:EE:02"
@@ -183,6 +184,13 @@ def create_entry(
     mock_entry.add_to_hass(hass)
     entry: ConfigEntry = mock_entry
     return entry
+
+
+@pytest.fixture
+def code_sensors_enabled() -> Iterator[None]:
+    """Enable the code sensors, like in an installation from before v0.5.0."""
+    with patch.object(ToppingCodeSensor, "_attr_entity_registry_enabled_default", True):
+        yield
 
 
 def entity_ids(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, str]:

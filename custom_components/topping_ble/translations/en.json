@@ -122,6 +122,8 @@
             "mute": {"name": "Mute"}
         },
         "sensor": {
+            "volume": {"name": "Volume"},
+            "headphone_gain": {"name": "Headphone gain"},
             "volume_raw": {"name": "Volume (raw)"},
             "input": {"name": "Input"},
             "input_code_raw": {"name": "Input code (raw)"},

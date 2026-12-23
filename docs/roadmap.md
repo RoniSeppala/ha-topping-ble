@@ -108,7 +108,7 @@ Coarse and expected to change.
 - Translatable text: connection modes, sensor states and error messages are hard-coded in English.
 - Repair issues, reconfigure flow, integration quality-scale review.
 - Firmware compatibility beyond V2.63; the controls, fresh mode and recovery not yet tested through an ESPHome proxy, and a local adapter.
-- Settle overlapping entities before 1.0: the power and mute sensors duplicate the control switches, and four raw sensors duplicate readable ones. Removing entities after 1.0 would break automations.
+- Settle overlapping entities before 1.0: the power and mute sensors duplicate the control switches. The four raw sensors that duplicate readable ones are diagnostic and disabled by default since v0.5.0. Removing entities after 1.0 would break automations.
 - 1.0 readiness: all features physically verified, card stable, decision on HACS default-repository submission (maintainer).
 
 ## Done

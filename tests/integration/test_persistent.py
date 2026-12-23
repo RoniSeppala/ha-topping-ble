@@ -47,6 +47,8 @@ from .test_lifecycle import (
     registered_entities,
 )
 
+pytestmark = pytest.mark.usefixtures("code_sensors_enabled")
+
 
 def configure(gatt: SimulatedGatt) -> None:
     gatt.persistent = True
@@ -127,6 +129,7 @@ async def test_push_updates_and_output_reconciliation(
             "mute": "on",
             "input": "BT",
             "input_code_raw": "3",
+            "headphone_gain": "High",
             "headphone_gain_code_raw": "1",
         }
         assert_states(hass, entities, expected)

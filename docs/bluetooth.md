@@ -22,18 +22,16 @@ Establishing the concurrent BLE connection limit would require a separately auth
 
 ## Entities
 
-The integration creates one device for each configured Bluetooth address. Its entities share status retrieval and have stable identifiers across restarts and reloads. Fourteen read-only monitoring entities report status:
+The integration creates one device for each configured Bluetooth address. Its entities share status retrieval and have stable identifiers across restarts and reloads. Twelve read-only monitoring entities report status:
 
 | Entity | Recorded example | Interpretation |
 | --- | --- | --- |
 | Power | On | Binary power state |
 | Mute | Off | Binary mute state |
-| Volume (raw) | 100 | Integer protocol value |
+| Volume | -73.5 dB | The reported level, unknown without a known volume step |
 | Input | USB | Known input label |
-| Input code (raw) | 0 | Integer input code |
 | Output | HPA BAL | Known output label |
-| Output code (raw) | 4 | Integer output code |
-| Headphone gain code (raw) | 0 | Integer gain code |
+| Headphone gain | Low | `headphone_gain`: Low or High |
 | Volume step | 0.5 dB | `step`: 0.5 dB or 1 dB |
 | Volume memory | Follow output | `volume_memory_mode`: Follow input, Follow output or Disabled |
 | Output mode | PRE | `mode`: PRE (adjustable volume) or DAC (fixed level), as observed on the line outputs |
@@ -41,7 +39,7 @@ The integration creates one device for each configured Bluetooth address. Its en
 | PEQ maximum boost | 6.5 dB | The most that the active PEQ slot can add at any frequency, see [PEQ slot and filters](#peq-slot-and-filters) |
 | Control state | Available | Whether the device can be controlled, and why not, see [control state](#control-state) |
 
-Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. Input and output labels use the [verified code mappings](protocol.md#status-interpretation). Unknown codes remain visible in the corresponding raw sensor or `code` attribute. Raw values have no assigned unit or conversion. Volume step, volume memory and output mode use the read semantics recorded in [additional supervised status observations](control-protocol.md#additional-supervised-status-observations) on firmware V2.63; other codes, missing fields and invalid values are shown as unknown. Sampling rate uses the [measured codes](protocol.md#sampling-codes). It keeps the last rate after playback stops, so it does not show that audio is playing, and it is unknown in standby, without a signal and for DSD or rates above 384 kHz.
+Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. Input and output labels use the [verified code mappings](protocol.md#status-interpretation). Unknown codes remain visible in the corresponding diagnostic sensor or its `code` attribute. Raw values have no assigned unit or conversion. Volume step, volume memory and output mode use the read semantics recorded in [additional supervised status observations](control-protocol.md#additional-supervised-status-observations) on firmware V2.63; other codes, missing fields and invalid values are shown as unknown. Sampling rate uses the [measured codes](protocol.md#sampling-codes). It keeps the last rate after playback stops, so it does not show that audio is playing, and it is unknown in standby, without a signal and for DSD or rates above 384 kHz.
 
 ### PEQ slot and filters
 
@@ -73,7 +71,7 @@ The full status does not hold the PEQ, so the integration reads it with a second
 
 Two buttons manage communication with the device: **Retrieve status** in fresh mode and **Reconnect** in persistent mode (see [connection lifecycle](#connection-lifecycle-and-polling)).
 
-Every other integer field of the recorded 49-field status has a diagnostic sensor named after the protocol field. These 42 sensors are disabled by default; enable them individually in the entity settings. 28 of them have [documented codes](control-protocol.md#setters-for-the-remaining-settings-pr-77) and show the label of the official app, for example **Filter** or **Power trigger**, with the number in the `code` attribute. A code without a label is shown as unknown and remains visible in `code`. The other 14, for example **XMOS version (raw)**, show the integer without interpretation, and the firmware fields are not converted to version strings. A field missing from the device status, or carrying a non-integer value, is shown as unknown. The device name field is not exposed. These sensors are read-only and send no setters.
+Every other integer field of the recorded 49-field status has a diagnostic sensor named after the protocol field. These 42 sensors are disabled by default; enable them individually in the entity settings. Of these, 28 have [documented codes](control-protocol.md#setters-for-the-remaining-settings-pr-77) and show the label of the official app, for example **Filter** or **Power trigger**, with the number in the `code` attribute. A code without a label is shown as unknown and remains visible in `code`. The other 14, for example **XMOS version (raw)**, show the integer without interpretation, and the firmware fields are not converted to version strings. A field missing from the device status, or carrying a non-integer value, is shown as unknown. The device name field is not exposed. Four more diagnostic sensors show the numbers behind readable ones: **Volume (raw)**, **Input code (raw)**, **Output code (raw)** and **Headphone gain code (raw)**. They are disabled by default in new installations from v0.5.0 and stay enabled in existing ones. All these sensors are read-only and send no setters.
 
 The preview control entities below change the device. They are unavailable until **Enable device control** is turned on in the integration options, and remain unavailable whenever the current status does not meet the safety requirements in [device control](#device-control).
 
@@ -123,7 +121,7 @@ A dashboard card finds an entity by device, integration (`topping_ble`) and tran
 | **PEQ maximum boost** | `slot`, `left`, `right` | See [PEQ slot and filters](#peq-slot-and-filters) |
 | **Control state** | `detail` | The unsupported setting, or none |
 
-- The control entities show a requested value at once. The read-only sensors, for example **Mute** and **Input**, show only what the device reported.
+- The control entities show a requested value at once. The read-only sensors, for example **Mute**, **Volume** and **Input**, show only what the device reported.
 - An unavailable control offers no action, and **Control state** says why.
 - The choices of a selector and the range and step of a number can change while it is in use, for example after an output is disabled.
 
