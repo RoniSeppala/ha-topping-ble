@@ -16,7 +16,7 @@ The first supported device is the **DX5 II** DAC and headphone amplifier. The go
 - **See the state of your DAC**: power, volume in dB, mute, input, output, headphone gain, sampling rate and more.
 - **Control it**: power, mute, volume, inputs and outputs, PEQ on/off and slots, crossfeed, headphone gain, balance, PCM filter, display, scenes and most device settings.
 - **Dashboard card**: the main controls in one place, set up without YAML.
-- **Volume limits**: a maximum for each output, which also counts the largest possible boost of the active PEQ slot.
+- **Volume limits**: a maximum for each output, for changes made from Home Assistant.
 - **Follows the device**: changes made with the knob or the remote appear in Home Assistant, in the persistent connection mode usually at once.
 - **Safe by default**: control is off until you turn it on, and starting or reconnecting never changes a setting.
 
@@ -64,7 +64,7 @@ You then have to repeat these steps for every update.
 To control the device, open the options of the TOPPING BLE entry:
 
 4. **Set the maximum volume** of the outputs you use. The limits start at −50 dB. Read [Before you turn the volume up](#before-you-turn-the-volume-up) first.
-5. Turn on **Enable device control**.
+5. Turn on **Device control**.
 6. Choose the **Connection mode**:
     - **Persistent connection** reacts fastest and is the better choice for control. It always uses one connection of your proxy, and the TOPPING app may not be able to connect.
     - **Fresh connection** (default) connects only for a moment at a time. Changes take a few seconds, and changes made on the device appear with a delay of up to a minute.
@@ -75,7 +75,7 @@ All options are described in the [reference](docs/usage.md#options).
 
 - **The limits apply only to Home Assistant.** The knob, the remote and the TOPPING app can still go louder.
 - **Find your level first.** Turn the volume down, play music and note the loudest level you want for each output. Use that as the limit. Headphone outputs have a separate limit for high gain, which is louder at the same volume setting, so find that level separately.
-- **PEQ can make the sound louder.** The limits include the largest possible boost of the active slot, so the volume you can select may be lower than your limit. The filters of another slot are known only after you select it, so lower the volume before you try a slot for the first time.
+- **PEQ can make the sound louder than the limit suggests.** A limit applies to the volume on the display of the DAC. What a PEQ slot adds to that does not count. The sensor **PEQ maximum boost** shows how much that can be for the active slot. Lower the volume before you try a slot for the first time.
 - **Some changes recall a stored volume.** Scenes, volume memory, line out mode, and some input and output changes can jump to a much louder level. By default, Home Assistant allows them only while the device is muted. [How this works](docs/usage.md#changes-that-can-recall-a-louder-level).
 
 ## Dashboard card
@@ -162,8 +162,8 @@ Your entity IDs can differ. Nothing happens if a control is unavailable, for exa
 ## Troubleshooting
 
 - **The device is not found, or setup fails:** close the TOPPING app, check that the DX5 II is on, and check that your proxy is online, close to the DAC and allows active connections.
-- **Controls are unavailable:** look at **Control state**. Often **Enable device control** is off, or the DAC is in standby.
-- **The volume does not go as high as you want:** check the limit of the active output, and whether the active PEQ slot boosts.
+- **Controls are unavailable:** look at **Control state**. Often **Device control** is off, or the DAC is in standby.
+- **The volume does not go as high as you want:** check the limit of the active output, and whether the balance is off centre.
 - **You want to use the TOPPING app:** turn off **Monitoring enabled** in the options while you use it.
 
 More help is in the [troubleshooting reference](docs/usage.md#troubleshooting).

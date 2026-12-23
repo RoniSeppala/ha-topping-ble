@@ -77,8 +77,8 @@ Perform this procedure only after the monitoring tests pass. Keep headphones, al
 
 For each connection mode, complete these steps, confirming each action at the physical display before proceeding.
 
-1. With **Enable device control** cleared, confirm the switch is unavailable and that setup and retrieval leave all settings unchanged.
-2. Select **Enable device control** in the integration options and set the HPA BAL low-gain maximum to −75.5 dB for the isolated quiet test. Confirm that the switch and read-only mute sensor reflect the actual mute state and settings remain unchanged after reload.
+1. With **Device control** cleared, confirm the switch is unavailable and that setup and retrieval leave all settings unchanged.
+2. Select **Device control** in the integration options and set the HPA BAL low-gain maximum to −75.5 dB for the isolated quiet test. Confirm that the switch and read-only mute sensor reflect the actual mute state and settings remain unchanged after reload.
 3. Explicitly turn the switch on and confirm the physical mute indication, switch and sensor all agree. In persistent mode, confirm prompt response (~0.2 seconds on a clean session) followed by a background status reconciliation in debug logs; in fresh mode, confirm a single temporary connection performing status validation, the mute write, correlated acknowledgement and full-status confirmation before cleanup. Repeat the on request and confirm unchanged settings.
 4. Explicitly turn the switch off and confirm the physical unmute indication, both entities and the quiet baseline. Repeat off and confirm unchanged settings. In persistent mode, unmute may use a clean, sufficiently recent and confirmed baseline and must enforce the volume limit; dirty, expired or unconfirmed status requires a fresh read.
 5. Mute and unmute locally, verifying state synchronisation after each change. Enter standby locally and confirm the switch becomes unavailable. Wake locally and confirm availability returns after status validation.
@@ -166,7 +166,7 @@ With all physical outputs disconnected, use −90 dB, PRE, low gain, USB and HPA
 3. Clear the HPA BAL limit and confirm that the PEQ and crossfeed controls are rejected without a setter. Restore the limit.
 4. In persistent mode, turn PEQ on or off at the front panel and confirm that the entity follows.
 5. Reload the entry and confirm that no setter is sent, that **PEQ slot** shows the active slot and that PEQ on/off is unknown.
-6. Select a slot that boosts. Confirm that the filters in the attributes of **PEQ maximum boost** match the app, that the maximum of **Volume control** drops by the boost, and that a louder request is rejected without a setter. In persistent mode, turn PEQ off and confirm that the maximum returns.
+6. Select a slot that boosts. Confirm that the filters in the attributes of **PEQ maximum boost** match the app, and that the maximum of **Volume control** stays at the limit.
 7. Change the slot at the front panel. Confirm that the slot and boost follow, in fresh mode after the next status read.
 
 ### Pending request acceptance test (preview)

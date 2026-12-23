@@ -1,4 +1,4 @@
-"""Check the PEQ message, its possible boost and the limits that include it."""
+"""Check the PEQ message, its possible boost and what depends on the slot."""
 
 import cmath
 import json
@@ -15,9 +15,6 @@ from custom_components.topping_ble.control import (
     LIMIT_KEYS,
     depends_on_peq,
     recalls_peq,
-    validate_policy,
-    validate_recall,
-    validate_recalled,
 )
 from custom_components.topping_ble.peq import PeqTracker, parse_peq
 from custom_components.topping_ble.protocol import (
@@ -321,24 +318,6 @@ def tracker(boost: int = 60, slot: int = 1) -> PeqTracker:
     return result
 
 
-def test_tracker_counts_unknown_on_off_as_on() -> None:
-    known = tracker(boost=61)
-    # Rounded up to the next half decibel.
-    assert known.boost() == 13
-    known.report("enable", 0)
-    assert (known.boost(), known.boost(turning_on=True)) == (0, 13)
-    known.report("enable", 1)
-    assert known.boost() == 13
-    known.report("enable", 0)
-    known.clear()
-    assert known.stale and known.reported == {}
-    assert known.boost() == 13
-    assert PeqTracker(lambda: None).boost() == 0
-    unknown = PeqTracker(lambda: None)
-    unknown.accept(parse_peq(peq(1, ((9, 10, 100, 10000),))))
-    assert unknown.boost() == 0
-
-
 def test_tracker_follows_the_slot() -> None:
     changes: list[int] = []
     known = PeqTracker(lambda: changes.append(1))
@@ -350,86 +329,24 @@ def test_tracker_follows_the_slot() -> None:
     assert known.shown is first
     known.report("peq_index", 1)
     assert not known.stale
-    # A reported slot without its filters: not shown, but the last boost counts.
+    # A reported slot without its filters is not shown.
     known.report("peq_index", 2)
-    assert known.stale and known.shown is None and known.boost() == 12
+    assert known.stale and known.shown is None
     known.accept(first)
     known.forget_slot()
-    assert known.stale and known.shown is None and known.boost() == 12
-    # An unreadable message does not lift the protection of the last known boost.
+    assert known.stale and known.shown is None
     known.accept(first)
     known.accept(None)
     assert known.shown is None and "peq_index" not in known.reported
-    assert known.boost() == 12
 
 
 LIMIT = {**dict.fromkeys(LIMIT_KEYS, 140)}
 
 
-def refused(status: DeviceStatus, command: int, value: int, boost: int) -> bool:
-    try:
-        validate_policy(status, command, value, LIMIT, peq_boost=boost)
-    except ProtocolError as error:
-        assert "including a possible PEQ boost" in str(error)
-        return True
-    return False
-
-
-def test_limits_include_the_boost() -> None:
-    # 151 is 5.5 dB below the limit, so eleven half decibels fit exactly.
-    muted = supported(is_mute=1)
-    for boost, expected in ((11, False), (12, True)):
-        assert refused(muted, 260, 0, boost) is expected
-        assert refused(supported(), 258, 150, boost - 1) is expected
-        assert refused(supported(), 336, 1, boost) is expected
-        assert refused(supported(), 396, 1, boost) is expected
-        if expected:
-            with pytest.raises(ProtocolError, match=r"boost of 6 dB"):
-                validate_recalled(muted, LIMIT, peq_boost=boost)
-        else:
-            validate_recalled(muted, LIMIT, peq_boost=boost)
-    # A level that includes the boost stays possible, as does everything that ends it.
-    assert not refused(supported(), 258, 180, 40)
-    assert refused(supported(), 258, 179, 40)
-    assert not refused(supported(), 260, 1, 40)
-    for command, value in ((330, 3), (336, 0), (378, 1)):
-        assert not refused(supported(), command, value, 40)
-
-
-def test_fixed_level_ignores_the_boost() -> None:
-    fixed = supported(mode=1, output_type=6, volume=0, is_mute=1)
-    validate_policy(fixed, 260, 0, dict.fromkeys(LIMIT_KEYS, 0), peq_boost=20)
-    with pytest.raises(ProtocolError):
-        validate_policy(fixed, 260, 0, LIMIT, peq_boost=0)
-
-
-def test_button_that_steps_the_peq_counts_as_turning_it_on() -> None:
-    status = supported(remote_a_key_function=6)
-    validate_recall(status, 384, 0, LIMIT, peq_boost=11)
-    with pytest.raises(ProtocolError, match="possible PEQ boost"):
-        validate_recall(status, 384, 0, LIMIT, peq_boost=12)
-
-
-@pytest.mark.parametrize(
-    "command,value,expected",
-    [
-        (258, 150, True),
-        (260, 0, True),
-        (260, 1, False),
-        (256, 1, True),
-        (256, 0, False),
-        (354, 1, True),
-        (354, 0, False),
-        (336, 1, True),
-        (302, 0, True),
-        (409, 1023, True),
-        (364, 7, False),
-        (358, 1, False),
-        (370, 1, False),
-    ],
-)
-def test_checks_that_need_the_slot(command: int, value: int, expected: bool) -> None:
-    assert depends_on_peq(command, value) is expected
+def test_only_the_peq_range_needs_the_slot() -> None:
+    assert depends_on_peq(409)
+    for command in (256, 258, 260, 262, 264, 302, 330, 336, 354, 358, 364, 370, 378):
+        assert not depends_on_peq(command)
 
 
 def test_commands_that_recall_a_slot() -> None:
@@ -479,14 +396,14 @@ def test_filters_sent_by_the_device_need_a_matching_slot() -> None:
     known = PeqTracker(lambda: None)
     # Without a known slot they are shown, and still confirmed by a query.
     known.notice(first)
-    assert known.shown is first and known.stale and not known.current
+    assert known.shown is first and known.stale
     known.accept(first)
-    assert known.current
+    assert not known.stale and known.shown is not None
     # They may be older than the reported slot, so they do not replace it.
     known.report("peq_index", 2)
     known.notice(first)
-    assert known.reported == {"peq_index": 2} and known.stale and not known.current
+    assert known.reported == {"peq_index": 2} and known.stale
     known.notice(second)
-    assert known.current and known.shown is second
+    assert not known.stale and known.shown is second
     known.notice(None)
-    assert not known.current
+    assert known.shown is None

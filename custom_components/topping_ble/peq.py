@@ -135,7 +135,7 @@ class PeqTracker:
     def __init__(self, on_change: Callable[[], None]) -> None:
         # Slot and on/off as shown, under the names of the protocol.
         self.reported: dict[str, int] = {}
-        # The last filters read. Kept while the slot is unknown, for the limits.
+        # The last filters read. Kept while the slot is unknown.
         self.state: PeqState | None = None
         # The filters may no longer be those of the active slot.
         self.stale = True
@@ -158,11 +158,6 @@ class PeqTracker:
         if state is None or self.reported.get("peq_index") != state.slot:
             return None
         return state
-
-    @property
-    def current(self) -> bool:
-        """Whether the filters are certainly those of the active slot."""
-        return not self.stale and self.shown is not None
 
     @contextmanager
     def let_pass(self, control: bool) -> Iterator[None]:
@@ -197,7 +192,7 @@ class PeqTracker:
         self.failures = 0
         self.stale = False
         if state is None:
-            # The slot is unknown, and the last boost that is known still counts.
+            # The slot is unknown.
             self.reported.pop("peq_index", None)
         else:
             self.state = state
@@ -239,14 +234,3 @@ class PeqTracker:
         """Forget what may have changed without a connection."""
         self.reported.clear()
         self.stale = True
-
-    def boost(self, *, turning_on: bool = False) -> int:
-        """Return the possible boost in half decibels, for the limit checks.
-
-        PEQ counts as on unless the device reported it as off, or if it is about to
-        be turned on. An unknown boost counts as none, which the documentation says.
-        """
-        if self.state is None or (self.reported.get("enable") == 0 and not turning_on):
-            return 0
-        boost = self.state.boost
-        return 0 if boost is None else math.ceil(round(boost * 2, 6))
