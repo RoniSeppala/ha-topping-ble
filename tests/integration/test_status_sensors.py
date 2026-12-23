@@ -9,9 +9,10 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry
 
+from custom_components.topping_ble.const import DOMAIN
 from custom_components.topping_ble.sensor import RAW_FIELDS
 
-from .conftest import WIRE, Simulation, advertise, create_entry, status_frame
+from .conftest import ADDRESS, WIRE, Simulation, advertise, create_entry, status_frame
 
 RECORDED = json.loads(
     (Path(__file__).parents[1] / "unit/fixtures/dx5_ii_status_wire.json").read_text()
@@ -47,6 +48,13 @@ RECORDED_LABELS = {
     "vu_display_mode": "All on",
     "vu_meter_level": "+4dBu",
 }
+# The numbers behind readable sensors, with the recorded values.
+CODES = {
+    "volume_raw": "147",
+    "input_code_raw": "0",
+    "output_code_raw": "4",
+    "headphone_gain_code_raw": "0",
+}
 EXISTING = {"is_on", "is_mute", "volume", "input_type", "output_type", "headphone_gain"}
 
 
@@ -71,7 +79,7 @@ def state(hass: HomeAssistant, entity: entity_registry.RegistryEntry) -> str:
 async def enable_raw_sensors(hass: HomeAssistant, entry: ConfigEntry) -> None:
     registry = entity_registry.async_get(hass)
     for key, entity in sensor_entities(hass, entry).items():
-        if key.removesuffix("_raw") in RAW_FIELDS:
+        if key in CODES or key.removesuffix("_raw") in RAW_FIELDS:
             registry.async_update_entity(entity.entity_id, disabled_by=None)
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
@@ -124,6 +132,83 @@ async def test_raw_sensors_disabled_diagnostic_and_recorded_values(
     assert await hass.config_entries.async_unload(entry.entry_id)
     for entity in raw.values():
         assert state(hass, entity) == "unavailable"
+
+
+@pytest.mark.parametrize("upgraded", [False, True])
+async def test_code_sensors_are_only_kept_enabled_by_an_upgrade(
+    hass: HomeAssistant, simulation: Simulation, upgraded: bool
+) -> None:
+    advertise(hass)
+    simulation.configure = lambda gatt: setattr(gatt, "response", WIRE)
+    entry = create_entry(hass)
+    if upgraded:
+        # Registered by v0.4.0: enabled, without a category, and renamed.
+        for key in CODES:
+            entity_registry.async_get(hass).async_get_or_create(
+                "sensor",
+                DOMAIN,
+                f"{ADDRESS}_{key}",
+                config_entry=entry,
+                suggested_object_id=f"mine_{key}",
+            )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entities = sensor_entities(hass, entry)
+    for key, code in CODES.items():
+        entity = entities[key]
+        assert entity.entity_category is EntityCategory.DIAGNOSTIC
+        if upgraded:
+            assert entity.entity_id == f"sensor.mine_{key}"
+            assert entity.disabled_by is None
+            assert state(hass, entity) == code
+        else:
+            assert (
+                entity.disabled_by is entity_registry.RegistryEntryDisabler.INTEGRATION
+            )
+            assert hass.states.get(entity.entity_id) is None
+    for key, value in (("volume", "-73.5"), ("headphone_gain", "Low")):
+        assert entities[key].disabled_by is None
+        assert entities[key].entity_category is None
+        assert state(hass, entities[key]) == value
+    volume = hass.states.get(entities["volume"].entity_id)
+    assert volume is not None
+    assert volume.attributes["unit_of_measurement"] == "dB"
+    assert "device_class" not in volume.attributes
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("settings", "volume", "gain"),
+    [
+        ({"volume": 180, "step": 0, "headphone_gain": 1}, "-90.0", "High"),
+        ({"volume": 90, "step": 1, "headphone_gain": 0}, "-90.0", "Low"),
+        ({"volume": 181, "step": 0}, "-90.5", "Low"),
+        # The loudest and the quietest level, and one step beyond them.
+        ({"volume": 0, "step": 0}, "0.0", "Low"),
+        ({"volume": 198, "step": 0}, "-99.0", "Low"),
+        ({"volume": 199, "step": 0}, "unknown", "Low"),
+        ({"volume": 100, "step": 1}, "unknown", "Low"),
+        # Without a known step the level is not guessed.
+        ({"volume": 100, "step": 2, "headphone_gain": 2}, "unknown", "unknown"),
+        ({"volume": 100, "step": None}, "unknown", "Low"),
+    ],
+)
+async def test_volume_and_headphone_gain(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    settings: dict[str, object],
+    volume: str,
+    gain: str,
+) -> None:
+    advertise(hass)
+    simulation.configure = lambda gatt: setattr(
+        gatt, "response", status_frame(**settings)
+    )
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entities = sensor_entities(hass, entry)
+    assert state(hass, entities["volume"]) == volume
+    assert state(hass, entities["headphone_gain"]) == gain
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 @pytest.mark.parametrize(

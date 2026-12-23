@@ -50,9 +50,14 @@ from .conftest import (
     wait_until,
 )
 
+# Including the code sensors, see code_sensors_enabled.
+pytestmark = pytest.mark.usefixtures("code_sensors_enabled")
 EXPECTED_STATES = {
     "power": "on",
     "mute": "off",
+    # Unknown, as this older status has no volume step.
+    "volume": "unknown",
+    "headphone_gain": "Low",
     "volume_raw": "100",
     "input": "USB",
     "input_code_raw": "0",
@@ -121,6 +126,8 @@ ENTITY_KEYS = {
         "mode_control",
     },
     "sensor": {
+        "volume",
+        "headphone_gain",
         "volume_raw",
         "input",
         "input_code_raw",
@@ -432,6 +439,8 @@ async def test_entity_states_availability_and_refresh(
         {
             "power": "off",
             "mute": "on",
+            "volume": "unknown",
+            "headphone_gain": "unknown",
             "volume_raw": "0",
             "input": "unknown",
             "input_code_raw": "17",
@@ -754,7 +763,12 @@ async def test_recorded_status_polling(
     snapshot = coordinator.data
     assert len(snapshot.raw) == 49
     entities = registered_entities(hass, entry)
-    expected = {**EXPECTED_STATES, "volume_raw": "147", "volume_step": "0.5 dB"}
+    expected = {
+        **EXPECTED_STATES,
+        "volume": "-73.5",
+        "volume_raw": "147",
+        "volume_step": "0.5 dB",
+    }
     assert_states(hass, entities, expected)
 
     def configure(gatt: SimulatedGatt) -> None:

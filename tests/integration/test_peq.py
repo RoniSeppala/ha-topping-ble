@@ -255,7 +255,7 @@ async def test_a_device_that_never_answers_keeps_its_monitoring(
     if mode == "persistent":
         assert len(simulation.clients) == connections
     assert hass.states.is_state(entities["peq_boost"], "unknown")
-    assert hass.states.is_state(entities["volume_raw"], "151")
+    assert hass.states.is_state(entities["volume"], "-75.5")
 
 
 @MODES

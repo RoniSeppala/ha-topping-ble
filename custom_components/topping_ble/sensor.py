@@ -5,14 +5,18 @@ from homeassistant.const import EntityCategory, UnitOfFrequency
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .control import volume_in_half_db
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingEntity
 from .peq import FILTER_TYPES, PeqChannel
 from .protocol import (
+    CMD_GAIN,
     EFFECT_OPTIONS,
+    LEVEL_OPTIONS,
     MEMORY_OPTIONS,
     MONITORED_OPTIONS,
     SETTING_OPTIONS,
+    ProtocolError,
 )
 
 # Read semantics recorded under supervision on firmware V2.63; see
@@ -24,6 +28,7 @@ LABELLED_FIELDS: dict[str, tuple[str, dict[int, str]]] = {
         {0: "Follow input", 1: "Follow output", 2: "Disabled"},
     ),
     "output_mode": ("mode", {0: "PRE", 1: "DAC"}),
+    "headphone_gain": LEVEL_OPTIONS[CMD_GAIN],
 }
 
 # Codes measured with PCM over USB; see docs/protocol.md, "Sampling codes".
@@ -101,13 +106,13 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     async_add_entities(
         [
+            *(ToppingRouteSensor(coordinator, key) for key in ("input", "output")),
+            ToppingVolumeSensor(coordinator, "volume"),
             *(
-                ToppingSensor(coordinator, key, field)
+                ToppingCodeSensor(coordinator, key, field)
                 for key, field in (
                     ("volume_raw", "volume"),
-                    ("input", "input_type"),
                     ("input_code_raw", "input_type"),
-                    ("output", "output_type"),
                     ("output_code_raw", "output_type"),
                     ("headphone_gain_code_raw", "headphone_gain"),
                 )
@@ -124,22 +129,52 @@ async def async_setup_entry(
     )
 
 
-class ToppingSensor(ToppingEntity, SensorEntity):
-    """One read-only setting from the shared status snapshot."""
+class ToppingRouteSensor(ToppingEntity, SensorEntity):
+    """The name of the active input or output."""
+
+    @property
+    def native_value(self) -> str | None:
+        status = self.coordinator.data_or_none
+        if status is None:
+            return None
+        return (
+            status.input_name if self.translation_key == "input" else status.output_name
+        )
+
+
+class ToppingVolumeSensor(ToppingEntity, SensorEntity):
+    """The reported volume, which never shows a requested level."""
+
+    # No device class: this is a relative level, not a sound pressure.
+    _attr_native_unit_of_measurement = "dB"
+    _attr_suggested_display_precision = 1
+
+    @property
+    def native_value(self) -> float | None:
+        status = self.coordinator.data_or_none
+        if status is None:
+            return None
+        try:
+            return -volume_in_half_db(status.raw["volume"], status.raw.get("step")) / 2
+        except ProtocolError:
+            return None
+
+
+class ToppingCodeSensor(ToppingEntity, SensorEntity):
+    """The number behind a readable sensor, disabled by default."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: ToppingCoordinator, key: str, field: str) -> None:
         super().__init__(coordinator, key)
         self._field = field
 
     @property
-    def native_value(self) -> int | str | None:
+    def native_value(self) -> int | None:
         status = self.coordinator.data_or_none
         if status is None:
             return None
-        if self.translation_key == "input":
-            return status.input_name
-        if self.translation_key == "output":
-            return status.output_name
         value = status.raw[self._field]
         assert isinstance(value, int)
         return value
