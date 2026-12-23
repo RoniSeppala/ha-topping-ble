@@ -78,7 +78,6 @@ from .protocol import (
 )
 from .transport import (
     BLUETOOTH_RESTART_DELAY,
-    CONTROL_WAIT_TIMEOUT,
     POWER_TRANSITION_TIMEOUT,
     CommunicationError,
     ControlRejected,
@@ -137,6 +136,8 @@ class ControlIntent:
     choice: int | None = None
     # Mute was requested meanwhile, so a temporary mute must not end.
     keep_muted: bool = False
+    # The time ran out before the command could be sent.
+    expired: bool = False
     reuse_until: float = 0.0
     # The value was fixed after the preliminary status on a fresh connection.
     bound: bool = False
@@ -574,11 +575,13 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         waiting = self._waiting[key] = WaitingRequest(value)
         shown, peq = self.data, self._shown_peq
         self.async_update_listeners()
+        # The running control may take as long as a recall, which mute must outlast.
+        allowed = RECALL_DEADLINE + (CONTROL_DEADLINE if mute else 0)
+        if self._persistent_monitor is None:
+            # It can be sent this much later, and is confirmed after that.
+            allowed += FRESH_DEADLINE - CONTROL_DEADLINE
         try:
-            # The running control may take as long as a recall, which mute must outlast.
-            async with asyncio.timeout(
-                RECALL_DEADLINE + (CONTROL_DEADLINE if mute else 0)
-            ):
+            async with asyncio.timeout(allowed):
                 while self._intent is not None or (not mute and self._mute_waits):
                     if self._intent is None:
                         # The same event has woken the mute, which now takes its turn.
@@ -587,6 +590,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     running = self._intent
                     if mute:
                         running.keep_muted = True
+                        if not running.submitted and (
+                            running.command,
+                            running.value,
+                        ) in ((CMD_MUTE, 0), (CMD_POWER, 1)):
+                            # Both unmute the device, which is no longer wanted.
+                            running.cancelled = True
                     # Do not let mute wait for a PEQ query that is not answered.
                     with self.peq.let_pass(mute):
                         await self._control_finished.wait()
@@ -749,11 +758,10 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         acquired = False
 
         def authorised() -> bool:
-            return (
-                self._control_authorised()
-                and not request.cancelled
-                and asyncio.get_running_loop().time() < request.deadline
-            )
+            if not self._control_authorised() or request.cancelled:
+                return False
+            request.expired = asyncio.get_running_loop().time() >= request.deadline
+            return not request.expired
 
         def unmute_policy(status: DeviceStatus) -> None:
             if request.keep_muted:
@@ -884,16 +892,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     with self.peq.let_pass(
                         not depends_on_peq(request.command, request.value)
                     ):
-                        async with asyncio.timeout(
-                            min(
-                                CONTROL_WAIT_TIMEOUT,
-                                max(
-                                    0,
-                                    request.deadline
-                                    - asyncio.get_running_loop().time(),
-                                ),
-                            )
-                        ):
+                        async with asyncio.timeout_at(request.deadline):
                             await self._operation.acquire()
                     acquired = True
                 except TimeoutError:
@@ -968,11 +967,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 return
             if muting and request.submitted:
                 raise HomeAssistantError(f"The device stays muted: {error}") from None
-            if (
-                not request.submitted
-                and not request.cancelled
-                and asyncio.get_running_loop().time() >= request.deadline
-            ):
+            if request.cancelled and request.keep_muted and not request.submitted:
+                raise HomeAssistantError(
+                    "Mute was requested, so this change was not sent"
+                ) from None
+            if request.expired and not request.submitted:
                 raise HomeAssistantError(
                     "The request expired before it was sent, because the connection "
                     "took too long. Nothing was changed"

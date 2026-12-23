@@ -577,8 +577,17 @@ def test_high_gain_set_on_a_line_output_limits_the_headphones(
     high = supported(
         output_type=line, volume=164, headphone_gain=1, volume_memory_mode=2
     )
-    with pytest.raises(ProtocolError, match="maximum"):
-        validate_policy(high, 264, headphones, options)
+    for output in (headphones, 0, 1):
+        with pytest.raises(ProtocolError, match="maximum"):
+            validate_policy(high, 264, output, options)
+    # The volume memory could recall another level for the headphones.
+    memory = supported(
+        output_type=line, volume=198, headphone_gain=1, volume_memory_mode=1
+    )
+    with pytest.raises(ProtocolError, match="restored from memory"):
+        validate_policy(memory, 264, headphones, options)
+    with pytest.raises(ProtocolError, match="active output's volume limit"):
+        validate_policy(supported(output_type=line), 354, 1, {})
 
 
 @pytest.mark.parametrize("command,value", [(354, 0), (354, 1), (370, 1), (350, 0)])

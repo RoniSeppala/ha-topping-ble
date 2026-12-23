@@ -138,7 +138,7 @@ The integration reads the active PEQ slot after connecting and with every status
 - Every change is checked against the status of the device before it is sent, and confirmed afterwards.
 - Starting, reloading, reconnecting and pausing never change a setting on the device.
 - While a change is running, a new value for **the same setting** waits, and only the newest one is used. **Mute** also waits, and goes before everything else. **Any other change** is refused with an error; try again a moment later.
-- A request that has not been sent within 10 seconds expires. In fresh mode it has 30 seconds, because connecting takes longer. One that waits for another change is dropped after 30 seconds, or 40 seconds for mute. Nothing is sent afterwards. Changes that can recall a louder level have 30 seconds in total, and can leave the device muted if they do not finish.
+- A request that has not been sent within 10 seconds expires. In fresh mode it has 30 seconds, because connecting takes longer. One that waits for another change is dropped after 30 seconds, or 40 seconds for mute, and 20 seconds later in fresh mode. Nothing is sent afterwards. Mute also cancels an unmute or wake that has not been sent yet. Changes that can recall a louder level have 30 seconds in total, and can leave the device muted if they do not finish.
 - Changes can also be made on the device at the same time. If something relevant changed there, a request that could make the sound louder is refused, and you can repeat it after checking the new status.
 
 ### Maximum volume limits
@@ -194,7 +194,7 @@ Except for **Power control**, all controls need the device to be awake. If a rul
 
 **Headphone gain, volume step and balance** are unavailable in DAC mode, and work while muted.
 
-- High gain makes the sound louder at the same volume setting. It needs the high-gain limit of every active headphone output, with the present volume within it. Low gain is always accepted. The gain can also be changed while a line output is active, and counts in the limits when you select a headphone output.
+- High gain makes the sound louder at the same volume setting. It needs the limit of every active output, and for headphones the one for high gain, with the present volume within it. Low gain is always accepted. The gain can also be changed while a line output is active, and counts in the limits when you select a headphone output.
 - Changing the volume step keeps the level. At a half-decibel level such as −90.5 dB, 1 dB steps are refused; change the volume by 0.5 dB first.
 - It is not known whether balance boosts one channel or lowers the other. The offset therefore counts as a possible boost in the limits.
 - With balance off centre, input and output changes while muted are refused, except changes that can [recall a louder level](#changes-that-can-recall-a-louder-level).

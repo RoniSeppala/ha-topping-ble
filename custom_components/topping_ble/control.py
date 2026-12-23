@@ -545,6 +545,10 @@ def validate_policy(
             "policy_rejected",
             "Configure the active output's high-gain volume limit"
             if gain == 1
+            and any(
+                port.startswith("hpa_")
+                for port in _OUTPUT_PORTS[status.output_name or ""]
+            )
             else "Configure the active output's volume limit",
         )
     if target - offset - boost < limit:
