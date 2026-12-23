@@ -267,7 +267,7 @@ On 23 December 2026, from 19:18 to 20:08, the maintainer supervised a test witho
 | Area | BlueZ 5.85 | Changed BlueZ |
 | --- | --- | --- |
 | Adapter found, discovery of the device | Pass | Pass |
-| Setup | **Fail**, one attempt: `cannot_connect`, no answer after the write | Pass on the third attempt. The first two failed to connect |
+| Setup | **Fail**: `cannot_connect`, no answer after the write. The same in the [repeated test](#repeated-test-with-the-unchanged-bluez) without Home Assistant | Pass on the third attempt. The first two failed to connect |
 | Status, compared with the baseline | Not reached | Pass, 4 of 4 in each mode |
 | Mute, unmute, volume from −90 to −85 dB, USB and OPT, HPA BAL and LO BAL, standby and wake, with limits of −82 dB | Not reached | Pass, 11 of 11 in each mode. Persistent 0.1 to 5.4 s, fresh 8 to 21 s |
 | Bluetooth service restarted in persistent mode | Not reached | Pass, full status after 13.4 s |
@@ -277,4 +277,16 @@ The maintainer confirmed that the display followed the changes and that nothing 
 
 Between the two columns the device was turned off and on. It then answered neither the changed BlueZ nor the maintainer's own Home Assistant with its ESPHome proxy, until the TOPPING app had connected once. That is not related to the adapter, and is followed up in [#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158).
 
-**Limits of this test:** one adapter, inside WSL, and one attempt with the unchanged BlueZ. Home Assistant OS was not used.
+#### Repeated test with the unchanged BlueZ
+
+The first attempt with the unchanged BlueZ could not rule out that the device was already silent for the reason in #158. The maintainer therefore supervised a second test on the same day, from 20:51 to 20:53, with the same adapter and with the outputs isolated. The device had not been without power since the TOPPING app last connected. A small read-only script connected with Bleak 3 times, without Home Assistant, and sent only the status request.
+
+| Order | BlueZ | Result |
+| --- | --- | --- |
+| 1 | Changed | Pass, full status with 49 fields |
+| 2 | 5.85 | **Fail**: no answer to the write to Client Supported Features, and subscribing failed. The status request was not sent |
+| 3 | Changed | Pass, full status with 49 fields. The device had not been turned off |
+
+Both status reads matched the baseline, apart from the sampling rate, which is not a setting. This confirms the write as the cause of the failed setup.
+
+**Limits of both tests:** one adapter, inside WSL, and two attempts with the unchanged BlueZ, of which one was through Home Assistant. Home Assistant OS was not used.
