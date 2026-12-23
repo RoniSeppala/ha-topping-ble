@@ -536,3 +536,20 @@ On 23 December 2026 the maintainer supervised a third session with the same brid
 - **Mute held** in every direct test: all four inputs and seven outputs with each volume memory setting, both input switching modes, and all recalls with input-based mute. It also held during the changes at the front panel, including the fixed 0 dB of DAC mode. The rules that refused these changes were removed.
 - **Direct tests of the remote buttons**: all 13 functions with button A under mute, and brightness and mute with button B.
 - **Known limitation, fresh mode**: after standby, the first new connection often took a little more than 10 seconds with this bridge, so the wake request expired before anything was sent. Repeating it worked. Other connections took 0.1 to 4 s. One unmute expired for the same reason. Persistent mode is not affected, because it stays connected.
+
+#### ESPHome proxy session (v0.5.0)
+
+On 23 December 2026 the maintainer checked revision `2fd12cc` of `main` in their own Home Assistant, with an ESPHome 2026.12.2 Bluetooth proxy as its only Bluetooth adapter. All results are maintainer observations. All outputs and triggers were disconnected and the baseline was the one of the session above.
+
+| Area, persistent mode | Result |
+| --- | --- |
+| Control state, and entities compared with the display | Pass |
+| PEQ slot and maximum boost shown | Pass |
+| Mute on and off; volume −90.5 dB and back to −90 dB | Pass |
+| Display language changed and restored | Pass |
+| Volume memory changed to Follow output while unmuted | Pass: refused |
+| The same while muted, then back to Disabled | Pass: recalled −55 dB, stayed muted, then returned to −90 dB |
+| Power off and on | Pass |
+| 15 minutes without interaction | Pass: the entities stayed available, and the device settings were unchanged |
+
+The other new controls, fresh mode and recovery after a lost connection were not repeated through the proxy. PR 113 later added two read-only sensors and moved four raw sensors to the diagnostic section, without changing what is sent.
