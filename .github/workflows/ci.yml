@@ -101,6 +101,19 @@ jobs:
                   git status --porcelain
                   test -z "$(git status --porcelain)"
 
+    browser:
+        name: Card in Home Assistant (Linux)
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - run: frontend/e2e/run.sh
+            - run: git diff --exit-code --stat HEAD
+
     repository:
         name: Repository validation
         runs-on: ubuntu-latest
@@ -194,7 +207,7 @@ jobs:
         runs-on: ubuntu-latest
         timeout-minutes: 5
         permissions: {}
-        needs: [native, home-assistant, frontend, repository, hacs]
+        needs: [native, home-assistant, frontend, browser, repository, hacs]
         if: ${{ always() }}
         steps:
             - name: Require every mandatory job to succeed
@@ -202,8 +215,9 @@ jobs:
                   NATIVE: ${{ needs.native.result }}
                   HOME_ASSISTANT: ${{ needs.home-assistant.result }}
                   FRONTEND: ${{ needs.frontend.result }}
+                  BROWSER: ${{ needs.browser.result }}
                   REPOSITORY: ${{ needs.repository.result }}
                   HACS: ${{ needs.hacs.result }}
               run: |
-                  printf 'Native: %s\nHome Assistant: %s\nCard: %s\nRepository: %s\nHACS: %s\n' "$NATIVE" "$HOME_ASSISTANT" "$FRONTEND" "$REPOSITORY" "$HACS"
-                  test "$NATIVE" = success && test "$HOME_ASSISTANT" = success && test "$FRONTEND" = success && test "$REPOSITORY" = success && test "$HACS" = success
+                  printf 'Native: %s\nHome Assistant: %s\nCard: %s\nBrowser: %s\nRepository: %s\nHACS: %s\n' "$NATIVE" "$HOME_ASSISTANT" "$FRONTEND" "$BROWSER" "$REPOSITORY" "$HACS"
+                  test "$NATIVE" = success && test "$HOME_ASSISTANT" = success && test "$FRONTEND" = success && test "$BROWSER" = success && test "$REPOSITORY" = success && test "$HACS" = success

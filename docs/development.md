@@ -17,6 +17,7 @@ Run from the repository root (your worktree) before submitting changes.
 | Dependency audit (advisory) | `uv audit --locked` |
 | Whitespace check | `git diff --check` for local edits, `git diff --check origin/main HEAD` for commits |
 | Card set up, checks and bundle (in `frontend/`) | `npm ci --ignore-scripts`, `npm run typecheck`, `npm test`, `npm run build`; see [Dashboard card](#dashboard-card) |
+| Card in a real Home Assistant (Linux or WSL with Docker) | `frontend/e2e/run.sh`; see [Browser test](#browser-test) |
 | Card dependency audit (advisory, in `frontend/`) | `npm audit` |
 | Home Assistant tests (Linux only) | see [Home Assistant integration tests](#home-assistant-integration-tests-linux) |
 
@@ -111,6 +112,17 @@ Every direct dependency in `frontend/package.json` has an exact version, and `fr
 
 `npm audit` queries an external vulnerability database and is advisory. Handle findings in the same way as those of `uv audit`. Only Lit is part of the bundle. The other packages are development tools.
 
+### Browser test
+
+`frontend/e2e/run.sh` starts the Home Assistant container of the targeted version with the integration, an invented device address and paused monitoring, so it needs no Bluetooth. Playwright then adds and operates the committed card in Chromium, Firefox and WebKit. Build the card first.
+
+```shell
+frontend/e2e/run.sh
+frontend/e2e/run.sh <directory>
+```
+
+With a directory, the script also saves the screenshots that the README uses. The device states in them are invented. The script needs Docker, publishes no port and removes its containers. The images are pinned by digest. Update the Home Assistant image together with the `ha-test` group, which a repository test checks, and the Playwright image together with `@playwright/test`.
+
 ## Continuous integration
 
 The [CI workflow](../.github/workflows/ci.yml) runs on every pull request and push to `main`, including documentation changes. Superseded runs are cancelled.
@@ -120,6 +132,7 @@ The [CI workflow](../.github/workflows/ci.yml) runs on every pull request and pu
 | Native (Windows, Linux, macOS) | Locked installation, Ruff lint and format checks, strict mypy, and unit, repository and distribution tests |
 | Home Assistant (Linux) | Locked isolated installation, strict mypy, integration tests and their branch coverage |
 | Card (Linux) | Locked installation, strict type check, unit tests, and a rebuild that must reproduce the committed bundle |
+| Card in Home Assistant (Linux) | The committed card in the pinned Home Assistant version and Chromium |
 | Repository validation | Whitespace, conflict markers, metadata, offline documentation links, workflow syntax and security, and secret scanning |
 | HACS validation | Official integration-category repository validator at the exact PR head or pushed commit |
 | Dependency audit (advisory) | Known Python and card dependency vulnerabilities and adverse package statuses |

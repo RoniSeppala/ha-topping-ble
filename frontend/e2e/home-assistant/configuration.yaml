@@ -1,0 +1,8 @@
+# A disposable Home Assistant for the browser test of the card.
+homeassistant:
+    name: Test home
+    time_zone: UTC
+    unit_system: metric
+frontend:
+logger:
+    default: warning
