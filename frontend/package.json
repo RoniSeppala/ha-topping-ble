@@ -1,0 +1,20 @@
+{
+    "name": "topping-ble-card",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": ">=22.12"
+    },
+    "scripts": {
+        "typecheck": "tsc --noEmit",
+        "test": "vitest run",
+        "build": "esbuild src/topping-ble-card.ts --bundle --minify --format=esm --target=es2022 --charset=utf8 --legal-comments=eof \"--banner:js=/* Generated from frontend/ by npm run build. Do not edit. */\" --outfile=../custom_components/topping_ble/frontend/topping-ble-card.js"
+    },
+    "devDependencies": {
+        "esbuild": "0.28.2",
+        "happy-dom": "21.0.4",
+        "lit": "3.3.3",
+        "typescript": "7.1.2",
+        "vitest": "5.1.2"
+    }
+}

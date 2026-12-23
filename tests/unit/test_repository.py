@@ -106,6 +106,7 @@ def test_json_files() -> None:
         "htmlcov/index.html",
         "docs/.DS_Store",
         ".claude/settings.local.json",
+        "frontend/node_modules/lit/package.json",
     ],
 )
 def test_private_and_generated_paths_are_ignored(filename: str) -> None:
