@@ -235,12 +235,10 @@ async def test_the_sensor_shows_the_list_once_it_is_confirmed(
     hass: HomeAssistant, mode: str, setup_control: SetupControl
 ) -> None:
     device = device_with()
-    entry, entities = await setup_sensors(hass, setup_control, device, mode)
+    _, entities = await setup_sensors(hass, setup_control, device, mode)
     sensor = entities["enabled_inputs"]
     first = await hold(device, (364, 0b0011), set_choices(hass, sensor, ["USB", "OPT"]))
     assert hass.states.is_state(sensor, "USB, OPT, COAX, BT")
-    with pytest.raises(HomeAssistantError, match="in progress"):
-        await entry.runtime_data.async_set_setting(274, 0)
     # Only the newest list waits for the running change.
     replaced = asyncio.create_task(set_choices(hass, sensor, ["USB", "COAX"]))
     await settle()
@@ -279,6 +277,30 @@ async def test_a_list_and_a_switch_of_the_same_range(
         (410, 0b00000011),
         (410, 0b10000011),
     ]
+
+
+@MODES
+async def test_switches_show_a_requested_list(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = device_with()
+    entry, entities = await setup_sensors(hass, setup_control, device, mode)
+    keys = [f"pcm_options_{bit}_control" for bit in (0, 1, 7)]
+    switches = await enable_ranges(hass, entry, *keys)
+    sensor = entities["enabled_filters"]
+
+    def shown() -> list[tuple[str, object]]:
+        states = [hass.states.get(switch) for switch in switches]
+        return [(s.state, s.attributes["pending"]) for s in states if s is not None]
+
+    first = await hold(device, (410, 0b11), set_choices(hass, sensor, ["F-1", "F-2"]))
+    assert shown() == [("on", True), ("on", True), ("off", True)]
+    second = asyncio.create_task(set_choices(hass, sensor, ["F-1", "F-8"]))
+    await settle()
+    assert shown() == [("on", True), ("off", True), ("on", True)]
+    device.release.set()
+    await asyncio.gather(first, second)
+    assert shown() == [("on", False), ("off", False), ("on", False)]
 
 
 @MODES

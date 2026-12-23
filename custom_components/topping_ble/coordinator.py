@@ -337,17 +337,26 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     def requested(self, command: int, choice: int | None = None) -> int | None:
         """Newest unconfirmed value of a setting, or of one choice of a range."""
         if waiting := self._newest_waiting(command, choice):
-            return waiting.value
+            if waiting.choice == choice:
+                return waiting.value
+            return waiting.value >> (choice or 0) & 1
         intent = self._intent
-        if intent is None or (intent.command, intent.choice) != (command, choice):
+        if intent is None or not self._covers(intent, command, choice):
             return None
         return intent.value if choice is None else intent.value >> choice & 1
+
+    @staticmethod
+    def _covers(
+        request: ControlIntent | WaitingRequest, command: int, choice: int | None
+    ) -> bool:
+        """Whether a request sets this value, alone or with the whole range."""
+        return request.command == command and request.choice in (None, choice)
 
     def _newest_waiting(
         self, command: int, choice: int | None
     ) -> WaitingRequest | None:
         for waiting in reversed(self._waiting):
-            if waiting.key == (command, choice):
+            if self._covers(waiting, command, choice):
                 return waiting
         return None
 
