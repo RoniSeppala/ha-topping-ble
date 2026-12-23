@@ -42,12 +42,16 @@
                     "connection_mode": "Connection mode",
                     "polling_mode": "Polling interval",
                     "control_enabled": "Enable device control",
+                    "loud_changes": "Allow changes that can recall a louder level",
                     "max_volume_hpa_se": "HPA SE maximum (dB)",
                     "max_volume_hpa_bal": "HPA BAL maximum (dB)",
                     "max_volume_lo_se": "LO SE maximum (dB)",
                     "max_volume_lo_bal": "LO BAL maximum (dB)",
                     "max_volume_hpa_se_high": "HPA SE maximum, high gain (dB)",
                     "max_volume_hpa_bal_high": "HPA BAL maximum, high gain (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Scenes, volume memory, line out mode, and input or output changes with volume memory can recall a level far above the present one, for example -12.5 dB instead of -90 dB. Within the limits, the device is muted during the change and stays muted if the new level is above your maximum. Without protection, the new level is heard at once."
                 }
             }
         },
@@ -99,11 +103,19 @@
             "multifunction_key_control": {"name": "Knob press function"},
             "multifunction_double_key_control": {"name": "Knob double press function"},
             "remote_a_key_function_control": {"name": "Remote button A function"},
-            "remote_b_key_function_control": {"name": "Remote button B function"}
+            "remote_b_key_function_control": {"name": "Remote button B function"},
+            "volume_memory_mode_control": {"name": "Volume memory control"},
+            "peq_memory_mode_control": {"name": "PEQ memory"},
+            "crossfeed_memory_mode_control": {"name": "Crossfeed memory"},
+            "mode_control": {"name": "Line out mode"}
         },
         "button": {
             "retrieve_status": {"name": "Retrieve status"},
-            "reconnect": {"name": "Reconnect"}
+            "reconnect": {"name": "Reconnect"},
+            "scene_c1": {"name": "Recall scene C1"},
+            "scene_c2": {"name": "Recall scene C2"},
+            "button_a": {"name": "Press remote button A"},
+            "button_b": {"name": "Press remote button B"}
         },
         "binary_sensor": {
             "power": {"name": "Power"},

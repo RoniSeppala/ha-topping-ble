@@ -33,7 +33,11 @@ from .const import (
 from .control import (
     balance_offset,
     effective_limit,
+    is_recall,
+    mutes_first,
     validate_policy,
+    validate_recall,
+    validate_recalled,
     validate_request,
     validate_setting_context,
     volume_in_half_db,
@@ -41,6 +45,7 @@ from .control import (
 )
 from .persistent import PersistentMonitor
 from .protocol import (
+    ACTION_COMMANDS,
     BALANCE_VALUES,
     CMD_APTX,
     CMD_BALANCE,
@@ -54,9 +59,11 @@ from .protocol import (
     LEVEL_OPTIONS,
     PLAIN_COMMANDS,
     RANGE_OPTIONS,
+    RECALL_OPTIONS,
     ROUTING_COMMANDS,
     DeviceStatus,
     ProtocolError,
+    button_function,
     validate_control_status,
     verify_control,
 )
@@ -66,6 +73,7 @@ from .transport import (
     POWER_TRANSITION_TIMEOUT,
     CommunicationError,
     ControlRejected,
+    Recall,
     async_get_status,
     async_retry_cleanup,
     async_set_control,
@@ -74,6 +82,8 @@ from .transport import (
 _LOGGER = logging.getLogger(__name__)
 _FAILURE_BACKOFF = (60, 120, 240, 300)
 CONTROL_DEADLINE = 10
+# Muting, a scene, unmuting and a full status after each take about 12 s.
+RECALL_DEADLINE = 30
 # Delay before one read-only status after a temporary control connection failed.
 CONTROL_RECOVERY_DELAY = 5
 VOLUME_COALESCE = 0.15
@@ -99,6 +109,8 @@ class ControlIntent:
     # setter was written: the newer request reports the outcome instead.
     superseded: bool = False
     submitted: bool = False
+    # Mute was requested meanwhile, so a temporary mute must not end.
+    keep_muted: bool = False
     reuse_until: float = 0.0
     # The value was fixed after the preliminary status on a fresh connection.
     bound: bool = False
@@ -265,10 +277,17 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             *PLAIN_COMMANDS,
             *LEVEL_OPTIONS,
             *EFFECT_COMMANDS,
+            *RECALL_OPTIONS,
             CMD_BALANCE,
         ):
             raise HomeAssistantError("Unsupported setting command")
         await self._set_non_volume(command, value)
+
+    async def async_run_action(self, command: int) -> None:
+        """Recall a scene or press a custom button."""
+        if command not in ACTION_COMMANDS:
+            raise HomeAssistantError("Unsupported action command")
+        await self._set_non_volume(command, 0)
 
     async def async_set_range(self, command: int, bit: int, enabled: bool) -> None:
         """Enable or disable one choice of a range, keeping the others."""
@@ -385,22 +404,35 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         return ControlIntent(
             command,
             value,
-            asyncio.get_running_loop().time() + CONTROL_DEADLINE,
+            asyncio.get_running_loop().time()
+            + (
+                RECALL_DEADLINE
+                if is_recall(self.data, command, value)
+                else CONTROL_DEADLINE
+            ),
             self.data,
         )
+
+    @staticmethod
+    def _recalls(request: ControlIntent) -> bool:
+        return is_recall(request.context, request.command, request.value)
 
     async def _set_non_volume(self, command: int, value: int) -> None:
         self.invalidate_pending_volume()
         if command == CMD_MUTE and value == 1:
-            # Mute reduces output, so let an in-flight volume request settle
-            # instead of rejecting the mute. Unsent volume requests are revoked.
+            # Mute reduces output, so let a volume request or a recall in progress
+            # settle instead of rejecting the mute. Unsent volume requests are revoked.
             try:
-                async with asyncio.timeout(CONTROL_DEADLINE):
+                async with asyncio.timeout(RECALL_DEADLINE):
                     while (
                         self._control_task is not None
                         and self._intent is not None
-                        and self._intent.command == CMD_VOLUME
+                        and (
+                            self._intent.command == CMD_VOLUME
+                            or self._recalls(self._intent)
+                        )
                     ):
+                        self._intent.keep_muted = True
                         await self._control_finished.wait()
                         self.invalidate_pending_volume()
             except TimeoutError:
@@ -535,7 +567,34 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 and asyncio.get_running_loop().time() < request.deadline
             )
 
+        def unmute_policy(status: DeviceStatus) -> None:
+            if request.keep_muted:
+                raise ProtocolError("policy_rejected", "Mute was requested")
+            validate_recalled(status, self._options)
+
+        recall: Recall | None = None
+        if self._recalls(request):
+            recall = Recall(
+                unmute_policy
+                if mutes_first(request.context, request.command, self._options)
+                else None
+            )
+        muting = recall is not None and recall.unmute_policy is not None
+
         def policy(status: DeviceStatus) -> None:
+            if recall is not None:
+                if button_function(status, request.command) != button_function(
+                    request.context, request.command
+                ):
+                    raise ProtocolError(
+                        "state_mismatch", "The function of this button has changed"
+                    )
+                validate_recall(status, request.command, request.value, self._options)
+                # The path was chosen for the shown state, so that must still hold.
+                mute = request.context.raw["is_mute"]
+                assert type(mute) is int
+                verify_control(request.context, status, CMD_MUTE, mute)
+                return
             validate_policy(
                 status,
                 request.command,
@@ -589,6 +648,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     request.deadline,
                     request.context,
                     request.reuse_until,
+                    recall,
                 )
             else:
                 try:
@@ -626,6 +686,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                         if request.command == CMD_VOLUME
                         else None
                     ),
+                    recall=recall,
                 )
             if self._stopping:
                 raise HomeAssistantError("Device entry is stopping")
@@ -666,6 +727,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if request.superseded and not error.cleanup_failed:
                 _LOGGER.debug("Volume request superseded before write: %s", error)
                 return
+            if muting and request.submitted:
+                raise HomeAssistantError(f"The device stays muted: {error}") from None
             raise HomeAssistantError(str(error)) from None
         except CommunicationError as error:
             if error.reason not in ("busy", "not_ready"):
@@ -676,6 +739,10 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             elif request.superseded:
                 _LOGGER.debug("Volume request superseded before write: %s", error)
                 return
+            if muting and request.submitted:
+                raise HomeAssistantError(
+                    f"The device may still be muted: {error}"
+                ) from None
             raise HomeAssistantError(str(error)) from None
         except asyncio.CancelledError:
             self.invalidate_pending_volume()

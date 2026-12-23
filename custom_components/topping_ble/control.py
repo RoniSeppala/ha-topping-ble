@@ -3,8 +3,11 @@
 from collections.abc import Mapping
 from decimal import Decimal, InvalidOperation
 
+from .const import CONF_LOUD_CHANGES, LOUD_ANY, LOUD_LIMITS
 from .protocol import (
+    ACTION_COMMANDS,
     CMD_BALANCE,
+    CMD_CROSSFEED,
     CMD_CROSSFEED_CONVOLUTION,
     CMD_CROSSFEED_RANGE,
     CMD_CROSSFEED_SIMPLE,
@@ -13,22 +16,33 @@ from .protocol import (
     CMD_INPUT,
     CMD_INPUT_RANGE,
     CMD_INPUT_SWITCHING,
+    CMD_LINE_OUT,
     CMD_MUTE,
     CMD_OUTPUT,
     CMD_OUTPUT_RANGE,
+    CMD_PEQ_ENABLE,
     CMD_PEQ_RANGE,
     CMD_POWER,
     CMD_REMOTE_MUTE,
     CMD_STEP,
     CMD_VOLUME,
+    CMD_VOLUME_MEMORY,
     CONTROL_ARGUMENTS,
+    KEY_CROSSFEED,
+    KEY_GAIN,
+    KEY_INPUT,
+    KEY_MUTE,
+    KEY_OUTPUT,
+    KEY_PEQ,
     OUTPUT_NAMES,
     PEQ_COMMANDS,
     PLAIN_COMMANDS,
     RANGE_OPTIONS,
     ROUTING_COMMANDS,
+    SCENE_COMMANDS,
     DeviceStatus,
     ProtocolError,
+    button_function,
     project_control,
     validate_control_status,
 )
@@ -130,7 +144,23 @@ def balance_offset(status: DeviceStatus) -> int:
 
 def validate_setting_context(status: DeviceStatus, command: int) -> None:
     """Allow the additional settings only in the context they were measured in."""
-    if command in (CMD_POWER, CMD_VOLUME, CMD_MUTE, *ROUTING_COMMANDS):
+    if command in ROUTING_COMMANDS and (
+        status.raw["mode"] != 0 and status.raw["output_type"] not in FIXED_DAC_OUTPUTS
+    ):
+        raise ProtocolError(
+            "policy_rejected", "Unsupported fixed DAC control configuration"
+        )
+    if command in (CMD_POWER, CMD_VOLUME, CMD_MUTE, CMD_LINE_OUT, *ROUTING_COMMANDS):
+        return
+    if command in ACTION_COMMANDS:
+        if status.raw["mode"] != 0:
+            raise ProtocolError(
+                "policy_rejected", "This action in fixed DAC mode is unverified"
+            )
+        if command not in SCENE_COMMANDS and button_function(status, command) is None:
+            raise ProtocolError(
+                "policy_rejected", "The function of this button is unknown"
+            )
         return
     if (
         command not in PEQ_COMMANDS
@@ -203,8 +233,154 @@ def _validate_range(
         )
 
 
+def _validate_enabled_route(status: DeviceStatus, command: int, value: int) -> None:
+    """Refuse a route which the device does not offer."""
+    mask = status.raw["input_options" if command == CMD_INPUT else "output_options"]
+    if type(mask) is not int or not 0 <= mask <= (15 if command == CMD_INPUT else 127):
+        raise ProtocolError("policy_rejected", "Unknown enabled routing options")
+    if not mask & (1 << value):
+        raise ProtocolError("policy_rejected", "Requested route is disabled")
+
+
+def _is_loud(status: DeviceStatus, command: int) -> bool:
+    """Whether a command that is no setting of its own can recall any level."""
+    return command in (
+        CMD_LINE_OUT,
+        CMD_VOLUME_MEMORY,
+        *SCENE_COMMANDS,
+        *ROUTING_COMMANDS,
+    ) or button_function(status, command) in (KEY_INPUT, KEY_OUTPUT)
+
+
+def is_recall(status: DeviceStatus, command: int, value: int) -> bool:
+    """Whether the level after a command cannot be known before it is sent."""
+    if command not in ROUTING_COMMANDS:
+        return command in (CMD_LINE_OUT, CMD_VOLUME_MEMORY, *ACTION_COMMANDS)
+    if status.raw.get(CONTROL_ARGUMENTS[command][0]) == value:
+        return False
+    memory = status.raw.get("volume_memory_mode")
+    return memory == (0 if command == CMD_INPUT else 1) or (
+        status.raw.get("headphone_gain") == 1 and memory != 2
+    )
+
+
+def mutes_first(
+    status: DeviceStatus, command: int, options: Mapping[str, object]
+) -> bool:
+    """Whether a recall is made under a temporary mute and checked before unmuting."""
+    return (
+        options.get(CONF_LOUD_CHANGES) == LOUD_LIMITS
+        and status.raw["is_mute"] == 0
+        and _is_loud(status, command)
+    )
+
+
+def _validate_input_memory(status: DeviceStatus) -> None:
+    """Refuse a state in which the device can recall a level by itself."""
+    if status.raw["volume_memory_mode"] == 0 and status.raw.get("input_option") == 0:
+        raise ProtocolError(
+            "policy_rejected",
+            "Volume memory follows the input while the device switches inputs "
+            "automatically, which could restore a louder volume",
+        )
+
+
+def validate_recalled(status: DeviceStatus, options: Mapping[str, object]) -> None:
+    """Decide whether the reported result of a recall may be unmuted."""
+    _validate_input_memory(status)
+    validate_policy(status, CMD_MUTE, 0, options)
+
+
+def validate_recall(
+    status: DeviceStatus, command: int, value: int, options: Mapping[str, object]
+) -> None:
+    """Decide whether a change that recalls an unknown level may be sent."""
+    validate_request(command, value)
+    validate_control_status(status)
+    validate_setting_context(status, command)
+    function = button_function(status, command)
+    muted, gain = status.raw["is_mute"], status.raw["headphone_gain"]
+    assert type(muted) is int and type(gain) is int
+    if not _is_loud(status, command):
+        # The button does the same as one of the existing controls, or cannot
+        # affect the sound.
+        equivalent = {
+            KEY_MUTE: (CMD_MUTE, 1 - muted),
+            KEY_GAIN: (CMD_GAIN, 1 - gain),
+            KEY_PEQ: (CMD_PEQ_ENABLE, 0),
+            KEY_CROSSFEED: (CMD_CROSSFEED, 2),
+        }.get(-1 if function is None else function)
+        if equivalent is not None:
+            validate_policy(status, *equivalent, options)
+        return
+    mode = options.get(CONF_LOUD_CHANGES)
+    if status.raw["remote_mute"] != 0 and (
+        muted == 1
+        or mode != LOUD_ANY
+        or command in (CMD_INPUT, *SCENE_COMMANDS)
+        or function == KEY_INPUT
+    ):
+        # Mute was only observed to survive these changes when it is not input-based.
+        raise ProtocolError(
+            "policy_rejected", "This change with input-based mute is unverified"
+        )
+    if command in ROUTING_COMMANDS:
+        if status.raw["mode"] != 0:
+            raise ProtocolError(
+                "policy_rejected", "Unsupported fixed DAC control configuration"
+            )
+        _validate_enabled_route(status, command, value)
+    elif command == CMD_VOLUME_MEMORY and status.raw["mode"] != 0:
+        raise ProtocolError(
+            "policy_rejected", "Changing this setting in fixed DAC mode is unverified"
+        )
+    if command == CMD_VOLUME_MEMORY and mode != LOUD_ANY:
+        _validate_input_memory(
+            DeviceStatus({**status.raw, "volume_memory_mode": value})
+        )
+    if command == CMD_LINE_OUT and value == 1:
+        # Fixed level is only controlled in the configuration measured with it.
+        if (
+            status.raw["output_type"] not in FIXED_DAC_OUTPUTS
+            or status.raw["input_type"] not in FIXED_DAC_INPUTS
+            or status.raw["volume_memory_mode"] != 2
+            or gain != 0
+            or status.raw["step"] != 0
+        ):
+            raise ProtocolError(
+                "policy_rejected",
+                "DAC mode needs a USB or OPT input, a balanced line output, low "
+                "gain, 0.5 dB steps and disabled volume memory",
+            )
+        if mode != LOUD_ANY and (
+            effective_limit(options, status.output_name, 0) != 0
+            or balance_offset(status) != 0
+        ):
+            raise ProtocolError(
+                "policy_rejected",
+                "DAC mode needs a 0 dB limit on the line outputs and centred balance",
+            )
+    if muted == 1 or mode == LOUD_ANY:
+        return
+    if mode != LOUD_LIMITS:
+        raise ProtocolError(
+            "policy_rejected",
+            "This change can recall a louder level: mute the device first, or "
+            "change when loud changes are allowed in the integration options",
+        )
+    if command in (CMD_VOLUME_MEMORY, CMD_LINE_OUT, *ROUTING_COMMANDS):
+        # The output is known, so do not mute if unmuting would be refused anyway.
+        output = OUTPUT_NAMES[value] if command == CMD_OUTPUT else status.output_name
+        if effective_limit(options, output, gain) is None:
+            raise ProtocolError(
+                "policy_rejected", f"Configure the volume limit of {output}"
+            )
+
+
 def validate_request(command: int, value: int) -> None:
     """Reject every setter or value without independent outgoing evidence."""
+    if command in ACTION_COMMANDS and type(value) is int and value == 0:
+        return
     if (
         type(command) is not int
         or command not in CONTROL_ARGUMENTS
@@ -227,6 +403,9 @@ def validate_policy(
     The status does not hold the PEQ slot, so it is given separately if known.
     """
     validate_request(command, value)
+    if command in (CMD_LINE_OUT, CMD_VOLUME_MEMORY, *ACTION_COMMANDS):
+        # Only validate_recall() knows how to handle an unknown resulting level.
+        raise ProtocolError("policy_rejected", "The resulting level is unknown")
     validate_control_status(status, power=command == CMD_POWER)
     validate_setting_context(status, command)
     if command == CMD_STEP:
@@ -284,14 +463,7 @@ def validate_policy(
     limit = known_limit if complete else None
     if command in ROUTING_COMMANDS:
         field = CONTROL_ARGUMENTS[command][0]
-        mask_field = "input_options" if command == CMD_INPUT else "output_options"
-        mask = status.raw.get(mask_field)
-        if type(mask) is not int or not 0 <= mask <= (
-            15 if command == CMD_INPUT else 127
-        ):
-            raise ProtocolError("policy_rejected", "Unknown enabled routing options")
-        if not mask & (1 << value):
-            raise ProtocolError("policy_rejected", "Requested route is disabled")
+        _validate_enabled_route(status, command, value)
         if status.raw[field] != value:
             if command == CMD_INPUT and status.raw["remote_mute"] != 0:
                 raise ProtocolError(

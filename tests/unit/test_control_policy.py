@@ -41,8 +41,8 @@ CONTROL_SETTINGS: dict[str, tuple[object, object]] = {
     "trigger_out": (0, 2),
     "remote_mute": (0, 2),
     "volume_memory_mode": (2, 3),
-    "peq_memory_mode": (1, 0),
-    "crossfeed_memory_mode": (1, 0),
+    "peq_memory_mode": (1, 3),
+    "crossfeed_memory_mode": (1, 3),
     "input_options": (15, 16),
     "output_options": (127, 128),
 }
@@ -82,11 +82,13 @@ def test_control_requires_every_supported_setting(field: str) -> None:
 def test_control_status_checks_related_settings() -> None:
     validate_control_status(supported(is_on=0), power=True)
     validate_control_status(supported(step=1, volume=99))
+    # Recorded: HPA BAL keeps its volume in fixed DAC mode.
+    validate_control_status(supported(mode=1, volume=180))
     for changes, message in (
         ({"step": 1, "volume": 100}, "1 dB range"),
         ({"input_options": 14}, "disabled: input_type"),
         ({"output_options": 111}, "disabled: output_type"),
-        ({"mode": 1, "volume": 0}, "fixed DAC"),
+        ({"mode": 1, "output_type": 3, "volume": 0}, "fixed DAC"),
         ({"mode": 1, "output_type": 6, "volume": 1}, "fixed DAC"),
     ):
         with pytest.raises(ProtocolError, match=message):
@@ -207,7 +209,7 @@ def test_wake_checks_retained_status() -> None:
     validate_policy(status(is_on=0), 256, 1, {"max_volume_hpa_bal": 151})
     with pytest.raises(ProtocolError, match="maximum"):
         validate_policy(status(is_on=0), 256, 1, {"max_volume_hpa_bal": 152})
-    with pytest.raises(ProtocolError, match="mode"):
+    with pytest.raises(ProtocolError, match="fixed DAC"):
         validate_policy(status(mode=1), 256, 1, {"max_volume_hpa_bal": 0})
 
 

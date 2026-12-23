@@ -20,15 +20,20 @@ from homeassistant.core import callback
 from .const import (
     CONF_CONNECTION_MODE,
     CONF_CONTROL_ENABLED,
+    CONF_LOUD_CHANGES,
     CONF_MONITORING_ENABLED,
     CONF_POLLING_MODE,
     CONNECTION_FRESH,
     CONNECTION_PERSISTENT,
     DEFAULT_CONNECTION_MODE,
     DEFAULT_CONTROL_ENABLED,
+    DEFAULT_LOUD_CHANGES,
     DEFAULT_MONITORING_ENABLED,
     DEFAULT_POLLING_MODE,
     DOMAIN,
+    LOUD_ANY,
+    LOUD_LIMITS,
+    LOUD_MUTED,
     POLLING_INTERVALS,
 )
 from .control import DEFAULT_VOLUME_LIMIT, LIMIT_KEYS, volume_to_raw
@@ -248,6 +253,7 @@ class ToppingOptionsFlow(OptionsFlowWithReload):
             CONF_MONITORING_ENABLED: options.get(
                 CONF_MONITORING_ENABLED, DEFAULT_MONITORING_ENABLED
             ),
+            CONF_LOUD_CHANGES: options.get(CONF_LOUD_CHANGES, DEFAULT_LOUD_CHANGES),
         }
         schema = probatio.Schema(
             {
@@ -273,6 +279,15 @@ class ToppingOptionsFlow(OptionsFlowWithReload):
                 probatio.Required(
                     CONF_CONTROL_ENABLED, default=current[CONF_CONTROL_ENABLED]
                 ): bool,
+                probatio.Required(
+                    CONF_LOUD_CHANGES, default=current[CONF_LOUD_CHANGES]
+                ): probatio.In(
+                    {
+                        LOUD_MUTED: "Only while muted",
+                        LOUD_LIMITS: "Any time, within the volume limits",
+                        LOUD_ANY: "Any time, without protection",
+                    }
+                ),
                 # Suggested rather than default values: the frontend omits a
                 # cleared field, which must unset the limit, not restore it.
                 **{probatio.Optional(key): str for key in LIMIT_KEYS},

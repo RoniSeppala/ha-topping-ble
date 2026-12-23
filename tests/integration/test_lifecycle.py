@@ -71,6 +71,10 @@ ENTITY_KEYS = {
     "button": {
         "retrieve_status",
         "reconnect",
+        "scene_c1",
+        "scene_c2",
+        "button_a",
+        "button_b",
     },
     "number": {
         "volume_control",
@@ -106,6 +110,10 @@ ENTITY_KEYS = {
         "multifunction_double_key_control",
         "remote_a_key_function_control",
         "remote_b_key_function_control",
+        "volume_memory_mode_control",
+        "peq_memory_mode_control",
+        "crossfeed_memory_mode_control",
+        "mode_control",
     },
     "sensor": {
         "volume_raw",
@@ -211,6 +219,10 @@ SETTING_CONTROLS = (
     "multifunction_double_key_control",
     "remote_a_key_function_control",
     "remote_b_key_function_control",
+    "volume_memory_mode_control",
+    "peq_memory_mode_control",
+    "crossfeed_memory_mode_control",
+    "mode_control",
 )
 
 

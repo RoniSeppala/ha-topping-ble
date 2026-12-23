@@ -4,6 +4,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from itertools import count
 from typing import Any, Literal
 
@@ -18,10 +19,13 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.util.hass_dict import HassKey
 
 from .protocol import (
+    ACTION_COMMANDS,
     CMD_APTX,
+    CMD_BALANCE,
     CMD_INPUT,
     CMD_MUTE,
     CMD_OUTPUT,
+    CMD_PEQ_MEMORY,
     CMD_PEQ_SLOT,
     CMD_PEQ_STATE,
     CMD_POWER,
@@ -32,6 +36,7 @@ from .protocol import (
     PEQ_FIELDS,
     ROUTING_COMMANDS,
     ROUTING_FIELDS,
+    SCENE_COMMANDS,
     CommandAcknowledgement,
     DeviceStatus,
     PersistentDecoder,
@@ -41,6 +46,7 @@ from .protocol import (
     build_request,
     project_control,
     verify_control,
+    verify_recall,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -60,10 +66,26 @@ CONTROL_WAIT_TIMEOUT = 15
 CONTROL_STATUS_MAX_AGE = 2
 POWER_TRANSITION_TIMEOUT = 15
 RESPONSE_TIMEOUT = 10
+# Settings reported by events which a recall may change.
+RECALLED_FIELDS = (
+    "is_on",
+    "is_mute",
+    "volume",
+    "headphone_gain",
+    "input_type",
+    "output_type",
+    "step",
+    "mode",
+    "volume_memory_mode",
+)
 # These setters are followed by an unsolicited message 1.3-1.8 s later: the full
 # status, and the PEQ state. The contents are not used.
 FOLLOW_UP_EVENTS = {CMD_STEP: CMD_STATUS, CMD_PEQ_SLOT: CMD_PEQ_STATE}
 FOLLOW_UP_TIMEOUT = 3
+# A scene is applied in steps, and was reported for up to 3.7 s after the reply.
+# Every other recall was recorded with this pause, and reported within 0.9 s.
+SCENE_SETTLE = 4.5
+RECALL_SETTLE = 1.5
 UNSUBSCRIBE_TIMEOUT = 5
 DISCONNECT_TIMEOUT = 10
 # The device needed about 11 s to answer a new connection after an aptX change.
@@ -110,6 +132,14 @@ class ControlRejected(CommunicationError):
 
 class IncompatibleDevice(CommunicationError):
     """The selected device lacks the verified GATT layout or model."""
+
+
+@dataclass(frozen=True)
+class Recall:
+    """Use the path for a level that is unknown until the change was made."""
+
+    # Checks the result before unmuting; None changes without a temporary mute.
+    unmute_policy: Callable[[DeviceStatus], None] | None
 
 
 def _consume_result(task: asyncio.Future[Any]) -> None:
@@ -795,10 +825,7 @@ class PersistentSession(_Transaction):
         field = CONTROL_ARGUMENTS[command][0]
         arguments = {field: value}
         build_request(command, 1, arguments)
-        if self._control_events is not None:
-            raise CommunicationError("Another control is active", "control", "busy")
-        self._control_events = []
-        try:
+        async with self._controlling(command):
             before = await self.read_status() if baseline is None else baseline
             fresh_status = before if baseline is None else None
             prepared_at = self._loop.time()
@@ -809,38 +836,14 @@ class PersistentSession(_Transaction):
                 build_request(command, 1, arguments)
 
             def check_before_write() -> None:
-                if not authorised():
-                    raise ControlRejected(
-                        "Control authorisation ended",
-                        "control",
-                        "not_ready",
-                        status=fresh_status,
-                    )
-                if (
-                    command != CMD_MUTE or value == 0
-                ) and self._loop.time() - prepared_at > CONTROL_STATUS_MAX_AGE:
-                    raise ControlRejected(
-                        "Control safety status expired", "control", "not_ready"
-                    )
-                try:
-                    policy(before)
-                except ProtocolError as error:
-                    raise ControlRejected(
-                        str(error), "control", error.reason, status=fresh_status
-                    ) from None
-                try:
-                    self._check_control_events(before)
-                except ProtocolError as error:
-                    _LOGGER.debug(
-                        "Control command %d rejected before write (%s): %s",
-                        command,
-                        error.reason,
-                        error,
-                    )
-                    self.invalidate(error.reason)
-                    raise CommunicationError(
-                        str(error), "control", error.reason
-                    ) from None
+                self._check_before_write(
+                    command,
+                    before,
+                    None if command == CMD_MUTE and value == 1 else prepared_at,
+                    authorised,
+                    policy,
+                    fresh_status,
+                )
 
             check_before_write()
             if (baseline is None or baseline_verified) and before.raw.get(
@@ -916,6 +919,161 @@ class PersistentSession(_Transaction):
             )
             self._check_control_events(confirmed, command=command)
             return after
+
+    async def recall(
+        self,
+        command: int,
+        value: int,
+        authorised: Callable[[], bool],
+        policy: Callable[[DeviceStatus], None],
+        submitted: Callable[[DeviceStatus], None],
+        unmute_policy: Callable[[DeviceStatus], None] | None,
+    ) -> DeviceStatus:
+        """Perform one command whose resulting level is only known afterwards.
+
+        With an unmute policy the device is muted first, and unmuted again only if
+        the policy accepts the reported result. Every other end leaves it muted.
+        """
+        arguments = (
+            {} if command in ACTION_COMMANDS else {CONTROL_ARGUMENTS[command][0]: value}
+        )
+        build_request(command, 1, arguments)
+        async with self._controlling(command):
+            before = await self.read_status()
+            self._check_control_events(before)
+            if arguments and before.raw.get(CONTROL_ARGUMENTS[command][0]) == value:
+                return before
+
+            async def write(
+                cmd: int,
+                data: Mapping[str, object],
+                current: DeviceStatus,
+                check: Callable[[DeviceStatus], None],
+            ) -> CommandAcknowledgement:
+                """Send one step, based on a status that was read just before it."""
+                read_at = self._loop.time()
+
+                def mark_submitted() -> None:
+                    assert self._control_events is not None
+                    self._control_events.clear()
+                    submitted(before)
+
+                result = await self._exchange(
+                    cmd,
+                    data,
+                    lambda: self._check_before_write(
+                        cmd, current, read_at, authorised, check, current
+                    ),
+                    mark_submitted,
+                )
+                assert isinstance(result, CommandAcknowledgement)
+                return result
+
+            async def set_mute(
+                mute: int, current: DeviceStatus, check: Callable[[DeviceStatus], None]
+            ) -> DeviceStatus:
+                await write(CMD_MUTE, {"is_mute": mute}, current, check)
+                status = await self.read_status()
+                verify_control(current, status, CMD_MUTE, mute)
+                self._check_control_events(status, command=CMD_MUTE)
+                return status
+
+            current = before
+            if unmute_policy is not None:
+                current = await set_mute(1, before, policy)
+                # The policy accepted the state before this mute.
+                reply = await write(command, arguments, current, lambda _: None)
+            else:
+                reply = await write(command, arguments, current, policy)
+            await asyncio.sleep(
+                SCENE_SETTLE if command in SCENE_COMMANDS else RECALL_SETTLE
+            )
+            self.check_live()
+            assert self._control_events is not None
+            settled = len(self._control_events)
+            after = await self.read_status()
+            verify_recall(current, after, command, value)
+            if command in ROUTING_COMMANDS and (
+                (reply.volume, reply.step) != (after.raw["volume"], after.raw["step"])
+            ):
+                raise ProtocolError(
+                    "state_mismatch", "The recalled volume changed after the reply"
+                )
+            if any(
+                isinstance(event, UnrecognisedEvent) and event.command == CMD_BALANCE
+                for event in self._control_events[settled:]
+            ):
+                # It may be newer than the status, and counts against the limit.
+                raise ProtocolError(
+                    "state_mismatch", "The balance changed during control"
+                )
+            self._check_recall_events(after)
+            if unmute_policy is not None:
+                after = await set_mute(0, after, unmute_policy)
+            return after
+
+    def _check_recall_events(self, after: DeviceStatus) -> None:
+        """Require the last event of every control setting to match the result."""
+        assert self._control_events is not None
+        latest = {
+            event.field: event.value
+            for event in self._control_events
+            if isinstance(event, StatusEvent) and event.field not in PEQ_FIELDS
+        }
+        for field, value in latest.items():
+            if field in RECALLED_FIELDS and after.raw.get(field) != value:
+                raise ProtocolError(
+                    "state_mismatch",
+                    f"Conflicting state event during control: {field} "
+                    f"event {value!r}, status {after.raw.get(field)!r}",
+                )
+        # They are settled, and must not count against the unmute that may follow.
+        self._control_events.clear()
+
+    def _check_before_write(
+        self,
+        command: int,
+        before: DeviceStatus,
+        read_at: float | None,
+        authorised: Callable[[], bool],
+        policy: Callable[[DeviceStatus], None],
+        status: DeviceStatus | None,
+    ) -> None:
+        """Refuse a setter whose permission, status or context no longer holds."""
+        if not authorised():
+            raise ControlRejected(
+                "Control authorisation ended", "control", "not_ready", status=status
+            )
+        if read_at is not None and self._loop.time() - read_at > CONTROL_STATUS_MAX_AGE:
+            raise ControlRejected(
+                "Control safety status expired", "control", "not_ready", status=status
+            )
+        try:
+            policy(before)
+        except ProtocolError as error:
+            raise ControlRejected(
+                str(error), "control", error.reason, status=status
+            ) from None
+        try:
+            self._check_control_events(before)
+        except ProtocolError as error:
+            _LOGGER.debug(
+                "Control command %d rejected before write (%s): %s",
+                command,
+                error.reason,
+                error,
+            )
+            self.invalidate(error.reason)
+            raise CommunicationError(str(error), "control", error.reason) from None
+
+    @asynccontextmanager
+    async def _controlling(self, command: int) -> AsyncIterator[None]:
+        """Collect state events for one control, which ends the session if it fails."""
+        if self._control_events is not None:
+            raise CommunicationError("Another control is active", "control", "busy")
+        self._control_events = []
+        try:
+            yield
         except ProtocolError as error:
             # Field-level detail for diagnosis; settings only, no identifiers.
             _LOGGER.debug(
@@ -961,8 +1119,11 @@ class PersistentSession(_Transaction):
                     "state_mismatch",
                     f"Unrecognised state event during control: command {event.command}",
                 )
-            if event.field in PEQ_FIELDS and command == CMD_OUTPUT:
-                # The verified routing transition may select the corresponding PEQ memory.
+            if event.field in PEQ_FIELDS and (
+                command in (CMD_OUTPUT, CMD_PEQ_MEMORY)
+                or (command == CMD_INPUT and status.raw.get("peq_memory_mode") == 0)
+            ):
+                # The change recalls the PEQ state stored for the new memory.
                 continue
             if (
                 event.field in PEQ_FIELDS
@@ -1165,11 +1326,16 @@ async def async_set_control(
     *,
     on_acknowledged: Callable[[DeviceStatus], None] | None = None,
     resolve: Callable[[], int] | None = None,
+    recall: Recall | None = None,
 ) -> DeviceStatus:
     """Complete an entire control operation on a single temporary connection."""
     session = PersistentSession(lambda _: None, lambda: None)
     session.purpose = "control"
     async with async_persistent_session(hass, address, session, strict_cleanup=True):
+        if recall is not None:
+            return await session.recall(
+                command, value, authorised, policy, submitted, recall.unmute_policy
+            )
         return await session.set_control(
             command,
             value,

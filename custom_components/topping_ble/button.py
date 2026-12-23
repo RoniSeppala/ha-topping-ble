@@ -1,4 +1,4 @@
-"""Manual read-only monitoring controls for the configured DX5 II."""
+"""Buttons that manage the connection, recall scenes or press custom buttons."""
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant
@@ -6,6 +6,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingEntity
+from .protocol import CMD_BUTTON_A, CMD_BUTTON_B, CMD_SCENE_1, CMD_SCENE_2
 
 
 async def async_setup_entry(
@@ -13,13 +14,17 @@ async def async_setup_entry(
     entry: ToppingConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Register both buttons with stable identities across connection modes."""
+    """Register every button with a stable identity across connection modes."""
     async_add_entities(
         [
             ToppingMonitoringButton(
                 entry.runtime_data, "retrieve_status", persistent=False
             ),
             ToppingMonitoringButton(entry.runtime_data, "reconnect", persistent=True),
+            ToppingActionButton(entry.runtime_data, "scene_c1", CMD_SCENE_1),
+            ToppingActionButton(entry.runtime_data, "scene_c2", CMD_SCENE_2),
+            ToppingActionButton(entry.runtime_data, "button_a", CMD_BUTTON_A),
+            ToppingActionButton(entry.runtime_data, "button_b", CMD_BUTTON_B),
         ]
     )
 
@@ -47,3 +52,18 @@ class ToppingMonitoringButton(ToppingEntity, ButtonEntity):
             self.coordinator.reconnect()
         else:
             await self.coordinator.async_request_refresh()
+
+
+class ToppingActionButton(ToppingEntity, ButtonEntity):
+    """Recall a scene, or press a custom button of the device."""
+
+    def __init__(self, coordinator: ToppingCoordinator, key: str, command: int) -> None:
+        super().__init__(coordinator, key)
+        self._command = command
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.available_for(self._command)
+
+    async def async_press(self) -> None:
+        await self.coordinator.async_run_action(self._command)

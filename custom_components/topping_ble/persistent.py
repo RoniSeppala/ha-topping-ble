@@ -12,13 +12,16 @@ from typing import TYPE_CHECKING
 
 from .control import is_baseline_fresh
 from .protocol import (
+    CMD_INPUT,
     CMD_MUTE,
+    CMD_PEQ_MEMORY,
     CMD_STATUS,
     CMD_VOLUME,
     CONTROL_ARGUMENTS,
     PEQ_COMMANDS,
     PEQ_FIELDS,
     ROUTING_FIELDS,
+    SCENE_COMMANDS,
     DeviceStatus,
     ProtocolError,
     StatusEvent,
@@ -34,6 +37,7 @@ from .transport import (
     CommunicationError,
     ControlRejected,
     PersistentSession,
+    Recall,
     async_persistent_session,
 )
 
@@ -308,6 +312,7 @@ class PersistentMonitor:
         deadline: float,
         context: DeviceStatus,
         reuse_until: float,
+        recall: Recall | None = None,
     ) -> DeviceStatus:
         """Operate immediately on a clean session or reconcile pending events first."""
         session = self._session
@@ -380,30 +385,55 @@ class PersistentMonitor:
             def mark_submitted(before: DeviceStatus) -> None:
                 nonlocal was_submitted
                 was_submitted = True
+                if command in (CMD_PEQ_MEMORY, *SCENE_COMMANDS) or (
+                    command == CMD_INPUT and before.raw.get("peq_memory_mode") == 0
+                ):
+                    # The recalled slot is not reported, unlike the on/off state.
+                    self.coordinator.peq_state.pop("peq_index", None)
                 submitted(before)
 
-            after = await session.set_control(
-                command,
-                value,
-                authorised_at_submission,
-                policy,
-                mark_submitted,
-                baseline=baseline,
-                baseline_verified=baseline_verified,
-            )
+            if recall is not None:
+                try:
+                    after = await session.recall(
+                        command,
+                        value,
+                        authorised,
+                        policy,
+                        mark_submitted,
+                        recall.unmute_policy,
+                    )
+                except ControlRejected as error:
+                    if was_submitted and error.status is not None:
+                        # The change was made and read back; only unmuting was refused.
+                        self._settle_control()
+                    raise
+            else:
+                after = await session.set_control(
+                    command,
+                    value,
+                    authorised_at_submission,
+                    policy,
+                    mark_submitted,
+                    baseline=baseline,
+                    baseline_verified=baseline_verified,
+                )
             if command in PEQ_COMMANDS:
                 self.coordinator.peq_state[CONTROL_ARGUMENTS[command][0]] = value
             if command == CMD_MUTE and was_submitted:
                 self._pending_control_baseline = after
                 self._schedule_post_control_refresh()
             elif command != CMD_MUTE:
-                self._pending_control_baseline = None
-                self._control_dirty = False
-                self._routing_dirty = False
+                self._settle_control()
             return after
         finally:
             self._controlling = self._control_reconciling = False
             self._operation.release()
+
+    def _settle_control(self) -> None:
+        """A full status followed the control, so its events are reconciled."""
+        self._pending_control_baseline = None
+        self._control_dirty = False
+        self._routing_dirty = False
 
     async def _retrieve(self, session: PersistentSession) -> None:
         async with self._operation:

@@ -63,7 +63,7 @@ Proceed in order, checking the physical settings and the transaction diagnostics
 | BLE connectivity | Confirm the intended address and inspect the validation transaction. | Connection succeeds, expected GATT layout and properties pass, reported write capacity is at least 74 bytes. |
 | Protocol communication | Check subscription, request and reception diagnostics. | Status response validates, framing is identifiable, settings unchanged. |
 | Cleanup | Check unsubscribe and disconnect outcomes before further testing. | Cleanup succeeds, resources resolve and the proxy connection slot is released. |
-| Initial integration operation | Open the registered DX5 II device after the initial refresh. | Initial refresh and cleanup succeed; twelve monitoring entities, two communication-management buttons and twenty-two unavailable control entities appear, and 42 diagnostic sensors are registered but disabled, settings unchanged. |
+| Initial integration operation | Open the registered DX5 II device after the initial refresh. | Initial refresh and cleanup succeed; twelve monitoring entities, two communication-management buttons and the control entities appear, with every control unavailable. 42 diagnostic sensors and 35 range switches are registered but disabled. Settings unchanged. |
 | Idle monitoring | Leave the isolated device untouched for ten successful polling cycles at the default interval. | Available states and baseline settings stay consistent. |
 | Polling intervals | In the entry's options select 15, 30 and 60 seconds in turn. Observe at least three completed transactions per interval. | One fresh retrieval after each change, then approximately the selected delay after each cleanup before the next connection. No overlapping transactions or unexpected state changes. |
 | Pause while idle | Clear Monitoring enabled in the entry options. Wait longer than the selected interval and invoke Home Assistant's update entity action. | The device and all its entities remain registered and unavailable. No new status retrieval occurs. |
@@ -131,7 +131,7 @@ With all physical outputs disconnected, use a quiet −82 dB baseline, USB/HPA B
 
 1. Select OPT and return to USB promptly. Select LO BAL and return to HPA BAL. Each acknowledgement reports the target, raw volume and step. Full status must confirm those settings and unchanged gain/mute.
 2. Clear the destination limit or set it quieter than the current level. Attempt the output selection and confirm rejection without a setter or physical change. Restore the limit and repeat only when the target is safe.
-3. Select Follow Input locally, establish the quiet baseline, and verify an integration input change is rejected. Select Follow Output locally, establish the quiet baseline, and confirm an output change is rejected. Restore Disabled memory and confirm the intended routes are available. No routing operation automatically changes mute or volume.
+3. With the default option for louder levels, select Follow Input locally, establish the quiet baseline, and verify an integration input change is rejected while unmuted. Select Follow Output locally, establish the quiet baseline, and confirm an output change is rejected while unmuted. Restore Disabled memory and confirm the intended routes are available.
 4. Mute through the integration at the quiet baseline. Select LO BAL, return to HPA BAL, select OPT and return to USB. Confirm after each change that mute, raw volume, gain and step are preserved by acknowledgement, full status and the physical display. Repeat this step for each new firmware or revision; all four directions passed at revision `78f484d`.
 5. With isolated LO BAL in fixed DAC mode, verify that volume control is unavailable. Set explicit 0 dB limits for LO BAL and LO SE before selecting LO ALL or waking the line outputs. With an unset or quieter limit, the corresponding action must be rejected. Confirm the verified line-only route, input and power transitions retain raw 0 and the fixed mode.
 6. Test rapid volume requests and expiry using the integration logs and physical display. Confirm a superseded or expired unsent command cannot execute after recovery, reload or reconnection, and that a request replaced by a newer one shows no error. Stop immediately on any unintended setting change.
@@ -163,6 +163,17 @@ With all physical outputs disconnected and the quiet baseline above, enable one 
 2. Turn the choice in use off and confirm that it is rejected without a setter.
 3. In fresh mode, confirm that a PEQ range cannot be disabled while **PEQ slot** is unknown.
 4. Reload the entry and confirm that no setter is sent and all ranges are unchanged.
+
+### Louder level acceptance test (preview)
+
+All headphones, line outputs and triggers must be disconnected, because this test recalls stored levels up to 0 dB. Use −90 dB, PRE, low gain, USB and HPA BAL, and set the HPA BAL limit to −82 dB. Record all settings first, including the stored level of each input and output. Work in each connection mode, and set **Allow changes that can recall a louder level** to each choice in turn.
+
+1. **Only while muted:** confirm that a volume memory change, both scenes and an output change with Follow output are rejected without a setter while unmuted. Mute, repeat them, and confirm that the device stays muted throughout. Confirm that unmuting above the limit is rejected.
+2. **Any time, within the volume limits:** repeat the changes unmuted. Confirm on the display that the device mutes before each change and unmutes only when the new level is within the limit. Otherwise it must stay muted, with an error.
+3. **Any time, without protection:** repeat one change and confirm that a single setter is sent.
+4. With isolated LO BAL and disabled volume memory, confirm that DAC mode is rejected without 0 dB limits on the line outputs. Set them, select DAC and return to Preamp.
+5. Assign each function to remote button A in turn and press it from Home Assistant. Confirm the effect, and that a function with a rule is rejected when the rule is not met.
+6. Reload the entry and confirm that no setter is sent. Restore all settings.
 
 ### Headphone gain, volume step and balance acceptance test (preview)
 
