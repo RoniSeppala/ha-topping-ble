@@ -113,29 +113,33 @@ The [usage reference](usage.md#device-control) lists the rules that users see. T
 
 ## Command execution and recovery
 
-An unsent control request expires 10 seconds after admission in persistent mode, and 30 seconds after it in fresh mode. In fresh mode this includes waiting for a poll in progress, opening the connection and reading the PEQ and the status, so a very slow connection can still expire a request before anything is written. The request then reports an error, the status just read is published and the setting is unchanged. In persistent mode, a clean session whose last complete status retrieval remains within its monotonic freshness bound (`interval + 12 s`) can send both mute-on and unmute promptly (still enforcing the active output's volume limit on unmute) and publish the result on a matching acknowledgement, followed by a debounced background status reconciliation.
+An unsent control request expires 10 seconds after admission in persistent mode, and 30 seconds after it in fresh mode. In fresh mode this includes waiting for a poll in progress, opening the connection and reading the PEQ and the status, so a very slow connection can still expire a request before anything is written. The request then reports an error, the status just read is published and the setting is unchanged. In persistent mode, a clean session whose last complete status retrieval remains within its monotonic freshness bound (`interval + 12 s`) can send mute, unmute and volume without another full status read before them. Unmute and volume are still checked against the limit of the active output. Mute and unmute publish the result on a matching acknowledgement, followed by a debounced background status reconciliation. Volume is confirmed with a full status read, as every other change.
+
+This relies on the [events](persistent-ble.md) with which the device reports a changed volume, mute or output. Such an event makes the baseline dirty at once, and an unsent request is then checked again or rejected. A change at the device in the moment before the command arrives cannot be excluded, with or without a read before it.
 
 Dirty or expired baselines and an unmute following an unconfirmed mute require a full status read before sending.
 
 A change that can recall a louder level reads the full status before the first command, after the temporary mute, and after the change. The sequence has 30 seconds, and the controls are busy until it ends.
 
-Volume, routing, power and the display, filter and polarity settings obtain full current status for safety before sending, and reject a prepared safety snapshot older than two seconds at transmission.
+Routing, power and all other settings, and volume on a dirty or expired baseline, obtain full current status for safety before sending, and reject a prepared safety snapshot older than two seconds at transmission.
 
 Fresh mode opens one temporary connection and reads full status before and after each changed setter; mute publishes the acknowledged change immediately while that same connection confirms full status, and a pre-write rejection publishes the freshly read status without disconnecting monitoring. Power may need repeated read-only queries for up to 15 seconds after acknowledgement to confirm a deferred transition.
 
-Rapid absolute volume requests coalesce for 150 ms, retaining at most one submitted request and the newest unsent request. A pending volume request can reuse the preceding confirmed full status for up to 500 ms on the same clean persistent session.
+Rapid absolute volume requests coalesce for 150 ms, retaining at most one submitted request and the newest unsent request. Any change that waited for another one can reuse the full status that confirmed it for up to 500 ms on the same clean persistent session.
 
 A newer invalid request reaching the integration invalidates earlier unsent volume requests. In fresh mode, the connection already being opened for a volume request carries the newest requested value. A volume request replaced by a newer volume request before its setter was written finishes without an error, and the newest request reports the outcome. Invalidation for any other reason is reported as an error.
 
-Conflicting requests, external changes, invalidated sessions, option changes and lifecycle interruption discard pending volume. The deadline and authorisation are checked immediately before handing a setter to the Bluetooth backend.
+Mute, standby, external changes, invalidated sessions, option changes and lifecycle interruption discard pending volume. The deadline and authorisation are checked immediately before handing a setter to the Bluetooth backend.
 
-While a control is running, another request is handled as follows:
+While a control is running, up to eight other requests wait, and are sent in the order in which they were made:
 
-- **The same setting:** the newest value waits, and replaces an earlier value that was still waiting. The replaced request ends without an error. If the running request already sets that value, nothing more is sent, and both report the same result.
-- **Mute:** waits for the running control, goes before every other waiting request, and replaces a waiting unmute. A temporary mute from a [change that can recall a louder level](usage.md#changes-that-can-recall-a-louder-level) then stays on.
-- **Everything else**, including repeated scenes and remote buttons, is rejected with an error.
+- **The same setting twice in a row:** only the newest value is kept. The replaced request ends without an error. If the running request already sets that value, nothing more is sent, and both report the same result. With another setting in between, both values are sent, because their order can matter: a lower volume before a change of output must not move behind it.
+- **Mute:** goes before every other waiting request and is never refused because of the limit of eight. It cancels unsent volume changes, unmutes and wakes, because each of them would end the mute, and everything that was requested after such a change. Volume is refused while mute is requested. A temporary mute from a [change that can recall a louder level](usage.md#changes-that-can-recall-a-louder-level) then stays on.
+- **Standby:** cancels every other unsent volume change and every waiting request except mute.
+- **A failed, expired or cancelled request** cancels everything that was requested after it, except mute, because later requests may rely on it.
+- **Scenes and remote buttons** never wait, and nothing except mute waits for them, because their result is not known in advance. The request is rejected with an error.
 
-A request waits for at most 30 seconds, and a mute for at most 40. It is checked against the status at the time when it is sent. A request that can make the sound louder is rejected if anything relevant changed on the device since the request was made. Nothing is sent if the connection was lost, the options changed or the integration was unloaded while it waited.
+A request waits for at most 30 seconds, and a mute for at most 40. In fresh mode both have 20 seconds more. It is checked against the status at the time when it is sent, including the volume limit of the output that is then active. A request that can make the sound louder is rejected if anything relevant changed on the device since the request was made. Nothing is sent if the connection was lost, the options changed or the integration was unloaded while it waited.
 
 If a control request fails or is cancelled in fresh mode and leaves the entities unavailable, the integration reads the status once, 5 seconds later, instead of waiting for the next poll. This recovery read sends no setter and never repeats the failed request.
 

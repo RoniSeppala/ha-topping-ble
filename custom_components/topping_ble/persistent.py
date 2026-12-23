@@ -383,17 +383,17 @@ class PersistentMonitor:
                     raise CommunicationError(
                         "State reconciliation pending", "control", "state_mismatch"
                     )
-            # Mute and unmute share the fast cached path while the full-status
-            # baseline remains clean and within its monotonic freshness bound.
-            reuse_mute = command == CMD_MUTE and self._baseline_fresh()
-            reuse_volume = (
-                command == CMD_VOLUME
-                and self._loop.time() < reuse_until
-                and self.coordinator.data == context
+            # Mute and volume share the fast cached path while the full-status
+            # baseline remains clean and within its monotonic freshness bound. The
+            # device reports every change of what their checks need.
+            reuse_clean = command in (CMD_MUTE, CMD_VOLUME) and self._baseline_fresh()
+            # The status that confirmed the change before this one.
+            reuse_previous = (
+                self._loop.time() < reuse_until and self.coordinator.data == context
             )
             baseline = (
                 self.coordinator.data
-                if reconciled or reuse_mute or reuse_volume
+                if reconciled or reuse_clean or reuse_previous
                 else None
             )
             baseline_verified = reconciled or self._pending_control_baseline is None
@@ -401,10 +401,9 @@ class PersistentMonitor:
             def authorised_at_submission() -> bool:
                 return authorised() and (
                     reconciled
-                    or (
-                        (not reuse_volume or self._loop.time() < reuse_until)
-                        and (command != CMD_MUTE or self._baseline_fresh())
-                    )
+                    or baseline is None
+                    or (reuse_clean and self._baseline_fresh())
+                    or (reuse_previous and self._loop.time() < reuse_until)
                 )
 
             self._controlling = True

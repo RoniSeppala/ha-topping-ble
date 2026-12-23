@@ -5,6 +5,7 @@ import json
 import logging
 import struct
 from collections.abc import Callable
+from contextlib import nullcontext
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -106,6 +107,11 @@ SETTING_CASES = [
     ("remote_a_key_function", 380, "Crossfeed", 11),
     ("remote_b_key_function", 382, "Play/Pause", 13),
 ]
+
+
+def old_status() -> Any:
+    """Make the last status too old to rely on, so that a change reads first."""
+    return patch.object(persistent.PersistentMonitor, "_baseline_max_age", -1)
 
 
 class ControlDevice:
@@ -567,6 +573,7 @@ async def test_coalescing_and_expired_volume_never_write_late(
     with (
         patch.object(coordinator, "VOLUME_COALESCE", 0),
         patch.object(coordinator, deadline, 0.1),
+        old_status(),
     ):
         expired = asyncio.create_task(runtime.async_set_volume(-76))
         await reached(device.entered)
@@ -629,7 +636,7 @@ async def test_volume_slider_shows_pending_target_and_limit_bounds(
             "number", "set_value", {"entity_id": volume, "value": -75}, blocking=True
         )
     device.hold = asyncio.Event()
-    with patch.object(coordinator, "VOLUME_COALESCE", 0):
+    with patch.object(coordinator, "VOLUME_COALESCE", 0), old_status():
         request = asyncio.create_task(
             hass.services.async_call(
                 "number",
@@ -670,7 +677,7 @@ async def test_volume_superseded_during_preflight_finishes_silently(
     entry = await setup_control(device.configure, mode, max_volume_hpa_bal=151)
     runtime = entry.runtime_data
     device.hold = asyncio.Event()
-    with patch.object(coordinator, "VOLUME_COALESCE", 0):
+    with patch.object(coordinator, "VOLUME_COALESCE", 0), old_status():
         first = asyncio.create_task(runtime.async_set_volume(-76))
         await reached(device.entered)
         latest = asyncio.create_task(runtime.async_set_volume(-77))
@@ -713,8 +720,9 @@ async def test_mute_during_unsent_volume_revokes_volume_and_mutes(
     device = ControlDevice()
     entry = await setup_control(device.configure, mode, max_volume_hpa_bal=151)
     device.hold = asyncio.Event()
-    volume = asyncio.create_task(entry.runtime_data.async_set_volume(-76.0))
-    await reached(device.entered)
+    with old_status():
+        volume = asyncio.create_task(entry.runtime_data.async_set_volume(-76.0))
+        await reached(device.entered)
     mute = asyncio.create_task(entry.runtime_data.async_set_mute(1))
     await asyncio.sleep(0.01)
     assert not mute.done()
@@ -935,7 +943,7 @@ async def test_unreconcilable_event_during_volume_preflight_fences_control(
     device = ControlDevice()
     entry = await setup_control(device.configure, "persistent", max_volume_hpa_bal=151)
     device.hold = asyncio.Event()
-    with patch.object(coordinator, "VOLUME_COALESCE", 0):
+    with patch.object(coordinator, "VOLUME_COALESCE", 0), old_status():
         control = asyncio.create_task(entry.runtime_data.async_set_volume(-76))
         await reached(device.entered)
         simulation.clients[-1].emit(event)
@@ -1226,8 +1234,8 @@ async def test_pending_volume_after_submitted_setter_uses_only_latest_request(
     simulation.clients[-1].expected_setters.append((258, 152))
     if latest_valid:
         simulation.clients[-1].expected_setters.append((258, 153))
-        # A queued target can reuse the immediately preceding full confirmation.
-        assert simulation.clients[-1].commands == [278, 278, 258, 278, 258, 278]
+        # A recent full status needs no second reading, and each change is confirmed.
+        assert simulation.clients[-1].commands == [278, 258, 278, 258, 278]
     assert device.settings["volume"] == (153 if latest_valid else 152)
 
 
@@ -1244,7 +1252,10 @@ async def test_reusable_volume_status_expires_during_partial_message_wait(
     session = monitor._session
     assert session is not None
     gatt = simulation.clients[-1]
-    with patch.multiple(coordinator, VOLUME_COALESCE=0, VOLUME_BASELINE_REUSE=0.1):
+    with (
+        patch.multiple(coordinator, VOLUME_COALESCE=0, BASELINE_REUSE=0.1),
+        old_status(),
+    ):
         active = asyncio.create_task(runtime.async_set_volume(-76))
         await reached(device.setter_entered)
         pending = asyncio.create_task(runtime.async_set_volume(-76.5))
@@ -1376,26 +1387,40 @@ async def test_unsafe_control_unavailable(
 
 
 @pytest.mark.parametrize("mode", ["fresh", "persistent"])
-async def test_control_waits_for_status_and_rejects_concurrent_requests(
+async def test_control_waits_for_status_and_other_changes_wait_for_it(
     simulation: Simulation, mode: str, setup_control: SetupControl
 ) -> None:
     device = ControlDevice()
     with patch.object(persistent, "MIN_REQUEST_INTERVAL", 0):
         entry = await setup_control(device.configure, mode)
+        runtime = entry.runtime_data
         device.hold = asyncio.Event()
-        refresh = asyncio.create_task(entry.runtime_data.async_request_refresh())
+        refresh = asyncio.create_task(runtime.async_request_refresh())
         await reached(device.entered)
-        control = asyncio.create_task(entry.runtime_data.async_set_mute(1))
+        control = asyncio.create_task(runtime.async_set_mute(1))
         await asyncio.sleep(0)
+        setting = asyncio.create_task(runtime.async_set_setting(274, 0))
+        await asyncio.sleep(0)
+        # Its result is unknown, so nothing can be planned around it.
         with pytest.raises(HomeAssistantError, match="in progress"):
-            await entry.runtime_data.async_set_setting(274, 0)
-        with pytest.raises(HomeAssistantError, match="in progress"):
-            await entry.runtime_data.async_set_volume(-80)
+            await runtime.async_run_action(302)
+        # A volume change would end the requested mute.
+        with pytest.raises(HomeAssistantError, match="Mute was requested"):
+            await runtime.async_set_volume(-80)
+        assert not control.done() and not setting.done()
         device.hold.set()
         await refresh
         await control
-        simulation.clients[-1].expected_setters.append((260, 1))
+        await setting
+        for gatt in simulation.clients:
+            gatt.expected_setters = [
+                (command, value)
+                for command, value in ((260, 1), (274, 0))
+                if command in gatt.commands
+            ]
         assert device.mute == 1
+        sent = [c for one in simulation.commands for c in one if c != 278]
+        assert sent == [260, 274]
 
 
 async def test_fresh_safety_check_rejects_stale_cached_state(
@@ -2159,9 +2184,12 @@ async def test_mute_during_volume_preflight_prevents_volume_write(
             device.mute = 1
         else:
             device.fault = "mute_during_status"
-        with pytest.raises(
-            HomeAssistantError,
-            match="under mute" if source == "status" else "state_mismatch",
+        with (
+            pytest.raises(
+                HomeAssistantError,
+                match="under mute" if source == "status" else "state_mismatch",
+            ),
+            old_status(),
         ):
             await runtime.async_set_volume(-76)
         device.fault = ""
@@ -2211,7 +2239,8 @@ async def test_uncertain_volume_is_never_resent(
         simulation.clients[-1].expected_setters.append((258, 152))
         assert hass.states.is_state(entity, "unavailable")
         device.fault = ""
-        operation = [278, 258]
+        # Only a fresh connection reads first, because the last status is recent.
+        operation = [278, 258] if mode == "fresh" else [258]
         if fault == "wrong_volume_status":
             operation.append(278)
         expected = [[278], operation] if mode == "fresh" else [[278, *operation]]
@@ -2258,6 +2287,7 @@ async def test_cancelled_service_call_releases_control(
         patch.multiple(
             persistent, BACKOFF=(0.02,), EVENT_DEBOUNCE=5, MIN_REQUEST_INTERVAL=0
         ),
+        old_status() if (command, stage) == (258, "preflight") else nullcontext(),
     ):
         entry = await setup_control(device.configure, mode, max_volume_hpa_bal=151)
         runtime = entry.runtime_data
