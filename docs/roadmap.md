@@ -30,9 +30,8 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 
 | # | Task | Status | Hardware | Depends on |
 | --- | --- | --- | --- | --- |
-| 1.11 | Serve and register the card from the integration | planned | no | none |
 | 1.12 | Card MVP and visual editor | planned | no | none |
-| 1.13 | Card smoke test in a real Home Assistant frontend | planned | no | 1.11, 1.12 |
+| 1.13 | Card smoke test in a real Home Assistant frontend | planned | no | 1.12 |
 | 1.14 | Card documentation and supervised physical acceptance | planned | yes | 1.13; the hardware slot |
 | 1.25 | README and documentation for users | in progress (#117) | no | none |
 | 1.26 | Native Bluetooth adapter test | planned | yes | 1.13; the hardware slot |
@@ -55,10 +54,6 @@ Safety invariants for every card task:
 - The card calls only the standard services of the existing entities (switch, number, select, button), and relies only on the [documented keys and attributes](usage.md#what-dashboards-can-rely-on). Firmware, ceiling, step and freshness checks stay in the integration, never in the card.
 - Controls follow the entity state, and show a requested value as unconfirmed while the entity's `pending` attribute is true. An unavailable or unknown entity is shown as such and offers no action, with the reason from **Control state**. The volume range, step and maximum come from the entity's `min`, `max`, `step` and `effective_maximum_db`, never from card configuration.
 - Volume is sent on release or an explicit step press, not while dragging.
-
-### 1.11 Serve and register the card from the integration
-
-Goal: the integration serves the bundle once per Home Assistant process and adds it as an extra frontend module, following the [official pattern](https://contributors.home-assistant.io/marketplace/guides/integrations/#bring-your-own-frontend-code): `frontend` and `http` in `dependencies`, `StaticPathConfig` without cache headers, and `frontend.add_extra_js_url` with the version. Unlike the official example, both steps run in `async_setup`, because the entry setup fails while the device is unreachable and the dashboard would then show a missing element instead of an unavailable card. Touches `__init__.py` (shared) and `manifest.json` (reserved), so no other PR may hold either. Acceptance: simulated Home Assistant tests show the bundle is served with a JavaScript content type, the versioned module URL is registered once, also after reloads and while the device is unreachable, the package still imports without Home Assistant, and the distribution test confirms the bundle ships in the source archive. Can run in parallel with 1.12, because it does not edit the bundle.
 
 ### 1.12 Card MVP and visual editor
 
@@ -144,4 +139,5 @@ The last step, once the features and the card are finished. It adds no features.
 - Representative v0.5.0 controls [checked through an ESPHome proxy](verification.md#esphome-proxy-session-v050) before the release (former 1.24, [PR 111](https://github.com/RoniSeppala/ha-topping-ble/pull/111)).
 - Repository review: agent rules trimmed to what is used, outdated documentation corrected and issue forms added ([PR 72](https://github.com/RoniSeppala/ha-topping-ble/pull/72)), control safety tests strengthened and the integration simplified ([PR 73](https://github.com/RoniSeppala/ha-topping-ble/pull/73)), and one status-read path for both connection modes ([PR 74](https://github.com/RoniSeppala/ha-topping-ble/pull/74)).
 - Card toolchain, placeholder card and the CI job that rebuilds the committed bundle (former 1.10, [PR 116](https://github.com/RoniSeppala/ha-topping-ble/pull/116)).
+- The integration serves the dashboard card and loads it in the frontend, also while the device is unreachable (former 1.11, [PR 120](https://github.com/RoniSeppala/ha-topping-ble/pull/120)).
 - Preview releases up to v0.5.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).

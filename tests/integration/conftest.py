@@ -13,6 +13,7 @@ from unittest.mock import DEFAULT, AsyncMock, MagicMock, patch
 import pytest
 from bleak import BleakClient
 from homeassistant.components import bluetooth
+from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, UrlManager
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import HomeAssistant
@@ -476,6 +477,13 @@ class Simulation:
 @pytest.fixture
 def hass_config_dir(hass_tmp_config_dir: str) -> str:
     return hass_tmp_config_dir
+
+
+@pytest.fixture(autouse=True)
+def frontend(hass: HomeAssistant) -> None:
+    """Stand in for the frontend, whose large package the tests do not need."""
+    hass.config.components.add("frontend")
+    hass.data[DATA_EXTRA_MODULE_URL] = UrlManager(lambda change, url: None, [])
 
 
 @pytest.fixture(autouse=True)

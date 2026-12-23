@@ -1,6 +1,7 @@
 """Constants for TOPPING BLE."""
 
 DOMAIN = "topping_ble"
+CARD_URL = f"/{DOMAIN}/topping-ble-card.js"
 
 CONF_POLLING_MODE = "polling_mode"
 CONF_MONITORING_ENABLED = "monitoring_enabled"

@@ -23,6 +23,10 @@ def test_source_archive() -> None:
         names = {name for name in archive.namelist() if not name.endswith("/")}
         # An export-ignore attribute must not remove part of the integration.
         assert {"hacs.json", *(n for n in tracked if n.startswith(COMPONENT))} <= names
+        assert {
+            COMPONENT + "frontend/topping-ble-card.js",
+            COMPONENT + "frontend/LICENSE-lit.txt",
+        } <= names
         manifest = json.loads(archive.read(COMPONENT + "manifest.json"))
         hacs = json.loads(archive.read("hacs.json"))
         translations = json.loads(archive.read(COMPONENT + "translations/en.json"))
