@@ -15,7 +15,6 @@ export const text = {
 
     mute: "Mute",
     muted: "Muted",
-    notMuted: "Not muted",
     muteUnknown: "Mute: Unknown",
 
     input: "Input",

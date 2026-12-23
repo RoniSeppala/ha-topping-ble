@@ -22,6 +22,8 @@ test("adds the card with the visual editor", async ({ page }) => {
     await page.locator("hui-dialog-create-card").getByText("By card").click();
     const picker = page.locator("hui-card-picker");
     await picker.locator("ha-input-search input").fill("topping");
+    await expect(picker.locator("topping-ble-card .level")).toHaveText("−40.0 dB");
+    await page.screenshot({ path: "screenshots/picker.png" });
     await picker.getByRole("button", { name: "TOPPING BLE" }).click();
 
     // The only device is selected already, so the preview shows it.
@@ -44,6 +46,14 @@ for (const colorScheme of ["light", "dark"] as const) {
         await page.emulateMedia({ colorScheme });
         const card = await openCard(page);
         await card.screenshot({ path: `screenshots/card-${colorScheme}.png` });
+        await setStates(page, {
+            "switch.mute_control": ["on"],
+            "binary_sensor.mute": ["on"],
+            "number.volume_control": ["unavailable"],
+        });
+        await expect(card.locator(".level")).toHaveText("Muted");
+        await card.screenshot({ path: `screenshots/muted-${colorScheme}.png` });
+        await setStates(page, AWAKE);
         await page.setViewportSize({ width: 390, height: 844 });
         await page.screenshot({ path: `screenshots/phone-${colorScheme}.png` });
     });

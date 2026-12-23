@@ -245,6 +245,7 @@ name: Desk
 How it behaves:
 
 - **Volume:** the slider sends the level when you release it, and the buttons change it by the volume step of the device. Both end at the highest level that your [limits](#maximum-volume-limits) allow at the moment. A tap on the slider goes straight to that level. If no limit applies to the present output, you can only turn the volume down.
+- **While the device is muted**, the card shows "Muted" in place of the volume, and the volume in small text next to the label.
 - **Unavailable controls** are replaced by their present value, and the card says why. The reason comes from [Control state](#control-state). A control that you disabled in Home Assistant is left out.
 - **Without a connection to Home Assistant**, the card offers no controls, because the values can be out of date.
 - **With the keyboard**, arrow keys change the volume on the slider, and open the input and output lists. Nothing is switched until you choose an option.
@@ -281,10 +282,17 @@ The integration's part of the file leaves out the Bluetooth address, the device 
 
 ### Diagnostic logging
 
-1. Open **Developer tools > Actions**, select `logger.set_level` and set `custom_components.topping_ble` to `debug`.
+1. Open **Developer tools > Actions**, change to YAML mode, enter this and perform the action:
+
+    ```yaml
+    action: logger.set_level
+    data:
+        custom_components.topping_ble: debug
+    ```
+
 2. Repeat what went wrong.
 3. Open **Settings > System > Logs** and copy the lines that contain `topping_ble`.
-4. Set the level back to `info`.
+4. Do step 1 again with `info` instead of `debug`.
 
 To keep the level after a restart, add this to `configuration.yaml` instead and restart Home Assistant:
 

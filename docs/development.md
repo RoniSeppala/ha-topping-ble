@@ -121,7 +121,7 @@ frontend/e2e/run.sh
 frontend/e2e/run.sh <directory>
 ```
 
-With a directory, the script also saves the screenshots that the README uses. The device states in them are invented. The script needs Docker, publishes no port and removes its containers. The images are pinned by digest. Update the Home Assistant image together with the `ha-test` group, which a repository test checks, and the Playwright image together with `@playwright/test`.
+With a directory, the script also saves screenshots of the card, the add-card menu and the editor for a review. The device states in them are invented. The README uses pictures from the maintainer's Home Assistant. The script needs Docker, publishes no port and removes its containers. The images are pinned by digest. Update the Home Assistant image together with the `ha-test` group, which a repository test checks, and the Playwright image together with `@playwright/test`.
 
 ## Continuous integration
 
