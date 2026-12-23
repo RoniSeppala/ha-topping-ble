@@ -26,15 +26,9 @@ Agents and people both maintain this file. It is exempt from the overlap checks 
 
 Task numbers are stable identifiers: do not renumber when tasks move or finish. Status values: `planned`, `in progress (#PR)`, `blocked (reason)`, `done (#PR)`. Hardware: `yes` means a supervised DX5 II session ([hardware testing](agents/parallel-work.md#5-hardware-testing)).
 
-## Phase 1: near term
+## Phase 1: finished
 
-| # | Task | Status | Hardware | Depends on |
-| --- | --- | --- | --- | --- |
-| 1.14 | Card documentation and supervised physical acceptance | documentation done (#127), acceptance planned | yes | the hardware slot |
-| 1.25 | README and documentation for users | written (#117), installation check planned | no | the next published preview |
-| 1.26 | Native Bluetooth adapter test | planned | yes | the hardware slot |
-
-Phase 1 ends with the first release without the pre-release flag. The first session, on v0.6.1, found that changes in fresh mode often expired through a proxy, so v0.6.1 stays a pre-release. One supervised session on the release commit covers 1.14 and 1.26.
+Phase 1 ends with v0.7.1, the first release without the pre-release flag. Its tasks are under [Done](#done). The native Bluetooth adapter test (1.26) moved to [Phase 2](#phase-2-medium-term). The rules below apply to every later change of the cards.
 
 ### Custom card MVP (1.10 to 1.14)
 
@@ -53,20 +47,9 @@ Safety invariants for every card task:
 - Controls follow the entity state, and show a requested value as unconfirmed while the entity's `pending` attribute is true. An unavailable or unknown entity is shown as such and offers no action, with the reason from **Control state**. The volume range, step and maximum come from the entity's `min`, `max`, `step` and `effective_maximum_db`, never from card configuration.
 - Volume is sent on release or an explicit step press, not while dragging.
 
-### 1.14 Card documentation and supervised physical acceptance
-
-Goal: the card in the [README](../README.md) and the [usage reference](usage.md), and a supervised session in which every card control is checked against the device under the existing [acceptance procedure](hardware-testing.md#supervised-acceptance-test) and stop conditions, through an ESPHome proxy and in both connection modes. Acceptance: results recorded in [verification](verification.md#verification-status); the device is restored and confirmed by a fresh full status.
-
-### 1.25 README and documentation for users
-
-Goal: a README for people who want to install and use the integration, with the full reference in [usage](usage.md). Installation follows the Marketplace, which replaced HACS in Home Assistant 2026.11. Test results and test procedures move to [verification](verification.md) and [hardware testing](hardware-testing.md). Acceptance: every step of the installation has been followed in a clean Home Assistant; no evidence is lost; no setup message refers to testing.
-
-### 1.26 Native Bluetooth adapter test
-
-Goal: find out whether the integration works when Home Assistant uses a Bluetooth adapter directly, through Linux and BlueZ. [Another project](https://github.com/facemanfacey/dx5ii-ble-control) reports that BlueZ writes to the Client Supported Features characteristic after connecting and that the device then stops answering. An integration cannot prevent that write. Acceptance: discovery, status and representative controls tested in both connection modes with unmodified BlueZ, or the failure reproduced and its cause shown with a BlueZ build that skips the write; the README states the result. A negative result does not hold back the release.
-
 ## Phase 2: medium term
 
+- **Native Bluetooth adapter test** (1.26, [#155](https://github.com/RoniSeppala/ha-topping-ble/issues/155), hardware: yes): find out whether the integration works when Home Assistant uses a Bluetooth adapter directly, through Linux and BlueZ. The issue describes the prepared setup and the steps. The README states the result.
 - **Review the default options**: decide again which values suit a new installation, now that the controls and the card are tested. This covers monitoring, polling interval, device control, the volume limits and the changes that can recall a louder level. New installations already start in persistent mode ([#147](https://github.com/RoniSeppala/ha-topping-ble/issues/147)). Existing installations keep their settings. The maintainer decides about the defaults that affect safety.
 - **One design for all cards, and two new ones** ([#152](https://github.com/RoniSeppala/ha-topping-ble/issues/152)): the issue lists where the cards differ today.
     - The same header on every card: icon, name, power button, and a status line with the online dot, input and sampling rate in the same place. Controls that look the same behave the same, built from shared parts.
@@ -95,7 +78,7 @@ Coarse and expected to change.
 - Translatable text: connection modes, sensor states and error messages are hard-coded in English. The translations in [Phase 4](#phase-4-polish-before-10) need this first.
 - Repair issues and a reconfigure flow.
 - **Other firmware versions of the DX5 II**: control is allowed only with V2.63 (Bluetooth firmware 1.04), because nothing else has been tested. This is a precaution, not a known limit of the device. Collect the versions and status fields that users report, compare them with the known ones, and decide how a version is added: after a supervised test, or with an option that states the risk (maintainer decision, because it affects safety). TOPPING offers a downgrade to V2.31, so an older version could also be tested on the maintainer's device, if the maintainer decides that this is worth the risk ([#150](https://github.com/RoniSeppala/ha-topping-ble/issues/150)).
-- Most controls not yet tested through an ESPHome proxy; and, if 1.26 fails, support for native Bluetooth adapters.
+- Most controls not yet tested through an ESPHome proxy; and, if the native Bluetooth adapter test fails, support for such adapters.
 - Settle overlapping entities before 1.0: the power and mute sensors duplicate the control switches. The four raw sensors that duplicate readable ones are diagnostic and disabled by default since v0.5.0. Removing entities after 1.0 would break automations.
 
 ## Phase 4: polish before 1.0
@@ -164,6 +147,10 @@ Decide first:
 - Dashboard card with power, mute, volume, input and output, and its visual editor (former 1.12, [PR 121](https://github.com/RoniSeppala/ha-topping-ble/pull/121)).
 - The card and its editor tested in a disposable Home Assistant with a real browser, in CI and locally (former 1.13, [PR 123](https://github.com/RoniSeppala/ha-topping-ble/pull/123)).
 - A [format for release notes](releases.md#release-notes) that puts what users notice first ([PR 125](https://github.com/RoniSeppala/ha-topping-ble/pull/125)).
-- Other settings can be changed while a change is still being confirmed, and volume changes in persistent mode need no status read before them (simulated, to be tested in the next supervised session, [#139](https://github.com/RoniSeppala/ha-topping-ble/issues/139)).
-- Readable sensors for the enabled inputs, outputs, PCM filters, PEQ slots and crossfeed presets, next to the raw ones, and an [action](usage.md#enabled-choices) that sets them (simulated, to be compared with the device in the next supervised session, [#130](https://github.com/RoniSeppala/ha-topping-ble/issues/130)).
-- Preview releases up to v0.5.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
+- Other settings can be changed while a change is still being confirmed, and volume changes in persistent mode need no status read before them ([PR 142](https://github.com/RoniSeppala/ha-topping-ble/pull/142)).
+- Readable sensors for the enabled inputs, outputs, PCM filters, PEQ slots and crossfeed presets, next to the raw ones, and an [action](usage.md#enabled-choices) that sets them ([PR 145](https://github.com/RoniSeppala/ha-topping-ble/pull/145)).
+- Compact, medium and expanded cards ([PR 146](https://github.com/RoniSeppala/ha-topping-ble/pull/146)), and the persistent mode as the default of new installations ([PR 149](https://github.com/RoniSeppala/ha-topping-ble/pull/149)).
+- Card documentation (former 1.14, [PR 127](https://github.com/RoniSeppala/ha-topping-ble/pull/127)), and the README and reference for users (former 1.25, [PR 117](https://github.com/RoniSeppala/ha-topping-ble/pull/117)). The installation was followed with the Marketplace in the maintainer's Home Assistant. An installation from scratch is part of [Phase 4](#phase-4-polish-before-10).
+- v0.7.0 [accepted on the physical device](verification.md#v070-acceptance-sessions) in both connection modes, through a Windows PC and through an ESPHome proxy.
+- Pictures of all cards in the README and on a [separate page](cards.md).
+- Preview releases up to v0.7.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
