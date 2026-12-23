@@ -9,6 +9,7 @@ import {
     saveDashboard,
     setStates,
     setVolume,
+    typeInto,
     waitForHass,
     watch,
 } from "./helpers";
@@ -48,18 +49,18 @@ for (const type of TYPES) {
         await page.locator("hui-section .add").click();
         await page.locator("hui-dialog-create-card").getByText("By card").click();
         const picker = page.locator("hui-card-picker");
-        await picker.locator("ha-input-search input").fill(`topping ble ${short}`);
+        await typeInto(picker.locator("ha-input-search input"), `topping ble ${short}`);
         await expect(picker.locator(`${type} .level`)).toHaveText("−40.0 dB");
         await page.screenshot({ path: `screenshots/${short}-picker.png` });
         await picker.getByRole("button", { name: `TOPPING BLE ${short}` }).click();
         const dialog = page.locator("hui-dialog-edit-card");
         const preview = dialog.locator(type);
         await expect(preview.locator(".level")).toHaveText("−40.0 dB");
-        await dialog.locator("ha-selector-text input").first().fill("Desk");
+        await typeInto(dialog.locator("ha-selector-text input").first(), "Desk");
         await expect(preview.locator(".name")).toHaveText("Desk");
         if (type !== "topping-ble-compact-card") {
             await dialog.getByText("Names of the PEQ slots").click();
-            await dialog.locator("ha-form-expandable ha-selector-text input").nth(1).fill("HD 650");
+            await typeInto(dialog.locator("ha-form-expandable ha-selector-text input").nth(1), "HD 650");
             await expect(preview.locator("#peqSlotControl option:checked")).toHaveText(
                 "HD 650 (EQ2)",
             );

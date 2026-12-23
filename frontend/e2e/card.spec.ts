@@ -7,6 +7,7 @@ import {
     saveDashboard,
     setStates,
     setVolume,
+    typeInto,
     waitForHass,
     watch,
 } from "./helpers";
@@ -21,7 +22,7 @@ test("adds the card with the visual editor", async ({ page }) => {
     await page.locator("hui-section .add").click();
     await page.locator("hui-dialog-create-card").getByText("By card").click();
     const picker = page.locator("hui-card-picker");
-    await picker.locator("ha-input-search input").fill("topping");
+    await typeInto(picker.locator("ha-input-search input"), "topping");
     await expect(picker.locator("topping-ble-card .level")).toHaveText("−40.0 dB");
     await page.screenshot({ path: "screenshots/picker.png" });
     await picker.getByRole("button", { name: "TOPPING BLE", exact: true }).click();
@@ -32,7 +33,7 @@ test("adds the card with the visual editor", async ({ page }) => {
     await expect(preview.locator(".level")).toHaveText("−40.0 dB");
     await expect(dialog.locator("ha-device-picker")).toContainText("TOPPING DX5 II");
     await page.screenshot({ path: "screenshots/editor.png" });
-    await dialog.locator("ha-selector-text input").fill("Desk");
+    await typeInto(dialog.locator("ha-selector-text input"), "Desk");
     await expect(preview.locator(".name")).toHaveText("Desk");
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog.locator("topping-ble-card")).toHaveCount(0);

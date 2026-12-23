@@ -215,3 +215,14 @@ export async function pointOf(slider: Locator, level: number): Promise<{ x: numb
     const share = (level + 99) / 79;
     return { x: box.x + thumb / 2 + share * (box.width - thumb), y: box.y + box.height / 2 };
 }
+
+/**
+ * Fill a field in a dialog. While a dialog opens, it takes the focus once more, and
+ * the text can miss the field. Only that is repeated, not what the text should cause.
+ */
+export async function typeInto(field: Locator, value: string): Promise<void> {
+    await expect(async () => {
+        await field.fill(value);
+        await expect(field).toHaveValue(value, { timeout: 500 });
+    }).toPass({ timeout: 10_000 });
+}
