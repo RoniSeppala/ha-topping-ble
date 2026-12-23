@@ -16,7 +16,7 @@ Open **Settings > Devices & services > TOPPING BLE** and select the options of t
 | Option | Default | Meaning |
 | --- | --- | --- |
 | Monitoring enabled | On | Off releases the Bluetooth connection, for example to use the TOPPING app. All entities are then unavailable |
-| Connection mode | Fresh connection | See [connection modes](#connection-modes) |
+| Connection mode | Persistent connection | See [connection modes](#connection-modes) |
 | Polling interval | 60 seconds | How often the full status is read: every 15, 30 or 60 seconds |
 | Device control | Off | Makes the [control entities](#controls) available |
 | Allow changes that can recall a louder level | Only while muted | See [changes that can recall a louder level](#changes-that-can-recall-a-louder-level) |
@@ -32,7 +32,7 @@ Open **Settings > Devices & services > TOPPING BLE** and select the options of t
 | Between status reads | The Bluetooth connection is free for the TOPPING app | One connection slot of the proxy is always in use, and the TOPPING app may not be able to connect |
 | Button on the device page | **Retrieve status** reads the status now | **Reconnect** closes the connection and opens a new one |
 
-Choose **Persistent connection** if you control the device from Home Assistant, and **Fresh connection** if you mostly want to see its status or also use the TOPPING app.
+New installations start with **Persistent connection**, which is the better choice if you control the device from Home Assistant. Choose **Fresh connection** if you mostly want to see its status, also use the TOPPING app, or need the connection slot of the proxy for other devices. Installations from before v0.7.0 keep their mode, which was **Fresh connection** unless you changed it.
 
 After a lost connection, the integration tries again by itself, first after a few seconds and later at most every 5 minutes. In fresh mode the first retry comes after a minute. The entities are unavailable until a full status has been read. The integration never repeats a change by itself.
 

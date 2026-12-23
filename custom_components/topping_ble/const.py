@@ -12,6 +12,7 @@ DEFAULT_MONITORING_ENABLED = True
 CONF_CONNECTION_MODE = "connection_mode"
 CONNECTION_FRESH = "fresh"
 CONNECTION_PERSISTENT = "persistent"
+# For entries that never stored a mode. New ones start in persistent mode.
 DEFAULT_CONNECTION_MODE = CONNECTION_FRESH
 
 CONF_CONTROL_ENABLED = "control_enabled"

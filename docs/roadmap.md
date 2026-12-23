@@ -67,7 +67,7 @@ Goal: find out whether the integration works when Home Assistant uses a Bluetoot
 
 ## Phase 2: medium term
 
-- **Review the default options**: decide again which values suit a new installation, now that the controls and the card are tested. This covers monitoring, connection mode, polling interval, device control, the volume limits and the changes that can recall a louder level. Existing installations keep their settings. The maintainer decides about the defaults that affect safety.
+- **Review the default options**: decide again which values suit a new installation, now that the controls and the card are tested. This covers monitoring, polling interval, device control, the volume limits and the changes that can recall a louder level. New installations already start in persistent mode ([#147](https://github.com/RoniSeppala/ha-topping-ble/issues/147)). Existing installations keep their settings. The maintainer decides about the defaults that affect safety.
 - **Recover from an unexpected internal error in persistent mode**: an unhandled exception ends the monitoring task, and the entities stay unavailable and Reconnect does nothing until the integration is reloaded. No trigger is known.
 - **orjson dependency advisories** (former 1.2, blocked: no fixed upstream release): resolve [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22) as a dedicated dependency PR once a compatible fixed release exists. The assessment in the issue found none and confirmed that Home Assistant already imports a patched fork instead. Support for that fork currently ends on 31 May 2027, so check the issue again before then and with each Home Assistant update.
 - **Releases** per [releases](releases.md) as features land.

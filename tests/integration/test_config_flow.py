@@ -17,7 +17,12 @@ from homeassistant.helpers.translation import async_get_translations
 from pytest_homeassistant.common import MockConfigEntry  # type: ignore[import-untyped]
 
 from custom_components.topping_ble import transport
-from custom_components.topping_ble.const import DOMAIN
+from custom_components.topping_ble.const import (
+    CONF_CONNECTION_MODE,
+    CONNECTION_FRESH,
+    CONNECTION_PERSISTENT,
+    DOMAIN,
+)
 from custom_components.topping_ble.control import LIMIT_KEYS
 
 from .conftest import (
@@ -34,6 +39,12 @@ from .conftest import (
     reached,
     status_frame,
 )
+
+
+def keep_connected(gatt: SimulatedGatt) -> None:
+    gatt.persistent = True
+    gatt.pre_request = UNSOLICITED
+    gatt.response = UNSOLICITED + WIRE
 
 
 async def test_integration_discovery(hass: HomeAssistant) -> None:
@@ -73,7 +84,7 @@ async def test_discovery_confirmation(
     assert duplicate["reason"] == "already_in_progress"
     simulation.connect.assert_not_called()
     simulation.unregister.pop("local" if source == "proxy" else "proxy")()
-    simulation.configure = lambda gatt: setattr(gatt, "response", UNSOLICITED + WIRE)
+    simulation.configure = keep_connected
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
@@ -82,10 +93,38 @@ async def test_discovery_confirmation(
     entry = result["result"]
     assert entry.unique_id == ADDRESS
     assert entry.runtime_data.data.raw["volume"] == 147
-    assert entry.runtime_data.update_interval == timedelta(seconds=60)
     assert len(entry.runtime_data.data.raw) == 49
-    for gatt in simulation.clients:
-        gatt.assert_released()
+    # A new entry stays connected after its validation.
+    assert entry.options[CONF_CONNECTION_MODE] == CONNECTION_PERSISTENT
+    assert entry.runtime_data.persistent
+    validation, monitoring = simulation.clients
+    validation.assert_released()
+    assert monitoring.client.is_connected
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    monitoring.assert_released()
+
+
+async def test_entry_without_a_stored_mode_keeps_fresh_connections(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+    # Like an entry from before v0.7.0 whose options were never saved.
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=ADDRESS,
+        data={CONF_ADDRESS: ADDRESS},
+        options=dict.fromkeys(LIMIT_KEYS, 100),
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    assert not entry.runtime_data.persistent
+    assert entry.runtime_data.update_interval == timedelta(seconds=60)
+    simulation.clients[-1].assert_released()
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    schema = flow["data_schema"]
+    assert schema is not None
+    shown = next(key for key in schema.schema if key == CONF_CONNECTION_MODE)
+    assert shown.default() == CONNECTION_FRESH
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -176,12 +215,15 @@ async def test_selection(hass: HomeAssistant, simulation: Simulation) -> None:
     assert result["result"].unique_id == SECOND
     assert result["data"] == {CONF_ADDRESS: SECOND}
     # Every output starts with a visible -50 dB (raw 100) maximum.
-    assert result["result"].options == dict.fromkeys(LIMIT_KEYS, 100)
+    assert result["result"].options == {
+        CONF_CONNECTION_MODE: CONNECTION_PERSISTENT,
+        **dict.fromkeys(LIMIT_KEYS, 100),
+    }
     await hass.async_block_till_done()
     assert [address.upper() for address in simulation.addresses] == [SECOND, SECOND]
+    assert await hass.config_entries.async_unload(result["result"].entry_id)
     for client in simulation.clients:
         client.assert_released()
-    assert await hass.config_entries.async_unload(result["result"].entry_id)
 
 
 async def test_duplicate_entry(hass: HomeAssistant, simulation: Simulation) -> None:

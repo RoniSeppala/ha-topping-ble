@@ -58,8 +58,8 @@ body:
       attributes:
           label: Connection mode in the integration options
           options:
-              - Fresh connection (default)
               - Persistent connection
+              - Fresh connection
               - Not configured yet
       validations:
           required: true

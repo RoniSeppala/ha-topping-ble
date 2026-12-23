@@ -59,15 +59,15 @@ You then have to repeat these steps for every update.
 
 1. Turn the DX5 II on and **close the TOPPING app** on your phone. The app and Home Assistant can block each other's connection.
 2. Open **Settings > Devices & services**. The DX5 II should appear as discovered. If it does not, select **Add integration** and search for **TOPPING BLE**.
-3. Confirm the device. Home Assistant now shows its state, and cannot change anything yet.
+3. Confirm the device. Home Assistant now shows its state, and cannot change anything yet. It stays connected, so the TOPPING app may not be able to connect. The connection mode in step 6 changes that.
 
 To control the device, open the options of the TOPPING BLE entry:
 
 4. **Set the maximum volume** of the outputs you use. The limits start at −50 dB. Read [Before you turn the volume up](#before-you-turn-the-volume-up) first.
 5. Turn on **Device control**.
-6. Choose the **Connection mode**:
-    - **Persistent connection** reacts fastest and is the better choice for control. It always uses one connection of your proxy, and the TOPPING app may not be able to connect.
-    - **Fresh connection** (default) connects only for a moment at a time. Changes take a few seconds, and changes made on the device appear with a delay of up to a minute.
+6. Keep or change the **Connection mode**:
+    - **Persistent connection** (default) reacts fastest and is the better choice for control. It always uses one connection of your proxy, and the TOPPING app may not be able to connect.
+    - **Fresh connection** connects only for a moment at a time. Changes take a few seconds, and changes made on the device appear with a delay of up to a minute.
 
 All options are described in the [reference](docs/usage.md#options).
 

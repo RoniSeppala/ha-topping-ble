@@ -37,12 +37,12 @@ The integration uses Home Assistant to resolve the device address and select the
 | Fresh-mode consecutive failure backoff | 60, 120, 240, then 300 seconds maximum |
 | Persistent-mode reconnect backoff | 5, 15, 30, 60, 120, then 300 seconds maximum |
 
-In the TOPPING BLE configuration entry options under **Settings > Devices & services**, select **Connection mode**, **Polling interval** or clear **Monitoring enabled**. Existing entries inherit fresh connections, 60-second polling and enabled monitoring. Settings persist across restarts.
+In the TOPPING BLE configuration entry options under **Settings > Devices & services**, select **Connection mode**, **Polling interval** or clear **Monitoring enabled**. New entries store the persistent mode. Entries that never stored a mode are from before v0.7.0 and use fresh connections. The other defaults are 60-second polling and enabled monitoring. Settings persist across restarts.
 
 | Mode | Monitoring behaviour | Device-page button |
 | --- | --- | --- |
-| Fresh connection (default) | Establish, subscribe, retrieve, unsubscribe and disconnect for every poll. Schedule the next poll approximately one selected interval after cleanup, with Home Assistant's normal scheduling stagger. | Retrieve status |
-| Persistent connection (opt-in) | Establish and subscribe once, obtain a validated full status, then publish verified unsolicited events and periodically reconcile full status on the same connection. | Reconnect |
+| Fresh connection | Establish, subscribe, retrieve, unsubscribe and disconnect for every poll. Schedule the next poll approximately one selected interval after cleanup, with Home Assistant's normal scheduling stagger. | Retrieve status |
+| Persistent connection (default for new entries since v0.7.0) | Establish and subscribe once, obtain a validated full status, then publish verified unsolicited events and periodically reconcile full status on the same connection. | Reconnect |
 
 Persistent mode occupies an active Bluetooth connection slot throughout monitoring. Other BLE devices or TOPPING control applications may contend for connection slots or access to the DAC. The 42-minute direct Windows session and the recorded notifications support this design (see the [persistent BLE investigation](persistent-ble.md)). Persistent monitoring and recovery after a proxy power cycle worked in the [v0.3.0 acceptance sessions](verification.md#v030-control-acceptance-pr-53). Sessions of 45 minutes passed [through a Windows bridge](verification.md#windows-bridge-session-pr-75) and [through an ESPHome proxy](verification.md#esphome-proxy-session-v040); longer sessions are unverified.
 
