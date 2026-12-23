@@ -38,9 +38,9 @@ Four dashboard cards are included, and they follow your theme. **[See all cards 
 - A **TOPPING DX5 II**. Supporting other TOPPING models is the goal, but we have no other model to test with, so none is supported yet. If you own one that connects to the TOPPING Home app over Bluetooth, please [tell us](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=device.yml).
 - **Firmware V2.63** to control the device, because this is the only version we could test. With other versions the integration should still show the state of the device, but it keeps control turned off as a precaution. Whether control would work with them is not known. If you have another version, please [tell us](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=device.yml).
 - **Home Assistant 2026.12.2** or newer.
-- An **[ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy/)** with active connections, close to the DAC. This is the recommended connection. See [what has been tested](docs/verification.md).
-
-A Bluetooth adapter connected directly to Home Assistant **does not work** with this DAC at the moment. In [our test](docs/verification.md#native-adapter-session-v070) the setup failed, because the Bluetooth software of Linux (BlueZ) sends a message after which the DAC stops answering. The integration cannot prevent that.
+- One of these Bluetooth connections, close to the DAC. See [what has been tested](docs/verification.md).
+    - An **[ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy/)** with active connections. This is the recommended connection, because it has been tested the most.
+    - A **Bluetooth adapter connected directly to Home Assistant** on Linux. This is new and was tested with one adapter, not yet with Home Assistant OS. If you use it, please [tell us](https://github.com/RoniSeppala/ha-topping-ble/issues) whether it works.
 
 <!-- ha-marketplace:exclude-start -->
 
