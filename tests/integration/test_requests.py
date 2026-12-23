@@ -275,7 +275,11 @@ async def test_a_waiting_request_expires(setup_control: SetupControl) -> None:
     device = RecallDevice()
     entry = await setup_control(device.configure)
     runtime = entry.runtime_data
-    with patch.object(coordinator, "RECALL_DEADLINE", 0.02):
+    with patch.multiple(
+        coordinator,
+        RECALL_DEADLINE=0.02,
+        FRESH_DEADLINE=coordinator.CONTROL_DEADLINE,
+    ):
         first = await hold(device, (274, HIGH), runtime.async_set_setting(274, HIGH))
         with pytest.raises(HomeAssistantError, match="expired"):
             await runtime.async_set_setting(274, LOW)

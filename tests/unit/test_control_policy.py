@@ -556,15 +556,38 @@ def test_gain_increase_needs_the_high_gain_limit_and_a_level_within_it() -> None
         validate_policy(supported(volume=198, output_type=1), 354, 1, options)
 
 
-@pytest.mark.parametrize("output,allowed", list(enumerate((1, 1, 0, 1, 1, 0, 0))))
-def test_gain_needs_an_active_headphone_output(output: int, allowed: int) -> None:
+@pytest.mark.parametrize("output", range(7))
+def test_gain_can_be_changed_with_every_output(output: int) -> None:
     current = supported(output_type=output, volume=198)
     for value in (0, 1):
-        if allowed:
-            validate_policy(current, 354, value, dict.fromkeys(LIMIT_KEYS, 0))
-        else:
-            with pytest.raises(ProtocolError, match="active headphone output"):
-                validate_policy(current, 354, value, dict.fromkeys(LIMIT_KEYS, 0))
+        validate_policy(current, 354, value, dict.fromkeys(LIMIT_KEYS, 0))
+
+
+@pytest.mark.parametrize("line,headphones", [(5, 3), (6, 4)])
+def test_high_gain_set_on_a_line_output_limits_the_headphones(
+    line: int, headphones: int
+) -> None:
+    """The gain is not heard on a line output, but counts when leaving it."""
+    options: dict[str, object] = {
+        **dict.fromkeys(LIMIT_KEYS, 160),
+        "max_volume_hpa_se_high": 180,
+        "max_volume_hpa_bal_high": 180,
+    }
+    validate_policy(supported(output_type=line, volume=164), 354, 1, options)
+    high = supported(
+        output_type=line, volume=164, headphone_gain=1, volume_memory_mode=2
+    )
+    for output in (headphones, 0, 1):
+        with pytest.raises(ProtocolError, match="maximum"):
+            validate_policy(high, 264, output, options)
+    # The volume memory could recall another level for the headphones.
+    memory = supported(
+        output_type=line, volume=198, headphone_gain=1, volume_memory_mode=1
+    )
+    with pytest.raises(ProtocolError, match="restored from memory"):
+        validate_policy(memory, 264, headphones, options)
+    with pytest.raises(ProtocolError, match="active output's volume limit"):
+        validate_policy(supported(output_type=line), 354, 1, {})
 
 
 @pytest.mark.parametrize("command,value", [(354, 0), (354, 1), (370, 1), (350, 0)])

@@ -115,7 +115,7 @@ The [usage reference](usage.md#device-control) lists the rules that users see. T
 
 ## Command execution and recovery
 
-An unsent control request expires 10 seconds after admission. In fresh mode this includes opening the connection and the first status read, so a slow connection can expire a request before anything is written. The request then reports an error, the status just read is published and the setting is unchanged. In persistent mode, a clean session whose last complete status retrieval remains within its monotonic freshness bound (`interval + 12 s`) can send both mute-on and unmute promptly (still enforcing the active output's volume limit on unmute) and publish the result on a matching acknowledgement, followed by a debounced background status reconciliation.
+An unsent control request expires 10 seconds after admission in persistent mode, and 30 seconds after it in fresh mode. In fresh mode this includes waiting for a poll in progress, opening the connection and reading the PEQ and the status, so a very slow connection can still expire a request before anything is written. The request then reports an error, the status just read is published and the setting is unchanged. In persistent mode, a clean session whose last complete status retrieval remains within its monotonic freshness bound (`interval + 12 s`) can send both mute-on and unmute promptly (still enforcing the active output's volume limit on unmute) and publish the result on a matching acknowledgement, followed by a debounced background status reconciliation.
 
 Dirty or expired baselines and an unmute following an unconfirmed mute require a full status read before sending.
 
