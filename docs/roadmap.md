@@ -89,7 +89,7 @@ Coarse and expected to change.
 - Card v2: PEQ and crossfeed panels; optional entity overrides; VU or FFT display from the [live meter stream](protocol.md#live-meter-stream), which Home Assistant can [start without the app](protocol.md#live-meter-stream).
 - Translatable text: connection modes, sensor states and error messages are hard-coded in English. The translations in [Phase 4](#phase-4-polish-before-10) need this first.
 - Repair issues and a reconfigure flow.
-- **Other firmware versions of the DX5 II**: control is allowed only with V2.63 (Bluetooth firmware 1.04), because nothing else has been tested. This is a precaution, not a known limit of the device. Collect the versions and status fields that users report, compare them with the known ones, and decide how a version is added: after a supervised test, or with an option that states the risk (maintainer decision, because it affects safety).
+- **Other firmware versions of the DX5 II**: control is allowed only with V2.63 (Bluetooth firmware 1.04), because nothing else has been tested. This is a precaution, not a known limit of the device. Collect the versions and status fields that users report, compare them with the known ones, and decide how a version is added: after a supervised test, or with an option that states the risk (maintainer decision, because it affects safety). TOPPING offers a downgrade to V2.31, so an older version could also be tested on the maintainer's device, if the maintainer decides that this is worth the risk ([#150](https://github.com/RoniSeppala/ha-topping-ble/issues/150)).
 - Most controls not yet tested through an ESPHome proxy; and, if 1.26 fails, support for native Bluetooth adapters.
 - Settle overlapping entities before 1.0: the power and mute sensors duplicate the control switches. The four raw sensors that duplicate readable ones are diagnostic and disabled by default since v0.5.0. Removing entities after 1.0 would break automations.
 
@@ -114,8 +114,18 @@ Goal: people find the integration by searching in the Home Assistant Marketplace
 
 ## After 1.0: more devices
 
-- **More TOPPING models**: ask users of other models with Bluetooth control for the advertised name and a sanitised status, and start with reading only. Control of a model needs its own evidence and supervised tests, as it did for the DX5 II.
+- **More TOPPING models**: ask users of other models with Bluetooth control for the advertised name and a sanitised status, and start with reading only. Control of a model needs its own evidence and supervised tests, as it did for the DX5 II. The first candidate is the E50 II, which the official app also controls over Bluetooth. Asking owners can start before 1.0 ([#150](https://github.com/RoniSeppala/ha-topping-ble/issues/150)). Do not claim support from a simulation, because it can only repeat what was recorded from a DX5 II.
 - Then separate what is specific to a model (names, codes, ranges, features, tested firmware) from the common protocol, and offer only the entities that a model has. The name, domain and card already fit several models.
+
+### Control over USB
+
+An idea for much later, not a plan yet. It would reach models without Bluetooth control: TOPPING's [browser tool](https://www.toppingaudio.com/download/topping-home-web-web-control-center) lists the DX1 II, DX5 II, E50 II, DX9 Discrete and D900. Other projects have worked out the USB (HID) protocol, for example [toppingctl](https://github.com/gjcourt/toppingctl), which reports it confirmed on a DX5 II. We have not tested any of this.
+
+Decide first:
+
+- **Where the cable goes.** The DAC would have to be connected to the computer that runs Home Assistant. In many homes its USB port is connected to a PC or streamer for music instead. That would need a small helper program on that computer, which is a second product to maintain.
+- **One integration or two.** The name, the domain `topping_ble` and the connection code are about Bluetooth, and a domain cannot be renamed without a new setup for every user. A separate integration that shares the protocol code may be the better choice.
+- **Whether the commands are the same.** Compare USB with Bluetooth on the DX5 II before anything is shared, and check that control does not disturb music over the same cable. Each new model needs its own evidence and an owner who can test.
 
 ## Done
 
