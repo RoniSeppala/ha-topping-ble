@@ -366,6 +366,10 @@ On 22 December 2026 the maintainer supervised a second session with the same bri
 
 All 49 status fields matched the initial status at the end, except the sampling code, which was not compared. PEQ was on with slot EQ1, as before.
 
+#### Status field comparison (PR 96)
+
+On 22 December 2026 the full status was compared with the settings pages of the official app, and every value that the app shows matched. The maintainer also checked the device's own menus and reported that everything seemed to match. The menus are arranged differently, so that check was approximate and not made field by field, and the input switching mode was not found there. Eight settings were then changed at the front panel, and the device reported each one ([details](control-protocol.md#remaining-settings-pr-96)). This session used a direct Windows connection, not Home Assistant.
+
 #### ESPHome proxy session (v0.4.0)
 
 On 22 December 2026 the maintainer checked revision `b8c9398` of `main` in their own Home Assistant, with an ESPHome 2026.12.2 Bluetooth proxy as its only Bluetooth adapter. All results are maintainer observations. All outputs and triggers were disconnected and the volume was −90 dB or quieter.
