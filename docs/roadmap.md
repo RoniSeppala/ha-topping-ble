@@ -31,8 +31,7 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 | # | Task | Status | Hardware | Depends on |
 | --- | --- | --- | --- | --- |
 | 1.2 | orjson dependency advisories | blocked (no fixed upstream release, [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22)) | no | none |
-| 1.24 | v0.5.0 preview release | planned | yes | none |
-| 1.10 | Card toolchain, skeleton and CI | planned | no | 1.24 |
+| 1.10 | Card toolchain, skeleton and CI | planned | no | none |
 | 1.11 | Serve and register the card from the integration | planned | no | 1.10 |
 | 1.12 | Card MVP and visual editor | planned | no | 1.10 |
 | 1.13 | Card smoke test in a real Home Assistant frontend | planned | no | 1.11, 1.12 |
@@ -41,12 +40,6 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 ### 1.2 orjson dependency advisories
 
 Goal: resolve [#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22) as a dedicated dependency PR once a compatible fixed release exists. The assessment in the issue found none and confirmed that Home Assistant already imports a patched fork instead. Support for that fork currently ends on 31 May 2027, so check the issue again before then and with each Home Assistant update.
-
-### v0.5.0: complete sensors and controls (1.24)
-
-Goal: every setting that the official app offers over BLE is readable in Home Assistant, and controllable where the evidence allows it, so that the card starts on a complete and stable set of entities. The [app parity](#app-parity) table lists the settings. Not included, by maintainer decision: PEQ band editing and profile import and export (moved to [Phase 3](#phase-3-later)), cloud presets and Auto EQ.
-
-- **1.24 Release**: a short check of the new controls through an ESPHome proxy with the merged `main` revision, then the preview release.
 
 ### Custom card MVP (1.10 to 1.14)
 
@@ -92,7 +85,7 @@ Goal: installation and usage documentation for the card in [installation](instal
 
 ### App parity
 
-Everything the official app offers that the integration does not control yet. The v0.5.0 task is given for each group. "Direct" means that the setter was captured from the app and [sent directly](control-protocol.md#remaining-settings-pr-96), with every captured value.
+Everything the official app offers that the integration does not control yet.
 
 | Group | Evidence | Needed before a control | Task |
 | --- | --- | --- | --- |
@@ -105,11 +98,20 @@ Coarse and expected to change.
 
 - PEQ band editing, and profile import and export. The filters can already be [read](bluetooth.md#peq-slot-and-filters).
 - Card v2: PEQ and crossfeed panels; VU or FFT display from the [live meter stream](protocol.md#live-meter-stream), which Home Assistant can [start without the app](protocol.md#live-meter-stream).
-- Translatable text: connection modes, sensor states and error messages are hard-coded in English.
-- Repair issues, reconfigure flow, integration quality-scale review.
-- Firmware compatibility beyond V2.63; the controls, fresh mode and recovery not yet tested through an ESPHome proxy, and a local adapter.
+- Translatable text: connection modes, sensor states and error messages are hard-coded in English. The translations in [Phase 4](#phase-4-polish-before-10) need this first.
+- Repair issues and a reconfigure flow.
+- Firmware compatibility beyond V2.63; most controls, fresh mode and recovery not yet tested through an ESPHome proxy, and a local adapter.
 - Settle overlapping entities before 1.0: the power and mute sensors duplicate the control switches. The four raw sensors that duplicate readable ones are diagnostic and disabled by default since v0.5.0. Removing entities after 1.0 would break automations.
-- 1.0 readiness: all features physically verified, card stable, decision on HACS default-repository submission (maintainer).
+
+## Phase 4: polish before 1.0
+
+The last step, once the features and the card are finished. It adds no features.
+
+- **HACS guidelines**: review the repository against the current [general](https://www.hacs.dev/docs/publish/start/), [integration](https://www.hacs.dev/docs/publish/integration/) and [default repository](https://www.hacs.dev/docs/publish/include/) requirements: README, description and topics, brand images, metadata, releases and both validators without ignored checks.
+- **Every language that Home Assistant supports**: translate the integration and the card into each language in the [Home Assistant language list](https://github.com/home-assistant/frontend/blob/master/src/translations/translationMetadata.json) (65 in December 2026, including English). Decide first how translations are checked and how later text changes reach every language. A test should compare the keys and placeholders of each language with English.
+- **Home Assistant guidelines**: review against the [integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) and record why any rule does not apply.
+- **First impression**: consistent names and wording for entities, options and errors; README screenshots; an installation guide tried from scratch; no unused code or outdated documentation.
+- **1.0 readiness**: all features physically verified, card stable, decision on HACS default-repository submission (maintainer).
 
 ## Done
 
@@ -134,6 +136,8 @@ Coarse and expected to change.
 - Requested values shown until they are confirmed, the newest request kept, a sensor for the reason why control is unavailable, and the [entities and attributes](bluetooth.md#what-dashboards-can-rely-on) that the card may rely on (former 1.22, [PR 107](https://github.com/RoniSeppala/ha-topping-ble/pull/107)).
 - v0.5.0 controls accepted on the physical device in both connection modes, with fixes for the first route change after DAC mode, quick reconnection and USB mode (former 1.23, [PR 109](https://github.com/RoniSeppala/ha-topping-ble/pull/109)).
 - Labels in the diagnostic status sensors, and a fixed list of entity identifiers (former 1.17, [PR 97](https://github.com/RoniSeppala/ha-topping-ble/pull/97)).
+- Readable volume and headphone gain sensors, with the raw values moved to the diagnostic section ([PR 113](https://github.com/RoniSeppala/ha-topping-ble/pull/113)).
 - Options dialog and entity grouping tidied ([PR 89](https://github.com/RoniSeppala/ha-topping-ble/pull/89)), and monitoring and three controls checked through an ESPHome proxy ([PR 91](https://github.com/RoniSeppala/ha-topping-ble/pull/91)).
+- Representative v0.5.0 controls [checked through an ESPHome proxy](bluetooth.md#esphome-proxy-session-v050) before the release (former 1.24, [PR 111](https://github.com/RoniSeppala/ha-topping-ble/pull/111)).
 - Repository review: agent rules trimmed to what is used, outdated documentation corrected and issue forms added ([PR 72](https://github.com/RoniSeppala/ha-topping-ble/pull/72)), control safety tests strengthened and the integration simplified ([PR 73](https://github.com/RoniSeppala/ha-topping-ble/pull/73)), and one status-read path for both connection modes ([PR 74](https://github.com/RoniSeppala/ha-topping-ble/pull/74)).
-- Preview releases up to v0.4.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
+- Preview releases up to v0.5.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).

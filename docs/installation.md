@@ -8,7 +8,7 @@ Use this when: installing the integration, or planning or running a supervised p
 - A TOPPING DX5 II within range of a connectable Bluetooth adapter. An ESPHome Bluetooth proxy must support active connections.
 - Access to Home Assistant's configuration directory for manual installation, or HACS for custom-repository installation.
 
-Monitoring in both connection modes and all control entities have been tested on a physical DX5 II, with the limits recorded in the [verification results](bluetooth.md#physical-home-assistant-verification). Most of these results come from a private Windows bridge; an [ESPHome proxy](bluetooth.md#esphome-proxy-session-v040) has been tested in persistent mode with three controls, and a local adapter has not been tested. The [README](../README.md#project-status) shows the status of each feature.
+Monitoring in both connection modes and all control entities have been tested on a physical DX5 II, with the limits recorded in the [verification results](bluetooth.md#physical-home-assistant-verification). Most of these results come from a private Windows bridge; an [ESPHome proxy](bluetooth.md#esphome-proxy-session-v050) has been tested in persistent mode with a few controls, and a local adapter has not been tested. The [README](../README.md#project-status) shows the status of each feature.
 
 Before installing or updating a test revision, disable any existing TOPPING BLE configuration entry and follow the physical isolation procedure below. An enabled existing entry can start polling automatically when Home Assistant restarts. Keep the entry disabled until the device is isolated and you have confirmed the intended Bluetooth address.
 
