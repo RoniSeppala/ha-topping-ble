@@ -149,4 +149,5 @@ Goal: people find the integration by searching in the Home Assistant Marketplace
 - Dashboard card with power, mute, volume, input and output, and its visual editor (former 1.12, [PR 121](https://github.com/RoniSeppala/ha-topping-ble/pull/121)).
 - The card and its editor tested in a disposable Home Assistant with a real browser, in CI and locally (former 1.13, [PR 123](https://github.com/RoniSeppala/ha-topping-ble/pull/123)).
 - A [format for release notes](releases.md#release-notes) that puts what users notice first ([PR 125](https://github.com/RoniSeppala/ha-topping-ble/pull/125)).
+- Other settings can be changed while a change is still being confirmed, and volume changes in persistent mode need no status read before them (simulated, to be tested in the next supervised session, [#139](https://github.com/RoniSeppala/ha-topping-ble/issues/139)).
 - Preview releases up to v0.5.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).

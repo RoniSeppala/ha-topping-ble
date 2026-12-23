@@ -137,7 +137,10 @@ The integration reads the active PEQ slot after connecting and with every status
 - Controls show the requested value at once, with the attribute `pending` until the device confirms it. If a change fails, the control returns to the reported value and Home Assistant shows an error. The status entities always show what the device reported.
 - Every change is checked against the status of the device before it is sent, and confirmed afterwards.
 - Starting, reloading, reconnecting and pausing never change a setting on the device.
-- While a change is running, a new value for **the same setting** waits, and only the newest one is used. **Mute** also waits, and goes before everything else. **Any other change** is refused with an error; try again a moment later.
+- You can request more changes while one is still running. They are sent one after the other, in the order of your requests. If you change the same setting several times in a row, only the newest value is sent.
+- **Mute** goes before every waiting change, and cancels waiting changes that would end it: volume, unmute and wake. **Standby** cancels all other waiting changes.
+- If a change fails, the ones behind it are not sent, because they may rely on it. Home Assistant shows an error for each of them.
+- **Scenes and remote buttons** do not wait. While another change is running they are refused, and while they run every other change except mute is refused. Try again a moment later.
 - A request that has not been sent within 10 seconds expires. In fresh mode it has 30 seconds, because connecting takes longer. One that waits for another change is dropped after 30 seconds, or 40 seconds for mute, and 20 seconds later in fresh mode. Nothing is sent afterwards. Mute also cancels an unmute or wake that has not been sent yet. Changes that can recall a louder level have 30 seconds in total, and can leave the device muted if they do not finish.
 - Changes can also be made on the device at the same time. If something relevant changed there, a request that could make the sound louder is refused, and you can repeat it after checking the new status.
 
