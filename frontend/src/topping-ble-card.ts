@@ -560,14 +560,14 @@ function openWithKey(event: KeyboardEvent): void {
     const changes =
         /^(Arrow|Page)|^(Home|End)$/.test(event.key) ||
         (event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.metaKey);
-    if (!changes || typeof select.showPicker !== "function" || isOpen(select)) {
+    if (!changes || isOpen(select)) {
         return;
     }
     event.preventDefault();
     try {
         select.showPicker();
     } catch {
-        // The browser does not allow it here. The space bar still opens the list.
+        // Not every browser can do this. The space bar still opens the list.
     }
 }
 

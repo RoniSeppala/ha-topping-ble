@@ -415,10 +415,16 @@ describe("power, mute and routes", () => {
 
     it("changes nothing with a key when the list cannot be opened", async () => {
         const card = await mount(createHass());
-        find<HTMLSelectElement>(card, "#output").showPicker = () => {
-            throw new Error("not allowed");
-        };
-        expect(press(card, "#output", { key: "ArrowDown" })).toBe(false);
+        const select = find<HTMLSelectElement>(card, "#output");
+        for (const showPicker of [
+            () => {
+                throw new Error("not allowed");
+            },
+            undefined,
+        ]) {
+            Object.assign(select, { showPicker });
+            expect(press(card, "#output", { key: "ArrowDown" })).toBe(false);
+        }
     });
 
     it("returns to the entity value after a failed selection", async () => {
