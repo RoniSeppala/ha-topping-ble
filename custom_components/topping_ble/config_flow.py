@@ -146,11 +146,15 @@ class ToppingBleConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def _create_entry(self, address: str) -> ConfigFlowResult:
         # New entries start with a visible, editable quiet limit on every
-        # output so that enabling control never leaves volume uncapped.
+        # output so that enabling control never leaves volume uncapped. The mode is
+        # stored, because entries without one were created with the fresh mode.
         return self.async_create_entry(
             title="TOPPING DX5 II",
             data={CONF_ADDRESS: address},
-            options=dict.fromkeys(LIMIT_KEYS, DEFAULT_VOLUME_LIMIT),
+            options={
+                CONF_CONNECTION_MODE: CONNECTION_PERSISTENT,
+                **dict.fromkeys(LIMIT_KEYS, DEFAULT_VOLUME_LIMIT),
+            },
         )
 
     async def async_step_bluetooth(
