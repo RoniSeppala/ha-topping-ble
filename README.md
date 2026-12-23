@@ -171,6 +171,7 @@ Your entity IDs can differ. Nothing happens if a control is unavailable, for exa
 ## Known limitations
 
 - Only the DX5 II is supported so far, and control is available only with the tested firmware, V2.63.
+- After the DAC was without power, it may not answer Home Assistant until the TOPPING app has connected to it once.
 - Volume cannot be changed while the device is muted, because the device would unmute itself.
 - The device does not tell whether PEQ is on when Home Assistant connects. The PEQ switch is unknown until it changes, and always in fresh connection mode.
 - PEQ filters are shown, but cannot be edited. Scenes can be recalled, but not saved. Use the TOPPING app or the device for that.
@@ -180,6 +181,7 @@ Your entity IDs can differ. Nothing happens if a control is unavailable, for exa
 ## Troubleshooting
 
 - **The device is not found, or setup fails:** close the TOPPING app, check that the DX5 II is on, and check that your proxy is online, close to the DAC and allows active connections.
+- **The DAC does not answer after it was without power:** connect to it once with the TOPPING app, close the app and try again. [More about this](docs/usage.md#after-the-dac-was-without-power).
 - **Controls are unavailable:** look at **Control state**. Often **Device control** is off, or the DAC is in standby.
 - **The volume does not go as high as you want:** check the limit of the active output, and whether the balance is off centre.
 - **You want to use the TOPPING app:** turn off **Monitoring enabled** in the options while you use it.
