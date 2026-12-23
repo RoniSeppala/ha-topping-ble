@@ -40,7 +40,7 @@ Four dashboard cards are included, and they follow your theme. **[See all cards 
 - **Home Assistant 2026.12.2** or newer.
 - An **[ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy/)** with active connections, close to the DAC. This is the recommended connection. See [what has been tested](docs/verification.md).
 
-A Bluetooth adapter connected directly to Home Assistant is [reported not to work](https://github.com/facemanfacey/dx5ii-ble-control) with this DAC. We have not tested it.
+A Bluetooth adapter connected directly to Home Assistant **does not work** with this DAC at the moment. In [our test](docs/verification.md#native-adapter-session-v070) the setup failed, because the Bluetooth software of Linux (BlueZ) sends a message after which the DAC stops answering. The integration cannot prevent that.
 
 <!-- ha-marketplace:exclude-start -->
 

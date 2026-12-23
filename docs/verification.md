@@ -29,9 +29,10 @@ The safety-relevant column is the physical Home Assistant test.
 | Dashboard card of v0.6.1 | Not applicable | Done, in a real browser | Done in persistent mode (ESPHome proxy, v0.6.1) | [Results](#esphome-proxy-session-v061) |
 | Compact, medium and expanded cards | Not applicable | Done, in a real browser | Done in persistent mode (ESPHome proxy, v0.7.0) | [Results](#v070-acceptance-sessions) |
 | Queue of changes, and volume without a status read before it | Not applicable | Done | Done (bridge, v0.7.0, both modes) | [Results](#v070-acceptance-sessions) |
+| Bluetooth adapter connected directly (BlueZ) | Not applicable | Done | **Fails** with BlueZ 5.85. With a changed BlueZ: status and control pass, a persistent connection does not last | [Results](#native-adapter-session-v070) |
 | Sensors and action for the enabled choices | Not applicable | Done | Done (bridge, v0.7.0, both modes; names compared with the menus of the device) | [Results](#v070-acceptance-sessions) |
 
-"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter has not been tested.
+"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter was tested in [one session](#native-adapter-session-v070).
 
 ## Simulated and direct tests
 
@@ -257,4 +258,35 @@ On 23 December 2026 the maintainer supervised two sessions, with all outputs and
 
 v0.7.0 stays a pre-release. v0.7.1 has the same code apart from the version number, with updated documentation.
 
-**Not tested:** a Bluetooth adapter connected directly to Home Assistant ([#155](https://github.com/RoniSeppala/ha-topping-ble/issues/155)), a new installation of v0.7.0, and a screen reader.
+**Not tested:** a new installation of v0.7.0, and a screen reader.
+
+### Native adapter session (v0.7.0)
+
+On 23 December 2026, from 19:18 to 20:08, the maintainer supervised a test without a proxy ([#155](https://github.com/RoniSeppala/ha-topping-ble/issues/155)). All outputs and triggers were disconnected, and the device started at the usual baseline. The MediaTek RZ616 adapter of a Windows PC was passed to Linux in WSL (kernel 6.18.58.1), with BlueZ 5.85 and the Home Assistant 2026.12.2 container. Every connection was recorded with `btmon`. "Changed BlueZ" is the same version without its write to Client Supported Features.
+
+| Area | BlueZ 5.85 | Changed BlueZ |
+| --- | --- | --- |
+| Adapter found, discovery of the device | Pass | Pass |
+| Setup | **Fail**: `cannot_connect`, no answer after the write. The same in the [repeated test](#repeated-test-with-the-unchanged-bluez) without Home Assistant | Pass on the third attempt. The first two failed to connect |
+| Status, compared with the baseline | Not reached | Pass, 4 of 4 in each mode |
+| Mute, unmute, volume from −90 to −85 dB, USB and OPT, HPA BAL and LO BAL, standby and wake, with limits of −82 dB | Not reached | Pass, 11 of 11 in each mode. Persistent 0.1 to 5.4 s, fresh 8 to 21 s |
+| Bluetooth service restarted in persistent mode | Not reached | Pass, full status after 13.4 s |
+| 15 minutes in persistent mode, control off | Not reached | **Fail**: four connections ended after 50 seconds each, and most of the time there was none. The fifth lasted until the end of the test |
+
+The maintainer confirmed that the display followed the changes and that nothing unexpected happened. At the end all status values were the same as at the start. The causes are described under [local adapters and BlueZ](bluetooth.md#local-adapters-and-bluez).
+
+Between the two columns the device was turned off and on. It then answered neither the changed BlueZ nor the maintainer's own Home Assistant with its ESPHome proxy, until the TOPPING app had connected once. That is not related to the adapter, and is followed up in [#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158).
+
+#### Repeated test with the unchanged BlueZ
+
+The first attempt with the unchanged BlueZ could not rule out that the device was already silent for the reason in #158. The maintainer therefore supervised a second test on the same day, from 20:51 to 20:53, with the same adapter and with the outputs isolated. The device had not been without power since the TOPPING app last connected. A small read-only script connected with Bleak 3 times, without Home Assistant, and sent only the status request.
+
+| Order | BlueZ | Result |
+| --- | --- | --- |
+| 1 | Changed | Pass, full status with 49 fields |
+| 2 | 5.85 | **Fail**: no answer to the write to Client Supported Features, and subscribing failed. The status request was not sent |
+| 3 | Changed | Pass, full status with 49 fields. The device had not been turned off |
+
+Both status reads matched the baseline, apart from the sampling rate, which is not a setting. This confirms the write as the cause of the failed setup.
+
+**Limits of both tests:** one adapter, inside WSL, and two attempts with the unchanged BlueZ, of which one was through Home Assistant. Home Assistant OS was not used.

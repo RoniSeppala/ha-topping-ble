@@ -28,7 +28,7 @@ Task numbers are stable identifiers: do not renumber when tasks move or finish. 
 
 ## Phase 1: finished
 
-Phase 1 ends with v0.7.1, the first release without the pre-release flag. Its tasks are under [Done](#done). The native Bluetooth adapter test (1.26) moved to [Phase 2](#phase-2-medium-term). The rules below apply to every later change of the cards.
+Phase 1 ends with v0.7.1, the first release without the pre-release flag. Its tasks are under [Done](#done). The rules below apply to every later change of the cards.
 
 ### Custom card MVP (1.10 to 1.14)
 
@@ -49,7 +49,6 @@ Safety invariants for every card task:
 
 ## Phase 2: medium term
 
-- **Native Bluetooth adapter test** (1.26, [#155](https://github.com/RoniSeppala/ha-topping-ble/issues/155), hardware: yes): find out whether the integration works when Home Assistant uses a Bluetooth adapter directly, through Linux and BlueZ. The issue describes the prepared setup and the steps. The README states the result.
 - **Review the default options**: decide again which values suit a new installation, now that the controls and the card are tested. This covers monitoring, polling interval, device control, the volume limits and the changes that can recall a louder level. New installations already start in persistent mode ([#147](https://github.com/RoniSeppala/ha-topping-ble/issues/147)). Existing installations keep their settings. The maintainer decides about the defaults that affect safety.
 - **One design for all cards, and two new ones** ([#152](https://github.com/RoniSeppala/ha-topping-ble/issues/152)): the issue lists where the cards differ today.
     - The same header on every card: icon, name, power button, and a status line with the online dot, input and sampling rate in the same place. Controls that look the same behave the same, built from shared parts.
@@ -79,7 +78,8 @@ Coarse and expected to change.
 - Repair issues and a reconfigure flow.
 - **Review possible BLE authentication**: after the DAC was without power, it may answer Home Assistant only when the TOPPING app [has connected once](usage.md#after-the-dac-was-without-power). Decide whether the integration should ever handle this itself, including the legal side and how a secret would be stored. Nothing is implemented until the maintainer decides. Also check whether a short power cut has the same effect ([#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158)).
 - **Other firmware versions of the DX5 II**: control is allowed only with V2.63 (Bluetooth firmware 1.04), because nothing else has been tested. This is a precaution, not a known limit of the device. Collect the versions and status fields that users report, compare them with the known ones, and decide how a version is added: after a supervised test, or with an option that states the risk (maintainer decision, because it affects safety). TOPPING offers a downgrade to V2.31, so an older version could also be tested on the maintainer's device, if the maintainer decides that this is worth the risk ([#150](https://github.com/RoniSeppala/ha-topping-ble/issues/150)).
-- Most controls not yet tested through an ESPHome proxy; and, if the native Bluetooth adapter test fails, support for such adapters.
+- Most controls not yet tested through an ESPHome proxy.
+- **Bluetooth adapters connected directly**: blocked by BlueZ, see [the two problems found](bluetooth.md#local-adapters-and-bluez). If BlueZ leaves out its write for this device, find a way to keep a persistent connection open longer than 50 seconds, and test again.
 - Settle overlapping entities before 1.0: the power and mute sensors duplicate the control switches. The four raw sensors that duplicate readable ones are diagnostic and disabled by default since v0.5.0. Removing entities after 1.0 would break automations.
 
 ## Phase 4: polish before 1.0
@@ -153,6 +153,7 @@ Decide first:
 - Compact, medium and expanded cards ([PR 146](https://github.com/RoniSeppala/ha-topping-ble/pull/146)), and the persistent mode as the default of new installations ([PR 149](https://github.com/RoniSeppala/ha-topping-ble/pull/149)).
 - Card documentation (former 1.14, [PR 127](https://github.com/RoniSeppala/ha-topping-ble/pull/127)), and the README and reference for users (former 1.25, [PR 117](https://github.com/RoniSeppala/ha-topping-ble/pull/117)). The installation was followed with the Marketplace in the maintainer's Home Assistant. An installation from scratch is part of [Phase 4](#phase-4-polish-before-10).
 - v0.7.0 [accepted on the physical device](verification.md#v070-acceptance-sessions) in both connection modes, through a Windows PC and through an ESPHome proxy.
+- Native Bluetooth adapter test (1.26, [#155](https://github.com/RoniSeppala/ha-topping-ble/issues/155)): it [does not work](verification.md#native-adapter-session-v070) with the current BlueZ, and the causes are known.
 - Pictures of all cards in the README and on a [separate page](cards.md).
 - Setup error and troubleshooting for a DAC that does not answer after it was without power ([#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158)).
 - Preview releases up to v0.7.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
