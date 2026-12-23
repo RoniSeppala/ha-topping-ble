@@ -134,8 +134,8 @@ Mute, standby, external changes, invalidated sessions, option changes and lifecy
 While a control is running, up to eight other requests wait, and are sent in the order in which they were made:
 
 - **The same setting twice in a row:** only the newest value is kept. The replaced request ends without an error. If the running request already sets that value, nothing more is sent, and both report the same result. With another setting in between, both values are sent, because their order can matter: a lower volume before a change of output must not move behind it.
-- **Mute:** goes before every other waiting request and is never refused because of the limit of eight. It cancels waiting volume changes, unmutes and wakes, because each of them would end the mute. Volume is refused while mute is requested. A temporary mute from a [change that can recall a louder level](usage.md#changes-that-can-recall-a-louder-level) then stays on.
-- **Standby:** cancels every waiting request except mute.
+- **Mute:** goes before every other waiting request and is never refused because of the limit of eight. It cancels unsent volume changes, unmutes and wakes, because each of them would end the mute, and everything that was requested after such a change. Volume is refused while mute is requested. A temporary mute from a [change that can recall a louder level](usage.md#changes-that-can-recall-a-louder-level) then stays on.
+- **Standby:** cancels every other unsent volume change and every waiting request except mute.
 - **A failed, expired or cancelled request** cancels everything that was requested after it, except mute, because later requests may rely on it.
 - **Scenes and remote buttons** never wait, and nothing except mute waits for them, because their result is not known in advance. The request is rejected with an error.
 

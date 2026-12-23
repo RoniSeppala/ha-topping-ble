@@ -104,6 +104,8 @@ BASELINE_REUSE = 0.5
 # a runaway automation is noticed.
 MAX_WAITING = 8
 DROPPED = "Not sent, because the change before it failed"
+MUTE_REQUESTED = "Mute was requested, so this change was not sent"
+STANDBY_REQUESTED = "Not sent, because standby was requested"
 # An unconfirmed power or aptX command fences control until a full status read either
 # confirms the target with unchanged settings or is taken after this window.
 # The window is a design bound (twice the transition wait), not a measured
@@ -130,6 +132,8 @@ class ControlIntent:
     # The resulting level cannot be known before the command is sent.
     recalls: bool
     cancelled: bool = False
+    # Cancelled from outside, which already dropped the requests that relied on it.
+    revoked: bool = False
     # Cancelled only because a newer volume request replaced it before any
     # setter was written: the newer request reports the outcome instead.
     superseded: bool = False
@@ -406,15 +410,22 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
     def invalidate_pending_volume(self) -> None:
         """Revoke volume requests which have not reached Bluetooth."""
-        if self._pending_volume is not None:
-            self._pending_volume.cancelled = True
-            self._pending_volume = None
-        if (
-            self._intent is not None
-            and self._intent.command == CMD_VOLUME
-            and not self._intent.submitted
-        ):
-            self._intent.cancelled = True
+        revoked = False
+        for request in (self._pending_volume, self._intent):
+            if request is not None and request.command == CMD_VOLUME:
+                revoked |= self._revoke(request)
+        self._pending_volume = None
+        if revoked:
+            # At once, because the revoked request ends only later.
+            self._drop_waiting()
+
+    @staticmethod
+    def _revoke(request: ControlIntent) -> bool:
+        """Cancel a request unless it was sent, and return whether that is new."""
+        if request.submitted or request.cancelled:
+            return False
+        request.cancelled = request.revoked = True
+        return True
 
     def _supersede_volume(self) -> None:
         """Replace unsent volume requests with a newer volume request."""
@@ -430,7 +441,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         if self._persistent_monitor is None and intent is not None and not intent.bound:
             # Keep the connection being opened: it writes only the newest value.
             if self._pending_volume is not None:
-                self._pending_volume.cancelled = True
+                self._revoke(self._pending_volume)
                 self._pending_volume = None
             return
         self.invalidate_pending_volume()
@@ -552,7 +563,10 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         if (command, value) == (CMD_MUTE, 1):
             self._make_way_for_mute()
         elif (command, value) == (CMD_POWER, 0):
-            self._drop_waiting(reason="Not sent, because standby was requested")
+            self._drop_waiting(reason=STANDBY_REQUESTED)
+            # Before standby waits, so that nothing louder is sent first and a failure
+            # cannot drop it.
+            self.invalidate_pending_volume()
         waited: WaitingRequest | None = None
         try:
             if self._busy:
@@ -613,30 +627,36 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     def _make_way_for_mute(self) -> None:
         """Revoke every request that mute contradicts, unless it was already sent.
 
-        Changing the volume or waking the device would unmute it again.
+        Changing the volume or waking the device would unmute it again. What was
+        requested after such a change may rely on it, and ends as well.
         """
+        contradicted = False
         for request in (self._pending_volume, self._intent):
             if request is not None:
                 # Also ends a temporary mute without unmuting.
                 request.keep_muted = True
-                if not request.submitted and (
-                    request.command == CMD_VOLUME
-                    or (request.command, request.value)
-                    in ((CMD_MUTE, 0), (CMD_POWER, 1))
-                ):
-                    request.cancelled = True
+                if self._unmutes(request.command, request.value):
+                    contradicted |= self._revoke(request)
         self._pending_volume = None
         for waiting in list(self._waiting):
+            contradicted |= waiting.command != CMD_MUTE and self._unmutes(
+                waiting.command, waiting.value
+            )
             if waiting.command == CMD_MUTE:
                 waiting.superseded = True
-            elif waiting.command == CMD_VOLUME or (
-                (waiting.command, waiting.value) == (CMD_POWER, 1)
-            ):
-                waiting.error = "Mute was requested, so this change was not sent"
+            elif contradicted:
+                waiting.error = MUTE_REQUESTED
             else:
                 continue
             self._waiting.remove(waiting)
         self._wake_waiting()
+
+    @staticmethod
+    def _unmutes(command: int, value: int) -> bool:
+        return command == CMD_VOLUME or (command, value) in (
+            (CMD_MUTE, 0),
+            (CMD_POWER, 1),
+        )
 
     def _drop_waiting(
         self, finished: ControlIntent | None = None, reason: str = DROPPED
@@ -672,11 +692,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
     def _settle_waiting(self, finished: ControlIntent) -> None:
         """Let the requests that wait for a finished change follow it, or drop them."""
-        if finished.error is not None and not (
-            # Revoked by mute, which is no failure.
-            finished.keep_muted and finished.cancelled and not finished.submitted
-        ):
-            self._drop_waiting(finished)
+        if finished.error is not None:
+            if finished.revoked:
+                # Waiting requests that remain, for example mute, do not rely on it.
+                self._wake_waiting()
+            else:
+                self._drop_waiting(finished)
             return
         for waiting in self._waiting:
             waiting.context = self._after(finished, waiting.context)
@@ -771,6 +792,15 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         if finished.recalls:
             # Its result cannot be known beforehand, and has been checked and shown.
             return self.data
+        if (confirmed := self.data_or_none) is not None:
+            try:
+                verify_control(shown, confirmed, finished.command, finished.value)
+            except ProtocolError:
+                # Something else changed, which the check before sending has to notice.
+                pass
+            else:
+                # Includes accepted side effects, for example that waking also unmutes.
+                return confirmed
         try:
             return project_control(shown, finished.command, finished.value)
         except ProtocolError:
@@ -789,9 +819,17 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if type(value) not in (int, float):
                 raise ProtocolError("invalid_volume", "Volume must be numeric")
             attenuation = volume_to_raw(value)
-            step = self.data.raw.get("step") if self.data is not None else None
-            raw = self._volume_for_step(attenuation, step)
+            if queues:
+                # The step may change before its turn.
+                raw = 0
+            else:
+                step = self.data.raw.get("step") if self.data is not None else None
+                raw = self._volume_for_step(attenuation, step)
         except ProtocolError as error:
+            if self._waiting and self._waiting[-1].command == CMD_VOLUME:
+                # The value that it was meant to replace is not wanted any more.
+                self._waiting.pop().error = "Volume request invalidated"
+                self._wake_waiting()
             raise HomeAssistantError(str(error)) from None
         if queues:
             await self._set_waiting_volume(attenuation)
@@ -806,7 +844,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         try:
             await self._await_volume_turn(request)
         except BaseException:
-            if not request.keep_muted:
+            if not request.revoked and request.carrier is None:
                 self._drop_waiting()
             raise
         finally:
@@ -873,7 +911,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if request.superseded:
                 _LOGGER.debug("Volume request superseded by a newer request")
                 return
-            raise HomeAssistantError("Volume request invalidated")
+            raise HomeAssistantError(
+                MUTE_REQUESTED if request.keep_muted else "Volume request invalidated"
+            )
         await self._execute(request)
 
     def confirm_pending(self, status: DeviceStatus) -> bool:
@@ -1078,7 +1118,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             ):
                 # Only a full status read may advance success or clear the
                 # power fence; a persistent mute result is projected state.
-                self.last_success = datetime.now(UTC)
+                if self._persistent_monitor is None or request.submitted:
+                    # A repeated volume may have needed no reading.
+                    self.last_success = datetime.now(UTC)
                 self.confirm_pending(status)
                 self.note_dac_route(status)
             if request.command == CMD_VOLUME and self._pending_volume is not None:
@@ -1110,9 +1152,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if muting and request.submitted:
                 raise HomeAssistantError(f"The device stays muted: {error}") from None
             if request.cancelled and request.keep_muted and not request.submitted:
-                raise HomeAssistantError(
-                    "Mute was requested, so this change was not sent"
-                ) from None
+                raise HomeAssistantError(MUTE_REQUESTED) from None
             if request.expired and not request.submitted:
                 raise HomeAssistantError(
                     "The request expired before it was sent, because the connection "

@@ -131,6 +131,7 @@ async def test_mute_goes_first_and_ends_what_would_unmute(
     runtime = entry.runtime_data
     first = await hold(device, (274, HIGH), runtime.async_set_setting(274, HIGH))
     others = await later(
+        runtime.async_set_setting(368, 1),
         runtime.async_set_volume(-70),
         runtime.async_set_setting(346, 8),
         runtime.async_set_mute(1),
@@ -139,9 +140,9 @@ async def test_mute_goes_first_and_ends_what_would_unmute(
         await runtime.async_set_volume(-90)
     device.release.set()
     results = failures(await asyncio.gather(first, *others, return_exceptions=True))
-    assert results[1] is not None and "Mute was requested" in results[1]
-    assert results[0] is results[2] is results[3] is None
-    assert device.sent == [(274, HIGH), MUTED, (346, 8)]
+    # What was requested after the volume may rely on it.
+    assert results == [None, None, *[coordinator.MUTE_REQUESTED] * 2, None]
+    assert device.sent == [(274, HIGH), MUTED, (368, 1)]
     assert device.mute == 1 and device.settings["volume"] == 151
 
 
@@ -179,7 +180,7 @@ async def test_standby_ends_the_waiting_changes(
     device.release.set()
     results = failures(await asyncio.gather(first, *others, return_exceptions=True))
     assert results[0] is results[3] is None
-    assert results[1:3] == ["Not sent, because standby was requested"] * 2
+    assert results[1:3] == [coordinator.STANDBY_REQUESTED] * 2
     assert [step[0] for step in device.sent] == [274, 256]
 
 
@@ -353,3 +354,100 @@ async def test_a_volume_without_reading_first_obeys_the_limit(
         await entry.runtime_data.async_set_volume(-49.5)
     await entry.runtime_data.async_set_volume(-50)
     assert device.sent == [(258, 100)]
+
+
+@MODES
+@pytest.mark.parametrize("volume", [-70, -40])
+async def test_standby_revokes_a_volume_that_is_not_sent_yet(
+    mode: str, volume: float, setup_control: SetupControl
+) -> None:
+    """Neither the volume nor its failure may come between."""
+    device = RecallDevice()
+    entry = await setup_control(device.configure, mode, **LIMITS)
+    runtime = entry.runtime_data
+    tasks = await later(runtime.async_set_volume(volume), runtime.async_set_power(0))
+    results = failures(await asyncio.gather(*tasks, return_exceptions=True))
+    assert results[0] is not None and results[1] is None
+    assert [step[0] for step in device.sent] == [256]
+
+
+async def test_a_volume_revoked_by_the_device_ends_what_relies_on_it(
+    simulation: Simulation, setup_control: SetupControl
+) -> None:
+    """At once, and without ending what is requested afterwards."""
+    device = RecallDevice()
+    entry = await setup_control(device.configure, "persistent", **LIMITS)
+    runtime = entry.runtime_data
+    before = await later(
+        runtime.async_set_volume(-80), runtime.async_set_route(264, LO_BAL)
+    )
+    simulation.clients[-1].emit(event_frame(330, peq_index=2))
+    after = await later(
+        runtime.async_set_setting(274, HIGH), runtime.async_set_setting(346, 8)
+    )
+    results = failures(await asyncio.gather(*before, *after, return_exceptions=True))
+    assert results[1] == coordinator.DROPPED
+    assert results[0] is not None and results[2:] == [None, None]
+    assert device.sent == [(274, HIGH), (346, 8)]
+
+
+@MODES
+async def test_a_volume_can_follow_a_wake_that_ends_the_mute(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    device.settings["is_on"] = 0
+    device.mute = 1
+    entry = await setup_control(device.configure, mode, **LIMITS)
+    runtime = entry.runtime_data
+    wake = await hold(device, (256, 1), runtime.async_set_power(1))
+    (volume,) = await later(runtime.async_set_volume(-70))
+    device.release.set()
+    await asyncio.gather(wake, volume)
+    assert device.sent == [(256, 1), (258, 140)]
+    assert device.mute == 0
+
+
+@MODES
+async def test_a_volume_can_follow_a_step_change_with_a_hidden_half_decibel(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    device.settings |= {"step": 1, "volume": 75}
+    device.changed_after[370] = {"volume": 151}
+    device.step_status_delay = 0.01
+    entry = await setup_control(device.configure, mode, **LIMITS)
+    runtime = entry.runtime_data
+    step = await hold(device, (370, 0), runtime.async_set_setting(370, 0))
+    (volume,) = await later(runtime.async_set_volume(-70.5))
+    device.release.set()
+    await asyncio.gather(step, volume)
+    assert device.sent == [(370, 0), (258, 141)]
+
+
+@MODES
+async def test_an_invalid_volume_ends_the_waiting_one(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    entry = await setup_control(device.configure, mode, **LIMITS)
+    runtime = entry.runtime_data
+    first = await hold(device, (274, HIGH), runtime.async_set_setting(274, HIGH))
+    (volume,) = await later(runtime.async_set_volume(-60))
+    with pytest.raises(HomeAssistantError):
+        await runtime.async_set_volume(-200)
+    device.release.set()
+    results = failures(await asyncio.gather(first, volume, return_exceptions=True))
+    assert results == [None, "Volume request invalidated"]
+    assert device.sent == [(274, HIGH)]
+
+
+async def test_a_repeated_volume_does_not_count_as_a_status_read(
+    simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    entry = await setup_control(device.configure, "persistent", **LIMITS)
+    runtime = entry.runtime_data
+    before = runtime.last_success, len(simulation.clients[-1].commands)
+    await runtime.async_set_volume(-75.5)
+    assert (runtime.last_success, len(simulation.clients[-1].commands)) == before
