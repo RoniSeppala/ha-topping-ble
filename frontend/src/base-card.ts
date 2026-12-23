@@ -55,6 +55,8 @@ export abstract class BaseCard extends LitElement {
     protected _ids: EntityIds = {};
     /** The entities as the card last saw them. */
     private _seen: (HassEntity | undefined)[] = [];
+    /** The output at the last update, to which a drag belongs. */
+    private _output: string | undefined;
     /** The states from before a lost connection, until new ones arrive. */
     private _staleStates: HomeAssistant["states"] | undefined;
     /** The options of calls that have not settled yet. */
@@ -228,9 +230,14 @@ export abstract class BaseCard extends LitElement {
     protected _checkVolume(): void {
         const range = this._volume();
         const drag = this._drag;
+        const output = (this._entity("outputControl") ?? this._entity("output"))?.state;
+        const moved = output !== this._output;
+        this._output = output;
         if (
             drag &&
             (!range ||
+                // The level was meant for the output before.
+                moved ||
                 range.ceiling < drag.range.ceiling ||
                 range.min !== drag.range.min ||
                 range.step !== drag.range.step)

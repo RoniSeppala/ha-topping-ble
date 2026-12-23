@@ -198,11 +198,18 @@ export class ToppingBleExpandedCard extends ThemedCard {
         window.addEventListener("pointermove", this._moveTurn);
         window.addEventListener("pointerup", this._finishTurn);
         window.addEventListener("pointercancel", this._abortTurn);
+        window.addEventListener("pointerdown", this._abortTurn, { capture: true });
+        window.addEventListener("blur", this._dropTurn);
     }
 
     private _moveTurn = (event: PointerEvent): void => {
         const turn = this._turn;
         const drag = this._drag;
+        if (event.pointerId === turn?.pointer && event.buttons === 0) {
+            // The release was lost, for example to a context menu.
+            this._dropTurn();
+            return;
+        }
         const angle = this._angleOf(event);
         if (!turn || !drag || event.pointerId !== turn.pointer || angle === undefined) {
             return;
@@ -230,9 +237,14 @@ export class ToppingBleExpandedCard extends ThemedCard {
 
     private _abortTurn = (event: PointerEvent): void => {
         if (event.pointerId === this._turn?.pointer) {
-            this._endTurn();
-            this._forgetDrag();
+            this._dropTurn();
         }
+    };
+
+    /** End the turn without sending anything. */
+    private _dropTurn = (): void => {
+        this._endTurn();
+        this._forgetDrag();
     };
 
     private _endTurn(): void {
@@ -240,6 +252,8 @@ export class ToppingBleExpandedCard extends ThemedCard {
         window.removeEventListener("pointermove", this._moveTurn);
         window.removeEventListener("pointerup", this._finishTurn);
         window.removeEventListener("pointercancel", this._abortTurn);
+        window.removeEventListener("pointerdown", this._abortTurn, { capture: true });
+        window.removeEventListener("blur", this._dropTurn);
     }
 
     /** The direction from the middle of the dial, in degrees. */
@@ -441,7 +455,10 @@ export class ToppingBleExpandedCard extends ThemedCard {
         const entity = this._isLive() ? this._entity(group) : undefined;
         const enabled = this._wantedChoices[group] ?? names(entity, "enabled");
         const all = names(entity, "choices") ?? [];
-        const usable = enabled !== undefined && this._value("controlState") === "available";
+        // Home Assistant can have the sensor disabled. The integration checks it anyway.
+        const usable =
+            enabled !== undefined &&
+            (!this._has("controlState") || this._value("controlState") === "available");
         const present = this._present(group);
         const choices = all.map((name): Choice => {
             const active = enabled?.includes(name) ?? false;

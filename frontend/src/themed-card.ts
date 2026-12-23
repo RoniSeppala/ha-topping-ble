@@ -433,16 +433,26 @@ export abstract class ThemedCard extends BaseCard {
         this.requestUpdate();
     }
 
+    /** The kind from before, unless only the other one has an enabled preset. */
+    private _kind(): string {
+        const enabled = this._enabled("enabledCrossfeed");
+        const kinds = CROSSFEED_PRESETS.filter(({ name }) => enabled?.includes(name)).map(
+            ({ type }) => type as string,
+        );
+        return kinds.includes(this._crossfeedType)
+            ? this._crossfeedType
+            : (kinds[0] ?? this._crossfeedType);
+    }
+
     /** Turn the crossfeed on with the preset that the device kept, or off. */
     protected _toggleCrossfeed(): void {
         const type = this._value("crossfeedTypeControl");
         // Reads the present kind, which is the one to return to.
         this._crossfeed();
+        // A preset that waits for its kind must not follow this.
+        this._wantedCrossfeed = undefined;
         if (type !== undefined) {
-            void this._selectOption(
-                "crossfeedTypeControl",
-                type === OFF ? this._crossfeedType : OFF,
-            );
+            void this._selectOption("crossfeedTypeControl", type === OFF ? this._kind() : OFF);
         }
     }
 
@@ -495,7 +505,8 @@ export function checkPeqNames({ peq_names: own }: CardConfig): void {
         if (!PEQ_SLOTS.includes(slot)) {
             throw new Error(`The card option peq_names has the unknown slot ${slot}`);
         }
-        if (typeof name !== "string") {
+        // The editor can leave a cleared name behind without a value.
+        if (name !== undefined && typeof name !== "string") {
             throw new Error(`The name of ${slot} in the card option peq_names must be text`);
         }
     }

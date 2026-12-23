@@ -427,6 +427,16 @@ describe("menu of the choices on the device", () => {
     });
 });
 
+describe("menu without the control state", () => {
+    it("can be used", async () => {
+        const hass = createFullHass({ "sensor.control_state": null });
+        const card = await open(hass, EXPANDED);
+        expect(
+            all(card, ".choice-group button").some((item) => !(item as HTMLButtonElement).disabled),
+        ).toBe(true);
+    });
+});
+
 describe("crossfeed", () => {
     it("selects the kind first, and the preset after it succeeded", async () => {
         const hass = createFullHass();
@@ -515,6 +525,31 @@ describe("crossfeed", () => {
             selected("select.crossfeed_type_control", "Off"),
             selected("select.crossfeed_type_control", "S presets"),
         ]);
+    });
+
+    it("sends no preset after the switch", async () => {
+        const hass = createFullHass({ "select.crossfeed_type_control": { state: "Off" } });
+        const held = holdCalls(hass);
+        const card = await open(hass, EXPANDED);
+        await choose(card, "crossfeed", "S2");
+        await update(card, { "select.crossfeed_type_control": { state: "S presets" } });
+        find(card, ".switch.crossfeed").click();
+        held.forEach((call) => call.resolve());
+        await settle(card);
+        expect(calls(hass)).toEqual([
+            selected("select.crossfeed_type_control", "S presets"),
+            selected("select.crossfeed_type_control", "Off"),
+        ]);
+    });
+
+    it("turns on with a kind that has an enabled preset", async () => {
+        const hass = createFullHass({
+            "select.crossfeed_type_control": { state: "Off" },
+            "sensor.enabled_crossfeed_presets": { state: "S1", attributes: { enabled: ["S1"] } },
+        });
+        const card = await open(hass, EXPANDED);
+        find(card, ".switch.crossfeed").click();
+        expect(calls(hass)).toEqual([selected("select.crossfeed_type_control", "S presets")]);
     });
 
     it("turns on with the C presets if the kind is not known", async () => {
@@ -635,6 +670,12 @@ describe.each([MEDIUM, EXPANDED])("PEQ of %s", (type) => {
         expect(() => card.setConfig(config)).toThrow(message);
     });
 
+    it("accepts a name that was cleared", () => {
+        const card = document.createElement(type) as BaseCard;
+        const config = { type: `custom:${type}`, peq_names: { EQ1: undefined } };
+        expect(() => card.setConfig(config as unknown as CardConfig)).not.toThrow();
+    });
+
     it("offers the names in the editor", () => {
         const { getConfigForm } = customElements.get(type) as unknown as {
             getConfigForm: () => ConfigForm;
@@ -717,6 +758,7 @@ describe("dial", () => {
                 composed: true,
                 cancelable: true,
                 pointerId: 1,
+                buttons: type === "pointerup" ? 0 : 1,
                 ...init,
             }),
         );
@@ -842,6 +884,37 @@ describe("dial", () => {
         turn(share(-60), share(-30), 2);
         pointer(window, "pointerup", { pointerId: 2 });
         pointer(window, "pointerup");
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["a move without a button", () => pointer(window, "pointermove", { ...at(0.9), buttons: 0 })],
+        ["another press", () => pointer(document.body, "pointerdown", at(0.9))],
+        ["the window losing the focus", () => window.dispatchEvent(new Event("blur"))],
+    ])("lets go of the handle if the release was lost, seen by %s", async (_, notice) => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        pointer(find(card, ".grip"), "pointerdown", at(share(-60)));
+        turn(share(-60), share(-40));
+        await card.updateComplete;
+        expect(textOf(card, ".level")).toBe("−40.0 dB");
+        notice();
+        await card.updateComplete;
+        expect(textOf(card, ".level")).toBe("−60.0 dB");
+        turn(share(-40), share(-20));
+        pointer(window, "pointerup", at(share(-20)));
+        await settle(card);
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("sends nothing if the output changed during the turn", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        pointer(find(card, ".grip"), "pointerdown", at(share(-60)));
+        turn(share(-60), share(-40));
+        await update(card, { "select.output_control": { state: "LO SE" } });
+        pointer(window, "pointerup", at(share(-40)));
+        await settle(card);
         expect(hass.callService).not.toHaveBeenCalled();
     });
 

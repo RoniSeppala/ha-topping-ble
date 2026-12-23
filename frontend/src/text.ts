@@ -99,7 +99,7 @@ export const text = {
         no_connection: "There is no connection to the device.",
         confirming: "Waiting for the device to confirm a change.",
         standby: "The device is in standby. Turn it on to use the other controls.",
-        unsupported_firmware: "Control is not supported with the firmware of this device.",
+        unsupported_firmware: "Control has not been tested with the firmware of this device, so it stays off.",
         unsupported_setting: "Control is not supported with the present settings of the device.",
     } as Record<string, string>,
 

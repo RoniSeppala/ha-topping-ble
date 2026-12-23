@@ -214,7 +214,7 @@ export const themedStyles = css`
         width: 18px;
         height: 18px;
         border-radius: 50%;
-        background: #fff;
+        background: var(--on-accent);
         box-shadow: 0 1px 2px rgb(0 0 0 / 35%);
         transition: translate 0.15s;
     }
