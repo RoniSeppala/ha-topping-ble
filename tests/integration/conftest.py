@@ -4,7 +4,7 @@ import asyncio
 import json
 import struct
 import zlib
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import ExitStack
 from pathlib import Path
 from typing import Any, Protocol
@@ -73,6 +73,10 @@ REQUEST = bytes.fromhex(
 )
 
 
+# Must never be logged, stored or shown.
+PEQ_PRESET = "Private preset name"
+
+
 def decode_request(payload: bytes) -> dict[str, Any]:
     """Independently audit the framing and outgoing envelope."""
     assert payload[:4] == b"\x5e\xc7\xff\xfe"
@@ -105,6 +109,23 @@ def event_frame(cmd: int, **data: object) -> bytes:
             "data": data,
         }
     )
+
+
+def peq_content(slot: int, boost: int = 0) -> dict[str, object]:
+    """Return PEQ data with one filter that boosts by tenths of a decibel."""
+    quiet = {"enable": 1, "type": 1, "gain": 0, "frequency": 1000, "q_val": 7071}
+    filters = [{**quiet, "gain": boost}, *[quiet] * 9]
+    gain = {"enable": 1, "gain": 2**25}
+    return {
+        "names": [PEQ_PRESET] * 7,
+        "peq": {
+            "index": slot - 1,
+            "channel": 0,
+            "name": PEQ_PRESET,
+            "gain": {"left": gain, "right": gain},
+            "filters": {"left": filters, "right": filters},
+        },
+    }
 
 
 def status_frame(**settings: object) -> bytes:
@@ -219,6 +240,8 @@ class SimulatedGatt:
         self.timers: list[asyncio.TimerHandle] = []
         self.expected_setters: list[tuple[int, int]] = []
         self.control = False
+        # PEQ queries that the test expects.
+        self.peq_queries = 0
         self.pre_request = FRAME
         self.response = FRAME
         self.chunks = [1, 3, 5, 15]
@@ -323,10 +346,18 @@ class SimulatedGatt:
             assert len(writes) <= 1
         setters = []
         sessions = []
+        peq_sessions = set()
+        queries = 0
         for write in writes:
             assert write.args[0] is self.write
             request = decode_request(write.args[1])
             sessions.append(request["session_id"])
+            if request["cmd"] == 334:
+                assert request["data"] == {}
+                assert write.kwargs == {"response": False}
+                queries += 1
+                peq_sessions.add(request["session_id"])
+                continue
             if request["cmd"] != 278:
                 assert self.control
                 if request["cmd"] in (302, 304, 384, 386):
@@ -395,8 +426,13 @@ class SimulatedGatt:
             assert operations.index("start_notify") < operations.index(
                 "write_gatt_char"
             )
-        assert sessions == list(range(1, len(sessions) + 1))
+        # Only a PEQ query skips the numbers of earlier ones that may be answered late.
+        for previous, session in zip([0, *sessions], sessions, strict=False):
+            assert session == previous + 1 or (
+                session > previous and session in peq_sessions
+            )
         assert setters == self.expected_setters
+        assert queries == self.peq_queries
 
 
 class Simulation:
@@ -432,6 +468,22 @@ class Simulation:
 @pytest.fixture
 def hass_config_dir(hass_tmp_config_dir: str) -> str:
     return hass_tmp_config_dir
+
+
+@pytest.fixture(autouse=True)
+def peq_queries(request: pytest.FixtureRequest) -> Iterator[None]:
+    """Query the PEQ only where the simulated device answers; others count requests."""
+    module = request.module.__name__.rpartition(".")[2]
+    attempts = 3 if module in ("test_peq", "test_recall") else 0
+    with patch.object(transport, "PEQ_ATTEMPTS", attempts):
+        yield
+
+
+@pytest.fixture
+def without_peq_queries(peq_queries: None) -> Iterator[None]:
+    """For a simulated device that does not answer the PEQ query."""
+    with patch.object(transport, "PEQ_ATTEMPTS", 0):
+        yield
 
 
 @pytest.fixture(autouse=True)

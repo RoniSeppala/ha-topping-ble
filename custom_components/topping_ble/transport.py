@@ -1,6 +1,7 @@
 """DX5 II transactions through Home Assistant Bluetooth."""
 
 import asyncio
+import contextlib
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
@@ -18,6 +19,8 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.util.hass_dict import HassKey
 
+from .control import recalls_peq
+from .peq import PeqTracker
 from .protocol import (
     ACTION_COMMANDS,
     CMD_APTX,
@@ -39,10 +42,12 @@ from .protocol import (
     SCENE_COMMANDS,
     CommandAcknowledgement,
     DeviceStatus,
+    PeqReply,
     PersistentDecoder,
     ProtocolError,
     StatusEvent,
     UnrecognisedEvent,
+    answers_peq,
     build_request,
     project_control,
     verify_control,
@@ -92,6 +97,19 @@ DISCONNECT_TIMEOUT = 10
 BLUETOOTH_RESTART_DELAY = 15
 # Delays between attempts to reconnect or to release a failed connection.
 BACKOFF = (5, 15, 30, 60, 120, 300)
+
+
+# Consecutive unanswered PEQ queries after which they stop until a reload, because
+# each of them costs the connection.
+PEQ_ATTEMPTS = 3
+# How long a control waits for a PEQ reply which it does not need. Recorded replies
+# took up to 1.2 seconds.
+PEQ_HANDOVER = 2
+
+
+def queries_peq(peq: PeqTracker, status: DeviceStatus) -> bool:
+    """Whether the PEQ can be queried in the reported state."""
+    return peq.failures < PEQ_ATTEMPTS and answers_peq(status)
 
 
 class CommunicationError(Exception):
@@ -630,6 +648,10 @@ async def async_retry_cleanup(hass: HomeAssistant, address: str) -> bool:
             _schedule_cleanup_retry(hass, address.upper(), transaction)
 
 
+# None is the result of a PEQ query which was given up for a control.
+type _Result = DeviceStatus | CommandAcknowledgement | PeqReply | None
+
+
 class PersistentSession(_Transaction):
     """One validated subscription, accepting at most one outstanding response."""
 
@@ -650,9 +672,7 @@ class PersistentSession(_Transaction):
         self._decoder = PersistentDecoder()
         self._partial_timer: asyncio.TimerHandle | None = None
         self._partial_done: asyncio.Future[None] | None = None
-        self._response: asyncio.Future[DeviceStatus | CommandAcknowledgement] | None = (
-            None
-        )
+        self._response: asyncio.Future[_Result] | None = None
         self._next_session_id = 1
         self._session_id = 1
         self._command = CMD_STATUS
@@ -664,6 +684,13 @@ class PersistentSession(_Transaction):
         self.single_read = False
         self._write: BleakGATTCharacteristic | None = None
         self._accepting = True
+        # Receives every PEQ message. Without it, the PEQ is not queried either.
+        self.peq: PeqTracker | None = None
+
+    def track_peq(self, peq: PeqTracker) -> None:
+        """Report to a tracker, and recognise late replies to its earlier queries."""
+        self.peq = peq
+        self._decoder.abandoned = peq.abandoned
 
     def invalidate(self, reason: str) -> None:
         """End the session for a reason outside the current operation."""
@@ -694,6 +721,11 @@ class PersistentSession(_Transaction):
     def awaiting_response(self) -> bool:
         """Whether the outstanding request has not been answered yet."""
         return self._response is not None and not self._response.done()
+
+    @property
+    def awaiting_status(self) -> bool:
+        """Whether a full status is still to come."""
+        return self.awaiting_response and self._command == CMD_STATUS
 
     def check_live(self) -> None:
         """Reject a request or result from an invalidated session."""
@@ -774,9 +806,13 @@ class PersistentSession(_Transaction):
                     self._on_event(message)
             for message in messages:
                 if isinstance(message, StatusEvent):
+                    if message.field == "peq_index" and self.peq is not None:
+                        self.peq.report(message.field, message.value)
                     if message.field not in ROUTING_FIELDS:
                         self._on_event(message)
                 elif isinstance(message, UnrecognisedEvent):
+                    if message.command == CMD_PEQ_STATE and self.peq is not None:
+                        self.peq.notice(message.peq)
                     if self._on_unrecognised is not None:
                         self._on_unrecognised(message)
                 else:
@@ -802,6 +838,68 @@ class PersistentSession(_Transaction):
         assert isinstance(status, DeviceStatus)
         return status
 
+    async def read_peq(self) -> bool:
+        """Query the PEQ slot, gain and filters, which the status does not hold.
+
+        Returns whether the device answered, or False if a control had to go first.
+        """
+        assert self.peq is not None
+        if self.peq.control_waiting.is_set():
+            return False
+        self.peq.query()
+        handover = self._loop.create_task(self._hand_over(self.peq.control_waiting))
+        try:
+            reply = await self._exchange(CMD_PEQ_STATE, {})
+        except asyncio.CancelledError:
+            self.peq.abandoned.add(self._session_id)
+            raise
+        except CommunicationError as error:
+            self.peq.abandoned.add(self._session_id)
+            if error.reason != "manual_reconnect":
+                self.peq.failed()
+            raise
+        finally:
+            handover.cancel()
+        if reply is None:
+            return False
+        assert isinstance(reply, PeqReply)
+        self.peq.answer(reply.state)
+        return True
+
+    async def read_peq_for_control(self) -> None:
+        """Query the PEQ before a control whose checks need it."""
+        if not await self.read_peq():
+            # Only a mute or standby request can overtake a control in progress.
+            raise ControlRejected(
+                "Mute or standby was requested", "control", "not_ready"
+            )
+
+    async def _hand_over(self, control_waiting: asyncio.Event) -> None:
+        """Stop waiting for an unanswered PEQ query when a control needs the link."""
+        await control_waiting.wait()
+        await asyncio.sleep(PEQ_HANDOVER)
+        while self._partial_done is not None:
+            # The reply may be arriving. An incomplete one ends the session.
+            await asyncio.wait(
+                (self._partial_done, self.lost), return_when=asyncio.FIRST_COMPLETED
+            )
+        if self._command == CMD_PEQ_STATE and self.awaiting_response:
+            assert self._response is not None
+            self._decoder.abandoned.add(self._session_id)
+            self._response.set_result(None)
+
+    async def _read_recalled_peq(self, status: DeviceStatus, *, recalls: bool) -> None:
+        """Read the PEQ after a control, if its slot may have changed.
+
+        A recall is not reported, and an event may stem from the time before it.
+        """
+        if (
+            self.peq is not None
+            and (recalls or self.peq.stale)
+            and queries_peq(self.peq, status)
+        ):
+            await self.read_peq()
+
     async def set_control(
         self,
         command: int,
@@ -815,6 +913,7 @@ class PersistentSession(_Transaction):
         verify_on_session: bool = False,
         on_acknowledged: Callable[[DeviceStatus], None] | None = None,
         resolve: Callable[[], int] | None = None,
+        read_peq: bool = False,
     ) -> DeviceStatus:
         """Perform one absolute command on a validated connection.
 
@@ -826,6 +925,9 @@ class PersistentSession(_Transaction):
         arguments = {field: value}
         build_request(command, 1, arguments)
         async with self._controlling(command):
+            if read_peq:
+                # Before the status, which must be recent when the command is written.
+                await self.read_peq_for_control()
             before = await self.read_status() if baseline is None else baseline
             fresh_status = before if baseline is None else None
             prepared_at = self._loop.time()
@@ -909,6 +1011,12 @@ class PersistentSession(_Transaction):
                     # In fresh mode the device continues a message cut off by the
                     # disconnection on the next connection.
                     await self._await_follow_up(FOLLOW_UP_EVENTS[command])
+                if recalls := recalls_peq(before, command):
+                    # Recorded: a recall takes effect some time after its reply.
+                    await asyncio.sleep(RECALL_SETTLE)
+                    self.check_live()
+                if recalls or command == CMD_PEQ_SLOT:
+                    await self._read_recalled_peq(before, recalls=recalls)
                 after = await self.read_status()
             verify_control(before, after, command, value)
             # The reply is the only confirmation of a PEQ setting.
@@ -928,6 +1036,8 @@ class PersistentSession(_Transaction):
         policy: Callable[[DeviceStatus], None],
         submitted: Callable[[DeviceStatus], None],
         unmute_policy: Callable[[DeviceStatus], None] | None,
+        *,
+        read_peq: bool = False,
     ) -> DeviceStatus:
         """Perform one command whose resulting level is only known afterwards.
 
@@ -939,6 +1049,8 @@ class PersistentSession(_Transaction):
         )
         build_request(command, 1, arguments)
         async with self._controlling(command):
+            if read_peq:
+                await self.read_peq_for_control()
             before = await self.read_status()
             self._check_control_events(before)
             if arguments and before.raw.get(CONTROL_ARGUMENTS[command][0]) == value:
@@ -956,7 +1068,9 @@ class PersistentSession(_Transaction):
                 def mark_submitted() -> None:
                     assert self._control_events is not None
                     self._control_events.clear()
-                    submitted(before)
+                    if data != {"is_mute": 0}:
+                        # Unmuting recalls nothing, so what was read since then holds.
+                        submitted(before)
 
                 result = await self._exchange(
                     cmd,
@@ -989,6 +1103,11 @@ class PersistentSession(_Transaction):
                 SCENE_SETTLE if command in SCENE_COMMANDS else RECALL_SETTLE
             )
             self.check_live()
+            await self._read_recalled_peq(
+                current,
+                # The boost decides about unmuting, so an earlier answer is not enough.
+                recalls=unmute_policy is not None or recalls_peq(before, command),
+            )
             assert self._control_events is not None
             settled = len(self._control_events)
             after = await self.read_status()
@@ -1108,10 +1227,13 @@ class PersistentSession(_Transaction):
     ) -> None:
         assert self._control_events is not None
         changed = None if command is None else CONTROL_ARGUMENTS[command][0]
+        # The filters of a recalled slot may follow, and are read again anyway.
+        recalls = command is not None and recalls_peq(status, command)
         for event in self._control_events:
             if isinstance(event, UnrecognisedEvent):
                 if command is not None and (
                     FOLLOW_UP_EVENTS.get(command) == event.command
+                    or (recalls and event.command == CMD_PEQ_STATE)
                 ):
                     # The contents are not used: a correlated status follows.
                     continue
@@ -1186,7 +1308,7 @@ class PersistentSession(_Transaction):
         arguments: Mapping[str, object],
         before_write: Callable[[], None] | None = None,
         on_submit: Callable[[], None] | None = None,
-    ) -> DeviceStatus | CommandAcknowledgement:
+    ) -> _Result:
         """Send a single correlated request using the bounded transport steps."""
         self.check_live()
         assert self.client is not None and self._write is not None
@@ -1196,9 +1318,7 @@ class PersistentSession(_Transaction):
             )
         self._request_active = True
         client, write = self.client, self._write
-        response: asyncio.Future[DeviceStatus | CommandAcknowledgement] = (
-            self._loop.create_future()
-        )
+        response: asyncio.Future[_Result] = self._loop.create_future()
 
         async def transmit() -> None:
             while self._partial_done is not None:
@@ -1208,6 +1328,9 @@ class PersistentSession(_Transaction):
                 self.check_live()
             self.check_live()
             session_id = self._next_session_id
+            while command == CMD_PEQ_STATE and session_id in self._decoder.abandoned:
+                # A late reply to an earlier query must not answer this one.
+                session_id += 1
             if session_id > 65535:
                 self.invalidate("session_ids_exhausted")
                 self.check_live()
@@ -1218,7 +1341,7 @@ class PersistentSession(_Transaction):
             if before_write is not None:
                 before_write()
             self._session_id = session_id
-            self._next_session_id += 1
+            self._next_session_id = session_id + 1
             self._command = command
             self._arguments = arguments
             self._response = response
@@ -1229,7 +1352,9 @@ class PersistentSession(_Transaction):
 
         try:
             await self._step(
-                "write_status" if command == CMD_STATUS else "write_control",
+                "write_status"
+                if command in (CMD_STATUS, CMD_PEQ_STATE)
+                else "write_control",
                 transmit(),
                 WRITE_TIMEOUT,
                 self.lost,
@@ -1305,14 +1430,27 @@ async def async_persistent_session(
 
 
 async def async_get_status(
-    hass: HomeAssistant, address: str, *, purpose: Purpose = "status"
+    hass: HomeAssistant,
+    address: str,
+    *,
+    purpose: Purpose = "status",
+    peq: PeqTracker | None = None,
 ) -> DeviceStatus:
-    """Retrieve one validated status on a single temporary connection."""
+    """Retrieve one validated status on a single temporary connection.
+
+    With a tracker the PEQ is read too. A failure of that leaves the status valid.
+    """
     session = PersistentSession(lambda _: None, lambda: None)
     session.purpose = purpose
     session.single_read = True
+    if peq is not None:
+        session.track_peq(peq)
     async with async_persistent_session(hass, address, session, strict_cleanup=True):
-        return await session.read_status()
+        status = await session.read_status()
+        if peq is not None and queries_peq(peq, status):
+            with contextlib.suppress(CommunicationError):
+                await session.read_peq()
+        return status
 
 
 async def async_set_control(
@@ -1327,14 +1465,24 @@ async def async_set_control(
     on_acknowledged: Callable[[DeviceStatus], None] | None = None,
     resolve: Callable[[], int] | None = None,
     recall: Recall | None = None,
+    peq: PeqTracker | None = None,
+    read_peq: bool = False,
 ) -> DeviceStatus:
     """Complete an entire control operation on a single temporary connection."""
     session = PersistentSession(lambda _: None, lambda: None)
     session.purpose = "control"
+    if peq is not None:
+        session.track_peq(peq)
     async with async_persistent_session(hass, address, session, strict_cleanup=True):
         if recall is not None:
             return await session.recall(
-                command, value, authorised, policy, submitted, recall.unmute_policy
+                command,
+                value,
+                authorised,
+                policy,
+                submitted,
+                recall.unmute_policy,
+                read_peq=read_peq,
             )
         return await session.set_control(
             command,
@@ -1345,4 +1493,5 @@ async def async_set_control(
             verify_on_session=True,
             on_acknowledged=on_acknowledged,
             resolve=resolve,
+            read_peq=read_peq,
         )

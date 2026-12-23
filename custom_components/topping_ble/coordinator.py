@@ -32,9 +32,11 @@ from .const import (
 )
 from .control import (
     balance_offset,
+    depends_on_peq,
     effective_limit,
     is_recall,
     mutes_first,
+    recalls_peq,
     validate_policy,
     validate_recall,
     validate_recalled,
@@ -43,6 +45,7 @@ from .control import (
     volume_in_half_db,
     volume_to_raw,
 )
+from .peq import PeqTracker
 from .persistent import PersistentMonitor
 from .protocol import (
     ACTION_COMMANDS,
@@ -51,11 +54,14 @@ from .protocol import (
     CMD_BALANCE,
     CMD_GAIN,
     CMD_MUTE,
+    CMD_PEQ_ENABLE,
+    CMD_PEQ_SLOT,
     CMD_POWER,
     CMD_STEP,
     CMD_VOLUME,
     CONTROL_ARGUMENTS,
     EFFECT_COMMANDS,
+    KEY_PEQ,
     LEVEL_OPTIONS,
     PLAIN_COMMANDS,
     RANGE_OPTIONS,
@@ -77,6 +83,7 @@ from .transport import (
     async_get_status,
     async_retry_cleanup,
     async_set_control,
+    queries_peq,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -166,14 +173,17 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         self._shutdown_lock = asyncio.Lock()
         self._shutdown_complete = False
         self._stopping = False
-        # PEQ settings reported on the present persistent connection.
-        self.peq_state: dict[str, int] = {}
+        self.peq = PeqTracker(self._on_peq_change)
         self._recovery: asyncio.TimerHandle | None = None
         self._persistent_monitor = (
             PersistentMonitor(self, POLLING_INTERVALS[mode])
             if self.persistent and self.monitoring_enabled
             else None
         )
+
+    def _on_peq_change(self) -> None:
+        if self.last_update_success and not self._stopping:
+            self.async_update_listeners()
 
     @property
     def stopping(self) -> bool:
@@ -212,7 +222,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
     @property
     def effective_volume_limit(self) -> float | None:
-        """Current output's maximum in displayed decibels, less any balance offset."""
+        """Current output's maximum in decibels, less the balance and PEQ boost."""
         if self.data is None:
             return None
         gain = self.data.raw["headphone_gain"]
@@ -222,7 +232,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         if limit is None:
             return None
         if self.data.raw.get("balance") in BALANCE_VALUES:
-            limit = min(198, limit + balance_offset(self.data))
+            limit = min(198, limit + balance_offset(self.data) + self.peq.boost())
         return -limit / 2
 
     @property
@@ -305,7 +315,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         status = self.data_or_none
         if status is None:
             return None
-        return status.raw.get(field, self.peq_state.get(field))
+        return status.raw.get(field, self.peq.reported.get(field))
 
     def invalidate_pending_volume(self) -> None:
         """Revoke volume requests which have not reached Bluetooth."""
@@ -433,7 +443,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                         )
                     ):
                         self._intent.keep_muted = True
-                        await self._control_finished.wait()
+                        # Do not let it wait for a PEQ query that is not answered.
+                        with self.peq.let_pass(True):
+                            await self._control_finished.wait()
                         self.invalidate_pending_volume()
             except TimeoutError:
                 raise HomeAssistantError(
@@ -570,7 +582,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         def unmute_policy(status: DeviceStatus) -> None:
             if request.keep_muted:
                 raise ProtocolError("policy_rejected", "Mute was requested")
-            validate_recalled(status, self._options)
+            if not self.peq.current:
+                raise ProtocolError(
+                    "policy_rejected", "The boost of the active PEQ slot is not known"
+                )
+            validate_recalled(status, self._options, peq_boost=self.peq.boost())
 
         recall: Recall | None = None
         if self._recalls(request):
@@ -580,16 +596,27 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 else None
             )
         muting = recall is not None and recall.unmute_policy is not None
+        cleanup_failed = False
 
         def policy(status: DeviceStatus) -> None:
             if recall is not None:
-                if button_function(status, request.command) != button_function(
-                    request.context, request.command
-                ):
+                function = button_function(status, request.command)
+                if function != button_function(request.context, request.command):
                     raise ProtocolError(
                         "state_mismatch", "The function of this button has changed"
                     )
-                validate_recall(status, request.command, request.value, self._options)
+                if muting and not queries_peq(self.peq, status):
+                    raise ProtocolError(
+                        "policy_rejected",
+                        "The device does not report its PEQ, so it would stay muted",
+                    )
+                validate_recall(
+                    status,
+                    request.command,
+                    request.value,
+                    self._options,
+                    peq_boost=self.peq.boost(turning_on=function == KEY_PEQ),
+                )
                 # The path was chosen for the shown state, so that must still hold.
                 mute = request.context.raw["is_mute"]
                 assert type(mute) is int
@@ -600,7 +627,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 request.command,
                 request.value,
                 self._options,
-                peq_index=self.peq_state.get("peq_index"),
+                peq_index=self.peq.reported.get("peq_index"),
+                peq_boost=self.peq.boost(turning_on=request.command == CMD_PEQ_ENABLE),
             )
             if request.command in (
                 CMD_VOLUME,
@@ -624,6 +652,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
         def submitted(before: DeviceStatus) -> None:
             request.submitted = True
+            if recalls_peq(before, request.command):
+                self.peq.forget_slot()
+            elif request.command == CMD_PEQ_SLOT:
+                # The device normally sends the new filters after the reply.
+                self.peq.stale = True
             if request.command in (CMD_POWER, CMD_APTX):
                 self.hass.data.setdefault(_PENDING, {})[self.address] = (
                     before,
@@ -652,15 +685,20 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 )
             else:
                 try:
-                    async with asyncio.timeout(
-                        min(
-                            CONTROL_WAIT_TIMEOUT,
-                            max(
-                                0, request.deadline - asyncio.get_running_loop().time()
-                            ),
-                        )
+                    with self.peq.let_pass(
+                        not depends_on_peq(request.command, request.value)
                     ):
-                        await self._operation.acquire()
+                        async with asyncio.timeout(
+                            min(
+                                CONTROL_WAIT_TIMEOUT,
+                                max(
+                                    0,
+                                    request.deadline
+                                    - asyncio.get_running_loop().time(),
+                                ),
+                            )
+                        ):
+                            await self._operation.acquire()
                     acquired = True
                 except TimeoutError:
                     pass
@@ -687,6 +725,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                         else None
                     ),
                     recall=recall,
+                    peq=self.peq,
+                    read_peq=depends_on_peq(request.command, request.value)
+                    and queries_peq(self.peq, request.context),
                 )
             if self._stopping:
                 raise HomeAssistantError("Device entry is stopping")
@@ -718,6 +759,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     )
             self.async_set_updated_data(status)
         except ControlRejected as error:
+            cleanup_failed = error.cleanup_failed
             if error.cleanup_failed:
                 self.invalidate_pending_volume()
                 self.async_set_update_error(UpdateFailed(str(error)))
@@ -731,8 +773,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 raise HomeAssistantError(f"The device stays muted: {error}") from None
             raise HomeAssistantError(str(error)) from None
         except CommunicationError as error:
+            cleanup_failed = error.cleanup_failed
             if error.reason not in ("busy", "not_ready"):
                 self.invalidate_pending_volume()
+                if request.submitted:
+                    # Also what was reported since the write may not be the result.
+                    self.peq.clear()
                 self.async_set_update_error(UpdateFailed(str(error)))
                 if not error.cleanup_failed:
                     self._schedule_recovery()
@@ -746,6 +792,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             raise HomeAssistantError(str(error)) from None
         except asyncio.CancelledError:
             self.invalidate_pending_volume()
+            if request.submitted:
+                self.peq.clear()
             if not self._stopping:
                 self.async_set_update_error(UpdateFailed("Control request cancelled"))
                 self._schedule_recovery()
@@ -753,6 +801,17 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         finally:
             if acquired:
                 self._operation.release()
+            known = self.data_or_none
+            if (
+                request.submitted
+                and not cleanup_failed
+                and self._recovery is None
+                and known is not None
+                and self.peq.stale
+                and queries_peq(self.peq, known)
+            ):
+                # Another slot was reported after the filters were read.
+                self._schedule_recovery()
             self._control_task = None
             self._intent = None
             self._control_finished.set()
@@ -793,6 +852,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                         purpose="initial_refresh"
                         if self.last_success is None
                         else "poll",
+                        peq=self.peq,
                     )
         except CommunicationError as error:
             self.invalidate_pending_volume()

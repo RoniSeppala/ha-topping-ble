@@ -22,7 +22,7 @@ Establishing the concurrent BLE connection limit would require a separately auth
 
 ## Entities
 
-The integration creates one device for each configured Bluetooth address. Its entities share status retrieval and have stable identifiers across restarts and reloads. Twelve read-only monitoring entities report status:
+The integration creates one device for each configured Bluetooth address. Its entities share status retrieval and have stable identifiers across restarts and reloads. Thirteen read-only monitoring entities report status:
 
 | Entity | Recorded example | Interpretation |
 | --- | --- | --- |
@@ -38,8 +38,22 @@ The integration creates one device for each configured Bluetooth address. Its en
 | Volume memory | Follow output | `volume_memory_mode`: Follow input, Follow output or Disabled |
 | Output mode | PRE | `mode`: PRE (adjustable volume) or DAC (fixed level), as observed on the line outputs |
 | Sampling rate | 48.0 kHz | `sampling`: the eight measured PCM rates from 44.1 to 384 kHz |
+| PEQ maximum boost | 6.5 dB | The most that the active PEQ slot can add at any frequency, see [PEQ slot and filters](#peq-slot-and-filters) |
 
 Power and mute interpret 0 as off and 1 as on. Other codes are shown as unknown. Input and output labels use the [verified code mappings](protocol.md#status-interpretation). Unknown codes remain visible in the corresponding raw sensor or `code` attribute. Raw values have no assigned unit or conversion. Volume step, volume memory and output mode use the read semantics recorded in [additional supervised status observations](control-protocol.md#additional-supervised-status-observations) on firmware V2.63; other codes, missing fields and invalid values are shown as unknown. Sampling rate uses the [measured codes](protocol.md#sampling-codes). It keeps the last rate after playback stops, so it does not show that audio is playing, and it is unknown in standby, without a signal and for DSD or rates above 384 kHz.
+
+### PEQ slot and filters
+
+The full status does not hold the PEQ, so the integration reads it with a second query after connecting and with every regular status read. It does so only while the device is awake and has the [verified firmware](#device-control). The query changes nothing on the device.
+
+- **PEQ slot** shows the active slot, and **PEQ maximum boost** its largest possible boost. The attributes `slot`, `left` and `right` hold the slot number, and for each channel the gain and the ten filters with type, gain, frequency and Q. The recorder does not store `left` and `right`.
+- The boost is the slot gain plus the gain of every enabled filter that boosts, plus the overshoot of steep shelf filters, for the louder channel. The filters rarely add up at one frequency, so **the real boost is usually lower**. It does not depend on whether PEQ is on.
+- Known filter types are peaking, low shelf and high shelf. With another type the boost is shown as unknown, and the limits cannot include it.
+- **PEQ on/off is not part of the reply.** It stays unknown after connecting until the device reports it. The only known way to read it is to send a setting again, and the integration never sends settings by itself.
+- The reply also holds your preset names. They are never logged, stored or shown.
+- If the device does not answer the query, the slot and boost are unknown until a later query succeeds, and the last known boost still counts for the limits. After three failures in a row the integration stops asking until it is reloaded. Monitoring continues.
+- Muting, standby and other changes that do not need the PEQ wait at most two seconds for a query that is not answered.
+- With **Any time, within the volume limits**, a [change that can recall a louder level](#changes-that-can-recall-a-louder-level) unmutes only if the filters of the active slot are certain. If another slot is reported meanwhile, or the filters cannot be read, the device stays muted. If the device has stopped answering the query, the change is rejected before anything is sent.
 
 Two buttons manage communication with the device: **Retrieve status** in fresh mode and **Reconnect** in persistent mode (see [connection lifecycle](#connection-lifecycle-and-polling)).
 
@@ -90,8 +104,8 @@ The integration uses Home Assistant to resolve the device address and select the
 | Connection establishment, including retries | 25 seconds |
 | Write capacity negotiation | 2 seconds |
 | Notification subscription | 5 seconds |
-| Status request transmission | 5 seconds |
-| Status response | 10 seconds |
+| Status or PEQ request transmission | 5 seconds |
+| Status or PEQ response | 10 seconds |
 | Notification cleanup | 5 seconds |
 | Disconnection | 10 seconds |
 | Normal polling | 15, 30 or 60 seconds (default 60) |
@@ -141,7 +155,7 @@ Pause, unload, reload, shutdown, connection-mode changes and manual reconnect al
 
 If an operation exceeds its deadline, the integration cancels it and waits within the cleanup budget for the backend to settle. If the operation or disconnection remains unresolved, cleanup-only retries continue with bounded backoff, even while monitoring is paused or the entry has been unloaded. The previous owner must resolve before another connection can start. At Home Assistant shutdown the integration makes a bounded final cleanup attempt.
 
-The integration communicates only with the selected address. It uses a status query with an empty data object and a distinct positive session identifier for each request on a retained connection. There is no automatic pairing, request splitting or fallback to a different write method. Neither button changes device settings.
+The integration communicates only with the selected address. It uses a status query and a PEQ query, both with an empty data object, and a distinct positive session identifier for each request on a retained connection. There is no automatic pairing, request splitting or fallback to a different write method. Neither button changes device settings.
 
 ## Device control
 
@@ -162,7 +176,7 @@ Twelve further selectors and two switches cover the device setup: **Display lang
 The 35 **range** switches decide which inputs, outputs, PCM filters, PEQ slots and crossfeed presets the device offers. Enable the ones you need in the entity settings. They need PRE mode, and no volume limit:
 
 - The choice in use cannot be disabled, because the device would switch to another one at once. Select another choice first. At least one choice therefore always stays enabled.
-- The PEQ slot in use is unknown until the device reports it, so disabling a PEQ range is rejected until then. Enabling is always possible.
+- If the PEQ slot in use is unknown, disabling a PEQ range is rejected. Enabling is always possible.
 - **Input control** and **Output control** offer only the enabled inputs and outputs.
 - The device stores each range as a whole. If it changed on the device since the last status, the request is rejected, so that it cannot undo that change.
 - EQ8 to EQ10 can be included in the range, but **PEQ slot** cannot select them, because no such selection has been captured.
@@ -176,12 +190,12 @@ The 35 **range** switches decide which inputs, outputs, PCM filters, PEQ slots a
 
 **PEQ**, **PEQ slot**, **Crossfeed**, **Crossfeed C preset** and **Crossfeed S preset** change the sound itself, so they have their own rules:
 
-- **A PEQ slot can boost the signal beyond the volume setting, and the status does not show by how much.** The configured limits cannot include that boost, so the sound can become louder although the volume stays within its limit. Turning PEQ off can also make it louder, if the slot lowers the level. Lower the volume before changing them for the first time.
+- **A PEQ slot can boost the signal beyond the volume setting.** The [volume limits](#maximum-volume-limits) include the largest possible boost of the active slot. The filters of another slot are read only after it has been selected, so **selecting a slot can make the sound louder than the limit**. The controls then reject every louder change. Turning PEQ off can also make the sound louder, if the slot lowers the level. Lower the volume before changing them for the first time.
 - Every change needs the limits of all active outputs, and the current volume must be within them. The controls are unavailable in standby and in fixed DAC mode. They work while muted, except Crossfeed C preset, which has not been tested under mute. Each preset control is available only while Crossfeed is set to its presets.
-- The status holds neither the PEQ slot nor PEQ on/off. Both are shown as unknown until the device reports them on the present persistent connection, which it does after a change made here or at the front panel and, for some changes, after an output change. In fresh mode they stay unknown. Changes made while they are unknown are still confirmed by the device's reply. While PEQ is unknown, Home Assistant shows separate on and off buttons (lightning bolts) instead of a toggle.
-- Because the current value is not reliable, a PEQ command is always sent, even when the value looks unchanged. A slot change takes about two seconds longer than other changes, because the device then sends an extra message that must arrive before the next command. That message holds your preset names, which are never logged or stored.
+- PEQ on/off is unknown until the device reports it on the present persistent connection, which it does after a change made here or at the front panel and, for some changes, after an output change. In fresh mode it stays unknown. Changes made while it is unknown are still confirmed by the device's reply. While PEQ is unknown, Home Assistant shows separate on and off buttons (lightning bolts) instead of a toggle.
+- Because the current value is not reliable, a PEQ command is always sent, even when the value looks unchanged. A slot change takes about two seconds longer than other changes, because the device then sends the filters of the new slot, which must arrive before the next command.
 
-**PEQ memory** and **Crossfeed memory** decide whether the device keeps a separate PEQ or crossfeed state per input or per output. Changing them can recall another PEQ slot or crossfeed type, so the rules above apply. The volume does not change. The device does not report which PEQ slot it recalled, so the slot is unknown afterwards.
+**PEQ memory** and **Crossfeed memory** decide whether the device keeps a separate PEQ or crossfeed state per input or per output. Changing them can recall another PEQ slot or crossfeed type, so the rules above apply. The volume does not change. The device does not report which PEQ slot it recalled, so the integration reads it again.
 
 Existing read-only sensors retain their identifiers. Setup, reload, restart, pause, recovery and entity restoration send no setters.
 
@@ -229,6 +243,8 @@ The form shows the stored limits, and clearing a field unsets that limit. An uns
 For combined outputs the strictest applicable limit applies. In 1 dB mode a half-decibel ceiling remains binding, so a −75.5 dB limit permits −76 dB and quieter. A fixed-level DAC operation requires explicit 0 dB limits for all affected physical line outputs.
 
 A limit is required for wake, unmute, routing and volume increases; a quieting adjustment can be made without a complete set of limits if it respects every configured limit on the active outputs. With a configured limit, a volume setter must request a value at or below it, even if the device currently exceeds it. Mute-on and standby remain possible in the verified configuration.
+
+The limits also include what the volume setting does not show: the balance offset, and the largest possible boost of the active [PEQ slot](#peq-slot-and-filters). PEQ counts as on while on/off is unknown. With a boost of 6 dB and a limit of −50 dB, the loudest accepted volume is −56 dB. The integration can therefore reject a change that an earlier version accepted. Changes that end the present boost are not held back by it: turning PEQ off, and selecting or recalling another slot. An unknown boost counts as none. In fixed DAC mode the boost does not count, because that mode already needs 0 dB limits.
 
 The volume entity reports its effective maximum as an attribute. Limits are enforced on integration actions, including automations. They do not change the device automatically or constrain another controller or the physical knob.
 

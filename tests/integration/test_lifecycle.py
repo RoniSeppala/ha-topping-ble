@@ -60,6 +60,8 @@ EXPECTED_STATES = {
     "volume_memory": "Follow output",
     "output_mode": "PRE",
     "sampling_rate": "48.0",
+    # Unknown, as the PEQ is only queried in test_peq.py.
+    "peq_boost": "unknown",
 }
 # Every entity of the integration, by platform. Entity identifiers build on these
 # keys, so renaming or removing one breaks existing automations and dashboards.
@@ -126,6 +128,7 @@ ENTITY_KEYS = {
         "volume_memory",
         "output_mode",
         "sampling_rate",
+        "peq_boost",
     },
     "switch": {
         "mute_control",
@@ -378,6 +381,7 @@ async def test_entity_states_availability_and_refresh(
             "volume_memory": "Follow output",
             "output_mode": "PRE",
             "sampling_rate": "48.0",
+            "peq_boost": "unknown",
         },
     )
     simulation.configure = lambda gatt: setattr(
