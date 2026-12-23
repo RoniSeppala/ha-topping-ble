@@ -105,7 +105,7 @@ To use an entity that is disabled by default, open it on the device page, select
 
 ### Enabled choices
 
-There are two ways to change which inputs, outputs, PCM filters, PEQ slots and crossfeed presets the device offers. Both need **Enable device control** and follow the [same rules](#rules-for-single-controls):
+There are two ways to change which inputs, outputs, PCM filters, PEQ slots and crossfeed presets the device offers. Both need **Device control** and follow the [same rules](#rules-for-single-controls):
 
 - The switches in the table above change one choice each.
 - The action **Set enabled choices** (`topping_ble.set_enabled_choices`) sets all choices of one sensor with a single change. The sensors are enabled by default.
@@ -154,7 +154,7 @@ The integration reads the active PEQ slot after connecting and with every status
 | No connection | `no_connection` | The last status read failed |
 | Waiting for confirmation | `confirming` | A standby, wake or aptX change is not confirmed yet |
 | Standby | `standby` | Only **Power control** can be available |
-| Unsupported firmware | `unsupported_firmware` | Control has been tested only with firmware V2.63 and Bluetooth firmware 1.04. With other versions it stays off as a precaution, and it is not known whether it would work. Please [report](https://github.com/RoniSeppala/ha-topping-ble/issues/new/choose) your version |
+| Untested firmware | `unsupported_firmware` | Control has been tested only with firmware V2.63 and Bluetooth firmware 1.04. With other versions it stays off as a precaution, and it is not known whether it would work. Please [report](https://github.com/RoniSeppala/ha-topping-ble/issues/new/choose) your version |
 | Unsupported setting | `unsupported_setting` | Another setting has a value with which control has not been tested. The `detail` attribute names it |
 
 ## Device control
@@ -258,28 +258,57 @@ Except for **Power control**, all controls need the device to be awake. If a rul
 
 ## Dashboard card
 
-The card is part of the integration and loads by itself. The [README](../README.md#dashboard-card) shows how to add it. It has these settings, which the visual editor offers too:
+The cards are part of the integration and load by themselves. The [README](../README.md#dashboard-card) shows how to add one. There are four:
+
+| Card | Type | What it shows |
+| --- | --- | --- |
+| TOPPING BLE | `custom:topping-ble-card` | Power, volume with slider and buttons, mute, input and output |
+| TOPPING BLE compact | `custom:topping-ble-compact-card` | The same in less space, with a button for each input and output |
+| TOPPING BLE medium | `custom:topping-ble-medium-card` | Also the PEQ with its curve, high gain and crossfeed |
+| TOPPING BLE expanded | `custom:topping-ble-expanded-card` | A volume dial, the PEQ, gain, crossfeed, PCM filter and display brightness, and the [choices on the device](#choices-on-the-device) |
+
+They have these settings, which the visual editor offers too:
 
 ```yaml
-type: custom:topping-ble-card
+type: custom:topping-ble-medium-card
 device_id: <filled in by the editor>
 name: Desk
+peq_names:
+    EQ1: HD 650
+    EQ2: Speakers
 ```
 
 | Setting | Required | Meaning |
 | --- | --- | --- |
 | `device_id` | Yes | The DX5 II to control. The card finds the entities itself, also if you renamed them |
 | `name` | No | Another title. Without it, the card shows the name of the device |
+| `peq_names` | No | Your own names for the PEQ slots EQ1 to EQ7. Only for the medium and expanded cards. The names stay in the card and are not sent to the device |
 
-How it behaves:
+How the cards behave:
 
-- **Volume:** the slider sends the level when you release it, and the buttons change it by the volume step of the device. Both end at the highest level that your [limits](#maximum-volume-limits) allow at the moment. A tap on the slider goes straight to that level. If no limit applies to the present output, you can only turn the volume down.
-- **While the device is muted**, the card shows "Muted" in place of the volume, and the volume in small text next to the label.
-- **Unavailable controls** are replaced by their present value, and the card says why. The reason comes from [Control state](#control-state). A control that you disabled in Home Assistant is left out.
+- **Volume:** the slider sends the level when you release it, and the buttons change it by the volume step of the device. Both end at the highest level that your [limits](#maximum-volume-limits) allow at the moment. A tap on the slider goes straight to that level. The dial of the expanded card only turns by its handle, so a tap elsewhere on it changes nothing. If no limit applies to the present output, you can only turn the volume down.
+- **While the device is muted**, the card shows "Muted" in place of the volume, and the volume in small text.
+- **Unavailable controls** are dimmed or replaced by their present value, and the card says why. The reason comes from [Control state](#control-state). A control that you disabled in Home Assistant is left out.
 - **Without a connection to Home Assistant**, the card offers no controls, because the values can be out of date.
-- **With the keyboard**, arrow keys change the volume on the slider, and open the input and output lists. Nothing is switched until you choose an option.
+- **With the keyboard**, arrow keys change the volume on the slider or dial, and open the lists. Nothing is switched until you choose an option.
 
-If the card is missing or shows "Custom element doesn't exist":
+What the compact, medium and expanded cards show:
+
+- **Inputs, outputs, PEQ slots, PCM filters and crossfeed presets:** only the ones that are enabled on the device, and always the one in use.
+- **Sampling rate:** the last one that the device reported, also after playback stopped. The bit depth, and whether the signal is PCM or DSD, are not known.
+- **PEQ curve:** calculated from the filters of the active slot, so it is not a measurement. It is flat while the PEQ is off, and hidden if the slot has a filter that the integration does not know. A second, dashed line appears if left and right differ.
+- **PEQ with Off and On side by side:** the device has not yet reported whether the PEQ is on. Choose one of them to set it.
+- **High gain** has a warning colour, because headphones are louder with it at the same volume setting.
+- **Crossfeed:** one list for both kinds of presets of the device. The switch returns to the kind that was active last.
+- **Display brightness:** the three levels Low, Medium and High, because the device has no finer steps.
+
+### Choices on the device
+
+The expanded card has a menu with this name. It sets which inputs, outputs, PEQ slots, PCM filters and crossfeed presets are enabled on the device. The knob and the remote control then switch only between these, and the cards offer only these. The choice in use cannot be turned off. The device also has the slots EQ8 to EQ10, but Home Assistant cannot select them.
+
+### If a card is missing
+
+If a card is missing or shows "Custom element doesn't exist":
 
 - Reload the page, or close the app and open it again. This is needed once after the installation and after an update.
 - Check that Home Assistant was restarted after the installation, and that the TOPPING BLE entry is not disabled. If the device is only unreachable, the card still appears.

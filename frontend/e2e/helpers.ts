@@ -21,6 +21,72 @@ export const AWAKE: Record<string, [state: string, attributes?: Record<string, u
     "sensor.control_state": ["available"],
 };
 
+const FILTERS = [
+    { enabled: true, type: "Low shelf", type_code: 4, gain_db: 5.5, frequency_hz: 105, q: 0.7 },
+    { enabled: true, type: "Peaking", type_code: 1, gain_db: -3.8, frequency_hz: 230, q: 0.9 },
+    { enabled: true, type: "Peaking", type_code: 1, gain_db: -4.5, frequency_hz: 3200, q: 2.2 },
+    { enabled: true, type: "High shelf", type_code: 5, gain_db: 3, frequency_hz: 9000, q: 0.7 },
+    { enabled: false, type: null, type_code: 9, gain_db: 0, frequency_hz: 1000, q: 1 },
+];
+const CHANNEL = { gain_enabled: true, gain_db: -4, filters: FILTERS };
+const FILTER_OPTIONS = [
+    "F-1: Minimum Phase (Default)",
+    "F-2: Linear Phase Fast Roll-Off Apodizing",
+    "F-3: Linear Phase Fast Roll-Off",
+    "F-4: Linear Phase Fast Roll-Off Low Ripple",
+];
+const SLOTS = ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7"];
+
+/** The states that the compact, medium and expanded cards use as well. */
+export const SOUND: typeof AWAKE = {
+    "sensor.sampling_rate": ["96"],
+    "sensor.headphone_gain": ["Low"],
+    "sensor.peq_boost": ["1.5", { slot: 2, left: CHANNEL, right: CHANNEL }],
+    "switch.peq_control": ["on"],
+    "select.peq_index_control": ["EQ2", { options: SLOTS }],
+    "select.headphone_gain_control": ["Low", { options: ["Low", "High"] }],
+    "select.filter_control": [FILTER_OPTIONS[2] as string, { options: FILTER_OPTIONS }],
+    "select.crossfeed_type_control": [
+        "S presets",
+        { options: ["Off", "C presets", "S presets"] },
+    ],
+    "select.convolution_control": ["unavailable"],
+    "select.simple_control": [
+        "S2: bs2b-Default",
+        {
+            options: [
+                "S1: Improved",
+                "S2: bs2b-Default",
+                "S3: bs2b-ChuMoy",
+                "S4: bs2b-JanMeier",
+            ],
+        },
+    ],
+    "select.brightness_type_control": ["Medium", { options: ["Low", "Medium", "High"] }],
+    "select.theme_control": ["Aurora", { options: ["Aurora", "Blue"] }],
+    "sensor.enabled_inputs": enabled(["USB", "OPT", "COAX"], ["USB", "OPT", "COAX", "BT"]),
+    "sensor.enabled_outputs": enabled(
+        ["HPA SE", "HPA BAL", "LO SE"],
+        ["ALL", "HPA ALL", "LO ALL", "HPA SE", "HPA BAL", "LO SE", "LO BAL"],
+    ),
+    "sensor.enabled_filters": enabled(
+        ["F-1", "F-3"],
+        ["F-1", "F-2", "F-3", "F-4", "F-5", "F-6", "F-7", "F-8"],
+    ),
+    "sensor.enabled_peq_slots": enabled(
+        ["EQ1", "EQ2", "EQ3"],
+        [...SLOTS, "EQ8", "EQ9", "EQ10"],
+    ),
+    "sensor.enabled_crossfeed_presets": enabled(
+        ["C1", "S1", "S2"],
+        ["C1", "C2", "S1", "S2", "S3", "S4"],
+    ),
+};
+
+function enabled(on: string[], choices: string[]): [string, Record<string, unknown>] {
+    return [on.join(", "), { enabled: on, choices }];
+}
+
 interface Entity {
     entity_id: string;
     device_id: string;
@@ -101,14 +167,18 @@ export async function setVolume(page: Page, level: string): Promise<void> {
 }
 
 /** Open a dashboard with the card, for the only device there is. */
-export async function openCard(page: Page): Promise<Locator> {
+export async function openCard(
+    page: Page,
+    type = "topping-ble-card",
+    options: object = {},
+): Promise<Locator> {
     await page.goto("/profile");
     await waitForHass(page);
-    await setStates(page, AWAKE);
-    await saveDashboard(page, true);
+    await setStates(page, type === "topping-ble-card" ? AWAKE : { ...AWAKE, ...SOUND });
+    await saveDashboard(page, [{ type: `custom:${type}`, ...options }]);
     await page.goto("/card-test/0");
     await waitForHass(page);
-    const card = page.locator("topping-ble-card");
+    const card = page.locator(type);
     await expect(card.locator(".level")).toHaveText("−40.0 dB");
     // The splash screen of Home Assistant would still catch the pointer.
     await expect(page.locator("#ha-launch-screen")).toHaveCount(0);
@@ -122,19 +192,17 @@ export async function waitForHass(page: Page): Promise<void> {
     });
 }
 
-export async function saveDashboard(page: Page, withCard: boolean): Promise<void> {
-    await page.evaluate(async (add) => {
+export async function saveDashboard(page: Page, wanted: object[]): Promise<void> {
+    await page.evaluate(async (wanted) => {
         const { hass } = document.querySelector("home-assistant") as unknown as { hass: Hass };
         const device = Object.values(hass.entities).find((e) => e.platform === "topping_ble");
-        const cards = add
-            ? [{ type: "custom:topping-ble-card", device_id: device?.device_id }]
-            : [];
+        const cards = wanted.map((card) => ({ device_id: device?.device_id, ...card }));
         await hass.callWS({
             type: "lovelace/config/save",
             url_path: "card-test",
             config: { views: [{ type: "sections", sections: [{ type: "grid", cards }] }] },
         });
-    }, withCard);
+    }, wanted);
 }
 
 /** The point of the slider for a level, on the page. */
@@ -146,4 +214,15 @@ export async function pointOf(slider: Locator, level: number): Promise<{ x: numb
     const thumb = 24;
     const share = (level + 99) / 79;
     return { x: box.x + thumb / 2 + share * (box.width - thumb), y: box.y + box.height / 2 };
+}
+
+/**
+ * Fill a field in a dialog. While a dialog opens, it takes the focus once more, and
+ * the text can miss the field. Only that is repeated, not what the text should cause.
+ */
+export async function typeInto(field: Locator, value: string): Promise<void> {
+    await expect(async () => {
+        await field.fill(value);
+        await expect(field).toHaveValue(value, { timeout: 500 });
+    }).toPass({ timeout: 10_000 });
 }

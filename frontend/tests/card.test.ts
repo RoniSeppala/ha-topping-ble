@@ -178,11 +178,11 @@ describe("content", () => {
     });
 
     it.each([
-        ["disabled", null, "turn on “Enable device control” in the options of TOPPING BLE"],
+        ["disabled", null, "turn on “Device control” in the options of TOPPING BLE"],
         ["no_connection", null, "There is no connection to the device."],
         ["confirming", null, "Waiting for the device to confirm a change."],
         ["standby", null, "The device is in standby."],
-        ["unsupported_firmware", null, "not supported with the firmware"],
+        ["unsupported_firmware", null, "not been tested with the firmware"],
         ["unsupported_setting", "Active route is disabled", ": Active route is disabled"],
         ["unsupported_setting", null, "present settings of the device."],
         ["something_new", null, "The device cannot be controlled at the moment."],

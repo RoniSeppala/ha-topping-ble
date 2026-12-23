@@ -80,24 +80,29 @@ All options are described in the [reference](docs/usage.md#options).
 
 ## Dashboard card
 
-The card comes with the integration, so there is nothing else to install. It uses the colours of your Home Assistant theme.
+The cards come with the integration, so there is nothing else to install. They use the colours of your Home Assistant theme. Choose the one that fits your dashboard:
 
-**Add the card to a dashboard:**
+- **TOPPING BLE**: power, volume, mute, input and output, as in the pictures above.
+- **TOPPING BLE compact**: the same in less space.
+- **TOPPING BLE medium**: also the PEQ with its curve, high gain and crossfeed.
+- **TOPPING BLE expanded**: a full control panel with a volume dial, sound and display settings.
+
+**Add a card to a dashboard:**
 
 1. Open the dashboard and select the **pencil** in the top right corner.
 2. Select the **plus** where you want the card.
-3. Open the **By card** tab and search for **TOPPING**. A preview shows your DAC with its present values. Select it.
-4. The next window has the settings of the card. Your DX5 II is already selected. **Name** is optional and changes the title.
+3. Open the **By card** tab and search for **TOPPING**. The previews show your DAC with its present values. Select a card.
+4. The next window has the settings of the card. Your DX5 II is already selected. **Name** is optional and changes the title. The medium and expanded cards can also show your own names for the PEQ slots.
 5. Select **Save**, then **Done** in the top right corner.
 
 **Good to know:**
 
-- **While the DAC is muted**, the card shows "Muted" in large text and the volume above it. Unmute it to change the volume.
-- **Volume** changes when you let go of the slider, not while you drag it. A tap on the slider goes straight to that level, but never above your limit.
-- **"Waiting for confirmation"** means that the device has not confirmed the change yet.
+- **While the DAC is muted**, the card shows "Muted" in large text and the volume in small text. Unmute it to change the volume.
+- **Volume** changes when you let go of the slider, not while you drag it. A tap on the slider goes straight to that level, but never above your limit. The dial of the expanded card turns only by its handle.
+- **"Waiting for confirmation"**, or a pulsing value on the new cards, means that the device has not confirmed the change yet.
 - **If something cannot be controlled**, the card says why, for example because the DAC is in standby.
 
-If the card is missing after an installation or update, reload the page. In the Home Assistant app, close the app and open it again. More in the [reference](docs/usage.md#dashboard-card).
+If a card is missing after an installation or update, reload the page. In the Home Assistant app, close the app and open it again. More in the [reference](docs/usage.md#dashboard-card).
 
 ## Entities
 

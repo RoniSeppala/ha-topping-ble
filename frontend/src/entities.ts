@@ -18,9 +18,42 @@ const ENTITIES = {
     output: "sensor.output",
     outputMode: "sensor.output_mode",
     controlState: "sensor.control_state",
+    peqControl: "switch.peq_control",
+    peqSlotControl: "select.peq_index_control",
+    gainControl: "select.headphone_gain_control",
+    filterControl: "select.filter_control",
+    crossfeedTypeControl: "select.crossfeed_type_control",
+    crossfeedCControl: "select.convolution_control",
+    crossfeedSControl: "select.simple_control",
+    brightnessControl: "select.brightness_type_control",
+    themeControl: "select.theme_control",
+    gain: "sensor.headphone_gain",
+    samplingRate: "sensor.sampling_rate",
+    peqBoost: "sensor.peq_boost",
+    enabledInputs: "sensor.enabled_inputs",
+    enabledOutputs: "sensor.enabled_outputs",
+    enabledFilters: "sensor.enabled_filters",
+    enabledPeqSlots: "sensor.enabled_peq_slots",
+    enabledCrossfeed: "sensor.enabled_crossfeed_presets",
 } as const;
 
 export type EntityRole = keyof typeof ENTITIES;
+
+/** The entities of power, mute, volume and routes, which every card uses. */
+export const BASIC_ROLES = [
+    "powerControl",
+    "muteControl",
+    "volumeControl",
+    "inputControl",
+    "outputControl",
+    "power",
+    "mute",
+    "volume",
+    "input",
+    "output",
+    "outputMode",
+    "controlState",
+] as const satisfies readonly EntityRole[];
 
 export function isControl(role: EntityRole): boolean {
     return role.endsWith("Control");
@@ -33,7 +66,11 @@ const ROLES = new Map(
     Object.entries(ENTITIES).map(([role, key]) => [key as string, role as EntityRole]),
 );
 
-export function findEntities(entities: HomeAssistant["entities"], deviceId: string): EntityIds {
+export function findEntities(
+    entities: HomeAssistant["entities"],
+    deviceId: string,
+    roles: readonly EntityRole[],
+): EntityIds {
     const ids: EntityIds = {};
     for (const entity of Object.values(entities)) {
         if (entity?.device_id !== deviceId || entity.platform !== PLATFORM) {
@@ -41,7 +78,7 @@ export function findEntities(entities: HomeAssistant["entities"], deviceId: stri
         }
         const domain = entity.entity_id.split(".", 1)[0];
         const role = ROLES.get(`${domain}.${entity.translation_key}`);
-        if (role) {
+        if (role && roles.includes(role)) {
             ids[role] ??= entity.entity_id;
         }
     }

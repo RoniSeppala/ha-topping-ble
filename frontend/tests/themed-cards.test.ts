@@ -1,0 +1,1032 @@
+// @vitest-environment happy-dom
+/** The compact, medium and expanded cards. The rules of the volume that they share are in card.test.ts. */
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import "../src/topping-ble-card";
+import type { BaseCard } from "../src/base-card";
+import type { CardConfig, ConfigForm } from "../src/types";
+import {
+    CHANNEL,
+    CONTROLS,
+    type Changes,
+    DEVICE,
+    type FakeHass,
+    SOUND_KEYS,
+    choose,
+    createFullHass,
+    createHass,
+    drag,
+    entityId,
+    find,
+    fire,
+    has,
+    holdCalls,
+    mount,
+    sentLevels,
+    settle,
+    textOf,
+    unavailable,
+    update,
+} from "./helpers";
+
+const COMPACT = "topping-ble-compact-card";
+const MEDIUM = "topping-ble-medium-card";
+const EXPANDED = "topping-ble-expanded-card";
+const TYPES = [COMPACT, MEDIUM, EXPANDED];
+const VOLUME = "number.volume_control";
+const SOUND_CONTROLS = SOUND_KEYS.filter((key) => key.endsWith("_control"));
+
+function open(hass: FakeHass, type: string, config: Partial<CardConfig> = {}): Promise<BaseCard> {
+    return mount(hass, { device_id: DEVICE, ...config }, type);
+}
+
+function all(card: BaseCard, selector: string): HTMLElement[] {
+    return [...(card.shadowRoot?.querySelectorAll<HTMLElement>(selector) ?? [])];
+}
+
+function labels(card: BaseCard, selector: string): string[] {
+    return all(card, selector).map((item) => (item.textContent ?? "").trim());
+}
+
+function pressed(card: BaseCard, selector: string): string[] {
+    return labels(card, `${selector}[aria-pressed="true"]`);
+}
+
+function button(card: BaseCard, selector: string, label: string): HTMLButtonElement {
+    const found = all(card, selector).find((item) => item.textContent?.trim() === label);
+    if (!found) {
+        throw new Error(`${selector} has no ${label}`);
+    }
+    return found as HTMLButtonElement;
+}
+
+/** The calls as "domain.service", target key and data. */
+function calls(hass: FakeHass): unknown[] {
+    const keys = [...CONTROLS, ...SOUND_KEYS];
+    return hass.callService.mock.calls.map(([domain, service, data, target]) => [
+        `${domain}.${service}`,
+        keys.find((key) => entityId(key) === target.entity_id),
+        data,
+    ]);
+}
+
+function selected(key: string, option: string): unknown[] {
+    return ["select.select_option", key, { option }];
+}
+
+const STANDBY: Changes = {
+    ...unavailable(...CONTROLS.slice(1), ...SOUND_CONTROLS),
+    "switch.power_control": { state: "off" },
+    "binary_sensor.power": { state: "off" },
+    "sensor.control_state": { state: "standby" },
+};
+
+afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.replaceChildren();
+});
+
+describe.each(TYPES)("%s", (type) => {
+    it("shows the volume, input and output of an awake device", async () => {
+        const card = await open(createFullHass(), type);
+        expect(textOf(card, ".name")).toBe("TOPPING DX5 II");
+        expect(textOf(card, ".level")).toBe("−35.5 dB");
+        expect(labels(card, ".input button")).toEqual(["USB", "OPT", "COAX"]);
+        expect(pressed(card, ".input button")).toEqual(["USB"]);
+        expect(labels(card, ".output button")).toEqual(["HPA SE", "HPA BAL"]);
+        expect(pressed(card, ".output button")).toEqual(["HPA BAL"]);
+        expect(textOf(card, ".notice")).toBe("");
+        expect(find(card, ".content").classList.contains("off")).toBe(false);
+    });
+
+    it("works without the entities for sound and enabled choices", async () => {
+        const card = await open(createHass(), type);
+        expect(textOf(card, ".level")).toBe("−35.5 dB");
+        expect(labels(card, ".output button")).toEqual(["HPA SE", "HPA BAL"]);
+        expect(has(card, "select, .chip, .curve, .panel, .display, .choices")).toBe(false);
+    });
+
+    it("leaves out controls that do not exist", async () => {
+        const gone = Object.fromEntries(
+            [...CONTROLS, ...SOUND_KEYS].map((key) => [key, null]),
+        ) as Changes;
+        const card = await open(createFullHass(gone), type);
+        expect(textOf(card, ".level")).toBe("−35.5 dB");
+        expect(has(card, ".muteControl, .powerControl, input, .slider, select")).toBe(false);
+        expect(all(card, "button").every((item) => (item as HTMLButtonElement).disabled)).toBe(
+            true,
+        );
+        expect(pressed(card, ".input button")).toEqual(["USB"]);
+    });
+
+    it("shows a hint without a device", async () => {
+        const card = await mount(createFullHass(), {}, type);
+        expect(textOf(card, ".hint")).toContain("Select a TOPPING device");
+        expect(has(card, "button")).toBe(false);
+    });
+
+    it("sends one action for power, mute, input and output", async () => {
+        const hass = createFullHass();
+        const card = await open(hass, type);
+        find(card, ".powerControl").click();
+        find(card, ".muteControl").click();
+        button(card, ".input button", "OPT").click();
+        button(card, ".output button", "HPA SE").click();
+        // The present choice needs no action.
+        button(card, ".input button", "USB").click();
+        await settle(card);
+        expect(calls(hass).slice(0, 4)).toEqual([
+            ["switch.turn_off", "switch.power_control", {}],
+            ["switch.turn_on", "switch.mute_control", {}],
+            selected("select.input_control", "OPT"),
+            selected("select.output_control", "HPA SE"),
+        ]);
+    });
+
+    it("sends nothing for the present choice", async () => {
+        const hass = createFullHass();
+        const card = await open(hass, type);
+        button(card, ".input button", "USB").click();
+        button(card, ".output button", "HPA BAL").click();
+        await settle(card);
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("offers only power in standby", async () => {
+        const hass = createFullHass(STANDBY);
+        const card = await open(hass, type);
+        expect(find(card, ".content").classList.contains("off")).toBe(true);
+        expect(textOf(card, ".status")).toBe("Standby");
+        expect(textOf(card, ".notice")).toContain("The device is in standby");
+        const usable = all(card, "button, input, select").filter(
+            (item) => !(item as HTMLButtonElement).disabled,
+        );
+        expect(usable).toEqual([find(card, ".powerControl")]);
+        expect(has(card, "[role=slider]")).toBe(false);
+        for (const item of all(card, "button")) {
+            item.click();
+        }
+        expect(calls(hass)).toEqual([["switch.turn_on", "switch.power_control", {}]]);
+    });
+
+    it("shows a muted device with its volume, which cannot be changed", async () => {
+        const hass = createFullHass({
+            ...unavailable(VOLUME),
+            "switch.mute_control": { state: "on" },
+            "binary_sensor.mute": { state: "on" },
+        });
+        const card = await open(hass, type);
+        expect(textOf(card, ".level")).toContain("Muted");
+        expect(textOf(card, ".muted-level")).toBe("−35.5 dB");
+        expect(has(card, "input, [role=slider]")).toBe(false);
+        expect(find(card, ".muteControl").getAttribute("aria-pressed")).toBe("true");
+        expect(textOf(card, ".notice")).toBe(
+            "The volume cannot be changed while the device is muted.",
+        );
+        find(card, ".muteControl").click();
+        expect(calls(hass)).toEqual([["switch.turn_off", "switch.mute_control", {}]]);
+    });
+
+    it("offers no controls without a connection to Home Assistant", async () => {
+        const hass = createFullHass();
+        hass.connected = true;
+        const card = await open(hass, type);
+        card.hass = { ...hass, connected: false };
+        await card.updateComplete;
+        expect(textOf(card, ".notice")).toContain("no connection to Home Assistant");
+        for (const item of all(card, "button, input, select")) {
+            expect((item as HTMLButtonElement).disabled).toBe(true);
+            item.click();
+        }
+        expect(has(card, "input, [role=slider]")).toBe(false);
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("says why control is off", async () => {
+        const card = await open(
+            createFullHass({
+                ...unavailable(...CONTROLS, ...SOUND_CONTROLS),
+                "sensor.control_state": { state: "disabled" },
+            }),
+            type,
+        );
+        expect(textOf(card, ".notice")).toContain("turn on “Device control”");
+        expect(pressed(card, ".output button")).toEqual(["HPA BAL"]);
+        // The device is on, although it cannot be controlled.
+        expect(textOf(card, ".status")).not.toContain("Standby");
+    });
+
+    it("marks changes that are not confirmed", async () => {
+        const card = await open(
+            createFullHass({
+                [VOLUME]: { attributes: { pending: true } },
+                "select.input_control": { attributes: { pending: true } },
+                "switch.mute_control": { attributes: { pending: true } },
+            }),
+            type,
+        );
+        const level = find(card, ".level");
+        expect(level.getAttribute("aria-busy")).toBe("true");
+        expect(level.title).toBe("Waiting for confirmation");
+        expect(button(card, ".input button", "USB").getAttribute("aria-busy")).toBe("true");
+        expect(button(card, ".input button", "OPT").getAttribute("aria-busy")).toBe("false");
+        expect(find(card, ".muteControl").getAttribute("aria-busy")).toBe("true");
+        await update(card, { [VOLUME]: { attributes: { pending: false } } });
+        await update(card, { "switch.mute_control": { attributes: { pending: false } } });
+        expect(level.getAttribute("aria-busy")).toBe("false");
+        expect(level.title).toBe("");
+    });
+
+    it("shows all enabled outputs while they cannot be chosen", async () => {
+        const card = await open(createFullHass(STANDBY), type);
+        expect(labels(card, ".input button")).toEqual(["USB", "OPT", "COAX"]);
+        expect(labels(card, ".output button")).toEqual(["HPA SE", "HPA BAL"]);
+    });
+});
+
+describe.each([COMPACT, MEDIUM])("slider of %s", (type) => {
+    it("sends the volume once, on release, and never above the maximum", async () => {
+        const hass = createFullHass({
+            [VOLUME]: { state: "-45", attributes: { max: -20, effective_maximum_db: -40 } },
+        });
+        const card = await open(hass, type);
+        expect(find<HTMLInputElement>(card, "input").max).toBe("-40");
+        await drag(card, -50);
+        await drag(card, -60);
+        expect(textOf(card, ".level")).toBe("−60.0 dB");
+        expect(hass.callService).not.toHaveBeenCalled();
+        await fire(card, "input", "change");
+        expect(sentLevels(hass)).toEqual([-60]);
+    });
+
+    it("cancels the drag if the maximum drops", async () => {
+        const hass = createFullHass({ [VOLUME]: { state: "-60" } });
+        const card = await open(hass, type);
+        await drag(card, -30);
+        await update(card, { [VOLUME]: { attributes: { max: -50, effective_maximum_db: -50 } } });
+        expect(textOf(card, ".level")).toBe("−60.0 dB");
+        await fire(card, "input", "change");
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+});
+
+describe("status", () => {
+    it.each([
+        [{}, "USB · 96 kHz"],
+        [{ "sensor.sampling_rate": { state: "44.1" } }, "USB · 44.1 kHz"],
+        [{ "sensor.sampling_rate": { state: "unknown" } }, "USB"],
+        [{ "sensor.sampling_rate": null }, "USB"],
+        [{ "binary_sensor.power": { state: "unavailable" }, "switch.power_control": { state: "unavailable" } }, "Not connected"],
+    ] as [Changes, string][])("shows the input and sampling rate for %j", async (changes, expected) => {
+        for (const type of [COMPACT, MEDIUM]) {
+            const card = await open(createFullHass(changes), type);
+            expect(textOf(card, ".status").replace("\u00a0", " ")).toBe(expected);
+        }
+    });
+
+    it.each([
+        ["PRE", "Online · Preamp"],
+        ["DAC", "Online · DAC mode"],
+        ["unknown", "Online"],
+    ])("shows the output mode %s in the expanded card", async (state, expected) => {
+        const card = await open(createFullHass({ "sensor.output_mode": { state } }), EXPANDED);
+        expect(textOf(card, ".status")).toBe(expected);
+    });
+});
+
+describe("enabled choices", () => {
+    it("offers only what the device offers", async () => {
+        const card = await open(createFullHass(), EXPANDED);
+        expect(labels(card, "#filterControl option")).toEqual([
+            "F-1: Minimum Phase (Default)",
+            "F-3: Linear Phase Fast Roll-Off",
+        ]);
+        expect(labels(card, "#peqSlotControl option")).toEqual(["EQ1", "EQ2"]);
+        expect(labels(card, "#crossfeed option")).toEqual([
+            "Off",
+            "C1: Small Room",
+            "S2: bs2b-Default",
+        ]);
+    });
+
+    it("keeps the present choice, also if it is not enabled", async () => {
+        const card = await open(
+            createFullHass({
+                "select.filter_control": { state: "F-2: Linear Phase Fast Roll-Off Apodizing" },
+                "select.peq_index_control": { state: "EQ7" },
+                "select.simple_control": { state: "S4: bs2b-JanMeier" },
+            }),
+            EXPANDED,
+        );
+        // happy-dom selects the wrong option in a new list. The browser tests check that.
+        card.requestUpdate();
+        await card.updateComplete;
+        expect(labels(card, "#filterControl option")).toHaveLength(3);
+        expect(find<HTMLSelectElement>(card, "#filterControl").value).toMatch(/^F-2/);
+        expect(labels(card, "#peqSlotControl option")).toEqual(["EQ1", "EQ2", "EQ7"]);
+        expect(find<HTMLSelectElement>(card, "#crossfeed").value).toBe("S4");
+    });
+
+    it.each([
+        ["missing", null],
+        ["unknown", { state: "unknown", attributes: { enabled: undefined } }],
+        ["unavailable", { state: "unavailable" }],
+        ["damaged", { attributes: { enabled: "F-1" } }],
+        ["mixed", { attributes: { enabled: ["F-1", 2] } }],
+    ])("offers everything if the sensor is %s", async (_name, change) => {
+        const keys = SOUND_KEYS.filter((key) => key.startsWith("sensor.enabled_"));
+        const card = await open(
+            createFullHass(Object.fromEntries(keys.map((key) => [key, change]))),
+            EXPANDED,
+        );
+        expect(labels(card, "#filterControl option")).toHaveLength(3);
+        expect(labels(card, "#peqSlotControl option")).toHaveLength(7);
+        expect(labels(card, "#crossfeed option")).toHaveLength(7);
+    });
+});
+
+describe("menu of the choices on the device", () => {
+    const group = (name: string) => `.choice-group.${name} button`;
+
+    it("shows every group, collapsed", async () => {
+        const card = await open(createFullHass(), EXPANDED);
+        expect(find<HTMLDetailsElement>(card, "details.choices").open).toBe(false);
+        expect(labels(card, group("enabledInputs"))).toEqual(["USB", "OPT", "COAX", "BT"]);
+        expect(pressed(card, group("enabledInputs"))).toEqual(["USB", "OPT", "COAX"]);
+        expect(labels(card, group("enabledPeqSlots"))).toContain("EQ10");
+        expect(pressed(card, group("enabledFilters"))).toEqual(["F-1", "F-3"]);
+        expect(pressed(card, group("enabledCrossfeed"))).toEqual(["C1", "S2"]);
+    });
+
+    it.each([
+        ["enabledInputs", "sensor.enabled_inputs", "BT", ["USB", "OPT", "COAX", "BT"]],
+        ["enabledInputs", "sensor.enabled_inputs", "OPT", ["USB", "COAX"]],
+        ["enabledOutputs", "sensor.enabled_outputs", "ALL", ["ALL", "HPA SE", "HPA BAL"]],
+        ["enabledFilters", "sensor.enabled_filters", "F-2", ["F-1", "F-2", "F-3"]],
+        ["enabledPeqSlots", "sensor.enabled_peq_slots", "EQ10", ["EQ1", "EQ2", "EQ10"]],
+        ["enabledCrossfeed", "sensor.enabled_crossfeed_presets", "C1", ["S2"]],
+    ])("sends the whole list of %s", async (name, key, choice, expected) => {
+        const hass = createFullHass();
+        const card = await open(hass, EXPANDED);
+        button(card, group(name), choice).click();
+        expect(calls(hass)).toEqual([
+            ["topping_ble.set_enabled_choices", key, { choices: expected }],
+        ]);
+    });
+
+    it.each([
+        ["enabledInputs", "USB"],
+        ["enabledOutputs", "HPA BAL"],
+        ["enabledFilters", "F-3"],
+        ["enabledPeqSlots", "EQ2"],
+        ["enabledCrossfeed", "S2"],
+    ])("locks the choice of %s that is in use", async (name, choice) => {
+        const hass = createFullHass();
+        const card = await open(hass, EXPANDED);
+        const locked = button(card, group(name), choice);
+        expect(locked.disabled).toBe(true);
+        expect(locked.title).toContain("in use");
+        locked.click();
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("adds up quick changes", async () => {
+        const hass = createFullHass();
+        const held = holdCalls(hass);
+        const card = await open(hass, EXPANDED);
+        button(card, group("enabledInputs"), "BT").click();
+        await card.updateComplete;
+        expect(pressed(card, group("enabledInputs"))).toContain("BT");
+        button(card, group("enabledInputs"), "OPT").click();
+        expect(calls(hass)[1]).toEqual([
+            "topping_ble.set_enabled_choices",
+            "sensor.enabled_inputs",
+            { choices: ["USB", "COAX", "BT"] },
+        ]);
+        held.forEach((call) => call.resolve());
+        await settle(card);
+        // Until the sensor changes, it is the one that counts.
+        expect(pressed(card, group("enabledInputs"))).toEqual(["USB", "OPT", "COAX"]);
+    });
+
+    it("shows the real list again after a failure", async () => {
+        const hass = createFullHass();
+        hass.callService.mockRejectedValue(new Error("no"));
+        const card = await open(hass, EXPANDED);
+        button(card, group("enabledInputs"), "BT").click();
+        await settle(card);
+        expect(pressed(card, group("enabledInputs"))).toEqual(["USB", "OPT", "COAX"]);
+    });
+
+    it("cannot be used while the device cannot be controlled", async () => {
+        const hass = createFullHass({ "sensor.control_state": { state: "disabled" } });
+        const card = await open(hass, EXPANDED);
+        expect(
+            all(card, ".choice-group button").every((item) => (item as HTMLButtonElement).disabled),
+        ).toBe(true);
+    });
+});
+
+describe("menu without the control state", () => {
+    it("can be used", async () => {
+        const hass = createFullHass({ "sensor.control_state": null });
+        const card = await open(hass, EXPANDED);
+        expect(
+            all(card, ".choice-group button").some((item) => !(item as HTMLButtonElement).disabled),
+        ).toBe(true);
+    });
+});
+
+describe("crossfeed", () => {
+    it("selects the kind first, and the preset after it succeeded", async () => {
+        const hass = createFullHass();
+        const held = holdCalls(hass);
+        const card = await open(hass, EXPANDED);
+        await choose(card, "crossfeed", "C1");
+        expect(calls(hass)).toEqual([selected("select.crossfeed_type_control", "C presets")]);
+        expect(find<HTMLSelectElement>(card, "#crossfeed").value).toBe("C1");
+        expect(find(card, "#crossfeed").getAttribute("aria-busy")).toBe("true");
+        held[0]?.resolve();
+        await settle(card);
+        expect(calls(hass)[1]).toEqual(selected("select.convolution_control", "C1: Small Room"));
+        await update(card, {
+            "select.crossfeed_type_control": { state: "C presets" },
+            "select.convolution_control": { state: "C1: Small Room" },
+            "select.simple_control": { state: "unavailable" },
+        });
+        held[1]?.resolve();
+        await settle(card);
+        expect(find<HTMLSelectElement>(card, "#crossfeed").value).toBe("C1");
+        expect(find(card, "#crossfeed").getAttribute("aria-busy")).toBe("false");
+        expect(hass.callService).toHaveBeenCalledTimes(2);
+    });
+
+    it("selects only the preset within the same kind", async () => {
+        const hass = createFullHass({
+            "sensor.enabled_crossfeed_presets": null,
+        });
+        const card = await open(hass, EXPANDED);
+        await choose(card, "crossfeed", "S1");
+        await settle(card);
+        expect(calls(hass)).toEqual([selected("select.simple_control", "S1: Improved")]);
+    });
+
+    it("does not select the preset if the kind failed", async () => {
+        const hass = createFullHass();
+        hass.callService.mockRejectedValue(new Error("no"));
+        const card = await open(hass, EXPANDED);
+        await choose(card, "crossfeed", "C1");
+        await settle(card);
+        expect(hass.callService).toHaveBeenCalledTimes(1);
+        expect(find<HTMLSelectElement>(card, "#crossfeed").value).toBe("S2");
+    });
+
+    it("sends no preset after another choice", async () => {
+        const hass = createFullHass();
+        const held = holdCalls(hass);
+        const card = await open(hass, EXPANDED);
+        await choose(card, "crossfeed", "C1");
+        await choose(card, "crossfeed", "Off");
+        held.forEach((call) => call.resolve());
+        await settle(card);
+        expect(calls(hass)).toEqual([
+            selected("select.crossfeed_type_control", "C presets"),
+            selected("select.crossfeed_type_control", "Off"),
+        ]);
+    });
+
+    it("sends no preset after the connection was lost", async () => {
+        const hass = createFullHass();
+        const held = holdCalls(hass);
+        const card = await open(hass, EXPANDED);
+        await choose(card, "crossfeed", "C1");
+        card.hass = { ...(card.hass as FakeHass), connected: false };
+        held[0]?.resolve();
+        await settle(card);
+        expect(hass.callService).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        [MEDIUM, ".chip.crossfeed", "aria-pressed"],
+        [EXPANDED, ".switch.crossfeed", "aria-checked"],
+    ])("of %s turns off, and on with the kind from before", async (type, selector, state) => {
+        const hass = createFullHass();
+        const card = await open(hass, type);
+        expect(find(card, selector).getAttribute(state)).toBe("true");
+        find(card, selector).click();
+        await update(card, {
+            "select.crossfeed_type_control": { state: "Off" },
+            "select.simple_control": { state: "unavailable" },
+        });
+        await settle(card);
+        expect(find(card, selector).getAttribute(state)).toBe("false");
+        find(card, selector).click();
+        expect(calls(hass)).toEqual([
+            selected("select.crossfeed_type_control", "Off"),
+            selected("select.crossfeed_type_control", "S presets"),
+        ]);
+    });
+
+    it("sends no preset after the switch", async () => {
+        const hass = createFullHass({ "select.crossfeed_type_control": { state: "Off" } });
+        const held = holdCalls(hass);
+        const card = await open(hass, EXPANDED);
+        await choose(card, "crossfeed", "S2");
+        await update(card, { "select.crossfeed_type_control": { state: "S presets" } });
+        find(card, ".switch.crossfeed").click();
+        held.forEach((call) => call.resolve());
+        await settle(card);
+        expect(calls(hass)).toEqual([
+            selected("select.crossfeed_type_control", "S presets"),
+            selected("select.crossfeed_type_control", "Off"),
+        ]);
+    });
+
+    it("turns on with a kind that has an enabled preset", async () => {
+        const hass = createFullHass({
+            "select.crossfeed_type_control": { state: "Off" },
+            "sensor.enabled_crossfeed_presets": { state: "S1", attributes: { enabled: ["S1"] } },
+        });
+        const card = await open(hass, EXPANDED);
+        find(card, ".switch.crossfeed").click();
+        expect(calls(hass)).toEqual([selected("select.crossfeed_type_control", "S presets")]);
+    });
+
+    it("turns on with the C presets if the kind is not known", async () => {
+        const hass = createFullHass({ "select.crossfeed_type_control": { state: "Off" } });
+        const card = await open(hass, MEDIUM);
+        find(card, ".chip.crossfeed").click();
+        expect(calls(hass)).toEqual([selected("select.crossfeed_type_control", "C presets")]);
+    });
+});
+
+describe("gain", () => {
+    it("of the medium card toggles, and shows high gain", async () => {
+        const hass = createFullHass();
+        const card = await open(hass, MEDIUM);
+        const chip = find(card, ".chip.gain");
+        expect(chip.getAttribute("aria-pressed")).toBe("false");
+        chip.click();
+        await settle(card);
+        await update(card, { "select.headphone_gain_control": { state: "High" } });
+        expect(chip.getAttribute("aria-pressed")).toBe("true");
+        chip.click();
+        expect(calls(hass)).toEqual([
+            selected("select.headphone_gain_control", "High"),
+            selected("select.headphone_gain_control", "Low"),
+        ]);
+    });
+
+    it("stays visible while it cannot be changed", async () => {
+        const card = await open(
+            createFullHass({
+                ...unavailable("select.headphone_gain_control"),
+                "sensor.headphone_gain": { state: "High" },
+            }),
+            MEDIUM,
+        );
+        const chip = find<HTMLButtonElement>(card, ".chip.gain");
+        expect(chip.disabled).toBe(true);
+        expect(chip.getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("of the expanded card has a warning colour when it is high", async () => {
+        const hass = createFullHass();
+        const card = await open(hass, EXPANDED);
+        expect(has(card, ".segments.gain.high")).toBe(false);
+        button(card, ".segments.gain button", "High").click();
+        expect(calls(hass)).toEqual([selected("select.headphone_gain_control", "High")]);
+        await update(card, { "select.headphone_gain_control": { state: "High" } });
+        expect(has(card, ".segments.gain.high")).toBe(true);
+    });
+});
+
+describe("display", () => {
+    it("has three steps, and the name of the theme", async () => {
+        const hass = createFullHass();
+        const card = await open(hass, EXPANDED);
+        expect(textOf(card, ".display .subtitle")).toBe("Aurora theme");
+        expect(labels(card, ".display button")).toEqual(["Low", "Medium", "High"]);
+        button(card, ".display button", "Low").click();
+        expect(calls(hass)).toEqual([selected("select.brightness_type_control", "Low")]);
+    });
+});
+
+describe.each([MEDIUM, EXPANDED])("PEQ of %s", (type) => {
+    it("turns off and on", async () => {
+        const hass = createFullHass();
+        const card = await open(hass, type);
+        const control = find(card, ".switch.peqControl");
+        expect(control.getAttribute("aria-checked")).toBe("true");
+        control.click();
+        await update(card, { "switch.peq_control": { state: "off" } });
+        expect(control.getAttribute("aria-checked")).toBe("false");
+        control.click();
+        expect(calls(hass)).toEqual([
+            ["switch.turn_off", "switch.peq_control", {}],
+            ["switch.turn_on", "switch.peq_control", {}],
+        ]);
+    });
+
+    it("shows an unknown state, and can turn it on and off", async () => {
+        const hass = createFullHass({ "switch.peq_control": { state: "unknown" } });
+        const card = await open(hass, type);
+        expect(has(card, ".switch.peqControl")).toBe(false);
+        expect(find(card, ".segments.peqControl").getAttribute("aria-label")).toBe("PEQ: Unknown");
+        expect(pressed(card, ".segments.peqControl button")).toEqual([]);
+        button(card, ".segments.peqControl button", "On").click();
+        button(card, ".segments.peqControl button", "Off").click();
+        expect(calls(hass)).toEqual([
+            ["switch.turn_on", "switch.peq_control", {}],
+            ["switch.turn_off", "switch.peq_control", {}],
+        ]);
+    });
+
+    it("shows the own names of the slots, and selects the slot", async () => {
+        const hass = createFullHass();
+        const card = await open(hass, type, { peq_names: { EQ1: "HD 650", EQ2: " " } });
+        expect(labels(card, "#peqSlotControl option")).toEqual(["HD 650 (EQ1)", "EQ2"]);
+        await choose(card, "peqSlotControl", "EQ1");
+        expect(calls(hass)).toEqual([selected("select.peq_index_control", "EQ1")]);
+    });
+
+    it("can leave an unknown slot", async () => {
+        const hass = createFullHass({ "select.peq_index_control": { state: "unknown" } });
+        const card = await open(hass, type);
+        expect(labels(card, "#peqSlotControl option")).toEqual(["Unknown", "EQ1", "EQ2"]);
+        await choose(card, "peqSlotControl", "EQ1");
+        expect(calls(hass)).toEqual([selected("select.peq_index_control", "EQ1")]);
+    });
+
+    it.each([
+        ["text", "must list names"],
+        [["HD 650"], "must list names"],
+        [null, "must list names"],
+        [{ EQ8: "Other" }, "unknown slot EQ8"],
+        [{ EQ1: 5 }, "The name of EQ1"],
+    ])("rejects the names %j", (own, message) => {
+        const card = document.createElement(type) as BaseCard;
+        const config = { type: `custom:${type}`, peq_names: own } as unknown as CardConfig;
+        expect(() => card.setConfig(config)).toThrow(message);
+    });
+
+    it("accepts a name that was cleared", () => {
+        const card = document.createElement(type) as BaseCard;
+        const config = { type: `custom:${type}`, peq_names: { EQ1: undefined } };
+        expect(() => card.setConfig(config as unknown as CardConfig)).not.toThrow();
+    });
+
+    it("offers the names in the editor", () => {
+        const { getConfigForm } = customElements.get(type) as unknown as {
+            getConfigForm: () => ConfigForm;
+        };
+        const form = getConfigForm.call(customElements.get(type));
+        expect(form.schema.map((field) => field.name)).toEqual(["device_id", "name", "peq_names"]);
+        const section = form.schema[2] as { title: string; schema: { name: string }[] };
+        expect(section.title).toBe("Names of the PEQ slots");
+        expect(section.schema.map((field) => form.computeLabel(field))).toEqual(
+            ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7"],
+        );
+    });
+});
+
+describe("PEQ curve", () => {
+    const boost = (left: unknown, right: unknown = left): Changes => ({
+        "sensor.peq_boost": { attributes: { left, right } },
+    });
+
+    it("shows the range that the filters give", async () => {
+        const card = await open(createFullHass(), MEDIUM);
+        // 4 dB, and 6 dB less at 1 kHz.
+        const label = find(card, ".curve svg").getAttribute("aria-label");
+        expect(label).toBe("Calculated PEQ curve, between −2.0\u00a0dB and 4.0\u00a0dB");
+        expect(has(card, ".curve .second")).toBe(false);
+        expect(has(card, ".curve.dimmed")).toBe(false);
+    });
+
+    it("shows both channels if they differ", async () => {
+        const card = await open(createFullHass(boost(CHANNEL, { ...CHANNEL, gain_db: 0 })), MEDIUM);
+        expect(has(card, ".curve .second")).toBe(true);
+    });
+
+    it("is flat and dimmed while the PEQ is off", async () => {
+        const card = await open(createFullHass({ "switch.peq_control": { state: "off" } }), MEDIUM);
+        expect(has(card, ".curve.dimmed")).toBe(true);
+        expect(find(card, ".curve svg").getAttribute("aria-label")).toBe(
+            "Calculated PEQ curve: Off",
+        );
+        const heights = [
+            ...(find(card, ".curve .line").getAttribute("d") ?? "").matchAll(/ ([\d.]+)/g),
+        ].map((match) => match[1]);
+        expect(new Set(heights)).toEqual(new Set(["42.0"]));
+    });
+
+    it.each([
+        ["an unknown filter type", { ...CHANNEL, filters: [{ ...CHANNEL.filters[0], type: null }] }],
+        ["a filter without data", { ...CHANNEL, filters: [{ enabled: true, type: "Peaking" }] }],
+        ["no channel", null],
+    ])("is hidden for %s", async (_name, channel) => {
+        expect(has(await open(createFullHass(boost(channel)), MEDIUM), ".curve")).toBe(false);
+        // One channel is enough.
+        expect(has(await open(createFullHass(boost(CHANNEL, channel)), MEDIUM), ".curve")).toBe(
+            false,
+        );
+    });
+});
+
+describe("dial", () => {
+    const SIZE = 240;
+
+    /** A point on the arc of the dial, which starts at the lower left. */
+    function at(share: number, radius = 92): { clientX: number; clientY: number } {
+        const angle = ((135 + share * 270) * Math.PI) / 180;
+        return {
+            clientX: SIZE / 2 + radius * Math.cos(angle),
+            clientY: SIZE / 2 + radius * Math.sin(angle),
+        };
+    }
+
+    /** The share of a level between -99 and -20 dB. */
+    function share(level: number): number {
+        return (level + 99) / 79;
+    }
+
+    function pointer(target: EventTarget, type: string, init: PointerEventInit = {}): void {
+        target.dispatchEvent(
+            new PointerEvent(type, {
+                bubbles: true,
+                composed: true,
+                cancelable: true,
+                pointerId: 1,
+                buttons: type === "pointerup" ? 0 : 1,
+                ...init,
+            }),
+        );
+    }
+
+    async function openDial(hass: FakeHass): Promise<BaseCard> {
+        const card = await open(hass, EXPANDED);
+        vi.spyOn(find(card, ".dial svg"), "getBoundingClientRect").mockReturnValue(
+            new DOMRect(0, 0, SIZE, SIZE),
+        );
+        return card;
+    }
+
+    function turn(from: number, to: number, pointerId = 1): void {
+        for (let i = 1; i <= 20; i++) {
+            pointer(window, "pointermove", { ...at(from + ((to - from) * i) / 20), pointerId });
+        }
+    }
+
+    async function key(card: BaseCard, type: string, name: string): Promise<boolean> {
+        const kept = find(card, ".slider").dispatchEvent(
+            new KeyboardEvent(type, { key: name, bubbles: true, cancelable: true }),
+        );
+        await card.updateComplete;
+        return kept;
+    }
+
+    const at60: Changes = { [VOLUME]: { state: "-60" } };
+
+    it("describes itself as a slider", async () => {
+        const card = await openDial(createFullHass(at60));
+        const slider = find(card, ".slider");
+        const read = (name: string) => slider.getAttribute(`aria-${name}`);
+        expect(slider.getAttribute("role")).toBe("slider");
+        expect(slider.tabIndex).toBe(0);
+        expect(["label", "valuemin", "valuemax", "valuenow"].map(read)).toEqual([
+            "Volume",
+            "-99",
+            "-20",
+            "-60",
+        ]);
+        expect(read("valuetext")?.replace("\u00a0", " ")).toBe("−60.0 dB");
+    });
+
+    it("sends the volume once, when the handle is released", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        pointer(find(card, ".grip"), "pointerdown", at(share(-60)));
+        turn(share(-60), share(-40));
+        await card.updateComplete;
+        expect(textOf(card, ".level")).toBe("−40.0 dB");
+        expect(hass.callService).not.toHaveBeenCalled();
+        pointer(window, "pointerup");
+        expect(sentLevels(hass)).toEqual([-40]);
+        turn(share(-40), share(-30));
+        pointer(window, "pointerup");
+        expect(sentLevels(hass)).toEqual([-40]);
+    });
+
+    it("does not jump to where the handle was touched", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        pointer(find(card, ".grip"), "pointerdown", at(share(-60) + 0.03));
+        pointer(window, "pointerup");
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("ignores a tap elsewhere on the dial", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        for (const selector of [".slider", ".dial svg", ".arc"]) {
+            pointer(find(card, selector), "pointerdown", at(0.95));
+            turn(0.95, 0.9);
+            pointer(window, "pointerup");
+            find(card, ".slider").click();
+        }
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("stops at the effective maximum", async () => {
+        const hass = createFullHass({
+            [VOLUME]: { state: "-60", attributes: { max: -20, effective_maximum_db: -50 } },
+        });
+        const card = await openDial(hass);
+        const from = (-60 + 99) / 49;
+        pointer(find(card, ".grip"), "pointerdown", at(from));
+        turn(from, 1.1);
+        await card.updateComplete;
+        expect(textOf(card, ".level")).toBe("−50.0 dB");
+        pointer(window, "pointerup");
+        expect(sentLevels(hass)).toEqual([-50]);
+    });
+
+    it("never wraps from the quiet end to the loud end", async () => {
+        const hass = createFullHass({ [VOLUME]: { state: "-95" } });
+        const card = await openDial(hass);
+        pointer(find(card, ".grip"), "pointerdown", at(share(-95)));
+        // Down past the end, and through the gap to the loud end.
+        turn(share(-95), -0.33);
+        await card.updateComplete;
+        expect(textOf(card, ".level")).toBe("−99.0 dB");
+        pointer(window, "pointerup");
+        expect(sentLevels(hass)).toEqual([-99]);
+    });
+
+    it("ignores a jump across the middle", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        pointer(find(card, ".grip"), "pointerdown", at(share(-60)));
+        pointer(window, "pointermove", at(share(-60) + 0.6));
+        pointer(window, "pointermove", at(share(-60) + 0.3, 5));
+        pointer(window, "pointerup");
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("follows only the pointer that holds the handle", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        pointer(find(card, ".grip"), "pointerdown", { ...at(share(-60)), button: 2 });
+        turn(share(-60), share(-30));
+        pointer(window, "pointerup");
+        pointer(find(card, ".grip"), "pointerdown", at(share(-60)));
+        turn(share(-60), share(-30), 2);
+        pointer(window, "pointerup", { pointerId: 2 });
+        pointer(window, "pointerup");
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["a move without a button", () => pointer(window, "pointermove", { ...at(0.9), buttons: 0 })],
+        ["another press", () => pointer(document.body, "pointerdown", at(0.9))],
+        ["the window losing the focus", () => window.dispatchEvent(new Event("blur"))],
+    ])("lets go of the handle if the release was lost, seen by %s", async (_, notice) => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        pointer(find(card, ".grip"), "pointerdown", at(share(-60)));
+        turn(share(-60), share(-40));
+        await card.updateComplete;
+        expect(textOf(card, ".level")).toBe("−40.0 dB");
+        notice();
+        await card.updateComplete;
+        expect(textOf(card, ".level")).toBe("−60.0 dB");
+        turn(share(-40), share(-20));
+        pointer(window, "pointerup", at(share(-20)));
+        await settle(card);
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("sends nothing if the output changed during the turn", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        pointer(find(card, ".grip"), "pointerdown", at(share(-60)));
+        turn(share(-60), share(-40));
+        await update(card, { "select.output_control": { state: "LO SE" } });
+        pointer(window, "pointerup", at(share(-40)));
+        await settle(card);
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("sends nothing after a cancelled gesture", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        pointer(find(card, ".grip"), "pointerdown", at(share(-60)));
+        turn(share(-60), share(-40));
+        pointer(window, "pointercancel");
+        await card.updateComplete;
+        expect(textOf(card, ".level")).toBe("−60.0 dB");
+        pointer(window, "pointerup");
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["the maximum drops", { attributes: { max: -50, effective_maximum_db: -50 } }],
+        ["the step changes", { attributes: { step: 1 } }],
+        ["the volume becomes unavailable", { state: "unavailable" }],
+    ])("cancels the drag if %s", async (_name, change) => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        pointer(find(card, ".grip"), "pointerdown", at(share(-60)));
+        turn(share(-60), share(-30));
+        await update(card, { [VOLUME]: change });
+        turn(share(-30), share(-25));
+        pointer(window, "pointerup");
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("sends nothing after the card was removed", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        pointer(find(card, ".grip"), "pointerdown", at(share(-60)));
+        turn(share(-60), share(-40));
+        card.remove();
+        pointer(window, "pointerup");
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("changes with the keys, and sends the level when the key is released", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        expect(await key(card, "keydown", "ArrowUp")).toBe(false);
+        await key(card, "keydown", "ArrowRight");
+        await key(card, "keydown", "PageDown");
+        expect(textOf(card, ".level")).toBe("−61.5 dB");
+        expect(hass.callService).not.toHaveBeenCalled();
+        await key(card, "keyup", "PageDown");
+        expect(sentLevels(hass)).toEqual([-61.5]);
+    });
+
+    it("leaves other keys to the browser", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        for (const name of ["Tab", "Home", "End", "a"]) {
+            expect(await key(card, "keydown", name)).toBe(true);
+            await key(card, "keyup", name);
+        }
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("does not go above the maximum with the keys", async () => {
+        const hass = createFullHass({ [VOLUME]: { state: "-21" } });
+        const card = await openDial(hass);
+        await key(card, "keydown", "PageUp");
+        await key(card, "keydown", "PageUp");
+        await key(card, "keyup", "PageUp");
+        expect(sentLevels(hass)).toEqual([-20]);
+    });
+
+    it("forgets keys that were not released on the dial", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        await key(card, "keydown", "ArrowUp");
+        await fire(card, ".slider", "blur");
+        expect(textOf(card, ".level")).toBe("−60.0 dB");
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("steps with the buttons, up to the maximum", async () => {
+        const hass = createFullHass({ [VOLUME]: { state: "-20.5" } });
+        const card = await openDial(hass);
+        find(card, ".step.plus").click();
+        await card.updateComplete;
+        expect(find(card, ".step.plus").getAttribute("aria-disabled")).toBe("true");
+        find(card, ".step.plus").click();
+        find(card, ".step.minus").click();
+        expect(sentLevels(hass)).toEqual([-20, -20.5]);
+    });
+
+    it("cannot be raised without a limit", async () => {
+        const hass = createFullHass({
+            [VOLUME]: { state: "-60", attributes: { effective_maximum_db: null } },
+        });
+        const card = await openDial(hass);
+        expect(find(card, ".slider").getAttribute("aria-valuemax")).toBe("-60");
+        await key(card, "keydown", "ArrowUp");
+        await key(card, "keyup", "ArrowUp");
+        find(card, ".step.plus").click();
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+});
+
+describe("size", () => {
+    it.each([
+        [COMPACT, 4, 6],
+        [MEDIUM, 8, 9],
+        [EXPANDED, 14, 9],
+    ])("of %s", (type, size, columns) => {
+        const card = document.createElement(type) as BaseCard;
+        expect(card.getCardSize()).toBe(size);
+        expect(card.getGridOptions()).toEqual({ columns: 12, min_columns: columns });
+    });
+});

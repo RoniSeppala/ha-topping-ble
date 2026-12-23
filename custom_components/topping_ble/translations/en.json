@@ -160,7 +160,7 @@
                     "no_connection": "No connection",
                     "confirming": "Waiting for confirmation",
                     "standby": "Standby",
-                    "unsupported_firmware": "Unsupported firmware",
+                    "unsupported_firmware": "Untested firmware",
                     "unsupported_setting": "Unsupported setting"
                 }
             },

@@ -20,6 +20,61 @@ export const text = {
     input: "Input",
     output: "Output",
 
+    card: { name: "TOPPING BLE", description: "Controls a TOPPING DX5 II." },
+    compactCard: {
+        name: "TOPPING BLE compact",
+        description: "Power, volume, input and output in little space.",
+    },
+    mediumCard: {
+        name: "TOPPING BLE medium",
+        description: "Adds the PEQ with its curve, high gain and crossfeed.",
+    },
+    expandedCard: {
+        name: "TOPPING BLE expanded",
+        description: "A full control panel with a volume dial, sound and display settings.",
+    },
+
+    subtitle: "DAC & Headphone Amp",
+    online: "Online",
+    offline: "Not connected",
+    preamp: "Preamp",
+    dacMode: "DAC mode",
+    unavailable: "Unavailable",
+
+    tuning: "Audio tuning",
+    sound: "Sound & DSP",
+    peq: "PEQ",
+    peqProfile: "PEQ profile",
+    preset: "Preset",
+    on: "On",
+    off: "Off",
+    curve: "Calculated PEQ curve",
+    curveOf: (highest: string, lowest: string) =>
+        `Calculated PEQ curve, between ${lowest} and ${highest}`,
+    left: "Left",
+    right: "Right",
+    gain: "Gain",
+    highGain: "High gain",
+    crossfeed: "Crossfeed",
+    filter: "PCM filter",
+    display: "Display",
+    theme: (name: string) => `${name} theme`,
+    brightness: "Display brightness",
+    peqName: (name: string, slot: string) => `${name} (${slot})`,
+    peqNames: "Names of the PEQ slots",
+
+    choices: "Choices on the device",
+    choicesHint:
+        "Only the marked choices are offered on this card, and by the knob and the remote control.",
+    choiceInUse: "This choice is in use, so it cannot be turned off",
+    choiceGroups: {
+        enabledInputs: "Inputs",
+        enabledOutputs: "Outputs",
+        enabledPeqSlots: "PEQ slots",
+        enabledFilters: "PCM filters",
+        enabledCrossfeed: "Crossfeed presets",
+    },
+
     form: { device_id: "Device", name: "Name" } as Record<string, string>,
 
     hint: {
@@ -40,11 +95,11 @@ export const text = {
 
     /** Reasons by the code of the Control state sensor. */
     controlState: {
-        disabled: "To control the device, turn on “Enable device control” in the options of TOPPING BLE.",
+        disabled: "To control the device, turn on “Device control” in the options of TOPPING BLE.",
         no_connection: "There is no connection to the device.",
         confirming: "Waiting for the device to confirm a change.",
         standby: "The device is in standby. Turn it on to use the other controls.",
-        unsupported_firmware: "Control is not supported with the firmware of this device.",
+        unsupported_firmware: "Control has not been tested with the firmware of this device, so it stays off.",
         unsupported_setting: "Control is not supported with the present settings of the device.",
     } as Record<string, string>,
 
