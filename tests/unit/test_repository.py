@@ -62,6 +62,15 @@ def test_installation_metadata() -> None:
         assert struct.unpack(">II", icon[16:24]) == (size, size)
 
 
+def test_ci_runs_every_browser() -> None:
+    config = (ROOT / "frontend/e2e/playwright.config.ts").read_text(encoding="utf-8")
+    workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    projects = re.findall(r'\{ name: "(\w+)"', config)
+    matrix = re.findall(r"^ +browser: \[(.+)\]$", workflow, re.MULTILINE)
+    assert projects
+    assert [names.split(", ") for names in matrix] == [projects]
+
+
 def reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
     result: dict[str, object] = {}
     for key, value in pairs:

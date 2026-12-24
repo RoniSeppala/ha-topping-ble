@@ -4,9 +4,7 @@ Use this when: adding a platform, an option or a dependency, or checking whether
 
 Reviewed on 24 December 2026 for v0.9.0, against the [integration quality scale](https://contributors.home-assistant.io/core/quality-scale/) with its 54 rules and the [Marketplace requirements](https://contributors.home-assistant.io/marketplace/reference/repository-structure/). This is our own review. Home Assistant gives the levels of the scale only to integrations in its core, so do not claim a level.
 
-**Result:** 44 rules are done, 9 do not apply and one is an exception by decision.
-
-- **Exception:** `reconfiguration-flow`, because the maintainer [decided against it](roadmap.md#settled-decisions).
+**Result:** 44 rules are done and 10 do not apply. The [settled decisions](roadmap.md#settled-decisions) were checked against these rules on the same day, and none of them breaks one.
 
 A rule about documentation counts as done when the README or a document in this folder covers it, because this integration has no page on the website of Home Assistant.
 
@@ -72,7 +70,7 @@ A rule about documentation counts as done when the README or a document in this 
 | `entity-translations` | Done | [65 languages](translations.md) |
 | `exception-translations` | Done | `errors.py` |
 | `icon-translations` | Done | `icons.json`. A test requires an icon for every new entity |
-| `reconfiguration-flow` | Exception | Decided by the maintainer. The only value is the address, which is the identity of the device, so there is nothing to change |
+| `reconfiguration-flow` | Does not apply | The only setting is the address, which is the identity of the device. The [rule](https://contributors.home-assistant.io/core/quality-scale/reconfiguration-flow/) exempts integrations where every change would need a new entry |
 | `repair-issues` | Done | `issues.py`, for the two problems that the user can solve: a DAC that does not answer, and missing permissions for the Bluetooth adapter |
 | `stale-devices` | Does not apply | An entry is one device, and removing the entry removes it |
 
@@ -102,4 +100,4 @@ A rule about documentation counts as done when the README or a document in this 
 | Icon in `brand/` | Done |
 | GitHub releases, with at least one that is not a pre-release | Done, since v0.7.1 |
 | Validation by HACS and Hassfest without ignored checks | Done, for every pull request |
-| Entry in the catalogue | Open. The [maintainer submits it](roadmap.md#marketplace-catalogue) |
+| Entry in the catalogue | Open, and possible since v0.7.1. The [maintainer submits it](roadmap.md#marketplace-catalogue) |

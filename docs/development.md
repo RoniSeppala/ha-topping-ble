@@ -119,6 +119,18 @@ Every direct dependency in `frontend/package.json` has an exact version, and `fr
 
 `npm audit` queries an external vulnerability database and is advisory. Handle findings in the same way as those of `uv audit`. Only Lit is part of the bundle. The other packages are development tools.
 
+### Rules for the cards
+
+One TypeScript and Lit source and one committed bundle, served by the integration, so that one installation and one release cover both ([#67](https://github.com/RoniSeppala/ha-topping-ble/issues/67)). npm needs no tool beyond Node, and esbuild is the only bundler. The address of the bundle ends with the version from `manifest.json`, so preparing a release needs no rebuild.
+
+These apply to every change of a card, because a card must never make the sound louder by itself:
+
+- The card calls only the standard services of the existing entities (switch, number, select, button) and the action for the [enabled choices](usage.md#enabled-choices), and relies only on the [documented keys and attributes](usage.md#what-dashboards-can-rely-on). Checks of firmware, limits, volume step and outdated values stay in the integration.
+- Controls follow the state of their entity, and show a requested value as unconfirmed while the attribute `pending` is true. An unavailable or unknown entity is shown as such and offers no action, with the reason from **Control state**.
+- The volume range, step and maximum come from `min`, `max`, `step` and `effective_maximum_db` of the entity, never from the settings of the card.
+- Volume is sent on release or an explicit step press, not while dragging.
+- A card is set up by its device, with [no entity overrides](roadmap.md#settled-decisions).
+
 ### Browser test
 
 `frontend/e2e/run.sh` starts the Home Assistant container of the targeted version with the integration, an invented device address and paused monitoring, so it needs no Bluetooth. Playwright then adds and operates the committed card in Chromium, Firefox and WebKit. Build the card first.
@@ -128,20 +140,21 @@ In Chromium, it also shows every card, the setup and the options in all language
 ```shell
 frontend/e2e/run.sh
 frontend/e2e/run.sh <directory>
+E2E_BROWSER=firefox frontend/e2e/run.sh
 ```
 
-With a directory, the script also saves screenshots for a review: the cards, the add-card menu, the editor, and the cards, setup and options in every language. The device states in them are invented. The pictures in the README and in [cards.md](cards.md) are from a test installation with a simulated device. The script needs Docker, publishes no port and removes its containers. The images are pinned by digest. Update the Home Assistant image together with the `ha-test` group, which a repository test checks, and the Playwright image together with `@playwright/test`.
+With a directory, the script also saves screenshots for a review: the cards, the add-card menu, the editor, and the cards, setup and options in every language. The device states in them are invented. `E2E_BROWSER` runs only the tests of `chromium`, `firefox` or `webkit`. CI runs the three at the same time, each in its own Home Assistant. The pictures in the README and in [cards.md](cards.md) are from a test installation with a simulated device. The script needs Docker, publishes no port and removes its containers. The images are pinned by digest. Update the Home Assistant image together with the `ha-test` group, which a repository test checks, and the Playwright image together with `@playwright/test`.
 
 ## Continuous integration
 
-The [CI workflow](../.github/workflows/ci.yml) runs on every pull request and push to `main`, including documentation changes. Superseded runs are cancelled.
+The [CI workflow](../.github/workflows/ci.yml) runs on every pull request and push to `main`, including documentation changes. Superseded runs are cancelled. A run takes several minutes, so [push rarely](agents/parallel-work.md#4-push-rarely-avoid-and-resolve-conflicts).
 
 | Job | Verification |
 | --- | --- |
 | Native (Windows, Linux, macOS) | Locked installation, Ruff lint and format checks, strict mypy, and unit, repository and distribution tests |
 | Home Assistant (Linux) | Locked isolated installation, strict mypy, integration tests and their branch coverage |
 | Card (Linux) | Locked installation, strict type check, unit tests, and a rebuild that must reproduce the committed bundle |
-| Card in Home Assistant (Linux) | The committed cards in the pinned Home Assistant version, in Chromium, Firefox and WebKit |
+| Card in Home Assistant (Chromium, Firefox, WebKit) | The committed cards in the pinned Home Assistant version on Linux, with one job for each browser. Chromium also shows the cards, setup and options in every language |
 | Repository validation | Whitespace, conflict markers, metadata, offline documentation links, workflow syntax and security, and secret scanning |
 | HACS validation | Official integration-category repository validator at the exact PR head or pushed commit |
 | Dependency audit (advisory) | Known Python and card dependency vulnerabilities and adverse package statuses |

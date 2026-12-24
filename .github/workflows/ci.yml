@@ -102,16 +102,23 @@ jobs:
                   test -z "$(git status --porcelain)"
 
     browser:
-        name: Card in Home Assistant (Linux)
+        name: Card in Home Assistant (${{ matrix.browser }})
         runs-on: ubuntu-latest
         timeout-minutes: 15
         permissions:
             contents: read
+        strategy:
+            fail-fast: false
+            matrix:
+                # Every project of frontend/e2e/playwright.config.ts, at the same time.
+                browser: [chromium, firefox, webkit]
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
             - run: frontend/e2e/run.sh
+              env:
+                  E2E_BROWSER: ${{ matrix.browser }}
             - run: git diff --exit-code --stat HEAD
 
     repository:

@@ -7,7 +7,7 @@ HA TOPPING BLE is a Home Assistant custom integration (`custom_components/toppin
 ## Required reading
 
 - [README.md](README.md): what the integration does, for its users. [CONTRIBUTING.md](CONTRIBUTING.md): contribution, release and hardware safety policy. Both are written for people and also bind agents.
-- [docs/agents/parallel-work.md](docs/agents/parallel-work.md): worktrees, claiming tasks, file ownership.
+- [docs/agents/parallel-work.md](docs/agents/parallel-work.md): worktrees, claiming tasks, milestones, file ownership.
 - [docs/README.md](docs/README.md): which technical document to read for your task. [docs/development.md](docs/development.md): environment and verification commands.
 
 ## Hard rules (never break)
@@ -25,14 +25,14 @@ HA TOPPING BLE is a Home Assistant custom integration (`custom_components/toppin
 
 Implementation tasks require explicit maintainer assignment, either directly or by maintainer approval of a proposed plan. Keep reviews and planning read-only: do not edit tracked files, create worktrees or open issues or PRs until the maintainer approves the plan. Once a plan is approved (or a task is directly assigned), carry out the full workflow below through PR readiness, CI and cleanup without re-asking at intermediate steps:
 
-1. Check open issues, PRs and remote branches for overlap, dependencies and hardware use, and apply the decision rule in [docs/agents/parallel-work.md](docs/agents/parallel-work.md). Create a focused issue `#N` if none exists (splitting distinct scopes into separate issues and PRs).
+1. Check open issues, PRs and remote branches for overlap, dependencies and hardware use, and apply the decision rule in [docs/agents/parallel-work.md](docs/agents/parallel-work.md). Use the existing issue `#N`, or create one. Related tasks share one PR.
 2. Use your own isolated git worktree and branch from fresh `origin/main` and work only there. Preserve other contributors' work.
 3. Push the branch and open a draft PR (`Closes #N`) to make the assignment visible before doing the main work. Details: [docs/agents/parallel-work.md](docs/agents/parallel-work.md).
 4. Keep changes small and focused, on a branch named per [CONTRIBUTING.md](CONTRIBUTING.md). Discuss changes that go beyond the assigned task or approved plan with the maintainer first.
 5. Define acceptance criteria before implementing. Reproduce a reported defect before fixing it when feasible.
 6. Run focused checks, then broader ones, from [docs/development.md](docs/development.md). Investigate and fix failures and rerun.
 7. Review the complete diff (staged, unstaged and untracked) before publishing.
-8. Rebase on `origin/main`, push your branch, update the PR and mark it ready for review, and monitor CI to completion. Fix failures yourself.
+8. Rebase on `origin/main`, push once, update the PR and monitor CI to completion. Then mark it ready if it conflicts with no other ready PR. Fix failures yourself.
 9. Once the task is done, [clean up](docs/agents/parallel-work.md#clean-up) without asking, then report what you removed and what you kept.
 
 ## Engineering
@@ -85,7 +85,7 @@ Follow [docs/releases.md](docs/releases.md). Prepare the release PR and draft on
 - [ ] Protocol claims and hardware safety checked against evidence.
 - [ ] Any live-hardware use was supervised and authorised.
 - [ ] Docs and fixtures match the implementation.
-- [ ] [docs/roadmap.md](docs/roadmap.md) updated for this task and new tasks.
+- [ ] New tasks have issues (only release and roadmap PRs edit the roadmap).
 - [ ] Full diff reviewed for unintended changes, sensitive data and policy compliance.
 - [ ] Verification results, unverified behaviour, blocked checks and limitations disclosed accurately.
 - [ ] Cleanup done and reported, or waiting only for the merge.

@@ -10,7 +10,7 @@ Before sharing logs, Bluetooth captures or other diagnostic material, remove cre
 
 ## Development workflow and pull requests
 
-All development must take place on dedicated Git branches, with each branch representing a small, focused and independently verifiable task. Name issue-linked branches using `<type>/issue-<N>-<description>`, with the appropriate prefix:
+All development must take place on dedicated Git branches, with each branch representing one small, focused and independently verifiable task, or several related ones. Name issue-linked branches using `<type>/issue-<N>-<description>`, with the first issue number if there are several, and the appropriate prefix:
 
 - `feat/` for new functionality.
 - `fix/` for bug fixes.
@@ -28,7 +28,7 @@ Every pull request that changes a text of the integration or the cards updates i
 
 Follow the [development guide](docs/development.md) for environment setup, dependency management and local quality checks. Keep evolving technical documentation in `docs/`.
 
-Several contributors, including AI coding agents, may work at the same time. Each agent implementation task has its own GitHub issue, branch and pull request. The maintainer assigns tasks, and a draft pull request that links the issue (`Closes #N`) makes the assignment visible. Check for existing work before you start. Agents follow the [parallel work rules](docs/agents/parallel-work.md) for assignment, worktrees, publication authority and cleanup.
+Several contributors, including AI coding agents, may work at the same time. The [milestones](https://github.com/RoniSeppala/ha-topping-ble/milestones) show what is planned for each release and how far it is, and the [roadmap](docs/roadmap.md) explains the goals and the order. Each agent implementation task has its own GitHub issue. Related tasks of one agent share a branch and a pull request, so that CI runs less often. The maintainer assigns tasks, and a draft pull request that links the issue (`Closes #N`) makes the assignment visible. Check for existing work before you start. Agents follow the [parallel work rules](docs/agents/parallel-work.md) for assignment, worktrees, publication authority and cleanup.
 
 Run the relevant local checks before submitting a pull request. Require the mandatory `CI required` check to pass on the final revision before merging, including documentation-only changes. Investigate and document the disposition of dependency audit findings. Review dependency updates for compatibility and security, and keep metadata, documentation and the lockfile consistent.
 

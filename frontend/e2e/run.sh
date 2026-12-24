@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Test the committed card in a disposable Home Assistant. Needs Linux or WSL with Docker.
 # Optional argument: a directory for the screenshots.
+# Optional variable: E2E_BROWSER=chromium, firefox or webkit runs only the tests of that browser.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -26,7 +27,8 @@ docker start "$name-ha" >/dev/null
 # The shared network makes Home Assistant reachable as localhost, and only there.
 docker create --name "$name-browser" --network "container:$name-ha" --shm-size 1g --workdir /srv \
     "$PLAYWRIGHT_IMAGE" \
-    sh -c "npm ci --ignore-scripts --no-audit --no-fund && npx playwright test --config e2e/playwright.config.ts" >/dev/null
+    sh -c 'npm ci --ignore-scripts --no-audit --no-fund && npx playwright test --config e2e/playwright.config.ts "$@"' \
+    sh ${E2E_BROWSER:+"--project=$E2E_BROWSER"} >/dev/null
 tar -C frontend -c package.json package-lock.json tsconfig.json e2e | docker cp - "$name-browser:/srv" >/dev/null
 docker start --attach "$name-browser"
 

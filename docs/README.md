@@ -6,7 +6,7 @@ Read only what your task needs. Always start with [AGENTS.md](../AGENTS.md), the
 | --- | --- |
 | [agents/parallel-work.md](agents/parallel-work.md) | Any change: worktrees, claiming issues, file ownership, supervised hardware testing |
 | [development.md](development.md) | Any change: environment, check commands, CI, dependency updates |
-| [roadmap.md](roadmap.md) | Choosing, planning or finishing a task: phases, status, discovered tasks |
+| [roadmap.md](roadmap.md) | Choosing or planning a task, or preparing a release: goals, order, decisions, finished work. The state of each release is in its [milestone](https://github.com/RoniSeppala/ha-topping-ble/milestones) |
 | [protocol.md](protocol.md) | Parsing, framing or fixtures: the status protocol and its evidence |
 | [control-protocol.md](control-protocol.md) | Anything that changes the device: verified commands and values, safety constraints, evidence |
 | [persistent-ble.md](persistent-ble.md) | Polling, reconnection, standby and wake: evidence for persistent connections |
