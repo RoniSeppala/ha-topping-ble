@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Montras kaj ŝanĝas la filtrilojn de la aktiva PEQ-loko, kaj montras la enigan nivelon."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE agordoj",
+        "description": "La agordoj de la aparato en kvar langetoj."
+    },
+    "advanced": "Altnivela",
     "offline": "Ne konektita",
     "unavailable": "Ne disponebla",
     "tuning": "Aŭdia agordado",

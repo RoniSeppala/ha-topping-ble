@@ -232,16 +232,27 @@ export abstract class BaseCard extends LitElement {
         if (id === undefined || !this._hass) {
             return false;
         }
+        this._onAction();
         const domain = id.split(".", 1)[0] as string;
         try {
             await this._hass.callService(domain, service, data, { entity_id: id });
             return true;
-        } catch {
+        } catch (error) {
+            if (this._ids[role] === id) {
+                // Not if the card shows another device by now.
+                this._onRefusal(error, role);
+            }
             return false;
         } finally {
             this.requestUpdate();
         }
     }
+
+    /** An action is about to be sent. */
+    protected _onAction(): void {}
+
+    /** An action failed. Home Assistant shows the message, so most cards add nothing. */
+    protected _onRefusal(_error: unknown, _role: EntityRole): void {}
 
     protected _toggle(role: EntityRole): void {
         const state = this._entity(role)?.state;
@@ -255,17 +266,30 @@ export abstract class BaseCard extends LitElement {
     /** Select an option of a list, unless it is the present one. */
     protected async _selectOption(role: EntityRole, option: string): Promise<void> {
         const entity = this._entity(role);
-        const present = entity?.state;
         // The present option also has to be sent if another one is on its way.
-        const wanted = option !== present || option !== (this._requested[role] ?? present);
-        if (!selectOptions(entity)?.includes(option) || !wanted) {
+        if (!selectOptions(entity)?.includes(option) || !this._isNew(role, option)) {
             this.requestUpdate();
             return;
         }
+        await this._sendValue(role, option, "select_option", { option });
+    }
+
+    /** Whether a value is another one than the entity shows, or than the last one on its way. */
+    protected _isNew(role: EntityRole, value: string, present = this._entity(role)?.state): boolean {
+        return value !== present || value !== (this._requested[role] ?? present);
+    }
+
+    /** Send a value, and remember it until the call has ended. */
+    protected async _sendValue(
+        role: EntityRole,
+        value: string,
+        service: string,
+        data: Record<string, unknown>,
+    ): Promise<void> {
         const requested = this._requested;
-        requested[role] = option;
-        await this._call(role, "select_option", { option });
-        if (requested[role] === option) {
+        requested[role] = value;
+        await this._call(role, service, data);
+        if (requested[role] === value) {
             delete requested[role];
         }
     }
@@ -544,9 +568,7 @@ export abstract class BaseCard extends LitElement {
                 </div>
             </ha-card>`;
         }
-        const notice = this._isLive()
-            ? describeNotice((role) => this._entity(role))
-            : text.notice.disconnected;
+        const notice = this._isLive() ? this._notice() : text.notice.disconnected;
         return html`<ha-card>
             <div class=${this.contentClass()} @keydown=${ignoreHeldKey}>
                 ${this.renderContent(name)}
@@ -555,6 +577,11 @@ export abstract class BaseCard extends LitElement {
                 </div>
             </div>
         </ha-card>`;
+    }
+
+    /** Why something cannot be controlled, for the whole card. */
+    protected _notice(): string | undefined {
+        return describeNotice((role) => this._entity(role));
     }
 
     /** The slider. Its range is set before the value, which the browser fits into it. */

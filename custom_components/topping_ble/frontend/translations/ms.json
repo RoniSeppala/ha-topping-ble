@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Menunjukkan dan mengubah penapis slot PEQ yang aktif, serta menunjukkan aras input."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE tetapan",
+        "description": "Tetapan peranti dalam empat tab."
+    },
+    "advanced": "Lanjutan",
     "offline": "Tidak disambungkan",
     "unavailable": "Tidak tersedia",
     "tuning": "Penalaan audio",

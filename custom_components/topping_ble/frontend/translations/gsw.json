@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Zeigt u änderet d Fiuter vom aktive PEQ-Slot u zeigt der Yygangspegel."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE Yystellige",
+        "description": "D Yystellige vom Grät i vier Tabs."
+    },
+    "advanced": "Erwyteret",
     "offline": "Nid verbunde",
     "unavailable": "Nid verfüegbar",
     "tuning": "Klangaapassig",

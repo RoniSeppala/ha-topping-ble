@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Viser og ændrer filtrene i den aktive PEQ-plads og viser indgangsniveauet."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE indstillinger",
+        "description": "Enhedens indstillinger i fire faner."
+    },
+    "advanced": "Avanceret",
     "offline": "Ikke forbundet",
     "unavailable": "Utilgængelig",
     "tuning": "Lydtilpasning",

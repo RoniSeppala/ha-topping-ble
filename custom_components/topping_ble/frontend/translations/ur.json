@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "فعال PEQ سلاٹ کے فلٹرز دکھاتا اور تبدیل کرتا ہے، اور ان پٹ لیول دکھاتا ہے۔"
     },
+    "settingsCard": {
+        "name": "TOPPING BLE ترتیبات",
+        "description": "چار ٹیبز میں آلے کی ترتیبات۔"
+    },
+    "advanced": "ایڈوانسڈ",
     "offline": "کنیکٹ نہیں ہے",
     "unavailable": "دستیاب نہیں",
     "tuning": "آڈیو ٹیوننگ",

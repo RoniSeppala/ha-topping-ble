@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Показує та змінює фільтри активного слота PEQ і показує рівень входу."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE, налаштування",
+        "description": "Налаштування пристрою на чотирьох вкладках."
+    },
+    "advanced": "Додатково",
     "offline": "Не під’єднано",
     "unavailable": "Недоступно",
     "tuning": "Налаштування звуку",

@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Prikazuje in spreminja filtre aktivnega mesta PEQ ter prikazuje vhodno raven."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE nastavitve",
+        "description": "Nastavitve naprave v štirih zavihkih."
+    },
+    "advanced": "Napredno",
     "offline": "Ni povezano",
     "unavailable": "Ni na voljo",
     "tuning": "Uglaševanje zvoka",

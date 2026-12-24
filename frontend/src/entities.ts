@@ -36,6 +36,30 @@ const ENTITIES = {
     sceneC2Control: "button.scene_c2",
     buttonAFunction: "select.remote_a_key_function_control",
     buttonBFunction: "select.remote_b_key_function_control",
+    inputOptionControl: "select.input_option_control",
+    usbModeControl: "select.usb_mode_control",
+    bluetoothAudioControl: "select.audio_bt_enable_control",
+    aptxControl: "switch.aptx_enable_control",
+    spdifControl: "select.spdif_select_control",
+    balanceControl: "number.balance_control",
+    stepControl: "select.step_control",
+    polarityControl: "select.polarity_control",
+    modeControl: "select.mode_control",
+    languageControl: "select.language_control",
+    displayModeControl: "select.display_mode_control",
+    dimTimeoutControl: "select.dim_screen_timeout_control",
+    dimTypeControl: "select.dim_screen_type_control",
+    vuLevelControl: "select.vu_meter_level_control",
+    vuDisplayControl: "select.vu_display_mode_control",
+    powerTriggerControl: "select.power_trigger_control",
+    triggerOutControl: "select.trigger_out_control",
+    volumeMemoryControl: "select.volume_memory_mode_control",
+    peqMemoryControl: "select.peq_memory_mode_control",
+    crossfeedMemoryControl: "select.crossfeed_memory_mode_control",
+    remoteEnableControl: "switch.remote_enable_control",
+    knobControl: "select.multifunction_key_control",
+    knobDoubleControl: "select.multifunction_double_key_control",
+    remoteMuteControl: "select.remote_mute_control",
     enabledInputs: "sensor.enabled_inputs",
     enabledOutputs: "sensor.enabled_outputs",
     enabledFilters: "sensor.enabled_filters",
@@ -60,6 +84,12 @@ export const BASIC_ROLES = [
     "outputMode",
     "controlState",
 ] as const satisfies readonly EntityRole[];
+
+/** The translation key of an entity of the integration. */
+export function translationKey(role: EntityRole): string {
+    const [domain, key] = ENTITIES[role].split(".");
+    return `component.${PLATFORM}.entity.${domain}.${key}.name`;
+}
 
 export function isControl(role: EntityRole): boolean {
     return role.endsWith("Control");

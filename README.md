@@ -4,7 +4,7 @@ Monitor and control TOPPING audio devices from Home Assistant, locally over Blue
 
 The first supported device is the **DX5 II** DAC and headphone amplifier. The goal is an integration for TOPPING devices in general, so other models can follow.
 
-Seven dashboard cards are included, and they follow your theme. **[See each card in a light and a dark theme](docs/cards.md).**
+Eight dashboard cards are included, and they follow your theme. **[See each card in a light and a dark theme](docs/cards.md).**
 
 <table>
 <tr>
@@ -33,7 +33,7 @@ Seven dashboard cards are included, and they follow your theme. **[See each card
 
 - **See the state of your DAC**: power, volume in dB, mute, input, output, headphone gain, sampling rate and more.
 - **Control it**: power, mute, volume, inputs and outputs, PEQ on/off and slots, crossfeed, headphone gain, balance, PCM filter, display, scenes and most device settings.
-- **Dashboard cards**: seven to choose from, from a compact card to a full control panel, set up without YAML.
+- **Dashboard cards**: eight to choose from, from a compact card to a full control panel, set up without YAML.
 - **Volume limits**: a maximum for each output, for changes made from Home Assistant.
 - **Follows the device**: changes made with the knob or the remote appear in Home Assistant, in the persistent connection mode usually at once.
 - **In your language**: the integration and the cards have texts in all 65 languages of Home Assistant. They are machine translated, so please [tell us about mistakes](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=translation.yml).
@@ -120,6 +120,7 @@ The cards come with the integration, so there is nothing else to install. They u
 - **TOPPING BLE dial**: a large volume dial with power and mute.
 - **TOPPING BLE remote**: works like a remote control, with large volume buttons, power, mute, input and output, and the buttons A, B, C1 and C2.
 - **TOPPING BLE PEQ**: shows and changes the PEQ filters, and shows the level at the input.
+- **TOPPING BLE settings**: the other settings of the device in four tabs, for example the display, the balance and the remote control.
 
 **Add a card to a dashboard:**
 

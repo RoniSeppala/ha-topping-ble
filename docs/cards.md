@@ -43,3 +43,9 @@ Works like a remote control: large volume buttons, power, mute, input and output
 Shows and changes the filters of the active PEQ slot, and shows the level at the input.
 
 <img src="images/card-light-peq.png" alt="The PEQ card in a light theme" width="400" align="top"> <img src="images/card-dark-peq.png" alt="The PEQ card in a dark theme" width="400" align="top">
+
+## TOPPING BLE settings
+
+The settings of the device in the tabs Input, Output, Display and Advanced. The pictures show Output and Display.
+
+<img src="images/card-light-settings.png" alt="The settings card with the tab Output in a light theme" width="400" align="top"> <img src="images/card-dark-settings.png" alt="The settings card with the tab Display in a dark theme" width="400" align="top">

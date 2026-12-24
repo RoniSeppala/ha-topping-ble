@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Toont en wijzigt de filters van het actieve PEQ-slot en toont het ingangsniveau."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE instellingen",
+        "description": "De instellingen van het apparaat in vier tabbladen."
+    },
+    "advanced": "Geavanceerd",
     "offline": "Niet verbonden",
     "unavailable": "Niet beschikbaar",
     "tuning": "Geluidsafstelling",

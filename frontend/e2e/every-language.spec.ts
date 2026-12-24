@@ -5,6 +5,7 @@ import { type Page, expect, test } from "@playwright/test";
 import {
     AWAKE,
     CHANNEL,
+    SETTINGS,
     SOUND,
     fakeEditor,
     listLanguages,
@@ -232,6 +233,53 @@ test("shows the editor in every language", async ({ page, browserName }) => {
                 path: `screenshots/languages/${language}-${width}-editor.png`,
                 scale: "css",
             });
+        }
+    }
+    expect(problems).toEqual([]);
+});
+
+test("shows the settings in every language", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "The texts are the same in every browser");
+    test.setTimeout(600_000);
+    await page.goto("/profile");
+    await waitForHass(page);
+    const states = { ...AWAKE, ...SOUND, ...SETTINGS };
+    await setStates(page, states);
+    // The last card tells when the texts of a language have arrived.
+    const type = "topping-ble-settings-card";
+    await saveDashboard(page, [{ type: `custom:${type}` }, { type: "custom:topping-ble-card" }]);
+    await page.goto("/card-test/0");
+    await waitForHass(page);
+    await expect(page.locator("#ha-launch-screen")).toHaveCount(0);
+    const languages = await listLanguages(page);
+    const card = page.locator(type);
+    const problems: string[] = [];
+    for (const [state, change] of [
+        ["awake", {}],
+        // A single one that is not available brings its explanation.
+        [
+            "unavailable",
+            {
+                "select.usb_mode_control": ["unavailable"],
+                "select.polarity_control": ["unavailable"],
+                "select.theme_control": ["unavailable"],
+                "select.remote_mute_control": ["unavailable"],
+            },
+        ],
+    ] as [string, typeof AWAKE][]) {
+        await setStates(page, { ...states, ...change });
+        for (const language of languages) {
+            await showLanguage(page, language);
+            for (const tab of ["input", "output", "display", "advanced"]) {
+                await card.locator(`#tab-${tab}`).evaluate((button: HTMLElement) => button.click());
+                for (const width of [1280, 320]) {
+                    await page.setViewportSize({ width, height: 2400 });
+                    const found = await findProblems(page, [type]);
+                    problems.push(
+                        ...found.map((text) => `${language}, ${tab}, ${state}, ${width}: ${text}`),
+                    );
+                }
+            }
         }
     }
     expect(problems).toEqual([]);

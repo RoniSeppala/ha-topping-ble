@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "فیلترهای اسلات PEQ فعال را نشان می‌دهد و تغییر می‌دهد، و سطح ورودی را نشان می‌دهد."
     },
+    "settingsCard": {
+        "name": "تنظیمات TOPPING BLE",
+        "description": "تنظیمات دستگاه در چهار زبانه."
+    },
+    "advanced": "پیشرفته",
     "offline": "متصل نیست",
     "unavailable": "غیرقابل دسترس",
     "tuning": "تنظیم صدا",

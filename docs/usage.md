@@ -380,7 +380,7 @@ Except for **Power control**, all controls need the device to be awake. If a rul
 
 ## Dashboard card
 
-The cards are part of the integration and load by themselves. The [README](../README.md#dashboard-card) shows how to add one. There are seven ([pictures](cards.md)):
+The cards are part of the integration and load by themselves. The [README](../README.md#dashboard-card) shows how to add one. There are eight ([pictures](cards.md)):
 
 | Card | Type | What it shows |
 | --- | --- | --- |
@@ -391,8 +391,9 @@ The cards are part of the integration and load by themselves. The [README](../RE
 | TOPPING BLE dial | `custom:topping-ble-dial-card` | A large volume dial with power and mute |
 | TOPPING BLE remote | `custom:topping-ble-remote-card` | Large volume buttons, power, mute, input and output, and the buttons A, B, C1 and C2 of the remote control |
 | TOPPING BLE PEQ | `custom:topping-ble-peq-card` | The PEQ with a large curve, an [editor](#edit-the-peq-filters) for the filters of the active slot, and the [input level](#input-level) |
+| TOPPING BLE settings | `custom:topping-ble-settings-card` | The [settings of the device](#settings-of-the-device) in four tabs |
 
-They have these settings, which the visual editor offers too:
+They have these settings. The visual editor offers all except `tab`, which you add in the code editor:
 
 ```yaml
 type: custom:topping-ble-medium-card
@@ -409,6 +410,7 @@ peq_names:
 | `name` | No | Another title. Without it, the card shows the name of the device |
 | `peq_names` | No | Other names for the PEQ slots, for example EQ1. Only for the medium, expanded and PEQ cards. Without them, the cards show the names of the profiles on the device. The names stay in the card and are not sent to the device |
 | `level` | No | Only for the PEQ card. `false` hides the [input level](#input-level) and does not ask the device for it |
+| `tab` | No | Only for the settings card. The tab that is open first: `input`, `output`, `display` or `advanced` |
 
 How the cards behave:
 
@@ -454,9 +456,18 @@ The PEQ card shows the level of the signal at the input, for the left and right 
 
 The device only sends this level while a card that shows it is visible. It can take about 10 seconds to appear. If your system asks for less motion, it changes about twice per second. With `level: false`, the card leaves it out.
 
+### Settings of the device
+
+The settings card has the tabs Input, Output, Display and Advanced, similar to those in the TOPPING app. It shows the settings that also exist as [entities](#entities), with the names that they have in Home Assistant, and the [choices on the device](#choices-on-the-device).
+
+- **Nothing is changed by opening a tab** or by moving through the card with the keyboard. A setting is sent once you choose a value. With the arrow keys, you can move between the tabs.
+- **If a change is refused,** the card shows the reason from the integration and the reported value. For example, some settings can [recall a louder level](#changes-that-can-recall-a-louder-level).
+- **Entities that you disabled** in Home Assistant are left out, and so is a tab without any settings.
+- **If you renamed an entity**, the card shows your name. Only if the language in your profile is another one than that of Home Assistant itself, it shows the translated original name.
+
 ### Choices on the device
 
-The expanded card has a menu with this name. It sets which inputs, outputs, PEQ slots, PCM filters and crossfeed presets are enabled on the device. The knob and the remote control then switch only between these, and the cards offer only these. The choice in use cannot be turned off. The list of the PEQ slots always has EQ1 to EQ10, but only the slots that exist on the device can be selected.
+The expanded card has a menu with this name, and the settings card has the same lists in its tabs. They set which inputs, outputs, PEQ slots, PCM filters and crossfeed presets are enabled on the device. The knob and the remote control then switch only between these, and the cards offer only these. The choice in use cannot be turned off. The list of the PEQ slots always has EQ1 to EQ10, but only the slots that exist on the device can be selected.
 
 ### If a card is missing
 

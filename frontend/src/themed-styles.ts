@@ -898,6 +898,61 @@ export const themedStyles = css`
         background: rgb(0 0 0 / 50%);
     }
 
+    /* The settings card */
+
+    /* As wide as their names, and in two rows where these are long. */
+    .tabs {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .tabs button {
+        flex: 1 1 auto;
+        padding: 0 8px;
+        white-space: nowrap;
+    }
+
+    .tabs button[aria-selected="true"] {
+        background: var(--accent);
+        color: var(--on-accent);
+    }
+
+    [role="tabpanel"] {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        border-radius: 14px;
+    }
+
+    [role="tabpanel"]:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 4px;
+    }
+
+    [role="tabpanel"] p {
+        margin: 0;
+    }
+
+    [role="tabpanel"] > .choice-group {
+        padding: 0;
+    }
+
+    .setting {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: center;
+        gap: 4px 12px;
+        min-height: 38px;
+    }
+
+    .setting .switch {
+        justify-self: end;
+    }
+
+    .setting .panel-label {
+        overflow-wrap: anywhere;
+    }
+
     /* The input level */
 
     .input-level .subtitle,
@@ -1308,13 +1363,13 @@ export const themedStyles = css`
         padding-bottom: 14px;
     }
 
-    .choices .pills button {
+    :is(.choices, [role="tabpanel"]) .pills button {
         height: 32px;
         box-shadow: inset 0 0 0 1px var(--line);
         background: transparent;
     }
 
-    .choices .pills button[aria-pressed="true"] {
+    :is(.choices, [role="tabpanel"]) .pills button[aria-pressed="true"] {
         background: color-mix(in srgb, var(--accent) 22%, transparent);
         box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
         color: var(--text);
@@ -1348,6 +1403,10 @@ export const themedStyles = css`
     /* Narrow cards */
 
     @container (max-width: 400px) {
+        .setting:not(:has(.switch)) {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
         .segments.tight ha-icon {
             display: none;
         }

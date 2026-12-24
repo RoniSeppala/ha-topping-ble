@@ -986,7 +986,7 @@ function withValueOrUnknown(entity: HassEntity | undefined): HassEntity | undefi
 }
 
 /** The translated message of the integration. */
-function messageOf(error: unknown): string | undefined {
+export function messageOf(error: unknown): string | undefined {
     const message =
         typeof error === "object" && error !== null
             ? (error as { message?: unknown }).message

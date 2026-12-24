@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "แสดงและเปลี่ยนฟิลเตอร์ของสล็อต PEQ ที่ใช้งานอยู่ และแสดงระดับสัญญาณเข้า"
     },
+    "settingsCard": {
+        "name": "การตั้งค่า TOPPING BLE",
+        "description": "การตั้งค่าของอุปกรณ์ในสี่แท็บ"
+    },
+    "advanced": "ขั้นสูง",
     "offline": "ไม่ได้เชื่อมต่อ",
     "unavailable": "ไม่พร้อมใช้งาน",
     "tuning": "ปรับแต่งเสียง",

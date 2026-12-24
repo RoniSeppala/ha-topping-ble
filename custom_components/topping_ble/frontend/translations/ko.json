@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "활성 PEQ 슬롯의 필터를 표시하고 변경하며, 입력 레벨을 표시합니다."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE 설정",
+        "description": "네 개의 탭으로 나눈 기기 설정입니다."
+    },
+    "advanced": "고급",
     "offline": "연결되지 않음",
     "unavailable": "사용할 수 없음",
     "tuning": "음질 조정",

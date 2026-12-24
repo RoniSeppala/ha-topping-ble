@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Weist an ännert d’Filtere vum aktive PEQ-Slot a weist den Entréesniveau."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE Astellungen",
+        "description": "D’Astellunge vum Apparat a véier Tabs."
+    },
+    "advanced": "Erweidert",
     "offline": "Net verbonnen",
     "unavailable": "Net erreechbar",
     "tuning": "Klangupassung",

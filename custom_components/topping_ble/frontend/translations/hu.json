@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Megjeleníti és módosítja az aktív PEQ-tárhely szűrőit, valamint mutatja a bemeneti szintet."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE beállítások",
+        "description": "Az eszköz beállításai négy lapon."
+    },
+    "advanced": "Speciális",
     "offline": "Nincs csatlakoztatva",
     "unavailable": "Nem elérhető",
     "tuning": "Hangzás beállítása",

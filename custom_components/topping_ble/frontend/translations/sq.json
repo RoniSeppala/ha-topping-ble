@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Shfaq dhe ndryshon filtrat e slotit aktiv PEQ dhe shfaq nivelin e hyrjes."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE cilësimet",
+        "description": "Cilësimet e pajisjes në katër skeda."
+    },
+    "advanced": "Të avancuara",
     "offline": "I palidhur",
     "unavailable": "I padisponueshëm",
     "tuning": "Rregullimi i audios",

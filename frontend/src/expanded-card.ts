@@ -1,24 +1,21 @@
 import { type TemplateResult, html, nothing } from "lit";
 
-import { CROSSFEED_PRESETS } from "./crossfeed";
 import type { EntityRole } from "./entities";
 import { DialCard } from "./dial";
 import type { PeqEditor } from "./peq-editor";
 import {
     ACTION_ROLES,
-    type Choice,
+    type EnabledRole,
     THEMED_ROLES,
     checkPeqNames,
-    names,
     renderSwitch,
     withPeqNames,
 } from "./themed-card";
 import { fill, text } from "./text";
 import type { CardConfig, ConfigForm, GridOptions } from "./types";
-import { choiceName, isValue } from "./values";
+import { isValue } from "./values";
 
-type ChoiceGroup = keyof typeof text.choiceGroups;
-const GROUPS = Object.keys(text.choiceGroups) as ChoiceGroup[];
+const GROUPS = Object.keys(text.choiceGroups) as EnabledRole[];
 
 /** A full control panel with a volume dial. */
 export class ToppingBleExpandedCard extends DialCard {
@@ -39,9 +36,6 @@ export class ToppingBleExpandedCard extends DialCard {
         "enabledPeqSlots",
         "enabledCrossfeed",
     ];
-
-    /** Lists of enabled choices that were sent and not confirmed yet. */
-    private _wantedChoices: Partial<Record<ChoiceGroup, string[]>> = {};
 
     private readonly _editor: PeqEditor = this._createEditor();
     /** Whether the dialog with the editor is open. */
@@ -66,7 +60,6 @@ export class ToppingBleExpandedCard extends DialCard {
     protected override _findEntities(): void {
         const old = this._ids.peqBoost;
         super._findEntities();
-        this._wantedChoices = {};
         // Home Assistant also calls this when anything else in the home changed.
         if (this._ids.peqBoost !== old) {
             this._editor.reset();
@@ -252,82 +245,5 @@ export class ToppingBleExpandedCard extends DialCard {
                   <p class="subtitle">${text.choicesHint}</p>
                   ${groups.map((group) => this._renderChoiceGroup(group))}
               </details>`;
-    }
-
-    private _renderChoiceGroup(group: ChoiceGroup): TemplateResult {
-        const entity = this._isLive() ? this._entity(group) : undefined;
-        const enabled = this._wantedChoices[group] ?? names(entity, "enabled");
-        const all = names(entity, "choices") ?? [];
-        const usable = enabled !== undefined && this._choicesUsable;
-        const present = this._present(group);
-        const choices = all.map((name): Choice => {
-            const active = enabled?.includes(name) ?? false;
-            const locked = active && name === present;
-            return {
-                label: name,
-                active,
-                pending: this._wantedChoices[group] !== undefined,
-                usable: usable && !locked,
-                ...(locked ? { title: text.choiceInUse, icon: "mdi:check" } : {}),
-                choose: () => void this._setChoice(group, name, !active),
-            };
-        });
-        const label = text.choiceGroups[group];
-        return html`<div class="choice-group ${group}">
-            <div class="label" aria-hidden="true">${label}</div>
-            ${this._renderChoices("pills", label, choices)}
-        </div>`;
-    }
-
-    /** Home Assistant can have the sensor disabled. The integration checks it anyway. */
-    private get _choicesUsable(): boolean {
-        return !this._has("controlState") || this._value("controlState") === "available";
-    }
-
-    /** The name of the choice in use, which the device would leave at once. */
-    private _present(group: ChoiceGroup): string | undefined {
-        const roles: Record<ChoiceGroup, EntityRole> = {
-            enabledInputs: "input",
-            enabledOutputs: "output",
-            enabledPeqSlots: "peqSlotControl",
-            enabledFilters: "filterControl",
-            enabledCrossfeed: "crossfeedTypeControl",
-        };
-        if (group === "enabledCrossfeed") {
-            const name = this._crossfeed();
-            return CROSSFEED_PRESETS.some((preset) => preset.name === name) ? name : undefined;
-        }
-        const value = this._value(roles[group]);
-        return value === undefined ? undefined : choiceName(value);
-    }
-
-    /** The device keeps one list for each group, so the whole list is sent. */
-    private async _setChoice(group: ChoiceGroup, name: string, on: boolean): Promise<void> {
-        const entity = this._isLive() ? this._entity(group) : undefined;
-        const enabled = this._wantedChoices[group] ?? names(entity, "enabled");
-        const all = names(entity, "choices");
-        const id = this._ids[group];
-        const locked = !on && name === this._present(group);
-        if (!enabled || !all || id === undefined || locked || !this._choicesUsable) {
-            return;
-        }
-        const wanted = this._wantedChoices;
-        const list = all.filter((item) => (item === name ? on : enabled.includes(item)));
-        wanted[group] = list;
-        this.requestUpdate();
-        try {
-            await this.hass?.callService(
-                "topping_ble",
-                "set_enabled_choices",
-                { choices: list },
-                { entity_id: id },
-            );
-        } catch {
-            // Home Assistant shows the error.
-        }
-        if (wanted[group] === list) {
-            delete wanted[group];
-        }
-        this.requestUpdate();
     }
 }
