@@ -206,7 +206,9 @@ class KernelRoute:
                 "DAC, which will disconnect after about 50 seconds. Home Assistant "
                 "needs the NET_ADMIN and NET_RAW permissions"
             )
-        async_note_adapter(self._hass, permitted=loaded)
+        # With the permissions there is a control, which can still fail for a moment.
+        if loaded or control is None:
+            async_note_adapter(self._hass, permitted=loaded)
 
 
 def client_class(
@@ -217,11 +219,11 @@ def client_class(
     Whether the adapter sees the device is not known yet: the first advertisement
     arrives here before the adapter lists the device.
     """
-    if all(
-        scanner.adapter_idx is None
-        for scanner in bluetooth.async_current_scanners(hass)
-    ):
-        async_note_adapter(hass, permitted=True)
+    scanners = bluetooth.async_current_scanners(hass)
+    if all(scanner.adapter_idx is None for scanner in scanners):
+        # Without any scanner, Bluetooth is only starting or has a problem.
+        if scanners:
+            async_note_adapter(hass, permitted=True)
         return base
     if not AVAILABLE or not all(
         hasattr(base, name)

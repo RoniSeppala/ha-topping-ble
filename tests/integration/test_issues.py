@@ -9,6 +9,8 @@ from unittest.mock import Mock, patch
 import bleak
 import pytest
 from bleak.exc import BleakError
+from habluetooth import get_manager
+from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry
@@ -21,7 +23,7 @@ from custom_components.topping_ble.const import (
     CONNECTION_PERSISTENT,
     DOMAIN,
 )
-from custom_components.topping_ble.issues import async_note_adapter
+from custom_components.topping_ble.issues import _UNANSWERED, async_note_adapter
 from custom_components.topping_ble.transport import SERVICE_UUID
 
 from .conftest import (
@@ -126,6 +128,27 @@ async def test_no_answer_during_setup(
     assert entry.state is ConfigEntryState.LOADED
     assert not issues(hass)
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_ignored_message_does_not_hide_the_next_problem(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    """Home Assistant remembers an ignored message after a restart."""
+    simulation.configure = silent
+    entry = await fail_setup(hass, CONNECTION_FRESH)
+    for _ in range(2):
+        await retry(hass, entry)
+    issue_registry.async_ignore_issue(hass, DOMAIN, f"no_answer_{entry.entry_id}", True)
+    # The number of missing answers does not survive a restart, but the message does.
+    hass.data[_UNANSWERED].clear()
+    simulation.configure = answering
+    await retry(hass, entry)
+    assert not issues(hass)
+    simulation.configure = silent
+    for _ in range(3):
+        await retry(hass, entry)
+    (issue,) = issues(hass).values()
+    assert issue.dismissed_version is None
 
 
 @both_modes
@@ -236,6 +259,33 @@ async def test_interval_that_cannot_be_loaded(
     assert not issues(hass)
 
 
+async def test_interval_that_fails_for_a_moment(
+    hass: HomeAssistant,
+    kernel: Kernel,  # noqa: F811
+) -> None:
+    """The library has the permissions, but lost its connection to the kernel."""
+    control: Any = get_manager().get_bluez_mgmt_ctl()
+    with (
+        patch.object(transport, "RESPONSE_TIMEOUT", 10),
+        patch.object(control, "load_conn_params_explicit", return_value=False),
+    ):
+        await connect(hass)
+        assert not issues(hass)
+        async_note_adapter(hass, permitted=False)
+        await connect(hass)
+    assert issues(hass)
+
+
+async def test_adapter_while_bluetooth_starts(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    """Without any scanner, nothing is known about the adapter."""
+    async_note_adapter(hass, permitted=False)
+    with patch.object(bluetooth, "async_current_scanners", return_value=[]):
+        local_adapter.client_class(hass, bleak.BleakClient, SERVICE_UUID)
+    assert issues(hass)
+
+
 async def test_adapter_no_longer_used(
     hass: HomeAssistant, simulation: Simulation
 ) -> None:
@@ -247,10 +297,12 @@ async def test_adapter_no_longer_used(
     assert not issues(hass)
 
 
-async def test_adapter_issue_ends_with_the_entry(
+async def test_adapter_issue_ends_with_the_last_entry(
     hass: HomeAssistant, simulation: Simulation
 ) -> None:
-    entry = create_entry(hass)
+    entries = [create_entry(hass), create_entry(hass, "AA:BB:CC:DD:EE:77")]
     async_note_adapter(hass, permitted=False)
-    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.config_entries.async_remove(entries[0].entry_id)
+    assert issues(hass)
+    await hass.config_entries.async_remove(entries[1].entry_id)
     assert not issues(hass)

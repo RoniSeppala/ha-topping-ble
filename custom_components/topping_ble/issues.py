@@ -47,8 +47,10 @@ def async_note_failure(
 @callback
 def async_note_answer(hass: HomeAssistant, entry_id: str) -> None:
     """Forget the missing answers after a status, or when the entry is removed."""
-    if hass.data.get(_UNANSWERED, {}).pop(entry_id, None) is not None:
-        issue_registry.async_delete_issue(hass, DOMAIN, f"no_answer_{entry_id}")
+    hass.data.get(_UNANSWERED, {}).pop(entry_id, None)
+    # Always, because Home Assistant remembers an ignored message after a restart. It
+    # would then hide the next problem.
+    issue_registry.async_delete_issue(hass, DOMAIN, f"no_answer_{entry_id}")
 
 
 @callback

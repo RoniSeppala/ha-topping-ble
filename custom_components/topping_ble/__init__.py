@@ -96,7 +96,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> 
     from .transport import async_retry_cleanup
 
     async_note_answer(hass, entry.entry_id)
-    async_note_adapter(hass, permitted=True)
+    if not hass.config_entries.async_entries(entry.domain):
+        async_note_adapter(hass, permitted=True)
     address = entry.data.get(CONF_ADDRESS)
     if isinstance(address, str) and entry.unique_id == address.upper():
         await async_retry_cleanup(hass, address)
