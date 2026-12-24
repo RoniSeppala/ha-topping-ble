@@ -32,7 +32,7 @@ If a text is missing, Home Assistant and the cards show it in English. The cards
 **Format**
 
 - Keep all keys in the order of `en.json`, and translate only the values. Use UTF-8 with real characters, not `\u` codes.
-- Keep every placeholder, such as `{address}`, exactly as it is. You can move it to where your language needs it. Placeholders for codes and errors are filled with English text or a code.
+- Keep every placeholder, such as `{address}`, exactly as it is. You can move it to where your language needs it. Many are filled with a name, a code or a whole sentence, so write the text around them in a way that is correct with any value. For example, *Theme: {name}* is better than a sentence that needs a certain gender or case.
 - **Never write a straight apostrophe (`'`) directly before a curly bracket.** Home Assistant then shows the name of the placeholder instead of its value. Use the typographic apostrophe: `l’{choice}`, not `l'{choice}`.
 - Do not use `<` and `>`, HTML or Markdown. Do not add spaces at the beginning or the end.
 - Use the quotation marks of your language where English has “ ”.
@@ -64,6 +64,8 @@ A wrong word here can make somebody's headphones much louder than expected. Comp
 | *High gain*, *Low*, *High* | *High* is louder. Do not turn it into *good* or *much* |
 | *Mute*, *Muted* | The sound is off, but the device stays on. Do not confuse it with *Off* or *Standby* |
 | `maybe_still_muted`, `stays_muted` | *May still be* and *stays* are different. The first one is uncertain |
+| Errors about a louder level, such as `loud_change`, `input_after_dac`, `input_volume_memory` and `route_volume_memory` | *Could*, *can* and *may* say that it is possible, not certain. *Mute the device first* is an instruction to the user |
+| Errors about limits, such as `limit_exceeded`, `configure_limit` and `dac_limits` | Which limit is meant, and that 0 dB is the loudest level |
 | Errors such as *Not sent* and *Nothing was changed* | The change did **not** happen |
 
 ## Names that stay the same
@@ -135,7 +137,9 @@ In languages that are written from right to left, these names stay in Latin scri
 | Remote mute: device mute, input-based | Whether the mute button of the remote control applies to the whole device, or to each input separately |
 | Remote, remote control | The infrared remote control of the device. Not access from far away |
 | Request | One change or question that Home Assistant sends to the device |
+| Restore | The same as *recall*: the device loads a stored value |
 | Retrieve status | Read the state of the device now |
+| Route, routing | The active input and output. Not a network route |
 | Sampling rate | How many audio samples per second the source has, in kHz |
 | Scene (C1, C2) | A set of settings that is stored in the device. The word can be the same as for the scenes of Home Assistant |
 | Power trigger: Signal, 12V | What turns the device on: a signal at an input, or 12 volts at the trigger input |
@@ -145,9 +149,11 @@ In languages that are written from right to left, these names stay in Latin scri
 | Theme | The colours of the display |
 | Trigger | A 12-volt signal between audio devices that turns them on together. Not the trigger of an automation |
 | Tuning (*Audio tuning*) | Settings of the sound |
-| Untested, unsupported | *Untested*: nobody has tried it. *Unsupported*: it does not work |
+| Unmeasured, outside measured range | Nobody has measured how loud the device is there |
+| Untested, unverified, unsupported | *Untested* and *unverified*: nobody has checked whether it works safely, so it is refused. *Unsupported*: it does not work |
 | Volume memory | The device stores a separate volume for each input or output |
 | VU meter | Shows the present level of the sound, like the needle on old audio devices |
+| Wake | Turn the device on from standby |
 
 ## Languages
 
