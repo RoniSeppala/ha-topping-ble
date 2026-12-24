@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Kinnita TOPPING DX5 II",
+                "description": "Kas lisada DX5 II, mille Bluetoothi aadress on {address}? Sulge esmalt TOPPINGu rakendus. Home Assistant ainult loeb seadme olekut, kuni lubad seadetes seadme juhtimise."
+            },
+            "user": {
+                "title": "Vali TOPPING DX5 II",
+                "description": "Sulge esmalt TOPPINGu rakendus. Home Assistant ainult loeb seadme olekut, kuni lubad seadetes seadme juhtimise.",
+                "data": {
+                    "address": "Seade"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Seadet juba kontrollitakse. Oota hetk ja proovi uuesti.",
+            "device_unavailable": "Seade pole saadaval. Kontrolli, et see on sisse lülitatud ja Bluetoothi puhverserveri või adapteri levialas.",
+            "incompatible_device": "See seade ei vasta nagu DX5 II või ei toeta Bluetoothi ühendus vajalikke sõnumeid. Üksikasjad on silumislogis.",
+            "cannot_connect": "Ühendamine nurjus või ühendus katkes. Kontrolli, et seade on sisse lülitatud ja levialas, et TOPPINGu rakendus on suletud ja et Bluetoothi puhverserveril on vaba ühendus. Seejärel proovi uuesti.",
+            "response_timeout": "Seade ei vastanud õigel ajal. Kui see on olnud vooluta, ühenda sellega üks kord TOPPINGu rakendusest. Seejärel sulge rakendus, kontrolli, et seade on levialas, ja proovi uuesti.",
+            "unsupported_fragmentation": "Seade saatis vastuse, millest see sidumine aru ei saa. Kui see kordub, teata sellest ja lisa silumislogi.",
+            "invalid_response": "Seade saatis vigase oleku. Proovi uuesti. Kui see kordub, teata sellest ja lisa silumislogi.",
+            "cleanup_failed": "Bluetoothi ühendust ei õnnestunud sulgeda. Oota minut ja proovi uuesti. Kui see ei aita, taaskäivita Bluetoothi puhverserver."
+        },
+        "abort": {
+            "no_adapters": "Aktiivseid ühendusi võimaldavat Bluetoothi adapterit pole saadaval.",
+            "no_devices": "Ühtegi DX5 II seadet ei leitud. Kontrolli, et see on sisse lülitatud ja levialas ning et TOPPINGu rakendus on suletud.",
+            "already_configured": "See seade on juba häälestatud.",
+            "incompatible_device": "See seade pole DX5 II.",
+            "no_connectable_path": "Ükski levialas olev Bluetoothi puhverserver ega adapter ei saa selle seadmega ühendust luua."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Seaded",
+                "description": "Helitugevuse piirangud kehtivad ainult Home Assistantist tehtud muudatustele.",
+                "data": {
+                    "monitoring_enabled": "Jälgimine lubatud",
+                    "connection_mode": "Ühenduse režiim",
+                    "polling_mode": "Küsitluste intervall",
+                    "control_enabled": "Seadme juhtimine",
+                    "loud_changes": "Luba muudatused, mis võivad taastada valjema taseme",
+                    "max_volume_hpa_se": "HPA SE maksimum (dB)",
+                    "max_volume_hpa_bal": "HPA BAL maksimum (dB)",
+                    "max_volume_lo_se": "LO SE maksimum (dB)",
+                    "max_volume_lo_bal": "LO BAL maksimum (dB)",
+                    "max_volume_hpa_se_high": "HPA SE maksimum, suur võimendus (dB)",
+                    "max_volume_hpa_bal_high": "HPA BAL maksimum, suur võimendus (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Stseenid, helitugevuse mälu, liiniväljundi režiim ning sisendi või väljundi vahetamine helitugevuse mälu kasutamisel võivad taastada praegusest palju valjema taseme, näiteks -12,5 dB, mitte -90 dB. Piirangute piires vaigistatakse seade muudatuse ajaks ja see jääb vaigistatuks, kui uus tase ületab sinu määratud maksimumi. Ilma kaitseta on uus tase kohe kuulda."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Sisesta väärtus vahemikus -99 kuni 0 dB sammuga 0,5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Iga kord uus ühendus",
+                "persistent": "Püsiühendus"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 sekundit",
+                "30_seconds": "30 sekundit",
+                "60_seconds": "60 sekundit"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Ainult vaigistatuna",
+                "limits": "Igal ajal, helitugevuse piirangute piires",
+                "any": "Igal ajal, ilma kaitseta"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Määra lubatud valikud",
+            "description": "Määrab, milliseid sisendeid, väljundeid, PCM-filtreid, PEQ pesasid või crossfeedi eelseadeid DX5 II pakub. Vali sihtmärgiks üks selle lubatud valikute anduritest. Vajab seadme juhtimist ja kasutusel olev valik peab jääma lubatuks.",
+            "fields": {
+                "choices": {
+                    "name": "Valikud",
+                    "description": "Kõik valikud, mis tuleb lubada. Sihtmärgiks oleva anduri kõik teised valikud keelatakse. Kasuta ainult selle anduri valikuid, mis on loetletud selle atribuudis choices."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Vaigistuse juhtimine"},
+            "power_control": {"name": "Toite juhtimine"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Kaugjuhtimispult"},
+            "input_options_control": {"name": "Lubatud sisend {choice}"},
+            "output_options_control": {"name": "Lubatud väljund {choice}"},
+            "pcm_options_control": {"name": "Lubatud PCM-filter {choice}"},
+            "peq_options_control": {"name": "Lubatud PEQ pesa {choice}"},
+            "crossfeed_options_control": {"name": "Lubatud crossfeedi eelseade {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Helitugevuse juhtimine"},
+            "balance_control": {"name": "Tasakaal"}
+        },
+        "select": {
+            "input_control": {"name": "Sisendi juhtimine"},
+            "output_control": {"name": "Väljundi juhtimine"},
+            "brightness_type_control": {
+                "name": "Ekraani heledus",
+                "state": {
+                    "low": "Madal",
+                    "medium": "Keskmine",
+                    "high": "Kõrge"
+                }
+            },
+            "filter_control": {
+                "name": "PCM-filter",
+                "state": {
+                    "f_1": "F-1: Minimaalne faas (vaikimisi)",
+                    "f_2": "F-2: Lineaarne faas, järsk langus, apodiseeriv",
+                    "f_3": "F-3: Lineaarne faas, järsk langus",
+                    "f_4": "F-4: Lineaarne faas, järsk langus, väike pulsatsioon",
+                    "f_5": "F-5: Lineaarne faas, lauge langus",
+                    "f_6": "F-6: Minimaalne faas, järsk langus",
+                    "f_7": "F-7: Minimaalne faas, lauge langus",
+                    "f_8": "F-8: Minimaalne faas, lauge langus, väike dispersioon"
+                }
+            },
+            "display_mode_control": {
+                "name": "Kuvarežiim",
+                "state": {
+                    "normal": "Tavaline",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Ekraani teema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oranž",
+                    "peru": "Peru",
+                    "pea_green": "Herneroheline",
+                    "dark_khaki": "Tume khaki",
+                    "rosy_brown": "Roosakaspruun",
+                    "blue": "Sinine",
+                    "purple_magic": "Lilla maagia",
+                    "white": "Valge"
+                }
+            },
+            "polarity_control": {
+                "name": "Polaarsus",
+                "state": {
+                    "normal": "Tavaline",
+                    "inverted": "Pööratud"
+                }
+            },
+            "vu_meter_level_control": {"name": "VU-mõõdiku võrdlustase"},
+            "vu_display_mode_control": {
+                "name": "VU-mõõdiku kuva",
+                "state": {
+                    "all_on": "Kõik sees",
+                    "normal_page": "Tavaline leht",
+                    "fft_page": "FFT leht",
+                    "all_off": "Kõik väljas"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Ekraani hämardamise viivitus",
+                "state": {
+                    "never": "Mitte kunagi",
+                    "10_seconds": "10 sekundit",
+                    "30_seconds": "30 sekundit",
+                    "60_seconds": "60 sekundit"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Ekraani hämardamise viis",
+                "state": {
+                    "show_input_only": "Näita ainult sisendit",
+                    "completely_off": "Täiesti väljas"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Kõrvaklappide võimendus",
+                "state": {
+                    "low": "Väike",
+                    "high": "Suur"
+                }
+            },
+            "step_control": {"name": "Helitugevuse sammu juhtimine"},
+            "peq_index_control": {"name": "PEQ pesa"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Väljas",
+                    "c_presets": "C-eelseaded",
+                    "s_presets": "S-eelseaded"
+                }
+            },
+            "convolution_control": {
+                "name": "Crossfeedi C-eelseade",
+                "state": {
+                    "c1": "C1: Väike ruum",
+                    "c2": "C2: Stuudio"
+                }
+            },
+            "simple_control": {
+                "name": "Crossfeedi S-eelseade",
+                "state": {
+                    "s1": "S1: Täiustatud",
+                    "s2": "S2: bs2b vaikeseade",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetoothi heli",
+                "state": {
+                    "off": "Väljas",
+                    "on": "Sees",
+                    "bluetooth_input_only": "Ainult Bluetoothi sisend"
+                }
+            },
+            "usb_mode_control": {"name": "USB režiim"},
+            "power_trigger_control": {
+                "name": "Sisselülituse päästik",
+                "state": {
+                    "signal": "Signaal",
+                    "12v": "12V",
+                    "off": "Väljas"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Päästiku väljund",
+                "state": {
+                    "follow_power": "Järgi toidet",
+                    "follow_line_out": "Järgi liiniväljundit"
+                }
+            },
+            "language_control": {
+                "name": "Ekraani keel",
+                "state": {
+                    "english": "Inglise",
+                    "simplified_chinese": "Lihtsustatud hiina",
+                    "japanese": "Jaapani",
+                    "traditional_chinese": "Traditsiooniline hiina"
+                }
+            },
+            "input_option_control": {
+                "name": "Sisendi vahetamine",
+                "state": {
+                    "auto_detect": "Automaatne tuvastus",
+                    "manual_selection": "Käsitsi valik"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF sisend"},
+            "remote_mute_control": {
+                "name": "Puldi vaigistus",
+                "state": {
+                    "device_mute": "Kogu seadme vaigistus",
+                    "input_based": "Sisendipõhine"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Pöördnupu vajutuse funktsioon",
+                "state": {
+                    "input_select": "Sisendi valik",
+                    "output_select": "Väljundi valik",
+                    "home": "Avaleht",
+                    "brightness": "Heledus",
+                    "dim_screen": "Ekraani hämardamine",
+                    "mute": "Vaigistus",
+                    "peq": "PEQ",
+                    "power_trigger": "Sisselülituse päästik",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Võimendus",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Esita/paus",
+                    "previous_track": "Eelmine lugu"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Pöördnupu topeltvajutuse funktsioon",
+                "state": {
+                    "input_select": "Sisendi valik",
+                    "output_select": "Väljundi valik",
+                    "home": "Avaleht",
+                    "brightness": "Heledus",
+                    "dim_screen": "Ekraani hämardamine",
+                    "mute": "Vaigistus",
+                    "peq": "PEQ",
+                    "power_trigger": "Sisselülituse päästik",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Võimendus",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Esita/paus",
+                    "previous_track": "Eelmine lugu"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Puldi nupu A funktsioon",
+                "state": {
+                    "input_select": "Sisendi valik",
+                    "output_select": "Väljundi valik",
+                    "home": "Avaleht",
+                    "brightness": "Heledus",
+                    "dim_screen": "Ekraani hämardamine",
+                    "mute": "Vaigistus",
+                    "peq": "PEQ",
+                    "power_trigger": "Sisselülituse päästik",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Võimendus",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Esita/paus",
+                    "previous_track": "Eelmine lugu"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Puldi nupu B funktsioon",
+                "state": {
+                    "input_select": "Sisendi valik",
+                    "output_select": "Väljundi valik",
+                    "home": "Avaleht",
+                    "brightness": "Heledus",
+                    "dim_screen": "Ekraani hämardamine",
+                    "mute": "Vaigistus",
+                    "peq": "PEQ",
+                    "power_trigger": "Sisselülituse päästik",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Võimendus",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Esita/paus",
+                    "previous_track": "Eelmine lugu"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Helitugevuse mälu juhtimine",
+                "state": {
+                    "follow_input": "Järgi sisendit",
+                    "follow_output": "Järgi väljundit",
+                    "disabled": "Keelatud"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ mälu",
+                "state": {
+                    "follow_input": "Järgi sisendit",
+                    "follow_output": "Järgi väljundit",
+                    "disabled": "Keelatud"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeedi mälu",
+                "state": {
+                    "follow_input": "Järgi sisendit",
+                    "follow_output": "Järgi väljundit",
+                    "disabled": "Keelatud"
+                }
+            },
+            "mode_control": {
+                "name": "Liiniväljundi režiim",
+                "state": {
+                    "preamp": "Eelvõimendi",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Hangi olek"},
+            "reconnect": {"name": "Taasühenda"},
+            "scene_c1": {"name": "Taasta stseen C1"},
+            "scene_c2": {"name": "Taasta stseen C2"},
+            "button_a": {"name": "Vajuta puldi nuppu A"},
+            "button_b": {"name": "Vajuta puldi nuppu B"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Toide"},
+            "mute": {"name": "Vaigistus"}
+        },
+        "sensor": {
+            "volume": {"name": "Helitugevus"},
+            "headphone_gain": {
+                "name": "Kõrvaklappide võimendus",
+                "state": {
+                    "low": "Väike",
+                    "high": "Suur"
+                }
+            },
+            "volume_raw": {"name": "Helitugevus (toorväärtus)"},
+            "input": {"name": "Sisend"},
+            "input_code_raw": {"name": "Sisendi kood (toorväärtus)"},
+            "output": {"name": "Väljund"},
+            "output_code_raw": {"name": "Väljundi kood (toorväärtus)"},
+            "headphone_gain_code_raw": {"name": "Kõrvaklappide võimenduse kood (toorväärtus)"},
+            "volume_step": {"name": "Helitugevuse samm"},
+            "volume_memory": {
+                "name": "Helitugevuse mälu",
+                "state": {
+                    "follow_input": "Järgi sisendit",
+                    "follow_output": "Järgi väljundit",
+                    "disabled": "Keelatud"
+                }
+            },
+            "output_mode": {
+                "name": "Väljundi režiim",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Lubatud sisendid",
+                "state": {
+                    "none": "Puudub"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Lubatud väljundid",
+                "state": {
+                    "none": "Puudub"
+                }
+            },
+            "enabled_filters": {
+                "name": "Lubatud PCM-filtrid",
+                "state": {
+                    "none": "Puudub"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Lubatud PEQ pesad",
+                "state": {
+                    "none": "Puudub"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Lubatud crossfeedi eelseaded",
+                "state": {
+                    "none": "Puudub"
+                }
+            },
+            "sampling_rate": {"name": "Diskreetimissagedus"},
+            "peq_boost": {"name": "PEQ suurim tõste"},
+            "control_state": {
+                "name": "Juhtimise olek",
+                "state": {
+                    "available": "Saadaval",
+                    "disabled": "Seadetes välja lülitatud",
+                    "no_connection": "Ühendus puudub",
+                    "confirming": "Kinnituse ootel",
+                    "standby": "Ooterežiim",
+                    "unsupported_firmware": "Testimata püsivara",
+                    "unsupported_setting": "Toetamata seadistus"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX lubatud",
+                "state": {
+                    "off": "Väljas",
+                    "on": "Sees"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetoothi heli lubatud",
+                "state": {
+                    "off": "Väljas",
+                    "on": "Sees",
+                    "bluetooth_input_only": "Ainult Bluetoothi sisend"
+                }
+            },
+            "balance_raw": {"name": "Tasakaal (toorväärtus)"},
+            "brightness_type_raw": {
+                "name": "Heleduse tüüp",
+                "state": {
+                    "low": "Madal",
+                    "medium": "Keskmine",
+                    "high": "Kõrge"
+                }
+            },
+            "bt_version_raw": {"name": "BT versioon (toorväärtus)"},
+            "convolution_raw": {
+                "name": "Konvolutsioon",
+                "state": {
+                    "c1": "C1: Väike ruum",
+                    "c2": "C2: Stuudio"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Crossfeedi mälu režiim",
+                "state": {
+                    "follow_input": "Järgi sisendit",
+                    "follow_output": "Järgi väljundit",
+                    "disabled": "Keelatud"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Crossfeedi valikud (toorväärtus)"},
+            "crossfeed_type_raw": {
+                "name": "Crossfeedi tüüp",
+                "state": {
+                    "off": "Väljas",
+                    "c_presets": "C-eelseaded",
+                    "s_presets": "S-eelseaded"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Alalisvoolu tuvastuse tundlikkus (toorväärtus)"},
+            "dim_screen_timeout_raw": {
+                "name": "Ekraani hämardamise ajalõpp",
+                "state": {
+                    "never": "Mitte kunagi",
+                    "10_seconds": "10 sekundit",
+                    "30_seconds": "30 sekundit",
+                    "60_seconds": "60 sekundit"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Ekraani hämardamise tüüp",
+                "state": {
+                    "show_input_only": "Näita ainult sisendit",
+                    "completely_off": "Täiesti väljas"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Kuvarežiim",
+                "state": {
+                    "normal": "Tavaline",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Filter",
+                "state": {
+                    "f_1": "F-1: Minimaalne faas (vaikimisi)",
+                    "f_2": "F-2: Lineaarne faas, järsk langus, apodiseeriv",
+                    "f_3": "F-3: Lineaarne faas, järsk langus",
+                    "f_4": "F-4: Lineaarne faas, järsk langus, väike pulsatsioon",
+                    "f_5": "F-5: Lineaarne faas, lauge langus",
+                    "f_6": "F-6: Minimaalne faas, järsk langus",
+                    "f_7": "F-7: Minimaalne faas, lauge langus",
+                    "f_8": "F-8: Minimaalne faas, lauge langus, väike dispersioon"
+                }
+            },
+            "input_option_raw": {
+                "name": "Sisendi valimise viis",
+                "state": {
+                    "auto_detect": "Automaatne tuvastus",
+                    "manual_selection": "Käsitsi valik"
+                }
+            },
+            "input_options_raw": {"name": "Sisendi valikud (toorväärtus)"},
+            "language_raw": {
+                "name": "Keel",
+                "state": {
+                    "english": "Inglise",
+                    "simplified_chinese": "Lihtsustatud hiina",
+                    "japanese": "Jaapani",
+                    "traditional_chinese": "Traditsiooniline hiina"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU versioon (toorväärtus)"},
+            "mode_raw": {"name": "Režiim (toorväärtus)"},
+            "multifunction_double_key_raw": {
+                "name": "Multifunktsionaalse nupu topeltvajutus",
+                "state": {
+                    "input_select": "Sisendi valik",
+                    "output_select": "Väljundi valik",
+                    "home": "Avaleht",
+                    "brightness": "Heledus",
+                    "dim_screen": "Ekraani hämardamine",
+                    "mute": "Vaigistus",
+                    "peq": "PEQ",
+                    "power_trigger": "Sisselülituse päästik",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Võimendus",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Esita/paus",
+                    "previous_track": "Eelmine lugu"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Multifunktsionaalne nupp",
+                "state": {
+                    "input_select": "Sisendi valik",
+                    "output_select": "Väljundi valik",
+                    "home": "Avaleht",
+                    "brightness": "Heledus",
+                    "dim_screen": "Ekraani hämardamine",
+                    "mute": "Vaigistus",
+                    "peq": "PEQ",
+                    "power_trigger": "Sisselülituse päästik",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Võimendus",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Esita/paus",
+                    "previous_track": "Eelmine lugu"
+                }
+            },
+            "output_options_raw": {"name": "Väljundi valikud (toorväärtus)"},
+            "pcm_options_raw": {"name": "PCM valikud (toorväärtus)"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ mälu režiim",
+                "state": {
+                    "follow_input": "Järgi sisendit",
+                    "follow_output": "Järgi väljundit",
+                    "disabled": "Keelatud"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ valikud (toorväärtus)"},
+            "polarity_raw": {
+                "name": "Polaarsus",
+                "state": {
+                    "normal": "Tavaline",
+                    "inverted": "Pööratud"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Sisselülituse päästik",
+                "state": {
+                    "signal": "Signaal",
+                    "12v": "12V",
+                    "off": "Väljas"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Puldi A-nupu funktsioon",
+                "state": {
+                    "input_select": "Sisendi valik",
+                    "output_select": "Väljundi valik",
+                    "home": "Avaleht",
+                    "brightness": "Heledus",
+                    "dim_screen": "Ekraani hämardamine",
+                    "mute": "Vaigistus",
+                    "peq": "PEQ",
+                    "power_trigger": "Sisselülituse päästik",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Võimendus",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Esita/paus",
+                    "previous_track": "Eelmine lugu"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Puldi B-nupu funktsioon",
+                "state": {
+                    "input_select": "Sisendi valik",
+                    "output_select": "Väljundi valik",
+                    "home": "Avaleht",
+                    "brightness": "Heledus",
+                    "dim_screen": "Ekraani hämardamine",
+                    "mute": "Vaigistus",
+                    "peq": "PEQ",
+                    "power_trigger": "Sisselülituse päästik",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Võimendus",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Esita/paus",
+                    "previous_track": "Eelmine lugu"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Pult lubatud",
+                "state": {
+                    "off": "Väljas",
+                    "on": "Sees"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Puldi vaigistus",
+                "state": {
+                    "device_mute": "Kogu seadme vaigistus",
+                    "input_based": "Sisendipõhine"
+                }
+            },
+            "sampling_raw": {"name": "Diskreetimine (toorväärtus)"},
+            "simple_raw": {
+                "name": "Lihtne",
+                "state": {
+                    "s1": "S1: Täiustatud",
+                    "s2": "S2: bs2b vaikeseade",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF valik"},
+            "step_raw": {"name": "Samm (toorväärtus)"},
+            "theme_raw": {
+                "name": "Teema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oranž",
+                    "peru": "Peru",
+                    "pea_green": "Herneroheline",
+                    "dark_khaki": "Tume khaki",
+                    "rosy_brown": "Roosakaspruun",
+                    "blue": "Sinine",
+                    "purple_magic": "Lilla maagia",
+                    "white": "Valge"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Päästik välja",
+                "state": {
+                    "follow_power": "Järgi toidet",
+                    "follow_line_out": "Järgi liiniväljundit"
+                }
+            },
+            "usb_mode_raw": {"name": "USB režiim"},
+            "volume_memory_mode_raw": {"name": "Helitugevuse mälu režiim (toorväärtus)"},
+            "vu_display_mode_raw": {
+                "name": "VU kuvarežiim",
+                "state": {
+                    "all_on": "Kõik sees",
+                    "normal_page": "Tavaline leht",
+                    "fft_page": "FFT leht",
+                    "all_off": "Kõik väljas"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VU-mõõdiku tase"},
+            "xmos_version_raw": {"name": "XMOS versioon (toorväärtus)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Teine juhtimine on pooleli ({code})"},
+        "active_request": {"message": "Teine olekupäring on pooleli ({code})"},
+        "active_route_disabled": {"message": "Kasutusel olev marsruut on keelatud: {field}"},
+        "active_transaction": {"message": "Teine toiming on pooleli ({code})"},
+        "also_cleanup_failed": {"message": "{error}; ühenduse puhastamine nurjus (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Juhtimise tunnused puuduvad või pole üheselt määratud ({code})"},
+        "authorisation_ended": {"message": "Juhtimise volitus lõppes ({code})"},
+        "balance_step": {"message": "Kasuta poole detsibelli kaupa väärtusi vahemikus -9,5 kuni 9,5"},
+        "button_changed": {"message": "Selle nupu funktsioon on muutunud"},
+        "c_presets_inactive": {"message": "C-eelseaded pole kasutusel"},
+        "characteristic_properties": {"message": "Tunnuse omadusi ei toetata ({code})"},
+        "choice_in_use": {"message": "Kasutusel olevat valikut ei saa keelata; muuda see esmalt teiseks"},
+        "choice_in_use_unknown": {"message": "Kasutusel olev valik on teadmata, seega ei saa ühtegi keelata"},
+        "cleanup_failed": {"message": "Ühenduse puhastamine nurjus ({code})"},
+        "configure_both_limits": {"message": "Määra mõlema väljundi helitugevuse piirang"},
+        "configure_high_gain_limit": {"message": "Määra kasutusel oleva väljundi helitugevuse piirang suure võimenduse jaoks"},
+        "configure_limit": {"message": "Määra kasutusel oleva väljundi helitugevuse piirang"},
+        "configure_output_limit": {"message": "Määra helitugevuse piirang väljundile {output}"},
+        "control_busy": {"message": "Seadme juhtimine pole saadaval või on hõivatud"},
+        "control_cancelled": {"message": "Juhtimispäring tühistati"},
+        "control_expired": {"message": "Seadme juhtimispäring aegus"},
+        "control_in_progress": {"message": "Teine seadme juhtimispäring on pooleli"},
+        "control_unavailable": {"message": "Seadme juhtimine pole saadaval"},
+        "dac_action": {"message": "See toiming pole fikseeritud DAC-režiimis kontrollitud"},
+        "dac_configuration": {"message": "Fikseeritud DAC-režiimi juhtimist nende seadetega ei toetata"},
+        "dac_input_change": {"message": "Sisendi vahetamine DAC-režiimis pole kontrollitud"},
+        "dac_limits": {"message": "DAC-režiim vajab liiniväljunditel piirangut 0 dB ja keskele seatud tasakaalu"},
+        "dac_output": {"message": "Väljundit fikseeritud DAC-režiimis ei toetata"},
+        "dac_output_change": {"message": "Väljundi vahetamine DAC-režiimis pole kontrollitud"},
+        "dac_requirements": {"message": "DAC-režiim vajab USB või OPT sisendit, balansseeritud liiniväljundit, väikest võimendust, 0,5 dB sammu ja keelatud helitugevuse mälu"},
+        "dac_setting": {"message": "Selle seadistuse muutmine fikseeritud DAC-režiimis pole kontrollitud"},
+        "dac_volume": {"message": "Fikseeritud DAC-väljundil puudub helitugevuse juhtimine"},
+        "device_changed": {"message": "Seade on pärast päringut muutunud"},
+        "device_disconnected": {"message": "Seadme ühendus katkes ({code})"},
+        "device_unavailable": {"message": "Seade pole saadaval ({code})"},
+        "dropped": {"message": "Ei saadetud, sest eelmine muudatus nurjus"},
+        "enabled_choices_unknown": {"message": "Lubatud valikud on teadmata"},
+        "entry_stopping": {"message": "Seadme sidumist peatatakse"},
+        "expired_before_sending": {"message": "Päring aegus enne saatmist, sest ühendamine võttis liiga kaua aega. Midagi ei muudetud"},
+        "high_gain_routing": {"message": "Suure võimendusega marsruutimine koos helitugevuse mäluga pole kontrollitud"},
+        "inconsistent_identity": {"message": "Häälestatud seadme andmed on vastuolulised"},
+        "input_after_dac": {"message": "Pärast DAC-režiimi võib automaatne sisendi vahetus taastada valjema helitugevuse"},
+        "input_volume_memory": {"message": "Helitugevuse mälu järgib sisendit, samal ajal kui seade vahetab sisendeid automaatselt, mis võib taastada valjema helitugevuse"},
+        "invalid_response": {"message": "Seadme vastus on vigane ({code})"},
+        "invalid_volume": {"message": "Vigane helitugevus"},
+        "keeps_mute": {"message": "Paluti vaigistust"},
+        "last_choice": {"message": "Olemi {entity_id} valikutest peab vähemalt üks jääma lubatuks"},
+        "limit_exceeded": {"message": "Soovitud helitugevus ületab määratud maksimumi"},
+        "loud_change": {"message": "See muudatus võib taastada valjema taseme: vaigista esmalt seade või muuda sidumise seadetes, millal valjud muudatused on lubatud"},
+        "maybe_still_muted": {"message": "Seade võib olla endiselt vaigistatud: {error}"},
+        "missing_address": {"message": "Häälestatud seadme aadress puudub"},
+        "missing_service": {"message": "Juhtimisteenus puudub ({code})"},
+        "monitoring_failed": {"message": "Püsijälgimine nurjus ({code})"},
+        "mute_blocks_volume": {"message": "Paluti vaigistust, seega ei saa helitugevust muuta"},
+        "mute_or_standby_requested": {"message": "Paluti vaigistust või ooterežiimi ({code})"},
+        "mute_requested": {"message": "Paluti vaigistust, seega seda muudatust ei saadetud"},
+        "muted_routing": {"message": "Marsruutimine vaigistatuna pole nende seadetega kontrollitud"},
+        "muted_wake": {"message": "Äratamine vaigistatuna pole nende seadetega kontrollitud"},
+        "no_choices": {"message": "Olemil {entity_id} pole lubatavaid valikuid; vali üks lubatud sisendite, väljundite, PCM-filtrite, PEQ pesade või crossfeedi eelseadete anduritest"},
+        "no_session": {"message": "Valmis seanss puudub ({code})"},
+        "operation_cancelled": {"message": "Bluetoothi toiming tühistati ({code})"},
+        "previous_cleanup_failed": {"message": "Eelmise ühenduse puhastamine nurjus ({code})"},
+        "reconciliation_pending": {"message": "Oleku ühtlustamine on ootel ({code})"},
+        "response_timeout": {"message": "Seade ei vastanud õigel ajal ({code})"},
+        "retrieval_active": {"message": "Oleku hankimine on endiselt pooleli ({code})"},
+        "route_disabled": {"message": "Soovitud marsruut on keelatud"},
+        "route_volume_memory": {"message": "Sihtkoha helitugevus või võimendus võidakse mälust taastada"},
+        "s_presets_inactive": {"message": "S-eelseaded pole kasutusel"},
+        "safety_status_expired": {"message": "Juhtimise ohutusolek aegus ({code})"},
+        "session_changed": {"message": "Seanss vahetus ({code})"},
+        "session_ended": {"message": "Bluetoothi seanss lõppes ({code})"},
+        "session_lost": {"message": "Esimene seanss katkes ({code})"},
+        "setting_under_mute": {"message": "Selle seadistuse muutmine vaigistatuna pole kontrollitud"},
+        "standby_requested": {"message": "Ei saadetud, sest paluti ooterežiimi"},
+        "status_deadline": {"message": "Esimese oleku tähtaeg ületati ({code})"},
+        "status_retrieval_active": {"message": "Oleku hankimine on endiselt pooleli"},
+        "stays_muted": {"message": "Seade jääb vaigistatuks: {error}"},
+        "too_many_waiting": {"message": "Liiga palju muudatusi on ootel"},
+        "transaction_failed": {"message": "Bluetoothi toiming nurjus ({code})"},
+        "transition_not_confirmed": {"message": "Toite oleku muutust ei kinnitatud ({code})"},
+        "unexpected_model": {"message": "Ootamatu seadme mudel ({code})"},
+        "unexpected_setting": {"message": "Ootamatu juhtimisseadistus: {field} (oodati {expected}, teatati {reported})"},
+        "unknown_button_function": {"message": "Selle nupu funktsioon on teadmata"},
+        "unknown_choice": {"message": "Olemil {entity_id} pole valikut {unknown}; kasuta ühte järgmistest: {choices}"},
+        "unknown_level": {"message": "Tulemuseks olev tase on teadmata"},
+        "unknown_option": {"message": "Olemil {entity_id} pole valikut {option}"},
+        "unknown_routes": {"message": "Lubatud marsruutimisvalikud on teadmata"},
+        "unknown_setting": {"message": "Praegune seadistus on teadmata"},
+        "unknown_volume": {"message": "Helitugevus või helitugevuse samm on teadmata"},
+        "unknown_volume_step": {"message": "Helitugevuse samm on teadmata"},
+        "unsupported_request": {"message": "Käsku või väärtust ei toetata"},
+        "unsupported_setting": {"message": "Juhtimisseadistust ei toetata: {field}"},
+        "verification_failed": {"message": "Juhtimise kontrollimine nurjus ({code})"},
+        "volume_between_steps": {"message": "Praegune helitugevus on kahe 1 dB sammu vahel; muuda seda esmalt"},
+        "volume_expired": {"message": "Helitugevuse päring aegus"},
+        "volume_invalidated": {"message": "Helitugevuse päring tühistati"},
+        "volume_not_numeric": {"message": "Helitugevus peab olema arv"},
+        "volume_outside_step": {"message": "Helitugevus on väljaspool 1 dB sammude vahemikku"},
+        "volume_range": {"message": "Kasuta poole detsibelli kaupa väärtusi vahemikus -99 kuni 0"},
+        "volume_step_mismatch": {"message": "Sihtväärtus ei vasta seadme helitugevuse sammule"},
+        "volume_under_mute": {"message": "Helitugevuse muutmine vaigistatuna võib seadme vaigistuse tühistada"},
+        "volume_unmeasured": {"message": "Helitugevus on väljaspool mõõdetud vahemikku"},
+        "write_capacity": {"message": "Kirjutamismaht pole piisav ({code})"},
+        "wrong_device": {"message": "Ühendatud seade ei vasta valikule ({code})"}
+    }
+}

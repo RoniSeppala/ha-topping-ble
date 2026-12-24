@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Confirm TOPPING DX5 II",
+                "description": "Add the DX5 II with Bluetooth address {address}? Close the TOPPING app first. Home Assistant only reads the status of the device, until you enable device control in the options."
+            },
+            "user": {
+                "title": "Select a TOPPING DX5 II",
+                "description": "Close the TOPPING app first. Home Assistant only reads the status of the device, until you enable device control in the options.",
+                "data": {
+                    "address": "Device"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "The device is already being checked. Wait a moment and try again.",
+            "device_unavailable": "The device is not available. Check that it is on and in range of a Bluetooth proxy or adapter.",
+            "incompatible_device": "This device does not answer like a DX5 II, or the Bluetooth connection does not support the messages it needs. The debug log has the details.",
+            "cannot_connect": "Could not connect, or the connection was lost. Check that the device is on and in range, that the TOPPING app is closed and that your Bluetooth proxy has a free connection. Then try again.",
+            "response_timeout": "The device did not answer in time. If it has been without power, connect to it once with the TOPPING app. Then close the app, check that the device is in range and try again.",
+            "unsupported_fragmentation": "The device sent an answer that this integration does not understand. If this happens again, report it with a debug log.",
+            "invalid_response": "The device sent an invalid status. Try again. If this happens again, report it with a debug log.",
+            "cleanup_failed": "The Bluetooth connection could not be closed. Wait a minute and try again. If that does not help, restart the Bluetooth proxy."
+        },
+        "abort": {
+            "no_adapters": "No Bluetooth adapter capable of active connections is available.",
+            "no_devices": "No DX5 II was found. Check that it is on and in range, and that the TOPPING app is closed.",
+            "already_configured": "This device is already configured.",
+            "incompatible_device": "The device is not a DX5 II.",
+            "no_connectable_path": "No Bluetooth proxy or adapter in range can connect to this device."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Settings",
+                "description": "Volume limits apply only to changes made from Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "Monitoring enabled",
+                    "connection_mode": "Connection mode",
+                    "polling_mode": "Polling interval",
+                    "control_enabled": "Device control",
+                    "loud_changes": "Allow changes that can recall a louder level",
+                    "max_volume_hpa_se": "HPA SE maximum (dB)",
+                    "max_volume_hpa_bal": "HPA BAL maximum (dB)",
+                    "max_volume_lo_se": "LO SE maximum (dB)",
+                    "max_volume_lo_bal": "LO BAL maximum (dB)",
+                    "max_volume_hpa_se_high": "HPA SE maximum, high gain (dB)",
+                    "max_volume_hpa_bal_high": "HPA BAL maximum, high gain (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Scenes, volume memory, line out mode, and input or output changes with volume memory can recall a level far above the present one, for example -12.5 dB instead of -90 dB. Within the limits, the device is muted during the change and stays muted if the new level is above your maximum. Without protection, the new level is heard at once."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Enter a value from -99 to 0 dB in steps of 0.5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Fresh connection",
+                "persistent": "Persistent connection"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 seconds",
+                "30_seconds": "30 seconds",
+                "60_seconds": "60 seconds"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Only while muted",
+                "limits": "Any time, within the volume limits",
+                "any": "Any time, without protection"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Set enabled choices",
+            "description": "Sets which inputs, outputs, PCM filters, PEQ slots or crossfeed presets the DX5 II offers. Target one of its sensors for enabled choices. Needs device control, and the choice in use must stay enabled.",
+            "fields": {
+                "choices": {
+                    "name": "Choices",
+                    "description": "All choices that are to be enabled. Every other choice of the targeted sensor is disabled. Use only choices of that sensor, which are listed in its choices attribute."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Mute control"},
+            "power_control": {"name": "Power control"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Remote control"},
+            "input_options_control": {"name": "Enabled input {choice}"},
+            "output_options_control": {"name": "Enabled output {choice}"},
+            "pcm_options_control": {"name": "PCM filter range {choice}"},
+            "peq_options_control": {"name": "PEQ range {choice}"},
+            "crossfeed_options_control": {"name": "Crossfeed range {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Volume control"},
+            "balance_control": {"name": "Balance"}
+        },
+        "select": {
+            "input_control": {"name": "Input control"},
+            "output_control": {"name": "Output control"},
+            "brightness_type_control": {
+                "name": "Display brightness",
+                "state": {
+                    "low": "Low",
+                    "medium": "Medium",
+                    "high": "High"
+                }
+            },
+            "filter_control": {
+                "name": "PCM filter",
+                "state": {
+                    "f_1": "F-1: Minimum Phase (Default)",
+                    "f_2": "F-2: Linear Phase Fast Roll-Off Apodizing",
+                    "f_3": "F-3: Linear Phase Fast Roll-Off",
+                    "f_4": "F-4: Linear Phase Fast Roll-Off Low Ripple",
+                    "f_5": "F-5: Linear Phase Slow Roll-Off",
+                    "f_6": "F-6: Minimum Phase Fast Roll-Off",
+                    "f_7": "F-7: Minimum Phase Slow Roll-Off",
+                    "f_8": "F-8: Minimum Phase Slow Roll-Off Low Dispersion"
+                }
+            },
+            "display_mode_control": {
+                "name": "Display mode",
+                "state": {
+                    "normal": "Normal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Display theme",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Orange",
+                    "peru": "Peru",
+                    "pea_green": "Pea green",
+                    "dark_khaki": "Dark khaki",
+                    "rosy_brown": "Rosy brown",
+                    "blue": "Blue",
+                    "purple_magic": "Purple magic",
+                    "white": "White"
+                }
+            },
+            "polarity_control": {
+                "name": "Polarity",
+                "state": {
+                    "normal": "Normal",
+                    "inverted": "Inverted"
+                }
+            },
+            "vu_meter_level_control": {"name": "VU meter reference level"},
+            "vu_display_mode_control": {
+                "name": "VU meter display",
+                "state": {
+                    "all_on": "All on",
+                    "normal_page": "Normal page",
+                    "fft_page": "FFT page",
+                    "all_off": "All off"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Dim screen delay",
+                "state": {
+                    "never": "Never",
+                    "10_seconds": "10 Seconds",
+                    "30_seconds": "30 Seconds",
+                    "60_seconds": "60 Seconds"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Dim screen style",
+                "state": {
+                    "show_input_only": "Show Input Only",
+                    "completely_off": "Completely Off"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Headphone gain",
+                "state": {
+                    "low": "Low",
+                    "high": "High"
+                }
+            },
+            "step_control": {"name": "Volume step control"},
+            "peq_index_control": {"name": "PEQ slot"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Off",
+                    "c_presets": "C presets",
+                    "s_presets": "S presets"
+                }
+            },
+            "convolution_control": {
+                "name": "Crossfeed C preset",
+                "state": {
+                    "c1": "C1: Small Room",
+                    "c2": "C2: Studio"
+                }
+            },
+            "simple_control": {
+                "name": "Crossfeed S preset",
+                "state": {
+                    "s1": "S1: Improved",
+                    "s2": "S2: bs2b-Default",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth audio",
+                "state": {
+                    "off": "Off",
+                    "on": "On",
+                    "bluetooth_input_only": "Bluetooth Input Only"
+                }
+            },
+            "usb_mode_control": {"name": "USB mode"},
+            "power_trigger_control": {
+                "name": "Power trigger",
+                "state": {
+                    "signal": "Signal",
+                    "12v": "12V",
+                    "off": "Off"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Trigger output",
+                "state": {
+                    "follow_power": "Follow Power",
+                    "follow_line_out": "Follow Line Out"
+                }
+            },
+            "language_control": {
+                "name": "Display language",
+                "state": {
+                    "english": "English",
+                    "simplified_chinese": "Simplified Chinese",
+                    "japanese": "Japanese",
+                    "traditional_chinese": "Traditional Chinese"
+                }
+            },
+            "input_option_control": {
+                "name": "Input switching",
+                "state": {
+                    "auto_detect": "Auto Detect",
+                    "manual_selection": "Manual Selection"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF input"},
+            "remote_mute_control": {
+                "name": "Remote mute",
+                "state": {
+                    "device_mute": "Device Mute",
+                    "input_based": "Input-based"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Knob press function",
+                "state": {
+                    "input_select": "Input Select",
+                    "output_select": "Output Select",
+                    "home": "Home",
+                    "brightness": "Brightness",
+                    "dim_screen": "Dim screen",
+                    "mute": "Mute",
+                    "peq": "PEQ",
+                    "power_trigger": "Power Trigger",
+                    "pcm_filter": "PCM Filter",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Play/Pause",
+                    "previous_track": "Previous Track"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Knob double press function",
+                "state": {
+                    "input_select": "Input Select",
+                    "output_select": "Output Select",
+                    "home": "Home",
+                    "brightness": "Brightness",
+                    "dim_screen": "Dim screen",
+                    "mute": "Mute",
+                    "peq": "PEQ",
+                    "power_trigger": "Power Trigger",
+                    "pcm_filter": "PCM Filter",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Play/Pause",
+                    "previous_track": "Previous Track"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Remote button A function",
+                "state": {
+                    "input_select": "Input Select",
+                    "output_select": "Output Select",
+                    "home": "Home",
+                    "brightness": "Brightness",
+                    "dim_screen": "Dim screen",
+                    "mute": "Mute",
+                    "peq": "PEQ",
+                    "power_trigger": "Power Trigger",
+                    "pcm_filter": "PCM Filter",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Play/Pause",
+                    "previous_track": "Previous Track"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Remote button B function",
+                "state": {
+                    "input_select": "Input Select",
+                    "output_select": "Output Select",
+                    "home": "Home",
+                    "brightness": "Brightness",
+                    "dim_screen": "Dim screen",
+                    "mute": "Mute",
+                    "peq": "PEQ",
+                    "power_trigger": "Power Trigger",
+                    "pcm_filter": "PCM Filter",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Play/Pause",
+                    "previous_track": "Previous Track"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Volume memory control",
+                "state": {
+                    "follow_input": "Follow input",
+                    "follow_output": "Follow output",
+                    "disabled": "Disabled"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ memory",
+                "state": {
+                    "follow_input": "Follow input",
+                    "follow_output": "Follow output",
+                    "disabled": "Disabled"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed memory",
+                "state": {
+                    "follow_input": "Follow input",
+                    "follow_output": "Follow output",
+                    "disabled": "Disabled"
+                }
+            },
+            "mode_control": {
+                "name": "Line out mode",
+                "state": {
+                    "preamp": "Preamp",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Retrieve status"},
+            "reconnect": {"name": "Reconnect"},
+            "scene_c1": {"name": "Recall scene C1"},
+            "scene_c2": {"name": "Recall scene C2"},
+            "button_a": {"name": "Press remote button A"},
+            "button_b": {"name": "Press remote button B"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Power"},
+            "mute": {"name": "Mute"}
+        },
+        "sensor": {
+            "volume": {"name": "Volume"},
+            "headphone_gain": {
+                "name": "Headphone gain",
+                "state": {
+                    "low": "Low",
+                    "high": "High"
+                }
+            },
+            "volume_raw": {"name": "Volume (raw)"},
+            "input": {"name": "Input"},
+            "input_code_raw": {"name": "Input code (raw)"},
+            "output": {"name": "Output"},
+            "output_code_raw": {"name": "Output code (raw)"},
+            "headphone_gain_code_raw": {"name": "Headphone gain code (raw)"},
+            "volume_step": {"name": "Volume step"},
+            "volume_memory": {
+                "name": "Volume memory",
+                "state": {
+                    "follow_input": "Follow input",
+                    "follow_output": "Follow output",
+                    "disabled": "Disabled"
+                }
+            },
+            "output_mode": {
+                "name": "Output mode",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Enabled inputs",
+                "state": {
+                    "none": "None"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Enabled outputs",
+                "state": {
+                    "none": "None"
+                }
+            },
+            "enabled_filters": {
+                "name": "Enabled PCM filters",
+                "state": {
+                    "none": "None"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Enabled PEQ slots",
+                "state": {
+                    "none": "None"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Enabled crossfeed presets",
+                "state": {
+                    "none": "None"
+                }
+            },
+            "sampling_rate": {"name": "Sampling rate"},
+            "peq_boost": {"name": "PEQ maximum boost"},
+            "control_state": {
+                "name": "Control state",
+                "state": {
+                    "available": "Available",
+                    "disabled": "Turned off in the options",
+                    "no_connection": "No connection",
+                    "confirming": "Waiting for confirmation",
+                    "standby": "Standby",
+                    "unsupported_firmware": "Untested firmware",
+                    "unsupported_setting": "Unsupported setting"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX enable",
+                "state": {
+                    "off": "Off",
+                    "on": "On"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth audio enable",
+                "state": {
+                    "off": "Off",
+                    "on": "On",
+                    "bluetooth_input_only": "Bluetooth Input Only"
+                }
+            },
+            "balance_raw": {"name": "Balance (raw)"},
+            "brightness_type_raw": {
+                "name": "Brightness type",
+                "state": {
+                    "low": "Low",
+                    "medium": "Medium",
+                    "high": "High"
+                }
+            },
+            "bt_version_raw": {"name": "BT version (raw)"},
+            "convolution_raw": {
+                "name": "Convolution",
+                "state": {
+                    "c1": "C1: Small Room",
+                    "c2": "C2: Studio"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Crossfeed memory mode",
+                "state": {
+                    "follow_input": "Follow input",
+                    "follow_output": "Follow output",
+                    "disabled": "Disabled"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Crossfeed options (raw)"},
+            "crossfeed_type_raw": {
+                "name": "Crossfeed type",
+                "state": {
+                    "off": "Off",
+                    "c_presets": "C presets",
+                    "s_presets": "S presets"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "DC detection sensitivity (raw)"},
+            "dim_screen_timeout_raw": {
+                "name": "Dim screen timeout",
+                "state": {
+                    "never": "Never",
+                    "10_seconds": "10 Seconds",
+                    "30_seconds": "30 Seconds",
+                    "60_seconds": "60 Seconds"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Dim screen type",
+                "state": {
+                    "show_input_only": "Show Input Only",
+                    "completely_off": "Completely Off"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Display mode",
+                "state": {
+                    "normal": "Normal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Filter",
+                "state": {
+                    "f_1": "F-1: Minimum Phase (Default)",
+                    "f_2": "F-2: Linear Phase Fast Roll-Off Apodizing",
+                    "f_3": "F-3: Linear Phase Fast Roll-Off",
+                    "f_4": "F-4: Linear Phase Fast Roll-Off Low Ripple",
+                    "f_5": "F-5: Linear Phase Slow Roll-Off",
+                    "f_6": "F-6: Minimum Phase Fast Roll-Off",
+                    "f_7": "F-7: Minimum Phase Slow Roll-Off",
+                    "f_8": "F-8: Minimum Phase Slow Roll-Off Low Dispersion"
+                }
+            },
+            "input_option_raw": {
+                "name": "Input option",
+                "state": {
+                    "auto_detect": "Auto Detect",
+                    "manual_selection": "Manual Selection"
+                }
+            },
+            "input_options_raw": {"name": "Input options (raw)"},
+            "language_raw": {
+                "name": "Language",
+                "state": {
+                    "english": "English",
+                    "simplified_chinese": "Simplified Chinese",
+                    "japanese": "Japanese",
+                    "traditional_chinese": "Traditional Chinese"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU version (raw)"},
+            "mode_raw": {"name": "Mode (raw)"},
+            "multifunction_double_key_raw": {
+                "name": "Multifunction double key",
+                "state": {
+                    "input_select": "Input Select",
+                    "output_select": "Output Select",
+                    "home": "Home",
+                    "brightness": "Brightness",
+                    "dim_screen": "Dim screen",
+                    "mute": "Mute",
+                    "peq": "PEQ",
+                    "power_trigger": "Power Trigger",
+                    "pcm_filter": "PCM Filter",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Play/Pause",
+                    "previous_track": "Previous Track"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Multifunction key",
+                "state": {
+                    "input_select": "Input Select",
+                    "output_select": "Output Select",
+                    "home": "Home",
+                    "brightness": "Brightness",
+                    "dim_screen": "Dim screen",
+                    "mute": "Mute",
+                    "peq": "PEQ",
+                    "power_trigger": "Power Trigger",
+                    "pcm_filter": "PCM Filter",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Play/Pause",
+                    "previous_track": "Previous Track"
+                }
+            },
+            "output_options_raw": {"name": "Output options (raw)"},
+            "pcm_options_raw": {"name": "PCM options (raw)"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ memory mode",
+                "state": {
+                    "follow_input": "Follow input",
+                    "follow_output": "Follow output",
+                    "disabled": "Disabled"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ options (raw)"},
+            "polarity_raw": {
+                "name": "Polarity",
+                "state": {
+                    "normal": "Normal",
+                    "inverted": "Inverted"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Power trigger",
+                "state": {
+                    "signal": "Signal",
+                    "12v": "12V",
+                    "off": "Off"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Remote A key function",
+                "state": {
+                    "input_select": "Input Select",
+                    "output_select": "Output Select",
+                    "home": "Home",
+                    "brightness": "Brightness",
+                    "dim_screen": "Dim screen",
+                    "mute": "Mute",
+                    "peq": "PEQ",
+                    "power_trigger": "Power Trigger",
+                    "pcm_filter": "PCM Filter",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Play/Pause",
+                    "previous_track": "Previous Track"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Remote B key function",
+                "state": {
+                    "input_select": "Input Select",
+                    "output_select": "Output Select",
+                    "home": "Home",
+                    "brightness": "Brightness",
+                    "dim_screen": "Dim screen",
+                    "mute": "Mute",
+                    "peq": "PEQ",
+                    "power_trigger": "Power Trigger",
+                    "pcm_filter": "PCM Filter",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Play/Pause",
+                    "previous_track": "Previous Track"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Remote enable",
+                "state": {
+                    "off": "Off",
+                    "on": "On"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Remote mute",
+                "state": {
+                    "device_mute": "Device Mute",
+                    "input_based": "Input-based"
+                }
+            },
+            "sampling_raw": {"name": "Sampling (raw)"},
+            "simple_raw": {
+                "name": "Simple",
+                "state": {
+                    "s1": "S1: Improved",
+                    "s2": "S2: bs2b-Default",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF select"},
+            "step_raw": {"name": "Step (raw)"},
+            "theme_raw": {
+                "name": "Theme",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Orange",
+                    "peru": "Peru",
+                    "pea_green": "Pea green",
+                    "dark_khaki": "Dark khaki",
+                    "rosy_brown": "Rosy brown",
+                    "blue": "Blue",
+                    "purple_magic": "Purple magic",
+                    "white": "White"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Trigger out",
+                "state": {
+                    "follow_power": "Follow Power",
+                    "follow_line_out": "Follow Line Out"
+                }
+            },
+            "usb_mode_raw": {"name": "USB mode"},
+            "volume_memory_mode_raw": {"name": "Volume memory mode (raw)"},
+            "vu_display_mode_raw": {
+                "name": "VU display mode",
+                "state": {
+                    "all_on": "All on",
+                    "normal_page": "Normal page",
+                    "fft_page": "FFT page",
+                    "all_off": "All off"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VU meter level"},
+            "xmos_version_raw": {"name": "XMOS version (raw)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Another control is active ({code})"},
+        "active_request": {"message": "Another status request is active ({code})"},
+        "active_route_disabled": {"message": "Active route is disabled: {field}"},
+        "active_transaction": {"message": "Another transaction is active ({code})"},
+        "also_cleanup_failed": {"message": "{error}; cleanup failed (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Missing or ambiguous control characteristics ({code})"},
+        "authorisation_ended": {"message": "Control authorisation ended ({code})"},
+        "balance_step": {"message": "Use half-decibel values from -9.5 to 9.5"},
+        "button_changed": {"message": "The function of this button has changed"},
+        "c_presets_inactive": {"message": "The C presets are not active"},
+        "characteristic_properties": {"message": "Unsupported characteristic properties ({code})"},
+        "choice_in_use": {"message": "The choice in use cannot be disabled; change it first"},
+        "choice_in_use_unknown": {"message": "The choice in use is unknown, so none can be disabled"},
+        "cleanup_failed": {"message": "Connection cleanup failed ({code})"},
+        "configure_both_limits": {"message": "Configure both output volume limits"},
+        "configure_high_gain_limit": {"message": "Configure the active output's high-gain volume limit"},
+        "configure_limit": {"message": "Configure the active output's volume limit"},
+        "configure_output_limit": {"message": "Configure the volume limit of {output}"},
+        "control_busy": {"message": "Device control is unavailable or busy"},
+        "control_cancelled": {"message": "Control request cancelled"},
+        "control_expired": {"message": "Device control request expired"},
+        "control_in_progress": {"message": "Another device control request is in progress"},
+        "control_unavailable": {"message": "Device control is unavailable"},
+        "dac_action": {"message": "This action in fixed DAC mode is unverified"},
+        "dac_configuration": {"message": "Unsupported fixed DAC control configuration"},
+        "dac_input_change": {"message": "Unverified DAC input transition"},
+        "dac_limits": {"message": "DAC mode needs a 0 dB limit on the line outputs and centred balance"},
+        "dac_output": {"message": "Unsupported fixed DAC mode output"},
+        "dac_output_change": {"message": "Unverified DAC output transition"},
+        "dac_requirements": {"message": "DAC mode needs a USB or OPT input, a balanced line output, low gain, 0.5 dB steps and disabled volume memory"},
+        "dac_setting": {"message": "Changing this setting in fixed DAC mode is unverified"},
+        "dac_volume": {"message": "Fixed DAC output has no volume control"},
+        "device_changed": {"message": "The device has changed since the request"},
+        "device_disconnected": {"message": "Device disconnected ({code})"},
+        "device_unavailable": {"message": "Device unavailable ({code})"},
+        "dropped": {"message": "Not sent, because the change before it failed"},
+        "enabled_choices_unknown": {"message": "Unknown enabled choices"},
+        "entry_stopping": {"message": "Device entry is stopping"},
+        "expired_before_sending": {"message": "The request expired before it was sent, because the connection took too long. Nothing was changed"},
+        "high_gain_routing": {"message": "High-gain routing with volume memory is unverified"},
+        "inconsistent_identity": {"message": "Configured device identity is inconsistent"},
+        "input_after_dac": {"message": "After DAC mode, an automatic input change could restore a louder volume"},
+        "input_volume_memory": {"message": "Volume memory follows the input while the device switches inputs automatically, which could restore a louder volume"},
+        "invalid_response": {"message": "Invalid device response ({code})"},
+        "invalid_volume": {"message": "Invalid volume"},
+        "keeps_mute": {"message": "Mute was requested"},
+        "last_choice": {"message": "At least one choice of {entity_id} must stay enabled"},
+        "limit_exceeded": {"message": "Requested volume exceeds the configured maximum"},
+        "loud_change": {"message": "This change can recall a louder level: mute the device first, or change when loud changes are allowed in the integration options"},
+        "maybe_still_muted": {"message": "The device may still be muted: {error}"},
+        "missing_address": {"message": "Missing configured device address"},
+        "missing_service": {"message": "Missing control service ({code})"},
+        "monitoring_failed": {"message": "Persistent monitoring failed ({code})"},
+        "mute_blocks_volume": {"message": "Mute was requested, so the volume cannot change"},
+        "mute_or_standby_requested": {"message": "Mute or standby was requested ({code})"},
+        "mute_requested": {"message": "Mute was requested, so this change was not sent"},
+        "muted_routing": {"message": "Muted routing is unverified for this configuration"},
+        "muted_wake": {"message": "Wake while muted is unverified for this configuration"},
+        "no_choices": {"message": "{entity_id} has no choices to enable; select one of the sensors for enabled inputs, outputs, PCM filters, PEQ slots or crossfeed presets"},
+        "no_session": {"message": "No ready session ({code})"},
+        "operation_cancelled": {"message": "Bluetooth operation cancelled ({code})"},
+        "previous_cleanup_failed": {"message": "Previous connection cleanup failed ({code})"},
+        "reconciliation_pending": {"message": "State reconciliation pending ({code})"},
+        "response_timeout": {"message": "Device response timeout ({code})"},
+        "retrieval_active": {"message": "Status retrieval still active ({code})"},
+        "route_disabled": {"message": "Requested route is disabled"},
+        "route_volume_memory": {"message": "Destination volume or gain may be restored from memory"},
+        "s_presets_inactive": {"message": "The S presets are not active"},
+        "safety_status_expired": {"message": "Control safety status expired ({code})"},
+        "session_changed": {"message": "Session changed ({code})"},
+        "session_ended": {"message": "Bluetooth session ended ({code})"},
+        "session_lost": {"message": "Initial session lost ({code})"},
+        "setting_under_mute": {"message": "Changing this setting under mute is unverified"},
+        "standby_requested": {"message": "Not sent, because standby was requested"},
+        "status_deadline": {"message": "Initial status deadline exceeded ({code})"},
+        "status_retrieval_active": {"message": "Status retrieval is still active"},
+        "stays_muted": {"message": "The device stays muted: {error}"},
+        "too_many_waiting": {"message": "Too many changes are waiting"},
+        "transaction_failed": {"message": "Bluetooth transaction failed ({code})"},
+        "transition_not_confirmed": {"message": "Power transition not confirmed ({code})"},
+        "unexpected_model": {"message": "Unexpected device model ({code})"},
+        "unexpected_setting": {"message": "Unexpected control setting: {field} (expected {expected}, reported {reported})"},
+        "unknown_button_function": {"message": "The function of this button is unknown"},
+        "unknown_choice": {"message": "{entity_id} has no choice {unknown}; use {choices}"},
+        "unknown_level": {"message": "The resulting level is unknown"},
+        "unknown_option": {"message": "{entity_id} has no option {option}"},
+        "unknown_routes": {"message": "Unknown enabled routing options"},
+        "unknown_setting": {"message": "Unknown current setting"},
+        "unknown_volume": {"message": "Unknown volume or volume step"},
+        "unknown_volume_step": {"message": "Unknown volume step"},
+        "unsupported_request": {"message": "Unsupported command or value"},
+        "unsupported_setting": {"message": "Unsupported control setting: {field}"},
+        "verification_failed": {"message": "Control verification failed ({code})"},
+        "volume_between_steps": {"message": "The current volume is between two 1 dB steps; adjust it first"},
+        "volume_expired": {"message": "Volume request expired"},
+        "volume_invalidated": {"message": "Volume request invalidated"},
+        "volume_not_numeric": {"message": "Volume must be numeric"},
+        "volume_outside_step": {"message": "Volume outside the 1 dB range"},
+        "volume_range": {"message": "Use half-decibel values from -99 to 0"},
+        "volume_step_mismatch": {"message": "Target does not match the device volume step"},
+        "volume_under_mute": {"message": "Volume adjustment under mute can unmute the device"},
+        "volume_unmeasured": {"message": "Volume outside measured range"},
+        "write_capacity": {"message": "Insufficient write capacity ({code})"},
+        "wrong_device": {"message": "Connected device does not match the selection ({code})"}
+    }
+}
