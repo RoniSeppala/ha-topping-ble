@@ -11,6 +11,9 @@
                 "description": "Najpierw zamknij aplikację TOPPING. Home Assistant tylko odczytuje stan urządzenia, dopóki nie włączysz sterowania urządzeniem w opcjach.",
                 "data": {
                     "address": "Urządzenie"
+                },
+                "data_description": {
+                    "address": "Wszystkie urządzenia DX5 II, które są teraz w zasięgu Home Assistant przez Bluetooth, wraz z ich adresami Bluetooth."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maksimum HPA BAL, wysokie wzmocnienie (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Sceny, pamięć głośności, tryb wyjścia liniowego oraz zmiany wejścia lub wyjścia z pamięcią głośności mogą przywrócić poziom znacznie głośniejszy od obecnego, na przykład -12,5 dB zamiast -90 dB. W granicach limitów urządzenie jest wyciszone podczas zmiany i pozostaje wyciszone, jeśli nowy poziom przekracza ustawione maksimum. Bez ochrony nowy poziom słychać od razu."
+                    "monitoring_enabled": "Jeśli ta opcja jest wyłączona, połączenie Bluetooth jest wolne, na przykład dla aplikacji TOPPING, a wszystkie encje są niedostępne.",
+                    "connection_mode": "„Stałe połączenie” od razu pokazuje większość zmian i szybciej reaguje, ale aplikacja TOPPING może nie móc się połączyć. „Nowe połączenie” łączy się tylko po to, aby odczytać stan lub wprowadzić zmianę.",
+                    "polling_mode": "Jak często Home Assistant odczytuje pełny stan urządzenia.",
+                    "control_enabled": "Pozwala Home Assistant zmieniać ustawienia urządzenia. Jeśli ta opcja jest wyłączona, Home Assistant tylko odczytuje stan.",
+                    "loud_changes": "Sceny, pamięć głośności, tryb wyjścia liniowego oraz zmiany wejścia lub wyjścia z pamięcią głośności mogą przywrócić poziom znacznie głośniejszy od obecnego, na przykład -12,5 dB zamiast -90 dB. W granicach limitów urządzenie jest wyciszone podczas zmiany i pozostaje wyciszone, jeśli nowy poziom przekracza ustawione maksimum. Bez ochrony nowy poziom słychać od razu.",
+                    "max_volume_hpa_se": "Najwyższa głośność, jaką Home Assistant może ustawić na tym wyjściu, gdy wzmocnienie słuchawek jest niskie. Jeśli to pole jest puste, Home Assistant może tylko zmniejszać głośność.",
+                    "max_volume_hpa_bal": "Najwyższa głośność, jaką Home Assistant może ustawić na tym wyjściu, gdy wzmocnienie słuchawek jest niskie. Jeśli to pole jest puste, Home Assistant może tylko zmniejszać głośność.",
+                    "max_volume_lo_se": "Najwyższa głośność, jaką Home Assistant może ustawić na tym wyjściu. Jeśli to pole jest puste, Home Assistant może tylko zmniejszać głośność.",
+                    "max_volume_lo_bal": "Najwyższa głośność, jaką Home Assistant może ustawić na tym wyjściu. Jeśli to pole jest puste, Home Assistant może tylko zmniejszać głośność.",
+                    "max_volume_hpa_se_high": "Najwyższa głośność, jaką Home Assistant może ustawić na tym wyjściu, gdy wzmocnienie słuchawek jest wysokie. Jeśli to pole jest puste, Home Assistant może tylko zmniejszać głośność.",
+                    "max_volume_hpa_bal_high": "Najwyższa głośność, jaką Home Assistant może ustawić na tym wyjściu, gdy wzmocnienie słuchawek jest wysokie. Jeśli to pole jest puste, Home Assistant może tylko zmniejszać głośność."
                 }
             }
         },

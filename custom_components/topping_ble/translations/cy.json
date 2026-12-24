@@ -11,6 +11,9 @@
                 "description": "Caewch yr ap TOPPING yn gyntaf. Dim ond statws y ddyfais y mae Home Assistant yn ei ddarllen, nes i chi alluogi “Rheoli’r ddyfais” yn y dewisiadau.",
                 "data": {
                     "address": "Dyfais"
+                },
+                "data_description": {
+                    "address": "Pob DX5 II y gall Home Assistant ei gyrraedd dros Bluetooth nawr, gyda’i gyfeiriad Bluetooth."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Uchder sain mwyaf HPA BAL, cynnydd uchel (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Gall golygfeydd, cof uchder sain, modd yr allbwn llinell, a newidiadau mewnbwn neu allbwn gyda chof uchder sain adalw lefel ymhell uwchlaw’r un bresennol, er enghraifft -12.5 dB yn lle -90 dB. O fewn y terfynau, mae’r ddyfais yn cael ei thewi yn ystod y newid ac yn aros wedi’i thewi os yw’r lefel newydd yn uwch na’ch uchder sain mwyaf. Heb amddiffyniad, clywir y lefel newydd ar unwaith."
+                    "monitoring_enabled": "Os yw’r dewis hwn i ffwrdd, mae’r cysylltiad Bluetooth yn rhydd, er enghraifft i’r ap TOPPING, ac nid oes unrhyw endid ar gael.",
+                    "connection_mode": "Mae “Cysylltiad parhaus” yn dangos y rhan fwyaf o newidiadau ar unwaith ac yn ymateb yn gyflymach, ond efallai na fydd yr ap TOPPING yn gallu cysylltu. Dim ond i ddarllen y statws neu i wneud newid y mae “Cysylltiad newydd” yn cysylltu.",
+                    "polling_mode": "Pa mor aml y mae Home Assistant yn darllen statws llawn y ddyfais.",
+                    "control_enabled": "Yn caniatáu i Home Assistant newid gosodiadau’r ddyfais. Os yw’r dewis hwn i ffwrdd, dim ond darllen y statws y mae Home Assistant yn ei wneud.",
+                    "loud_changes": "Gall golygfeydd, cof uchder sain, modd yr allbwn llinell, a newidiadau mewnbwn neu allbwn gyda chof uchder sain adalw lefel ymhell uwchlaw’r un bresennol, er enghraifft -12.5 dB yn lle -90 dB. O fewn y terfynau, mae’r ddyfais yn cael ei thewi yn ystod y newid ac yn aros wedi’i thewi os yw’r lefel newydd yn uwch na’ch uchder sain mwyaf. Heb amddiffyniad, clywir y lefel newydd ar unwaith.",
+                    "max_volume_hpa_se": "Yr uchder sain mwyaf y caiff Home Assistant ei osod ar yr allbwn hwn tra bod cynnydd y clustffonau yn isel. Os yw’r maes hwn yn wag, dim ond gostwng yr uchder sain y gall Home Assistant ei wneud.",
+                    "max_volume_hpa_bal": "Yr uchder sain mwyaf y caiff Home Assistant ei osod ar yr allbwn hwn tra bod cynnydd y clustffonau yn isel. Os yw’r maes hwn yn wag, dim ond gostwng yr uchder sain y gall Home Assistant ei wneud.",
+                    "max_volume_lo_se": "Yr uchder sain mwyaf y caiff Home Assistant ei osod ar yr allbwn hwn. Os yw’r maes hwn yn wag, dim ond gostwng yr uchder sain y gall Home Assistant ei wneud.",
+                    "max_volume_lo_bal": "Yr uchder sain mwyaf y caiff Home Assistant ei osod ar yr allbwn hwn. Os yw’r maes hwn yn wag, dim ond gostwng yr uchder sain y gall Home Assistant ei wneud.",
+                    "max_volume_hpa_se_high": "Yr uchder sain mwyaf y caiff Home Assistant ei osod ar yr allbwn hwn tra bod cynnydd y clustffonau yn uchel. Os yw’r maes hwn yn wag, dim ond gostwng yr uchder sain y gall Home Assistant ei wneud.",
+                    "max_volume_hpa_bal_high": "Yr uchder sain mwyaf y caiff Home Assistant ei osod ar yr allbwn hwn tra bod cynnydd y clustffonau yn uchel. Os yw’r maes hwn yn wag, dim ond gostwng yr uchder sain y gall Home Assistant ei wneud."
                 }
             }
         },

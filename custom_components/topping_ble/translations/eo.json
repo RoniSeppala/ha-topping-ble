@@ -11,6 +11,9 @@
                 "description": "Unue fermu la aplikaĵon TOPPING. Home Assistant nur legas la staton de la aparato, ĝis vi ŝaltas la regadon de la aparato en la opcioj.",
                 "data": {
                     "address": "Aparato"
+                },
+                "data_description": {
+                    "address": "Ĉiu DX5 II, kiun Home Assistant nun povas atingi per Bluetooth, kun ĝia Bluetooth-adreso."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maksimumo de HPA BAL, alta plifortigo (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Scenoj, laŭteca memoro, la reĝimo de la linia eligo, kaj ŝanĝoj de enigo aŭ eligo kun laŭteca memoro povas revoki nivelon multe super la nuna, ekzemple -12,5 dB anstataŭ -90 dB. Ene de la limoj, la aparato estas silentigita dum la ŝanĝo kaj restas silentigita, se la nova nivelo superas vian maksimumon. Sen protekto, la nova nivelo tuj aŭdeblas."
+                    "monitoring_enabled": "Se ĉi tiu opcio estas malŝaltita, la Bluetooth-konekto estas libera, ekzemple por la aplikaĵo TOPPING, kaj ĉiuj entoj estas nedisponeblaj.",
+                    "connection_mode": "“Daŭra konekto” tuj montras la plej multajn ŝanĝojn kaj reagas pli rapide, sed la aplikaĵo TOPPING eble ne povos konektiĝi. “Nova konekto ĉiufoje” konektiĝas nur por legi la staton aŭ por fari ŝanĝon.",
+                    "polling_mode": "Kiom ofte Home Assistant legas la plenan staton de la aparato.",
+                    "control_enabled": "Permesas al Home Assistant ŝanĝi la agordojn de la aparato. Se ĉi tiu opcio estas malŝaltita, Home Assistant nur legas la staton.",
+                    "loud_changes": "Scenoj, laŭteca memoro, la reĝimo de la linia eligo, kaj ŝanĝoj de enigo aŭ eligo kun laŭteca memoro povas revoki nivelon multe super la nuna, ekzemple -12,5 dB anstataŭ -90 dB. Ene de la limoj, la aparato estas silentigita dum la ŝanĝo kaj restas silentigita, se la nova nivelo superas vian maksimumon. Sen protekto, la nova nivelo tuj aŭdeblas.",
+                    "max_volume_hpa_se": "La plej alta laŭteco, kiun Home Assistant rajtas agordi por ĉi tiu eligo, dum la plifortigo de la kapaŭskultiloj estas malalta. Se ĉi tiu kampo estas malplena, Home Assistant povas nur malpliigi la laŭtecon.",
+                    "max_volume_hpa_bal": "La plej alta laŭteco, kiun Home Assistant rajtas agordi por ĉi tiu eligo, dum la plifortigo de la kapaŭskultiloj estas malalta. Se ĉi tiu kampo estas malplena, Home Assistant povas nur malpliigi la laŭtecon.",
+                    "max_volume_lo_se": "La plej alta laŭteco, kiun Home Assistant rajtas agordi por ĉi tiu eligo. Se ĉi tiu kampo estas malplena, Home Assistant povas nur malpliigi la laŭtecon.",
+                    "max_volume_lo_bal": "La plej alta laŭteco, kiun Home Assistant rajtas agordi por ĉi tiu eligo. Se ĉi tiu kampo estas malplena, Home Assistant povas nur malpliigi la laŭtecon.",
+                    "max_volume_hpa_se_high": "La plej alta laŭteco, kiun Home Assistant rajtas agordi por ĉi tiu eligo, dum la plifortigo de la kapaŭskultiloj estas alta. Se ĉi tiu kampo estas malplena, Home Assistant povas nur malpliigi la laŭtecon.",
+                    "max_volume_hpa_bal_high": "La plej alta laŭteco, kiun Home Assistant rajtas agordi por ĉi tiu eligo, dum la plifortigo de la kapaŭskultiloj estas alta. Se ĉi tiu kampo estas malplena, Home Assistant povas nur malpliigi la laŭtecon."
                 }
             }
         },

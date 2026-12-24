@@ -11,6 +11,9 @@
                 "description": "Stäng TOPPING-appen först. Home Assistant läser bara av enhetens status tills du aktiverar enhetsstyrning i alternativen.",
                 "data": {
                     "address": "Enhet"
+                },
+                "data_description": {
+                    "address": "Alla DX5 II som Home Assistant kan nå via Bluetooth just nu, med deras Bluetooth-adress."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maxvolym HPA BAL, hög förstärkning (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Scener, volymminne, linjeutgångens läge samt byte av ingång eller utgång med volymminne kan hämta en ljudnivå som är mycket högre än den nuvarande, till exempel -12,5 dB i stället för -90 dB. Inom gränserna är enheten tystad under ändringen och förblir tystad om den nya nivån är högre än din maxvolym. Utan skydd hörs den nya nivån direkt."
+                    "monitoring_enabled": "Om detta är avstängt är Bluetooth-anslutningen ledig, till exempel för TOPPING-appen, och alla entiteter är otillgängliga.",
+                    "connection_mode": "”Beständig anslutning” visar de flesta ändringar direkt och reagerar snabbare, men TOPPING-appen kanske inte kan ansluta. ”Ny anslutning varje gång” ansluter bara för att läsa av status eller göra en ändring.",
+                    "polling_mode": "Hur ofta Home Assistant läser av enhetens fullständiga status.",
+                    "control_enabled": "Tillåter Home Assistant att ändra enhetens inställningar. Om detta är avstängt läser Home Assistant bara av status.",
+                    "loud_changes": "Scener, volymminne, linjeutgångens läge samt byte av ingång eller utgång med volymminne kan hämta en ljudnivå som är mycket högre än den nuvarande, till exempel -12,5 dB i stället för -90 dB. Inom gränserna är enheten tystad under ändringen och förblir tystad om den nya nivån är högre än din maxvolym. Utan skydd hörs den nya nivån direkt.",
+                    "max_volume_hpa_se": "Den högsta volym som Home Assistant får ställa in på den här utgången medan hörlursförstärkningen är låg. Om fältet är tomt kan Home Assistant bara sänka volymen.",
+                    "max_volume_hpa_bal": "Den högsta volym som Home Assistant får ställa in på den här utgången medan hörlursförstärkningen är låg. Om fältet är tomt kan Home Assistant bara sänka volymen.",
+                    "max_volume_lo_se": "Den högsta volym som Home Assistant får ställa in på den här utgången. Om fältet är tomt kan Home Assistant bara sänka volymen.",
+                    "max_volume_lo_bal": "Den högsta volym som Home Assistant får ställa in på den här utgången. Om fältet är tomt kan Home Assistant bara sänka volymen.",
+                    "max_volume_hpa_se_high": "Den högsta volym som Home Assistant får ställa in på den här utgången medan hörlursförstärkningen är hög. Om fältet är tomt kan Home Assistant bara sänka volymen.",
+                    "max_volume_hpa_bal_high": "Den högsta volym som Home Assistant får ställa in på den här utgången medan hörlursförstärkningen är hög. Om fältet är tomt kan Home Assistant bara sänka volymen."
                 }
             }
         },

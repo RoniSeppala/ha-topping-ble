@@ -11,6 +11,9 @@
                 "description": "Închideți mai întâi aplicația TOPPING. Home Assistant doar citește starea dispozitivului, până când activați controlul dispozitivului în opțiuni.",
                 "data": {
                     "address": "Dispozitiv"
+                },
+                "data_description": {
+                    "address": "Fiecare DX5 II pe care Home Assistant îl poate accesa acum prin Bluetooth, cu adresa sa Bluetooth."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maxim HPA BAL, amplificare ridicată (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Scenele, memoria volumului, modul ieșirii de linie și schimbarea intrării sau a ieșirii cu memoria volumului activă pot readuce un nivel mult peste cel actual, de exemplu -12,5 dB în loc de -90 dB. În limitele de volum, sunetul dispozitivului este dezactivat în timpul modificării și rămâne dezactivat dacă noul nivel depășește maximul stabilit. Fără protecție, noul nivel se aude imediat."
+                    "monitoring_enabled": "Dacă această opțiune este dezactivată, conexiunea Bluetooth este liberă, de exemplu pentru aplicația TOPPING, și toate entitățile sunt indisponibile.",
+                    "connection_mode": "„Conexiune persistentă” afișează imediat majoritatea modificărilor și reacționează mai repede, dar este posibil ca aplicația TOPPING să nu se poată conecta. „Conexiune nouă” se conectează numai pentru a citi starea sau pentru a face o modificare.",
+                    "polling_mode": "Cât de des citește Home Assistant starea completă a dispozitivului.",
+                    "control_enabled": "Permite ca Home Assistant să modifice setările dispozitivului. Dacă această opțiune este dezactivată, doar citește starea.",
+                    "loud_changes": "Scenele, memoria volumului, modul ieșirii de linie și schimbarea intrării sau a ieșirii cu memoria volumului activă pot readuce un nivel mult peste cel actual, de exemplu -12,5 dB în loc de -90 dB. În limitele de volum, sunetul dispozitivului este dezactivat în timpul modificării și rămâne dezactivat dacă noul nivel depășește maximul stabilit. Fără protecție, noul nivel se aude imediat.",
+                    "max_volume_hpa_se": "Cel mai mare volum pe care Home Assistant îl poate seta la această ieșire cât timp amplificarea căștilor este scăzută. Dacă acest câmp este gol, Home Assistant poate doar să reducă volumul.",
+                    "max_volume_hpa_bal": "Cel mai mare volum pe care Home Assistant îl poate seta la această ieșire cât timp amplificarea căștilor este scăzută. Dacă acest câmp este gol, Home Assistant poate doar să reducă volumul.",
+                    "max_volume_lo_se": "Cel mai mare volum pe care Home Assistant îl poate seta la această ieșire. Dacă acest câmp este gol, Home Assistant poate doar să reducă volumul.",
+                    "max_volume_lo_bal": "Cel mai mare volum pe care Home Assistant îl poate seta la această ieșire. Dacă acest câmp este gol, Home Assistant poate doar să reducă volumul.",
+                    "max_volume_hpa_se_high": "Cel mai mare volum pe care Home Assistant îl poate seta la această ieșire cât timp amplificarea căștilor este ridicată. Dacă acest câmp este gol, Home Assistant poate doar să reducă volumul.",
+                    "max_volume_hpa_bal_high": "Cel mai mare volum pe care Home Assistant îl poate seta la această ieșire cât timp amplificarea căștilor este ridicată. Dacă acest câmp este gol, Home Assistant poate doar să reducă volumul."
                 }
             }
         },

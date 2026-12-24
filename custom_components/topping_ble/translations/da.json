@@ -11,6 +11,9 @@
                 "description": "Luk først TOPPING-appen. Home Assistant læser kun enhedens status, indtil du slår ”Styring af enheden” til i indstillingerne.",
                 "data": {
                     "address": "Enhed"
+                },
+                "data_description": {
+                    "address": "Alle DX5 II, som Home Assistant kan nå via Bluetooth lige nu, med deres Bluetooth-adresse."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maksimum for HPA BAL, høj forstærkning (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Scener, lydstyrkehukommelse, linjeudgangens tilstand og skift af indgang eller udgang med lydstyrkehukommelse kan gendanne et lydniveau langt over det nuværende, for eksempel -12,5 dB i stedet for -90 dB. Inden for grænserne er enheden på lydløs under ændringen, og den forbliver på lydløs, hvis det nye niveau er over dit maksimum. Uden beskyttelse høres det nye niveau med det samme."
+                    "monitoring_enabled": "Hvis dette er slået fra, er Bluetooth-forbindelsen fri, for eksempel til TOPPING-appen, og alle entiteter er utilgængelige.",
+                    "connection_mode": "”Vedvarende forbindelse” viser de fleste ændringer med det samme og reagerer hurtigere, men TOPPING-appen kan måske ikke oprette forbindelse. ”Ny forbindelse hver gang” opretter kun forbindelse for at læse status eller foretage en ændring.",
+                    "polling_mode": "Hvor ofte Home Assistant læser enhedens fulde status.",
+                    "control_enabled": "Giver Home Assistant lov til at ændre enhedens indstillinger. Hvis dette er slået fra, læser Home Assistant kun status.",
+                    "loud_changes": "Scener, lydstyrkehukommelse, linjeudgangens tilstand og skift af indgang eller udgang med lydstyrkehukommelse kan gendanne et lydniveau langt over det nuværende, for eksempel -12,5 dB i stedet for -90 dB. Inden for grænserne er enheden på lydløs under ændringen, og den forbliver på lydløs, hvis det nye niveau er over dit maksimum. Uden beskyttelse høres det nye niveau med det samme.",
+                    "max_volume_hpa_se": "Den højeste lydstyrke, som Home Assistant må indstille på denne udgang, mens forstærkningen for hovedtelefoner er lav. Hvis feltet er tomt, kan Home Assistant kun skrue ned for lydstyrken.",
+                    "max_volume_hpa_bal": "Den højeste lydstyrke, som Home Assistant må indstille på denne udgang, mens forstærkningen for hovedtelefoner er lav. Hvis feltet er tomt, kan Home Assistant kun skrue ned for lydstyrken.",
+                    "max_volume_lo_se": "Den højeste lydstyrke, som Home Assistant må indstille på denne udgang. Hvis feltet er tomt, kan Home Assistant kun skrue ned for lydstyrken.",
+                    "max_volume_lo_bal": "Den højeste lydstyrke, som Home Assistant må indstille på denne udgang. Hvis feltet er tomt, kan Home Assistant kun skrue ned for lydstyrken.",
+                    "max_volume_hpa_se_high": "Den højeste lydstyrke, som Home Assistant må indstille på denne udgang, mens forstærkningen for hovedtelefoner er høj. Hvis feltet er tomt, kan Home Assistant kun skrue ned for lydstyrken.",
+                    "max_volume_hpa_bal_high": "Den højeste lydstyrke, som Home Assistant må indstille på denne udgang, mens forstærkningen for hovedtelefoner er høj. Hvis feltet er tomt, kan Home Assistant kun skrue ned for lydstyrken."
                 }
             }
         },

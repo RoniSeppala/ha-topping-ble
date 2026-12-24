@@ -11,6 +11,9 @@
                 "description": "Najprej zaprite aplikacijo TOPPING. Home Assistant samo bere stanje naprave, dokler v možnostih ne omogočite upravljanja naprave.",
                 "data": {
                     "address": "Naprava"
+                },
+                "data_description": {
+                    "address": "Vse naprave DX5 II, ki jih Home Assistant trenutno lahko doseže prek povezave Bluetooth, z njihovimi naslovi Bluetooth."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Največja glasnost za HPA BAL, visoko ojačenje (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Scene, pomnilnik glasnosti, način linijskega izhoda ter spremembe vhoda ali izhoda s pomnilnikom glasnosti lahko prikličejo raven, ki je veliko glasnejša od trenutne, na primer -12,5 dB namesto -90 dB. Znotraj omejitev je naprava med spremembo utišana in ostane utišana, če je nova raven nad vašo največjo dovoljeno. Brez zaščite se nova raven sliši takoj."
+                    "monitoring_enabled": "Če je to izklopljeno, je povezava Bluetooth prosta, na primer za aplikacijo TOPPING, vse entitete pa niso na voljo.",
+                    "connection_mode": "»Trajna povezava« večino sprememb pokaže takoj in se hitreje odziva, vendar se aplikacija TOPPING morda ne bo mogla povezati. »Vsakič nova povezava« se poveže samo za branje stanja ali izvedbo spremembe.",
+                    "polling_mode": "Kako pogosto Home Assistant prebere celotno stanje naprave.",
+                    "control_enabled": "Dovoli, da Home Assistant spreminja nastavitve naprave. Če je to izklopljeno, Home Assistant samo bere stanje.",
+                    "loud_changes": "Scene, pomnilnik glasnosti, način linijskega izhoda ter spremembe vhoda ali izhoda s pomnilnikom glasnosti lahko prikličejo raven, ki je veliko glasnejša od trenutne, na primer -12,5 dB namesto -90 dB. Znotraj omejitev je naprava med spremembo utišana in ostane utišana, če je nova raven nad vašo največjo dovoljeno. Brez zaščite se nova raven sliši takoj.",
+                    "max_volume_hpa_se": "Največja glasnost, ki jo Home Assistant sme nastaviti na tem izhodu, ko je ojačenje slušalk nizko. Če je to polje prazno, lahko Home Assistant glasnost samo zmanjša.",
+                    "max_volume_hpa_bal": "Največja glasnost, ki jo Home Assistant sme nastaviti na tem izhodu, ko je ojačenje slušalk nizko. Če je to polje prazno, lahko Home Assistant glasnost samo zmanjša.",
+                    "max_volume_lo_se": "Največja glasnost, ki jo Home Assistant sme nastaviti na tem izhodu. Če je to polje prazno, lahko Home Assistant glasnost samo zmanjša.",
+                    "max_volume_lo_bal": "Največja glasnost, ki jo Home Assistant sme nastaviti na tem izhodu. Če je to polje prazno, lahko Home Assistant glasnost samo zmanjša.",
+                    "max_volume_hpa_se_high": "Največja glasnost, ki jo Home Assistant sme nastaviti na tem izhodu, ko je ojačenje slušalk visoko. Če je to polje prazno, lahko Home Assistant glasnost samo zmanjša.",
+                    "max_volume_hpa_bal_high": "Največja glasnost, ki jo Home Assistant sme nastaviti na tem izhodu, ko je ojačenje slušalk visoko. Če je to polje prazno, lahko Home Assistant glasnost samo zmanjša."
                 }
             }
         },

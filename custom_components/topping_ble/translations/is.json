@@ -11,6 +11,9 @@
                 "description": "Lokaðu TOPPING-forritinu fyrst. Home Assistant les aðeins stöðu tækisins þar til þú kveikir á stýringu tækis í valkostunum.",
                 "data": {
                     "address": "Tæki"
+                },
+                "data_description": {
+                    "address": "Öll DX5 II tæki sem Home Assistant nær til núna um Bluetooth, með Bluetooth-vistfangi þeirra."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Hámarkshljóðstyrkur HPA BAL, há mögnun (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Senur, hljóðstyrksminni, hamur línuúttaks og skipti á inntaki eða úttaki með hljóðstyrksminni geta kallað fram mun hærri hljóðstyrk en þann sem nú er, til dæmis -12,5 dB í stað -90 dB. Innan markanna er tækið þaggað meðan á breytingunni stendur og helst þaggað ef nýi hljóðstyrkurinn er yfir hámarkinu þínu. Án varnar heyrist nýi hljóðstyrkurinn strax."
+                    "monitoring_enabled": "Ef slökkt er á þessu er Bluetooth-tengingin laus, til dæmis fyrir TOPPING-forritið, og engar einingar eru tiltækar.",
+                    "connection_mode": "„Viðvarandi tenging“ sýnir flestar breytingar strax og bregst hraðar við, en TOPPING-forritið gæti þá ekki náð að tengjast. „Ný tenging í hvert sinn“ tengist aðeins til að lesa stöðuna eða gera breytingu.",
+                    "polling_mode": "Hversu oft Home Assistant les heildarstöðu tækisins.",
+                    "control_enabled": "Leyfir Home Assistant að breyta stillingum tækisins. Ef slökkt er á þessu les Home Assistant aðeins stöðuna.",
+                    "loud_changes": "Senur, hljóðstyrksminni, hamur línuúttaks og skipti á inntaki eða úttaki með hljóðstyrksminni geta kallað fram mun hærri hljóðstyrk en þann sem nú er, til dæmis -12,5 dB í stað -90 dB. Innan markanna er tækið þaggað meðan á breytingunni stendur og helst þaggað ef nýi hljóðstyrkurinn er yfir hámarkinu þínu. Án varnar heyrist nýi hljóðstyrkurinn strax.",
+                    "max_volume_hpa_se": "Hæsti hljóðstyrkur sem Home Assistant má stilla á þessu úttaki meðan mögnun heyrnartóla er lág. Ef þessi reitur er auður getur Home Assistant aðeins lækkað hljóðstyrkinn.",
+                    "max_volume_hpa_bal": "Hæsti hljóðstyrkur sem Home Assistant má stilla á þessu úttaki meðan mögnun heyrnartóla er lág. Ef þessi reitur er auður getur Home Assistant aðeins lækkað hljóðstyrkinn.",
+                    "max_volume_lo_se": "Hæsti hljóðstyrkur sem Home Assistant má stilla á þessu úttaki. Ef þessi reitur er auður getur Home Assistant aðeins lækkað hljóðstyrkinn.",
+                    "max_volume_lo_bal": "Hæsti hljóðstyrkur sem Home Assistant má stilla á þessu úttaki. Ef þessi reitur er auður getur Home Assistant aðeins lækkað hljóðstyrkinn.",
+                    "max_volume_hpa_se_high": "Hæsti hljóðstyrkur sem Home Assistant má stilla á þessu úttaki meðan mögnun heyrnartóla er há. Ef þessi reitur er auður getur Home Assistant aðeins lækkað hljóðstyrkinn.",
+                    "max_volume_hpa_bal_high": "Hæsti hljóðstyrkur sem Home Assistant má stilla á þessu úttaki meðan mögnun heyrnartóla er há. Ef þessi reitur er auður getur Home Assistant aðeins lækkað hljóðstyrkinn."
                 }
             }
         },

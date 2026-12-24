@@ -11,6 +11,9 @@
                 "description": "Tanca abans l’aplicació TOPPING. Home Assistant només llegeix l’estat del dispositiu fins que activis el control del dispositiu a les opcions.",
                 "data": {
                     "address": "Dispositiu"
+                },
+                "data_description": {
+                    "address": "Cada DX5 II que Home Assistant té ara a l’abast per Bluetooth, amb la seva adreça Bluetooth."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Màxim de HPA BAL, guany alt (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Les escenes, la memòria de volum, el mode de sortida de línia i els canvis d’entrada o sortida amb memòria de volum poden recuperar un nivell molt superior a l’actual, per exemple -12,5 dB en lloc de -90 dB. Dins dels límits, el dispositiu se silencia durant el canvi i es manté silenciat si el nou nivell supera el teu màxim. Sense protecció, el nou nivell se sent immediatament."
+                    "monitoring_enabled": "Si aquesta opció està desactivada, la connexió Bluetooth queda lliure, per exemple per a l’aplicació TOPPING, i totes les entitats passen a estar no disponibles.",
+                    "connection_mode": "«Connexió permanent» mostra la majoria dels canvis a l’instant i reacciona més de pressa, però és possible que l’aplicació TOPPING no es pugui connectar. «Connexió nova cada vegada» només es connecta per llegir l’estat o per fer un canvi.",
+                    "polling_mode": "Amb quina freqüència Home Assistant llegeix l’estat complet del dispositiu.",
+                    "control_enabled": "Permet que Home Assistant canviï la configuració del dispositiu. Si aquesta opció està desactivada, només en llegeix l’estat.",
+                    "loud_changes": "Les escenes, la memòria de volum, el mode de sortida de línia i els canvis d’entrada o sortida amb memòria de volum poden recuperar un nivell molt superior a l’actual, per exemple -12,5 dB en lloc de -90 dB. Dins dels límits, el dispositiu se silencia durant el canvi i es manté silenciat si el nou nivell supera el teu màxim. Sense protecció, el nou nivell se sent immediatament.",
+                    "max_volume_hpa_se": "El volum més alt que Home Assistant pot establir en aquesta sortida mentre el guany dels auriculars és baix. Si aquest camp és buit, Home Assistant només pot abaixar el volum.",
+                    "max_volume_hpa_bal": "El volum més alt que Home Assistant pot establir en aquesta sortida mentre el guany dels auriculars és baix. Si aquest camp és buit, Home Assistant només pot abaixar el volum.",
+                    "max_volume_lo_se": "El volum més alt que Home Assistant pot establir en aquesta sortida. Si aquest camp és buit, Home Assistant només pot abaixar el volum.",
+                    "max_volume_lo_bal": "El volum més alt que Home Assistant pot establir en aquesta sortida. Si aquest camp és buit, Home Assistant només pot abaixar el volum.",
+                    "max_volume_hpa_se_high": "El volum més alt que Home Assistant pot establir en aquesta sortida mentre el guany dels auriculars és alt. Si aquest camp és buit, Home Assistant només pot abaixar el volum.",
+                    "max_volume_hpa_bal_high": "El volum més alt que Home Assistant pot establir en aquesta sortida mentre el guany dels auriculars és alt. Si aquest camp és buit, Home Assistant només pot abaixar el volum."
                 }
             }
         },

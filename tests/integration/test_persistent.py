@@ -459,6 +459,37 @@ async def test_disconnect_backoff_and_manual_expedite(
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_lost_and_recovered_connections_are_logged_once(
+    hass: HomeAssistant, simulation: Simulation, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="custom_components.topping_ble")
+
+    def logged() -> list[str]:
+        return [
+            record.getMessage()
+            for record in caplog.records
+            if record.name.startswith("custom_components.topping_ble")
+        ]
+
+    lost = "TOPPING BLE is unavailable: Bluetooth session ended (session/disconnected)"
+    recovered = "Fetching TOPPING BLE data recovered"
+    with patch.object(persistent, "BACKOFF", (0.01,)):
+        entry = await setup_persistent(hass, simulation)
+        assert logged() == []
+        for count in (1, 2):
+            simulation.connect.side_effect = BleakError("unreachable")
+            simulation.connect.reset_mock()
+            await simulation.clients[-1].client.disconnect()
+            await wait_until(lambda: simulation.connect.await_count >= 3)
+            assert logged() == [lost, recovered] * (count - 1) + [lost]
+            simulation.connect.side_effect = simulation.establish
+            await wait_until(lambda: entry.runtime_data.last_update_success)
+            assert logged() == [lost, recovered] * count
+        # Stopping on purpose is not a lost connection.
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        assert logged() == [lost, recovered] * 2
+
+
 @pytest.mark.parametrize("seconds", [15, 30, 60])
 async def test_periodic_reconciliation_with_push_traffic(
     hass: HomeAssistant,

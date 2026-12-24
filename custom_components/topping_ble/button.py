@@ -8,6 +8,10 @@ from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingEntity
 from .protocol import CMD_BUTTON_A, CMD_BUTTON_B, CMD_SCENE_1, CMD_SCENE_2
 
+# No limit here: the coordinator sends one change at a time, and a limit of Home
+# Assistant would make mute wait behind the changes that it has to overtake.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,

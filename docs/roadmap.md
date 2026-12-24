@@ -32,7 +32,7 @@ The maintainer decided these on 24 December 2026. Do not plan or propose them ag
 
 - **New installations keep the present default options.** This includes those that affect safety: control is off, and the volume limits start at −50 dB. Existing installations keep their settings.
 - **The power and mute sensors stay**, although the control switches show the same state. The sensors also work while control is off, and removing them would break automations.
-- **No reconfigure flow.** The review against the quality scale in [Phase 4](#phase-4-polish-before-10) lists it as an exception.
+- **No reconfigure flow.** The [review against the quality scale](quality-scale.md) lists it as an exception.
 - **No entity overrides in the cards.** A card is set up by its device.
 
 ## Phase 1: finished
@@ -88,9 +88,8 @@ Coarse and expected to change.
 
 The last step, once the features and the card are finished. It adds no features.
 
-- **Marketplace guidelines**: review the repository against the current [Marketplace requirements](https://contributors.home-assistant.io/marketplace/reference/repository-structure/): README, description and topics, brand images, metadata, releases and both validators without ignored checks.
-- **Home Assistant guidelines**: review against the [integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) and record why any rule does not apply.
 - **First impression**: consistent names and wording for entities, options and errors; README screenshots; an installation guide tried from scratch; no unused code or outdated documentation.
+- **Guidelines**: check the [review](quality-scale.md) again, because the rules of Home Assistant and the Marketplace change.
 - **1.0 readiness**: all features physically verified, card stable, listing in the [Marketplace catalogue](#marketplace-catalogue).
 
 ## Marketplace catalogue
@@ -169,3 +168,4 @@ Decide first:
 - Translatable options, states and error messages ([#174](https://github.com/RoniSeppala/ha-topping-ble/issues/174), [PR 187](https://github.com/RoniSeppala/ha-topping-ble/pull/187); [#176](https://github.com/RoniSeppala/ha-topping-ble/issues/176), [PR 190](https://github.com/RoniSeppala/ha-topping-ble/pull/190)).
 - Report form for Bluetooth adapters connected directly, and the [settled decisions](#settled-decisions) ([PR 186](https://github.com/RoniSeppala/ha-topping-ble/pull/186)).
 - Preview releases up to v0.7.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
+- Review against the quality scale of Home Assistant and the Marketplace requirements, with [the result for every rule](quality-scale.md): icons, descriptions of all options, one log message for a lost connection, and tests ([PR 212](https://github.com/RoniSeppala/ha-topping-ble/pull/212)).

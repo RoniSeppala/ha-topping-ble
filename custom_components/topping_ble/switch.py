@@ -20,6 +20,10 @@ from .protocol import (
     SETTING_SWITCHES,
 )
 
+# No limit here: the coordinator sends one change at a time, and a limit of Home
+# Assistant would make mute wait behind the changes that it has to overtake.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,

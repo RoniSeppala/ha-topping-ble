@@ -11,6 +11,9 @@
                 "description": "Fermez d’abord l’application TOPPING. Home Assistant lit seulement l’état de l’appareil, tant que vous n’activez pas la commande de l’appareil dans les options.",
                 "data": {
                     "address": "Appareil"
+                },
+                "data_description": {
+                    "address": "Chaque DX5 II que Home Assistant peut joindre actuellement en Bluetooth, avec son adresse Bluetooth."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maximum HPA BAL, gain élevé (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Les scènes, la mémoire de volume, le mode de la sortie ligne et les changements d’entrée ou de sortie avec mémoire de volume peuvent rappeler un niveau bien supérieur au niveau actuel, par exemple -12,5 dB au lieu de -90 dB. Dans les limites, l’appareil est mis en sourdine pendant le changement et reste en sourdine si le nouveau niveau dépasse votre maximum. Sans protection, le nouveau niveau s’entend immédiatement."
+                    "monitoring_enabled": "Si cette option est désactivée, la connexion Bluetooth est libre, par exemple pour l’application TOPPING, et toutes les entités sont indisponibles.",
+                    "connection_mode": "« Connexion permanente » affiche la plupart des changements immédiatement et réagit plus vite, mais l’application TOPPING peut ne pas réussir à se connecter. « Nouvelle connexion à chaque fois » se connecte uniquement pour lire l’état ou pour effectuer un changement.",
+                    "polling_mode": "Fréquence à laquelle Home Assistant lit l’état complet de l’appareil.",
+                    "control_enabled": "Permet à Home Assistant de modifier les paramètres de l’appareil. Si cette option est désactivée, il lit seulement l’état.",
+                    "loud_changes": "Les scènes, la mémoire de volume, le mode de la sortie ligne et les changements d’entrée ou de sortie avec mémoire de volume peuvent rappeler un niveau bien supérieur au niveau actuel, par exemple -12,5 dB au lieu de -90 dB. Dans les limites, l’appareil est mis en sourdine pendant le changement et reste en sourdine si le nouveau niveau dépasse votre maximum. Sans protection, le nouveau niveau s’entend immédiatement.",
+                    "max_volume_hpa_se": "Le volume le plus élevé que Home Assistant peut régler sur cette sortie lorsque le gain du casque est faible. Si ce champ est vide, Home Assistant peut seulement baisser le volume.",
+                    "max_volume_hpa_bal": "Le volume le plus élevé que Home Assistant peut régler sur cette sortie lorsque le gain du casque est faible. Si ce champ est vide, Home Assistant peut seulement baisser le volume.",
+                    "max_volume_lo_se": "Le volume le plus élevé que Home Assistant peut régler sur cette sortie. Si ce champ est vide, Home Assistant peut seulement baisser le volume.",
+                    "max_volume_lo_bal": "Le volume le plus élevé que Home Assistant peut régler sur cette sortie. Si ce champ est vide, Home Assistant peut seulement baisser le volume.",
+                    "max_volume_hpa_se_high": "Le volume le plus élevé que Home Assistant peut régler sur cette sortie lorsque le gain du casque est élevé. Si ce champ est vide, Home Assistant peut seulement baisser le volume.",
+                    "max_volume_hpa_bal_high": "Le volume le plus élevé que Home Assistant peut régler sur cette sortie lorsque le gain du casque est élevé. Si ce champ est vide, Home Assistant peut seulement baisser le volume."
                 }
             }
         },

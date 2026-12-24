@@ -361,6 +361,68 @@ async def test_concurrent_selection_and_cancellation(
         hass.config_entries.flow.async_abort(first["flow_id"])
 
 
+@pytest.mark.parametrize(
+    ("name", "connectable", "reason"),
+    [
+        ("Headphones", True, "incompatible_device"),
+        ("TOPPING DX5 II", False, "no_connectable_path"),
+    ],
+)
+async def test_unsuitable_discovery_is_not_offered(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    name: str,
+    connectable: bool,
+    reason: str,
+) -> None:
+    advertise(hass, name=name, connectable=connectable)
+    info = next(
+        info
+        for info in bluetooth.async_discovered_service_info(hass, connectable=False)
+        if info.address == ADDRESS
+    )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_BLUETOOTH}, data=info
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == reason
+    simulation.connect.assert_not_called()
+
+
+async def test_confirming_twice_connects_once(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass, name="TOPPING DX5 II", source="proxy")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    flow = hass.config_entries.flow.async_progress_by_handler(DOMAIN)[0]["flow_id"]
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    def configure(gatt: SimulatedGatt) -> None:
+        keep_connected(gatt)
+
+        async def transmit(*args: object, **kwargs: object) -> None:
+            entered.set()
+            await release.wait()
+            gatt.emit(WIRE)
+
+        gatt.client.write_gatt_char.side_effect = transmit
+
+    simulation.configure = configure
+    first = asyncio.create_task(hass.config_entries.flow.async_configure(flow, {}))
+    await reached(entered)
+    repeated = await hass.config_entries.flow.async_configure(flow, {})
+    assert repeated["type"] is FlowResultType.FORM
+    assert repeated["errors"] == {"base": "validation_in_progress"}
+    assert len(simulation.clients) == 1
+    simulation.configure = keep_connected
+    release.set()
+    result = await first
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_unload(result["result"].entry_id)
+
+
 @pytest.mark.parametrize("missing", [True, False])
 async def test_selection_failure(
     hass: HomeAssistant, simulation: Simulation, missing: bool

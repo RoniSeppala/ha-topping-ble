@@ -516,3 +516,23 @@ async def test_diagnostics_redacts_nested_untrusted_status_values(
         assert "nested-object-canary" not in body
         assert "nested-list-canary" not in body
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_diagnostics_finds_an_address_in_every_notation(
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, simulation: Simulation
+) -> None:
+    advertise(hass)
+    compact = ADDRESS.replace(":", "").lower()
+    entry = _create_diagnostics_entry(
+        hass,
+        data_extra={
+            "notes": [f"seen {ADDRESS}", compact, ADDRESS.replace(":", "-"), "kept", 5]
+        },
+    )
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    diagnostics, raw_http = await _fetch_diagnostics_and_raw_http(
+        hass, hass_client, entry
+    )
+    assert diagnostics["entry"]["data"]["notes"] == [REDACTED] * 3 + ["kept", 5]
+    _assert_no_identifiers_in_json(raw_http, entry, include_static_model_names=False)
+    assert await hass.config_entries.async_unload(entry.entry_id)

@@ -11,6 +11,9 @@
                 "description": "Itxi lehenik TOPPING aplikazioa. Home Assistant-ek gailuaren egoera irakurri baino ez du egiten, aukeretan gailuaren kontrola gaitu arte.",
                 "data": {
                     "address": "Gailua"
+                },
+                "data_description": {
+                    "address": "Home Assistant-ek orain Bluetooth bidez atzi ditzakeen DX5 II guztiak, bakoitza bere Bluetooth helbidearekin."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "HPA BAL gehienekoa, irabazi altua (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Eszenek, bolumen-memoriak, linea-irteeraren moduak eta bolumen-memoriarekin egindako sarrera- edo irteera-aldaketek oraingoa baino askoz maila altuagoa berreskura dezakete, adibidez -12,5 dB, -90 dB-ren ordez. Mugen barruan, gailua mututu egiten da aldaketak dirauen bitartean, eta mutututa geratzen da maila berria zure gehienekoa baino altuagoa bada. Babesik gabe, maila berria berehala entzuten da."
+                    "monitoring_enabled": "Aukera hau desgaituta badago, Bluetooth konexioa libre dago, adibidez TOPPING aplikaziorako, eta entitate bat ere ez dago erabilgarri.",
+                    "connection_mode": "«Konexio iraunkorra» aukerak aldaketa gehienak berehala erakusten ditu eta azkarrago erantzuten du, baina baliteke TOPPING aplikazioa ezin konektatu izatea. «Konexio berria aldi bakoitzean» aukera egoera irakurtzeko edo aldaketa bat egiteko bakarrik konektatzen da.",
+                    "polling_mode": "Zenbatean behin irakurtzen duen Home Assistant-ek gailuaren egoera osoa.",
+                    "control_enabled": "Home Assistant-i gailuaren ezarpenak aldatzeko baimena ematen dio. Aukera hau desgaituta badago, egoera irakurri baino ez du egiten.",
+                    "loud_changes": "Eszenek, bolumen-memoriak, linea-irteeraren moduak eta bolumen-memoriarekin egindako sarrera- edo irteera-aldaketek oraingoa baino askoz maila altuagoa berreskura dezakete, adibidez -12,5 dB, -90 dB-ren ordez. Mugen barruan, gailua mututu egiten da aldaketak dirauen bitartean, eta mutututa geratzen da maila berria zure gehienekoa baino altuagoa bada. Babesik gabe, maila berria berehala entzuten da.",
+                    "max_volume_hpa_se": "Home Assistant-ek irteera honetan ezar dezakeen bolumenik altuena, entzungailuen irabazia baxua den bitartean. Eremu hau hutsik badago, Home Assistant-ek bolumena jaitsi baino ezin du egin.",
+                    "max_volume_hpa_bal": "Home Assistant-ek irteera honetan ezar dezakeen bolumenik altuena, entzungailuen irabazia baxua den bitartean. Eremu hau hutsik badago, Home Assistant-ek bolumena jaitsi baino ezin du egin.",
+                    "max_volume_lo_se": "Home Assistant-ek irteera honetan ezar dezakeen bolumenik altuena. Eremu hau hutsik badago, Home Assistant-ek bolumena jaitsi baino ezin du egin.",
+                    "max_volume_lo_bal": "Home Assistant-ek irteera honetan ezar dezakeen bolumenik altuena. Eremu hau hutsik badago, Home Assistant-ek bolumena jaitsi baino ezin du egin.",
+                    "max_volume_hpa_se_high": "Home Assistant-ek irteera honetan ezar dezakeen bolumenik altuena, entzungailuen irabazia altua den bitartean. Eremu hau hutsik badago, Home Assistant-ek bolumena jaitsi baino ezin du egin.",
+                    "max_volume_hpa_bal_high": "Home Assistant-ek irteera honetan ezar dezakeen bolumenik altuena, entzungailuen irabazia altua den bitartean. Eremu hau hutsik badago, Home Assistant-ek bolumena jaitsi baino ezin du egin."
                 }
             }
         },

@@ -11,6 +11,9 @@
                 "description": "Lukk TOPPING-appen først. Home Assistant les berre statusen til eininga, heilt til du slår på «Styring av eininga» i innstillingane.",
                 "data": {
                     "address": "Eining"
+                },
+                "data_description": {
+                    "address": "Alle DX5 II som Home Assistant kan nå via Bluetooth no, med Bluetooth-adressa til kvar av dei."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maksimum for HPA BAL, høg forsterking (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Scener, volumminne, modusen for linjeutgangen og byte av inngang eller utgang med volumminne kan gjenopprette eit lydnivå langt over det noverande, til dømes -12,5 dB i staden for -90 dB. Innanfor grensene er eininga på lydlaus under endringa, og ho blir verande på lydlaus dersom det nye nivået er over maksimumet ditt. Utan vern høyrer du det nye nivået med ein gong."
+                    "monitoring_enabled": "Dersom dette er slått av, er Bluetooth-tilkoplinga ledig, til dømes for TOPPING-appen, og alle entitetar er utilgjengelege.",
+                    "connection_mode": "«Vedvarande tilkopling» viser dei fleste endringane med ein gong og reagerer raskare, men TOPPING-appen kan kanskje ikkje kople til. «Ny tilkopling kvar gong» koplar berre til for å lese statusen eller gjere ei endring.",
+                    "polling_mode": "Kor ofte Home Assistant les heile statusen til eininga.",
+                    "control_enabled": "Lèt Home Assistant endre innstillingane til eininga. Dersom dette er slått av, les Home Assistant berre statusen.",
+                    "loud_changes": "Scener, volumminne, modusen for linjeutgangen og byte av inngang eller utgang med volumminne kan gjenopprette eit lydnivå langt over det noverande, til dømes -12,5 dB i staden for -90 dB. Innanfor grensene er eininga på lydlaus under endringa, og ho blir verande på lydlaus dersom det nye nivået er over maksimumet ditt. Utan vern høyrer du det nye nivået med ein gong.",
+                    "max_volume_hpa_se": "Det høgaste volumet som Home Assistant har lov til å stille inn på denne utgangen medan forsterkinga for hovudtelefonar er låg. Dersom dette feltet er tomt, kan Home Assistant berre skru ned volumet.",
+                    "max_volume_hpa_bal": "Det høgaste volumet som Home Assistant har lov til å stille inn på denne utgangen medan forsterkinga for hovudtelefonar er låg. Dersom dette feltet er tomt, kan Home Assistant berre skru ned volumet.",
+                    "max_volume_lo_se": "Det høgaste volumet som Home Assistant har lov til å stille inn på denne utgangen. Dersom dette feltet er tomt, kan Home Assistant berre skru ned volumet.",
+                    "max_volume_lo_bal": "Det høgaste volumet som Home Assistant har lov til å stille inn på denne utgangen. Dersom dette feltet er tomt, kan Home Assistant berre skru ned volumet.",
+                    "max_volume_hpa_se_high": "Det høgaste volumet som Home Assistant har lov til å stille inn på denne utgangen medan forsterkinga for hovudtelefonar er høg. Dersom dette feltet er tomt, kan Home Assistant berre skru ned volumet.",
+                    "max_volume_hpa_bal_high": "Det høgaste volumet som Home Assistant har lov til å stille inn på denne utgangen medan forsterkinga for hovudtelefonar er høg. Dersom dette feltet er tomt, kan Home Assistant berre skru ned volumet."
                 }
             }
         },

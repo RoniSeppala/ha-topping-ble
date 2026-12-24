@@ -7,6 +7,9 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingEntity
 
+# The coordinator reads the device, so entities never do.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,

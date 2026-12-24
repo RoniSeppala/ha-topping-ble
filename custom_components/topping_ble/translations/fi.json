@@ -11,6 +11,9 @@
                 "description": "Sulje ensin TOPPING-sovellus. Home Assistant vain lukee laitteen tilaa, kunnes otat laitteen ohjauksen käyttöön asetuksissa.",
                 "data": {
                     "address": "Laite"
+                },
+                "data_description": {
+                    "address": "Kaikki DX5 II -laitteet, joihin Home Assistant saa nyt yhteyden Bluetoothilla, ja niiden Bluetooth-osoitteet."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "HPA BAL, enintään, suuri vahvistus (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Tilanteet, äänenvoimakkuuden muisti, linjalähdön tila sekä tulon tai lähdön vaihto äänenvoimakkuuden muistin ollessa käytössä voivat palauttaa paljon nykyistä kovemman tason, esimerkiksi -12,5 dB eikä -90 dB. Rajojen puitteissa laite mykistetään muutoksen ajaksi, ja se jää mykistetyksi, jos uusi taso ylittää asettamasi enimmäisarvon. Ilman suojausta uusi taso kuuluu heti."
+                    "monitoring_enabled": "Jos tämä ei ole käytössä, Bluetooth-yhteys on vapaana esimerkiksi TOPPING-sovellukselle, eikä mikään entiteetti ole saatavilla.",
+                    "connection_mode": "”Pysyvä yhteys” näyttää useimmat muutokset heti ja reagoi nopeammin, mutta TOPPING-sovellus ei ehkä saa yhteyttä. ”Uusi yhteys joka kerta” muodostaa yhteyden vain tilan lukemista tai muutoksen tekemistä varten.",
+                    "polling_mode": "Kuinka usein Home Assistant lukee laitteen koko tilan.",
+                    "control_enabled": "Sallii Home Assistantin muuttaa laitteen asetuksia. Jos tämä ei ole käytössä, Home Assistant vain lukee laitteen tilaa.",
+                    "loud_changes": "Tilanteet, äänenvoimakkuuden muisti, linjalähdön tila sekä tulon tai lähdön vaihto äänenvoimakkuuden muistin ollessa käytössä voivat palauttaa paljon nykyistä kovemman tason, esimerkiksi -12,5 dB eikä -90 dB. Rajojen puitteissa laite mykistetään muutoksen ajaksi, ja se jää mykistetyksi, jos uusi taso ylittää asettamasi enimmäisarvon. Ilman suojausta uusi taso kuuluu heti.",
+                    "max_volume_hpa_se": "Suurin äänenvoimakkuus, jonka Home Assistant saa asettaa tälle lähdölle, kun kuulokevahvistus on pieni. Jos tämä kenttä on tyhjä, Home Assistant voi vain pienentää äänenvoimakkuutta.",
+                    "max_volume_hpa_bal": "Suurin äänenvoimakkuus, jonka Home Assistant saa asettaa tälle lähdölle, kun kuulokevahvistus on pieni. Jos tämä kenttä on tyhjä, Home Assistant voi vain pienentää äänenvoimakkuutta.",
+                    "max_volume_lo_se": "Suurin äänenvoimakkuus, jonka Home Assistant saa asettaa tälle lähdölle. Jos tämä kenttä on tyhjä, Home Assistant voi vain pienentää äänenvoimakkuutta.",
+                    "max_volume_lo_bal": "Suurin äänenvoimakkuus, jonka Home Assistant saa asettaa tälle lähdölle. Jos tämä kenttä on tyhjä, Home Assistant voi vain pienentää äänenvoimakkuutta.",
+                    "max_volume_hpa_se_high": "Suurin äänenvoimakkuus, jonka Home Assistant saa asettaa tälle lähdölle, kun kuulokevahvistus on suuri. Jos tämä kenttä on tyhjä, Home Assistant voi vain pienentää äänenvoimakkuutta.",
+                    "max_volume_hpa_bal_high": "Suurin äänenvoimakkuus, jonka Home Assistant saa asettaa tälle lähdölle, kun kuulokevahvistus on suuri. Jos tämä kenttä on tyhjä, Home Assistant voi vain pienentää äänenvoimakkuutta."
                 }
             }
         },

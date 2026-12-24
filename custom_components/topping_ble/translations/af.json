@@ -11,6 +11,9 @@
                 "description": "Maak eers die TOPPING-toep toe. Home Assistant lees net die status van die toestel totdat jy toestelbeheer in die opsies aktiveer.",
                 "data": {
                     "address": "Toestel"
+                },
+                "data_description": {
+                    "address": "Elke DX5 II wat Home Assistant nou oor Bluetooth kan bereik, met sy Bluetooth-adres."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maksimum vir HPA BAL, hoë versterking (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Tonele, volumegeheue, die lynuitsetmodus en veranderinge van inset of uitset met volumegeheue kan ’n klankvlak oproep wat ver bo die huidige een is, byvoorbeeld -12,5 dB in plaas van -90 dB. Binne die perke word die toestel tydens die verandering gedemp, en dit bly gedemp as die nuwe klankvlak bo jou maksimum is. Sonder beskerming is die nuwe klankvlak onmiddellik hoorbaar."
+                    "monitoring_enabled": "As hierdie opsie af is, is die Bluetooth-verbinding vry, byvoorbeeld vir die TOPPING-toep, en is geen entiteit beskikbaar nie.",
+                    "connection_mode": "“Blywende verbinding” wys die meeste veranderinge onmiddellik en reageer vinniger, maar die TOPPING-toep kan dan dalk nie koppel nie. “Nuwe verbinding elke keer” koppel net om die status te lees of om ’n verandering te maak.",
+                    "polling_mode": "Hoe dikwels Home Assistant die volledige status van die toestel lees.",
+                    "control_enabled": "Laat Home Assistant toe om die instellings van die toestel te verander. As hierdie opsie af is, lees Home Assistant net die status.",
+                    "loud_changes": "Tonele, volumegeheue, die lynuitsetmodus en veranderinge van inset of uitset met volumegeheue kan ’n klankvlak oproep wat ver bo die huidige een is, byvoorbeeld -12,5 dB in plaas van -90 dB. Binne die perke word die toestel tydens die verandering gedemp, en dit bly gedemp as die nuwe klankvlak bo jou maksimum is. Sonder beskerming is die nuwe klankvlak onmiddellik hoorbaar.",
+                    "max_volume_hpa_se": "Die hoogste volume wat Home Assistant op hierdie uitset mag instel terwyl die oorfoonversterking laag is. As hierdie veld leeg is, kan Home Assistant die volume net verlaag.",
+                    "max_volume_hpa_bal": "Die hoogste volume wat Home Assistant op hierdie uitset mag instel terwyl die oorfoonversterking laag is. As hierdie veld leeg is, kan Home Assistant die volume net verlaag.",
+                    "max_volume_lo_se": "Die hoogste volume wat Home Assistant op hierdie uitset mag instel. As hierdie veld leeg is, kan Home Assistant die volume net verlaag.",
+                    "max_volume_lo_bal": "Die hoogste volume wat Home Assistant op hierdie uitset mag instel. As hierdie veld leeg is, kan Home Assistant die volume net verlaag.",
+                    "max_volume_hpa_se_high": "Die hoogste volume wat Home Assistant op hierdie uitset mag instel terwyl die oorfoonversterking hoog is. As hierdie veld leeg is, kan Home Assistant die volume net verlaag.",
+                    "max_volume_hpa_bal_high": "Die hoogste volume wat Home Assistant op hierdie uitset mag instel terwyl die oorfoonversterking hoog is. As hierdie veld leeg is, kan Home Assistant die volume net verlaag."
                 }
             }
         },

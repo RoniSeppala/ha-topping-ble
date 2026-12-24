@@ -11,6 +11,9 @@
                 "description": "Sluit eerst de TOPPING-app. Home Assistant leest alleen de status van het apparaat, totdat je apparaatbediening inschakelt in de opties.",
                 "data": {
                     "address": "Apparaat"
+                },
+                "data_description": {
+                    "address": "Elke DX5 II die Home Assistant nu via Bluetooth kan bereiken, met het Bluetooth-adres."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maximum HPA BAL, hoge versterking (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Scènes, volumegeheugen, de lijnuitgangsmodus en het wisselen van ingang of uitgang met volumegeheugen kunnen een niveau oproepen dat ver boven het huidige ligt, bijvoorbeeld -12,5 dB in plaats van -90 dB. Binnen de limieten wordt het apparaat tijdens de wijziging gedempt en blijft het gedempt als het nieuwe niveau boven je maximum ligt. Zonder bescherming is het nieuwe niveau meteen te horen."
+                    "monitoring_enabled": "Als deze optie uitstaat, is de Bluetooth-verbinding vrij, bijvoorbeeld voor de TOPPING-app, en zijn alle entiteiten niet beschikbaar.",
+                    "connection_mode": "“Permanente verbinding” toont de meeste wijzigingen meteen en reageert sneller, maar de TOPPING-app kan dan mogelijk geen verbinding maken. “Nieuwe verbinding per verzoek” maakt alleen verbinding om de status te lezen of iets te wijzigen.",
+                    "polling_mode": "Hoe vaak Home Assistant de volledige status van het apparaat leest.",
+                    "control_enabled": "Staat Home Assistant toe de instellingen van het apparaat te wijzigen. Als deze optie uitstaat, leest Home Assistant alleen de status.",
+                    "loud_changes": "Scènes, volumegeheugen, de lijnuitgangsmodus en het wisselen van ingang of uitgang met volumegeheugen kunnen een niveau oproepen dat ver boven het huidige ligt, bijvoorbeeld -12,5 dB in plaats van -90 dB. Binnen de limieten wordt het apparaat tijdens de wijziging gedempt en blijft het gedempt als het nieuwe niveau boven je maximum ligt. Zonder bescherming is het nieuwe niveau meteen te horen.",
+                    "max_volume_hpa_se": "Het hoogste volume dat Home Assistant op deze uitgang mag instellen zolang de koptelefoonversterking laag is. Als dit veld leeg is, kan Home Assistant het volume alleen verlagen.",
+                    "max_volume_hpa_bal": "Het hoogste volume dat Home Assistant op deze uitgang mag instellen zolang de koptelefoonversterking laag is. Als dit veld leeg is, kan Home Assistant het volume alleen verlagen.",
+                    "max_volume_lo_se": "Het hoogste volume dat Home Assistant op deze uitgang mag instellen. Als dit veld leeg is, kan Home Assistant het volume alleen verlagen.",
+                    "max_volume_lo_bal": "Het hoogste volume dat Home Assistant op deze uitgang mag instellen. Als dit veld leeg is, kan Home Assistant het volume alleen verlagen.",
+                    "max_volume_hpa_se_high": "Het hoogste volume dat Home Assistant op deze uitgang mag instellen zolang de koptelefoonversterking hoog is. Als dit veld leeg is, kan Home Assistant het volume alleen verlagen.",
+                    "max_volume_hpa_bal_high": "Het hoogste volume dat Home Assistant op deze uitgang mag instellen zolang de koptelefoonversterking hoog is. Als dit veld leeg is, kan Home Assistant het volume alleen verlagen."
                 }
             }
         },

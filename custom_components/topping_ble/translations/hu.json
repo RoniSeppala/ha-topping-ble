@@ -11,6 +11,9 @@
                 "description": "Előbb zárja be a TOPPING alkalmazást. A Home Assistant csak olvassa az eszköz állapotát, amíg nem engedélyezi az eszközvezérlést az opciókban.",
                 "data": {
                     "address": "Eszköz"
+                },
+                "data_description": {
+                    "address": "Minden DX5 II, amelyet a Home Assistant most elér Bluetoothon keresztül, a Bluetooth-címével együtt."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "HPA BAL maximuma, magas erősítés (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "A jelenetek, a hangerőmemória, a vonalkimenet módja, valamint a bemenet vagy a kimenet váltása hangerőmemóriával a jelenleginél jóval hangosabb szintet állíthat vissza, például -12,5 dB-t -90 dB helyett. A korlátokon belüli beállításnál az eszköz a módosítás idejére el van némítva, és némítva marad, ha az új szint meghaladja a megadott maximumot. Védelem nélkül az új szint azonnal hallható."
+                    "monitoring_enabled": "Ha ez a beállítás ki van kapcsolva, a Bluetooth-kapcsolat szabad, például a TOPPING alkalmazás számára, és egyik entitás sem elérhető.",
+                    "connection_mode": "Az „Állandó kapcsolat” a legtöbb módosítást azonnal megjeleníti, és gyorsabban reagál, de előfordulhat, hogy a TOPPING alkalmazás nem tud csatlakozni. Az „Új kapcsolat” csak az állapot olvasásához vagy egy módosítás elvégzéséhez csatlakozik.",
+                    "polling_mode": "Milyen gyakran olvassa be a Home Assistant az eszköz teljes állapotát.",
+                    "control_enabled": "Lehetővé teszi, hogy a Home Assistant módosítsa az eszköz beállításait. Ha ez a beállítás ki van kapcsolva, csak az állapotot olvassa.",
+                    "loud_changes": "A jelenetek, a hangerőmemória, a vonalkimenet módja, valamint a bemenet vagy a kimenet váltása hangerőmemóriával a jelenleginél jóval hangosabb szintet állíthat vissza, például -12,5 dB-t -90 dB helyett. A korlátokon belüli beállításnál az eszköz a módosítás idejére el van némítva, és némítva marad, ha az új szint meghaladja a megadott maximumot. Védelem nélkül az új szint azonnal hallható.",
+                    "max_volume_hpa_se": "A legmagasabb hangerő, amelyet a Home Assistant beállíthat ezen a kimeneten, amikor a fejhallgató erősítése alacsony. Ha ez a mező üres, a Home Assistant csak csökkentheti a hangerőt.",
+                    "max_volume_hpa_bal": "A legmagasabb hangerő, amelyet a Home Assistant beállíthat ezen a kimeneten, amikor a fejhallgató erősítése alacsony. Ha ez a mező üres, a Home Assistant csak csökkentheti a hangerőt.",
+                    "max_volume_lo_se": "A legmagasabb hangerő, amelyet a Home Assistant beállíthat ezen a kimeneten. Ha ez a mező üres, a Home Assistant csak csökkentheti a hangerőt.",
+                    "max_volume_lo_bal": "A legmagasabb hangerő, amelyet a Home Assistant beállíthat ezen a kimeneten. Ha ez a mező üres, a Home Assistant csak csökkentheti a hangerőt.",
+                    "max_volume_hpa_se_high": "A legmagasabb hangerő, amelyet a Home Assistant beállíthat ezen a kimeneten, amikor a fejhallgató erősítése magas. Ha ez a mező üres, a Home Assistant csak csökkentheti a hangerőt.",
+                    "max_volume_hpa_bal_high": "A legmagasabb hangerő, amelyet a Home Assistant beállíthat ezen a kimeneten, amikor a fejhallgató erősítése magas. Ha ez a mező üres, a Home Assistant csak csökkentheti a hangerőt."
                 }
             }
         },

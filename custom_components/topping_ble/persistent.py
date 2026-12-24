@@ -163,6 +163,12 @@ class PersistentMonitor:
         self._ready = False
         self._wake.set()
         if self.coordinator.last_update_success and self.coordinator.data is not None:
+            if not self._stopping and self._session is not None:
+                _LOGGER.info(
+                    "%s is unavailable: %s",
+                    self.coordinator.name,
+                    self._session.failure,
+                )
             self.coordinator.last_update_success = False
             self.coordinator.async_update_listeners()
 

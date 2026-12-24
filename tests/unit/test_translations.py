@@ -120,3 +120,34 @@ def test_problems_are_found(translation: dict[str, Any], expected: list[str]) ->
 def test_duplicate_keys_are_found() -> None:
     with pytest.raises(AssertionError):
         json.loads('{"a": "x", "a": "y"}', object_pairs_hook=unique)
+
+
+def test_every_field_has_a_description() -> None:
+    texts = json.loads((INTEGRATION / "en.json").read_text(encoding="utf-8"))
+    forms = [
+        step
+        for flow in ("config", "options")
+        for step in texts[flow]["step"].values()
+        if "data" in step
+    ]
+    assert len(forms) == 2
+    for form in forms:
+        assert list(form["data_description"]) == list(form["data"])
+
+
+def test_every_entity_and_action_has_an_icon() -> None:
+    texts = json.loads((INTEGRATION / "en.json").read_text(encoding="utf-8"))
+    icons = json.loads(
+        (INTEGRATION.parent / "icons.json").read_text(encoding="utf-8"),
+        object_pairs_hook=unique,
+    )
+    # Home Assistant chooses the icon of this one from its device class.
+    del texts["entity"]["sensor"]["sampling_rate"]
+    assert icons["services"].keys() == texts["services"].keys()
+    assert icons["entity"].keys() == texts["entity"].keys()
+    for platform, entities in texts["entity"].items():
+        assert icons["entity"][platform].keys() == entities.keys()
+        for key, icon in icons["entity"][platform].items():
+            assert icon["default"].startswith("mdi:")
+            states = {"on", "off"} | entities[key].get("state", {}).keys()
+            assert icon.get("state", {}).keys() <= states, f"{platform}.{key}"

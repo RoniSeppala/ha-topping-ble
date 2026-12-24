@@ -11,6 +11,9 @@
                 "description": "Slút earst de TOPPING-app. Home Assistant lêst allinnich de status fan it apparaat, oantst yn de opsjes de apparaatbetsjinning ynskeakelest.",
                 "data": {
                     "address": "Apparaat"
+                },
+                "data_description": {
+                    "address": "Eltse DX5 II dy’t Home Assistant no fia Bluetooth berikke kin, mei syn Bluetooth-adres."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maksimum HPA BAL, hege fersterking (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Sênes, folumeûnthâld, de modus fan de line-útgong en it wikseljen fan yngong of útgong mei folumeûnthâld kinne in nivo oproppe dat fier boppe it aktuele leit, bygelyks -12,5 dB ynstee fan -90 dB. Binnen de limiten wurdt it lûd ûnder de feroaring dôve, en it bliuwt dôve as it nije nivo boppe dyn maksimum leit. Sûnder beskerming is it nije nivo daliks te hearren."
+                    "monitoring_enabled": "As dizze opsje út stiet, is de Bluetooth-ferbining frij, bygelyks foar de TOPPING-app, en binne alle entiteiten net beskikber.",
+                    "connection_mode": "“Fêste ferbining” lit de measte feroarings daliks sjen en reagearret flugger, mar de TOPPING-app kin dan miskien gjin ferbining meitsje. “Eltse kear in nije ferbining” makket allinnich ferbining om de status te lêzen of om wat te feroarjen.",
+                    "polling_mode": "Hoe faak Home Assistant de folsleine status fan it apparaat lêst.",
+                    "control_enabled": "Jout Home Assistant tastimming om de ynstellingen fan it apparaat te feroarjen. As dizze opsje út stiet, lêst Home Assistant allinnich de status.",
+                    "loud_changes": "Sênes, folumeûnthâld, de modus fan de line-útgong en it wikseljen fan yngong of útgong mei folumeûnthâld kinne in nivo oproppe dat fier boppe it aktuele leit, bygelyks -12,5 dB ynstee fan -90 dB. Binnen de limiten wurdt it lûd ûnder de feroaring dôve, en it bliuwt dôve as it nije nivo boppe dyn maksimum leit. Sûnder beskerming is it nije nivo daliks te hearren.",
+                    "max_volume_hpa_se": "It heechste folume dat Home Assistant op dizze útgong ynstelle mei wylst de koptelefoanfersterking leech is. As dit fjild net ynfolle is, kin Home Assistant it folume allinnich ferleegje.",
+                    "max_volume_hpa_bal": "It heechste folume dat Home Assistant op dizze útgong ynstelle mei wylst de koptelefoanfersterking leech is. As dit fjild net ynfolle is, kin Home Assistant it folume allinnich ferleegje.",
+                    "max_volume_lo_se": "It heechste folume dat Home Assistant op dizze útgong ynstelle mei. As dit fjild net ynfolle is, kin Home Assistant it folume allinnich ferleegje.",
+                    "max_volume_lo_bal": "It heechste folume dat Home Assistant op dizze útgong ynstelle mei. As dit fjild net ynfolle is, kin Home Assistant it folume allinnich ferleegje.",
+                    "max_volume_hpa_se_high": "It heechste folume dat Home Assistant op dizze útgong ynstelle mei wylst de koptelefoanfersterking heech is. As dit fjild net ynfolle is, kin Home Assistant it folume allinnich ferleegje.",
+                    "max_volume_hpa_bal_high": "It heechste folume dat Home Assistant op dizze útgong ynstelle mei wylst de koptelefoanfersterking heech is. As dit fjild net ynfolle is, kin Home Assistant it folume allinnich ferleegje."
                 }
             }
         },

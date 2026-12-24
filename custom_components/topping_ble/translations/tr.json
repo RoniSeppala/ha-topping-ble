@@ -11,6 +11,9 @@
                 "description": "Önce TOPPING uygulamasını kapatın. Seçeneklerde cihaz kontrolünü etkinleştirene kadar Home Assistant yalnızca cihazın durumunu okur.",
                 "data": {
                     "address": "Cihaz"
+                },
+                "data_description": {
+                    "address": "Home Assistant’ın şu anda Bluetooth üzerinden ulaşabildiği tüm DX5 II cihazları, Bluetooth adresleriyle birlikte."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "HPA BAL maksimumu, yüksek kazanç (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Sahneler, ses seviyesi belleği, hat çıkışı modu ve ses seviyesi belleği açıkken yapılan giriş veya çıkış değişiklikleri, mevcut seviyenin çok üzerinde bir ses seviyesini geri yükleyebilir; örneğin -90 dB yerine -12,5 dB. “Ses seviyesi sınırları içinde” seçeneğinde cihaz, değişiklik sırasında sessize alınır ve yeni seviye belirlediğiniz maksimumun üzerindeyse sessizde kalır. Koruma olmadan yeni seviye hemen duyulur."
+                    "monitoring_enabled": "Bu seçenek kapalıysa Bluetooth bağlantısı örneğin TOPPING uygulaması için boşta olur ve tüm varlıklar kullanım dışı kalır.",
+                    "connection_mode": "“Kalıcı bağlantı” çoğu değişikliği hemen gösterir ve daha hızlı tepki verir, ancak TOPPING uygulaması bağlanamayabilir. “Her seferinde yeni bağlantı” yalnızca durumu okumak veya bir değişiklik yapmak için bağlanır.",
+                    "polling_mode": "Home Assistant’ın cihazın tam durumunu ne sıklıkta okuduğu.",
+                    "control_enabled": "Home Assistant’ın cihazın ayarlarını değiştirmesine izin verir. Bu seçenek kapalıysa yalnızca durumu okur.",
+                    "loud_changes": "Sahneler, ses seviyesi belleği, hat çıkışı modu ve ses seviyesi belleği açıkken yapılan giriş veya çıkış değişiklikleri, mevcut seviyenin çok üzerinde bir ses seviyesini geri yükleyebilir; örneğin -90 dB yerine -12,5 dB. “Ses seviyesi sınırları içinde” seçeneğinde cihaz, değişiklik sırasında sessize alınır ve yeni seviye belirlediğiniz maksimumun üzerindeyse sessizde kalır. Koruma olmadan yeni seviye hemen duyulur.",
+                    "max_volume_hpa_se": "Kulaklık kazancı düşükken Home Assistant’ın bu çıkışta ayarlayabileceği en yüksek ses seviyesi. Bu alan boşsa Home Assistant ses seviyesini yalnızca düşürebilir.",
+                    "max_volume_hpa_bal": "Kulaklık kazancı düşükken Home Assistant’ın bu çıkışta ayarlayabileceği en yüksek ses seviyesi. Bu alan boşsa Home Assistant ses seviyesini yalnızca düşürebilir.",
+                    "max_volume_lo_se": "Home Assistant’ın bu çıkışta ayarlayabileceği en yüksek ses seviyesi. Bu alan boşsa Home Assistant ses seviyesini yalnızca düşürebilir.",
+                    "max_volume_lo_bal": "Home Assistant’ın bu çıkışta ayarlayabileceği en yüksek ses seviyesi. Bu alan boşsa Home Assistant ses seviyesini yalnızca düşürebilir.",
+                    "max_volume_hpa_se_high": "Kulaklık kazancı yüksekken Home Assistant’ın bu çıkışta ayarlayabileceği en yüksek ses seviyesi. Bu alan boşsa Home Assistant ses seviyesini yalnızca düşürebilir.",
+                    "max_volume_hpa_bal_high": "Kulaklık kazancı yüksekken Home Assistant’ın bu çıkışta ayarlayabileceği en yüksek ses seviyesi. Bu alan boşsa Home Assistant ses seviyesini yalnızca düşürebilir."
                 }
             }
         },

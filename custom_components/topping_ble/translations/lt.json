@@ -11,6 +11,9 @@
                 "description": "Pirmiausia uždarykite TOPPING programėlę. Home Assistant tik skaito prietaiso būseną, kol parinktyse neįjungsite prietaiso valdymo.",
                 "data": {
                     "address": "Prietaisas"
+                },
+                "data_description": {
+                    "address": "Visi DX5 II, kuriuos Home Assistant dabar gali pasiekti per Bluetooth, su jų Bluetooth adresais."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maksimalus HPA BAL garsumas, didelis stiprinimas (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Scenos, garsumo atmintis, linijinės išvesties režimas ir įvesties ar išvesties keitimas, kai naudojama garsumo atmintis, gali atkurti garso lygį, gerokai didesnį už dabartinį, pavyzdžiui, -12,5 dB vietoj -90 dB. Laikantis ribų, prietaisas keitimo metu nutildomas ir lieka nutildytas, jei naujas lygis viršija jūsų nustatytą maksimalų garsumą. Be apsaugos naujas lygis pasigirsta iš karto."
+                    "monitoring_enabled": "Jei ši parinktis išjungta, Bluetooth ryšys yra laisvas, pavyzdžiui, TOPPING programėlei, o visi subjektai yra nepasiekiami.",
+                    "connection_mode": "Pasirinkus „Nuolatinis ryšys“, dauguma pakeitimų rodomi iš karto ir reaguojama greičiau, tačiau TOPPING programėlei gali nepavykti prisijungti. Pasirinkus „Kaskart naujas ryšys“, prisijungiama tik būsenai nuskaityti arba pakeitimui atlikti.",
+                    "polling_mode": "Kaip dažnai Home Assistant nuskaito visą prietaiso būseną.",
+                    "control_enabled": "Leidžia Home Assistant keisti prietaiso nustatymus. Jei ši parinktis išjungta, Home Assistant tik skaito būseną.",
+                    "loud_changes": "Scenos, garsumo atmintis, linijinės išvesties režimas ir įvesties ar išvesties keitimas, kai naudojama garsumo atmintis, gali atkurti garso lygį, gerokai didesnį už dabartinį, pavyzdžiui, -12,5 dB vietoj -90 dB. Laikantis ribų, prietaisas keitimo metu nutildomas ir lieka nutildytas, jei naujas lygis viršija jūsų nustatytą maksimalų garsumą. Be apsaugos naujas lygis pasigirsta iš karto.",
+                    "max_volume_hpa_se": "Didžiausias garsumas, kurį Home Assistant gali nustatyti šiai išvesčiai, kai ausinių stiprinimas yra mažas. Jei šis laukas tuščias, Home Assistant gali tik sumažinti garsumą.",
+                    "max_volume_hpa_bal": "Didžiausias garsumas, kurį Home Assistant gali nustatyti šiai išvesčiai, kai ausinių stiprinimas yra mažas. Jei šis laukas tuščias, Home Assistant gali tik sumažinti garsumą.",
+                    "max_volume_lo_se": "Didžiausias garsumas, kurį Home Assistant gali nustatyti šiai išvesčiai. Jei šis laukas tuščias, Home Assistant gali tik sumažinti garsumą.",
+                    "max_volume_lo_bal": "Didžiausias garsumas, kurį Home Assistant gali nustatyti šiai išvesčiai. Jei šis laukas tuščias, Home Assistant gali tik sumažinti garsumą.",
+                    "max_volume_hpa_se_high": "Didžiausias garsumas, kurį Home Assistant gali nustatyti šiai išvesčiai, kai ausinių stiprinimas yra didelis. Jei šis laukas tuščias, Home Assistant gali tik sumažinti garsumą.",
+                    "max_volume_hpa_bal_high": "Didžiausias garsumas, kurį Home Assistant gali nustatyti šiai išvesčiai, kai ausinių stiprinimas yra didelis. Jei šis laukas tuščias, Home Assistant gali tik sumažinti garsumą."
                 }
             }
         },
