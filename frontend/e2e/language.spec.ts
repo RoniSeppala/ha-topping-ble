@@ -71,7 +71,10 @@ test("follows the language of the user, also from right to left", async ({ page 
         };
         // Mirrored: the name is right of the power button. The curve is not.
         expect((await box(".name")).x).toBeGreaterThan((await box(".round")).x);
-        const [low, high] = [card.getByText("20", { exact: true }), card.getByText("10k")];
+        const [low, high] = [
+            card.locator(".curve figcaption span").first(),
+            card.locator(".curve figcaption span").last(),
+        ];
         expect((await low.boundingBox())?.x).toBeLessThan((await high.boundingBox())?.x ?? 0);
         // Nothing sticks out of the card.
         expect(

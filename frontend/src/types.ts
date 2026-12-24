@@ -1,5 +1,7 @@
 /** The parts of the Home Assistant frontend API that the card uses. */
 
+import type { Locale } from "./text";
+
 export interface HassEntity {
     entity_id: string;
     state: string;
@@ -25,7 +27,7 @@ export interface HomeAssistant {
     states: Record<string, HassEntity | undefined>;
     entities: Record<string, RegistryEntity | undefined>;
     devices: Record<string, RegistryDevice | undefined>;
-    locale?: { language: string };
+    locale?: Locale;
     /** The state of an entity, or another one that it could have, in the user's language. */
     formatEntityState(entity: HassEntity, state?: string): string;
     callService(

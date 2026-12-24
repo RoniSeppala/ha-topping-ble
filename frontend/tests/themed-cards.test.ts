@@ -301,6 +301,27 @@ describe("status", () => {
     });
 });
 
+describe("number format", () => {
+    it.each(ALL)("of the profile is used by %s, also after a change", async (type) => {
+        const hass = createFullHass({ "sensor.sampling_rate": { state: "44.1" } });
+        hass.locale = { language: "en", number_format: "language" };
+        const card = await open(hass, type);
+        expect(textOf(card, ".level")).toBe("−35.5 dB");
+        expect(textOf(card, ".status")).toContain("44.1");
+        card.hass = { ...hass, locale: { language: "en", number_format: "decimal_comma" } };
+        await card.updateComplete;
+        expect(textOf(card, ".level")).toBe("−35,5 dB");
+        expect(textOf(card, ".status")).toContain("44,1");
+    });
+
+    it("of the profile is used by the curve", async () => {
+        const hass = createFullHass();
+        hass.locale = { language: "en", number_format: "decimal_comma" };
+        const card = await open(hass, MEDIUM);
+        expect(find(card, ".curve svg").getAttribute("aria-label")).toContain("−2,0\u00a0dB");
+    });
+});
+
 describe("the parts that every card shares", () => {
     const pending = { attributes: { pending: true } };
     const states: [string, Changes][] = [

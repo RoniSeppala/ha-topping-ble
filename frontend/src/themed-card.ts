@@ -6,7 +6,7 @@ import { live } from "lit/directives/live.js";
 import { BaseCard, openWithKey, selectOptions, switchEntity } from "./base-card";
 import { CROSSFEED_PRESETS, type CrossfeedKind, OFF } from "./crossfeed";
 import { BASIC_ROLES, type EntityRole, isPending, withValue } from "./entities";
-import { fill, text } from "./text";
+import { fill, formatNumber, text } from "./text";
 import { themedStyles } from "./themed-styles";
 import type { CardConfig, ConfigForm, HassEntity } from "./types";
 import { PEQ_SLOTS, type Value, choiceName, findOption, isValue, routeIcon } from "./values";
@@ -111,20 +111,11 @@ export abstract class ThemedCard extends BaseCard {
         const input = this._value(role);
         const parts = [
             input === undefined ? undefined : this._format(role, input),
-            rate === undefined ? undefined : `${this._number(rate)}\u00a0kHz`,
+            rate === undefined ? undefined : `${formatNumber(rate, 0, 2, this.hass?.locale)}\u00a0kHz`,
         ]
             .filter(Boolean)
             .join(" · ");
         return parts || text.on;
-    }
-
-    private _number(value: number): string {
-        try {
-            return new Intl.NumberFormat(this.hass?.locale?.language).format(value);
-        } catch {
-            // The language is not a valid tag.
-            return String(value);
-        }
     }
 
     /** The same on every card: icon, name, status line and power button. */

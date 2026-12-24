@@ -205,7 +205,7 @@ describe("placeholders", () => {
 
 it("keeps the sign of a level readable from right to left", () => {
     // The number format puts a direction mark before the minus sign.
-    expect(formatDb(-60, 1, "he")).toBe("\u200e−60\u00a0dB");
+    expect(formatDb(-60, 1, { language: "he" })).toBe("\u200e−60\u00a0dB");
 });
 
 describe("a card", () => {

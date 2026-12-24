@@ -3,7 +3,7 @@ import { type TemplateResult, html, nothing, svg } from "lit";
 import { type EntityRole, isPending } from "./entities";
 import { type PeqResponse, readResponse, sameResponse, sample } from "./peq-curve";
 import { THEMED_ROLES, ThemedCard, checkPeqNames, withPeqNames } from "./themed-card";
-import { fill, formatDb, text } from "./text";
+import { fill, formatDb, formatNumber, text } from "./text";
 import type { CardConfig, ConfigForm, GridOptions } from "./types";
 import { isValue } from "./values";
 
@@ -11,10 +11,10 @@ const WIDTH = 240;
 const HEIGHT = 84;
 const POINTS = 121;
 const GRID = [
-    [20, "20"],
-    [100, "100"],
-    [1000, "1k"],
-    [10_000, "10k"],
+    [20, 20, ""],
+    [100, 100, ""],
+    [1000, 1, "k"],
+    [10_000, 10, "k"],
 ] as const;
 
 /** Adds the PEQ, high gain and crossfeed. */
@@ -166,7 +166,8 @@ export class ToppingBleMediumCard extends ThemedCard {
         const scale = Math.max(6, Math.ceil(Math.max(highest, -lowest) / 3) * 3);
         const y = (level: number) => HEIGHT / 2 - (level / scale) * (HEIGHT / 2 - 6);
         const x = (hz: number) => (Math.log10(hz / 20) / 3) * WIDTH;
-        const db = (level: number) => formatDb(level, undefined, this.hass?.locale?.language);
+        const db = (level: number) => formatDb(level, undefined, this.hass?.locale);
+        const number = (value: number) => formatNumber(value, 0, 0, this.hass?.locale);
         const path = (points: number[]) =>
             points
                 .map(
@@ -191,10 +192,13 @@ export class ToppingBleMediumCard extends ThemedCard {
                 ${levels[1] ? svg`<path class="line second" d=${path(levels[1])}></path>` : nothing}
                 <path class="line" d=${first}></path>
             </svg>
-            <span class="scale top" aria-hidden="true">+${scale}</span>
-            <span class="scale bottom" aria-hidden="true">−${scale} dB</span>
+            <span class="scale top" aria-hidden="true">+${number(scale)}</span>
+            <span class="scale bottom" aria-hidden="true">${number(-scale)} dB</span>
             <figcaption aria-hidden="true">
-                ${GRID.map(([hz, name]) => html`<span style="--at: ${x(hz) / WIDTH}">${name}</span>`)}
+                ${GRID.map(
+                    ([hz, value, unit]) =>
+                        html`<span style="--at: ${x(hz) / WIDTH}">${number(value)}${unit}</span>`,
+                )}
             </figcaption>
         </figure>`;
     }

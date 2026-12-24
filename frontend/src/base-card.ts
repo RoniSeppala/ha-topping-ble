@@ -142,6 +142,7 @@ export abstract class BaseCard extends LitElement {
         } else if (
             wasLive === this._isLive() &&
             old?.locale?.language === hass?.locale?.language &&
+            old?.locale?.number_format === hass?.locale?.number_format &&
             // Home Assistant replaces it when translations have been loaded.
             old?.formatEntityState === hass?.formatEntityState &&
             (!deviceId || old?.devices[deviceId] === hass?.devices[deviceId]) &&
@@ -404,7 +405,7 @@ export abstract class BaseCard extends LitElement {
         const level =
             shown === undefined
                 ? text.unknown
-                : formatDb(shown, readStep(control), this._hass?.locale?.language);
+                : formatDb(shown, readStep(control), this._hass?.locale);
         const mute = switchEntity(this._entity("muteControl"));
         const muteState = (mute ?? this._entity("mute"))?.state;
         const muted = muteState === "on";
