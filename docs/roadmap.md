@@ -58,8 +58,7 @@ Safety invariants for every card task:
 
 ## Phase 2: medium term
 
-- **One design for all cards, and two new ones** ([#152](https://github.com/RoniSeppala/ha-topping-ble/issues/152)): the issue lists where the cards differ today.
-    - The same header on every card: icon, name, power button, and a status line with the online dot, input and sampling rate in the same place. Controls that look the same behave the same, built from shared parts.
+- **Two new cards** ([#152](https://github.com/RoniSeppala/ha-topping-ble/issues/152)) in the common design of the others:
     - A **remote** card that works like a remote control, and a minimal **dial** card with the large volume dial of the expanded card.
     - The buttons A, B, C1 and C2 on the remote card and some of the others, with their function and the reason if they cannot be used.
 - **Names of the PEQ profiles** ([#154](https://github.com/RoniSeppala/ha-topping-ble/issues/154)): show the names stored on the device in the cards, next to the number of the slot. The integration offers them as an [attribute](usage.md#peq-slot-and-filters) ([PR 188](https://github.com/RoniSeppala/ha-topping-ble/pull/188)), and the cards do not use it yet. They stay out of logs and diagnostics. To be confirmed on the device: the order of the names, slots without a name, and renaming.
@@ -159,6 +158,7 @@ Decide first:
 - Readable sensors for the enabled inputs, outputs, PCM filters, PEQ slots and crossfeed presets, next to the raw ones, and an [action](usage.md#enabled-choices) that sets them ([PR 145](https://github.com/RoniSeppala/ha-topping-ble/pull/145)).
 - Compact, medium and expanded cards ([PR 146](https://github.com/RoniSeppala/ha-topping-ble/pull/146)), and the persistent mode as the default of new installations ([PR 149](https://github.com/RoniSeppala/ha-topping-ble/pull/149)).
 - The cards accept the present option values and the translatable ones of [#174](https://github.com/RoniSeppala/ha-topping-ble/issues/174), and show options with the texts of Home Assistant ([PR 185](https://github.com/RoniSeppala/ha-topping-ble/pull/185)).
+- One design for the four cards, built from shared parts: header, status line, mute, volume, selected choice, unconfirmed change and unavailable control ([PR 189](https://github.com/RoniSeppala/ha-topping-ble/pull/189)).
 - Card documentation (former 1.14, [PR 127](https://github.com/RoniSeppala/ha-topping-ble/pull/127)), and the README and reference for users (former 1.25, [PR 117](https://github.com/RoniSeppala/ha-topping-ble/pull/117)). The installation was followed with the Marketplace in the maintainer's Home Assistant. An installation from scratch is part of [Phase 4](#phase-4-polish-before-10).
 - v0.7.0 [accepted on the physical device](verification.md#v070-acceptance-sessions) in both connection modes, through a Windows PC and through an ESPHome proxy.
 - Native Bluetooth adapter test (1.26, [#155](https://github.com/RoniSeppala/ha-topping-ble/issues/155)): it [did not work](verification.md#native-adapter-session-v070) through the GATT client of BlueZ, and the causes are known.

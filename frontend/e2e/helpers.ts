@@ -211,7 +211,7 @@ export async function pointOf(slider: Locator, level: number): Promise<{ x: numb
     if (!box) {
         throw new Error("The slider is not visible");
     }
-    const thumb = 24;
+    const thumb = 22;
     const share = (level + 99) / 79;
     return { x: box.x + thumb / 2 + share * (box.width - thumb), y: box.y + box.height / 2 };
 }

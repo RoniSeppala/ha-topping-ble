@@ -22,6 +22,8 @@ import {
     textOf,
     unavailable,
     update,
+    usable,
+    useAll,
 } from "./helpers";
 
 const VOLUME = "number.volume_control";
@@ -40,6 +42,12 @@ function sliderValue(card: Awaited<ReturnType<typeof mount>>): string {
 
 function isDisabled(card: Awaited<ReturnType<typeof mount>>, name: string): boolean {
     return find(card, `.${name}`).getAttribute("aria-disabled") === "true";
+}
+
+/** What a list shows while it is closed. */
+function selectedText(card: Awaited<ReturnType<typeof mount>>, selector: string): string {
+    const [option] = find<HTMLSelectElement>(card, selector).selectedOptions;
+    return (option?.textContent ?? "").trim();
 }
 
 function click(card: Awaited<ReturnType<typeof mount>>, selector: string): void {
@@ -68,19 +76,20 @@ describe("content", () => {
         const card = await mount({ ...createHass(), formatEntityState });
         expect(textOf(card, "#input")).toBe("USB! OPT! COAX!");
         await update(card, unavailable("select.output_control"));
-        expect(textOf(card, ".output .value")).toBe("HPA BAL!");
+        expect(selectedText(card, "#output")).toBe("HPA BAL!");
     });
 
     it("shows an awake device with every control", async () => {
         const card = await mount(createHass());
         expect(textOf(card, ".name")).toBe("TOPPING DX5 II");
-        expect(textOf(card, ".status")).toBe("Power: On");
+        expect(textOf(card, ".status")).toBe("USB");
+        expect(find(card, ".powerControl").getAttribute("aria-pressed")).toBe("true");
         expect(textOf(card, ".level")).toBe("−35.5 dB");
         expect(sliderValue(card)).toBe("-35.5");
         expect(find<HTMLSelectElement>(card, "#input").value).toBe("USB");
         expect(find<HTMLSelectElement>(card, "#output").value).toBe("HPA BAL");
         expect(textOf(card, ".notice")).toBe("");
-        expect(has(card, ".unconfirmed")).toBe(false);
+        expect(has(card, '[aria-busy="true"]')).toBe(false);
     });
 
     it.each([
@@ -129,12 +138,12 @@ describe("content", () => {
             "sensor.control_state": { state: "standby" },
         });
         const card = await mount(hass);
-        expect(textOf(card, ".status")).toBe("Power: Standby");
-        expect(card.shadowRoot?.querySelectorAll("button, input, select")).toHaveLength(1);
+        expect(textOf(card, ".status")).toBe("Standby");
+        expect(usable(card)).toEqual(["Power"]);
         expect(textOf(card, ".notice")).toBe(
             "The device is in standby. Turn it on to use the other controls.",
         );
-        click(card, ".powerControl");
+        await useAll(card);
         expect(hass.callService.mock.calls).toEqual([
             ["switch", "turn_on", {}, { entity_id: entityId("switch.power_control") }],
         ]);
@@ -148,11 +157,11 @@ describe("content", () => {
         });
         const card = await mount(hass);
         // The level stays visible, because unmuting returns to it.
-        expect(textOf(card, ".level")).toBe("Muted");
-        expect(find(card, ".level ha-icon").getAttribute("icon")).toBe("mdi:volume-off");
+        expect(textOf(card, ".level")).toBe("Muted −35.5 dB");
         expect(textOf(card, ".muted-level")).toBe("−35.5 dB");
-        expect(has(card, ".mute-text")).toBe(false);
+        expect(find(card, ".muteControl ha-icon").getAttribute("icon")).toBe("mdi:volume-off");
         expect(has(card, "input")).toBe(false);
+        expect(usable(card)).toEqual(["Power", "Mute", "Input", "Output"]);
         expect(textOf(card, ".notice")).toBe(
             "The volume cannot be changed while the device is muted.",
         );
@@ -199,14 +208,15 @@ describe("content", () => {
         ["unavailable", null, "Monitoring is turned off, or the device cannot be reached."],
         ["unknown", null, "Monitoring is turned off, or the device cannot be reached."],
     ])("explains the control state %s", async (state, detail, expected) => {
-        const card = await mount(
-            createHass({
-                ...unavailable(...CONTROLS),
-                "sensor.control_state": { state, attributes: { detail } },
-            }),
-        );
+        const hass = createHass({
+            ...unavailable(...CONTROLS),
+            "sensor.control_state": { state, attributes: { detail } },
+        });
+        const card = await mount(hass);
         expect(textOf(card, ".notice")).toContain(expected);
-        expect(has(card, "button, input, select")).toBe(false);
+        expect(usable(card)).toEqual([]);
+        await useAll(card);
+        expect(hass.callService).not.toHaveBeenCalled();
     });
 
     it("explains unavailable controls without a control state sensor", async () => {
@@ -224,48 +234,57 @@ describe("content", () => {
                 "sensor.control_state": { state: "disabled" },
             }),
         );
-        expect(textOf(card, ".level")).toBe("Muted");
+        expect(textOf(card, ".level")).toBe("Muted −35.5 dB");
         expect(textOf(card, ".muted-level")).toBe("−35.5 dB");
-        expect(has(card, "button, input, select")).toBe(false);
+        expect(usable(card)).toEqual([]);
     });
 
     it("explains a single unavailable control", async () => {
         const card = await mount(createHass(unavailable("select.input_control")));
         expect(textOf(card, ".notice")).toBe("Some controls are not available at the moment.");
-        expect(has(card, "#input")).toBe(false);
-        expect(textOf(card, ".input .value")).toBe("USB");
-        expect(has(card, "#output")).toBe(true);
+        // The present value stays visible.
+        expect(selectedText(card, "#input")).toBe("USB");
+        expect(usable(card)).not.toContain("Input");
+        expect(usable(card)).toContain("Output");
     });
 
     it("shows unavailable and unknown values as unknown", async () => {
-        const changes: Changes = unavailable(...CONTROLS, "sensor.input", "sensor.volume");
+        const changes: Changes = {
+            ...unavailable(...CONTROLS, "sensor.input", "sensor.volume"),
+            "sensor.enabled_inputs": null,
+            "sensor.enabled_outputs": null,
+        };
         for (const key of ["binary_sensor.power", "binary_sensor.mute", "sensor.output"]) {
             changes[key] = { state: "unknown" };
         }
         const card = await mount(createHass(changes));
-        expect(textOf(card, ".status")).toBe("Power: Unknown");
+        expect(textOf(card, ".status")).toBe("Not connected");
         expect(textOf(card, ".level")).toBe("Unknown");
-        expect(textOf(card, ".mute-text")).toBe("Mute: Unknown");
-        expect(textOf(card, ".input .value")).toBe("Unknown");
-        expect(textOf(card, ".output .value")).toBe("Unknown");
+        expect(find(card, ".muteControl").getAttribute("aria-label")).toBe("Mute: Unknown");
+        expect(selectedText(card, "#input")).toBe("Unavailable");
+        expect(selectedText(card, "#output")).toBe("Unavailable");
+        expect(usable(card)).toEqual([]);
     });
 
     it("offers no action for unknown controls", async () => {
-        const card = await mount(
-            createHass(Object.fromEntries(CONTROLS.map((key) => [key, { state: "unknown" }]))),
+        const hass = createHass(
+            Object.fromEntries(CONTROLS.map((key) => [key, { state: "unknown" }])),
         );
-        expect(has(card, "button, input, select")).toBe(false);
+        const card = await mount(hass);
+        expect(usable(card)).toEqual([]);
+        await useAll(card);
+        expect(hass.callService).not.toHaveBeenCalled();
     });
 
     it("leaves out the controls of missing entities", async () => {
         const card = await mount(
             createHass(Object.fromEntries(CONTROLS.map((key) => [key, null]))),
         );
-        expect(has(card, "button, input, select")).toBe(false);
-        expect(textOf(card, ".status")).toBe("Power: On");
+        expect(has(card, "button, input")).toBe(false);
+        expect(usable(card)).toEqual([]);
+        expect(textOf(card, ".status")).toBe("USB");
         expect(textOf(card, ".level")).toBe("−35.5 dB");
-        expect(has(card, ".mute-text, .muted-level")).toBe(false);
-        expect(textOf(card, ".output .value")).toBe("HPA BAL");
+        expect(selectedText(card, "#output")).toBe("HPA BAL");
         expect(textOf(card, ".notice")).toBe("");
     });
 
@@ -285,10 +304,11 @@ describe("content", () => {
         for (const selector of [".powerControl", ".muteControl", "input", "#input"]) {
             expect(find(card, selector).getAttribute("aria-busy")).toBe("true");
         }
+        for (const selector of [".powerControl", ".muteControl", ".level", "#input"]) {
+            expect(find(card, selector).getAttribute("title")).toBe("Waiting for confirmation");
+        }
         expect(find(card, "#output").getAttribute("aria-busy")).toBe("false");
-        expect(textOf(card, ".volume .unconfirmed")).toBe("Waiting for confirmation");
-        expect(textOf(card, ".input .unconfirmed")).toBe("Waiting for confirmation");
-        expect(has(card, ".output .unconfirmed")).toBe(false);
+        expect(find(card, "#output").hasAttribute("title")).toBe(false);
     });
 
     it.each([
@@ -299,7 +319,10 @@ describe("content", () => {
     ])("offers no volume action with %j", async (attributes) => {
         const hass = createHass(volume("-35.5", attributes));
         const card = await mount(hass);
-        expect(has(card, "input, .plus, .minus")).toBe(false);
+        expect(has(card, "input")).toBe(false);
+        expect(usable(card)).toEqual(["Power", "Mute", "Input", "Output"]);
+        await useAll(card);
+        expect(hass.callService.mock.calls.map(([domain]) => domain)).not.toContain("number");
         expect(textOf(card, ".level")).toBe("−35.5 dB");
         expect(textOf(card, ".notice")).toBe("Some controls are not available at the moment.");
     });
@@ -341,7 +364,8 @@ describe("updates", () => {
         const { [entityId("select.input_control")]: _removed, ...entities } = hass.entities;
         card.hass = { ...hass, entities };
         await card.updateComplete;
-        expect(has(card, "#input")).toBe(false);
+        expect(usable(card)).not.toContain("Input");
+        expect(usable(card)).toContain("Output");
     });
 });
 
@@ -826,7 +850,7 @@ describe("the connection to Home Assistant", () => {
     it("offers no action without one, and says why", async () => {
         const card = await mount(createHass());
         await connect(card, { connected: false });
-        expect(has(card, "button, input, select")).toBe(false);
+        expect(usable(card)).toEqual([]);
         expect(textOf(card, ".level")).toBe("−35.5 dB");
         expect(textOf(card, ".notice")).toBe(
             "There is no connection to Home Assistant. The values can be out of date.",
@@ -838,7 +862,9 @@ describe("the connection to Home Assistant", () => {
         const card = await mount(hass);
         await connect(card, { connected: false });
         await connect(card, { connected: true });
-        expect(has(card, "button, input, select")).toBe(false);
+        expect(usable(card)).toEqual([]);
+        await useAll(card);
+        expect(hass.callService).not.toHaveBeenCalled();
         await update(card, volume("-60"));
         click(card, ".plus");
         expect(sentLevels(hass)).toEqual([-59.5]);
@@ -888,12 +914,15 @@ describe("the connection to Home Assistant", () => {
 describe("accessibility", () => {
     it("names every control", async () => {
         const card = await mount(createHass());
-        const names = [...(card.shadowRoot?.querySelectorAll("button, input") ?? [])].map(
-            (element) => element.getAttribute("aria-label"),
-        );
-        expect(names).toEqual(["Power", "Mute", "Decrease volume", "Volume", "Increase volume"]);
-        expect(textOf(card, 'label[for="input"]')).toBe("Input");
-        expect(textOf(card, 'label[for="output"]')).toBe("Output");
+        expect(usable(card)).toEqual([
+            "Power",
+            "Volume",
+            "Decrease volume",
+            "Mute",
+            "Increase volume",
+            "Input",
+            "Output",
+        ]);
         expect(find(card, "input").getAttribute("aria-valuetext")).toBe("−35.5\u00a0dB");
     });
 

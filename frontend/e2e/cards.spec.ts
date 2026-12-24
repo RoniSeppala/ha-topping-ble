@@ -6,6 +6,7 @@ import {
     AWAKE,
     SOUND,
     openCard,
+    pointOf,
     saveDashboard,
     setStates,
     setVolume,
@@ -165,15 +166,11 @@ for (const type of ["topping-ble-compact-card", "topping-ble-medium-card"]) {
     test(`sends the volume of ${type} once, on release`, async ({ page }) => {
         const seen = watch(page);
         const slider = (await openCard(page, type)).locator("input");
-        const box = await slider.boundingBox();
-        if (!box) {
-            throw new Error("The slider is not visible");
-        }
-        const at = (level: number) => box.x + 11 + ((level + 99) / 79) * (box.width - 22);
-        const y = box.y + box.height / 2;
-        await page.mouse.move(at(-40), y);
+        const from = await pointOf(slider, -40);
+        const to = await pointOf(slider, -60);
+        await page.mouse.move(from.x, from.y);
         await page.mouse.down();
-        await page.mouse.move(at(-60), y, { steps: 5 });
+        await page.mouse.move(to.x, to.y, { steps: 5 });
         expect(seen.calls).toEqual([]);
         await page.mouse.up();
         await expect.poll(() => seen.calls.length).toBe(1);

@@ -9,7 +9,6 @@ describe("option values", () => {
         ["high", "High"],
         ["cPresets", "C presets"],
         ["s4", "S4: bs2b-JanMeier"],
-        ["preamp", "PRE"],
         ["dac", "DAC"],
     ] as const)("%s is known by its old label", (value, label) => {
         expect(isValue(label, value)).toBe(true);

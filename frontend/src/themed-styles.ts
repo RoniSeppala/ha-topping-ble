@@ -1,6 +1,6 @@
 import { css } from "lit";
 
-/** The look of the compact, medium and expanded cards, built from the theme's own colours. */
+/** The look of the cards, built from the theme's own colours. */
 export const themedStyles = css`
     :host {
         --accent: var(--primary-color, #03a9f4);
@@ -54,10 +54,17 @@ export const themedStyles = css`
         white-space: nowrap;
     }
 
-    .subtitle {
+    .subtitle,
+    .status {
         color: var(--text-secondary);
         font-size: 13px;
         line-height: 18px;
+    }
+
+    .status {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .hint,
@@ -97,35 +104,18 @@ export const themedStyles = css`
         background: var(--disabled-text-color, #bdbdbd);
     }
 
-    .pill {
-        display: inline-flex;
-        align-items: center;
-        box-sizing: border-box;
-        max-width: 100%;
-        padding-block: 0;
-        padding-inline: 8px 10px;
-        border-radius: 10px;
-        background: var(--surface);
-        color: var(--text-secondary);
-        font-size: 12px;
-        line-height: 20px;
-        white-space: nowrap;
-    }
+    /* Titles of sections and of single controls */
 
     .label,
     .panel-label {
         color: var(--text-secondary);
         font-size: 13px;
+        font-weight: 500;
+        line-height: 18px;
     }
 
-    .medium .label,
-    .choices .label {
+    :is(.group, .choice-group) > .label {
         margin-bottom: 6px;
-        font-size: 11px;
-        font-weight: 500;
-        letter-spacing: 0.08em;
-        line-height: 16px;
-        text-transform: uppercase;
     }
 
     /* Buttons */
@@ -261,8 +251,8 @@ export const themedStyles = css`
         flex: 1 0 auto;
     }
 
-    .pills button[aria-pressed="true"],
-    .tiles button[aria-pressed="true"] {
+    /* The selected choice of a group. What is only switched on is tinted instead. */
+    :is(.pills, .segments, .tiles) button[aria-pressed="true"] {
         background: var(--accent);
         color: var(--on-accent);
     }
@@ -299,16 +289,6 @@ export const themedStyles = css`
         --mdc-icon-size: 16px;
     }
 
-    .segments button[aria-pressed="true"] {
-        background: color-mix(in srgb, var(--accent) 22%, transparent);
-        color: var(--text);
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
-    }
-
-    .segments button[aria-pressed="true"] ha-icon {
-        color: var(--accent);
-    }
-
     .segments .empty {
         padding: 7px 8px;
         text-align: center;
@@ -331,6 +311,7 @@ export const themedStyles = css`
     .segments.high button[aria-pressed="true"] {
         background: color-mix(in srgb, var(--warning) 24%, transparent);
         box-shadow: inset 0 0 0 1px var(--warning);
+        color: var(--text);
     }
 
     .tiles {
@@ -377,7 +358,7 @@ export const themedStyles = css`
         display: none;
     }
 
-    .off :is(.level, .segments button[aria-pressed="true"] ha-icon, .chip ha-icon) {
+    .off :is(.level, .chip ha-icon) {
         color: var(--text-secondary);
     }
 
@@ -525,75 +506,10 @@ export const themedStyles = css`
         background: linear-gradient(var(--on-accent), var(--on-accent)) center / 4px 20px no-repeat;
     }
 
-    .medium .volume {
-        gap: 10px;
-    }
-
-    .medium .volume .level {
-        min-width: 64px;
-        font-size: 16px;
-        font-weight: 500;
-        text-align: end;
-    }
-
-    .speaker {
-        flex: none;
-        color: var(--text-secondary);
-    }
-
-    .track {
-        flex: 1;
-        height: 6px;
-        border-radius: 3px;
-        background: var(--line);
-    }
-
-    .medium input {
-        flex: 1;
-        height: 42px;
-    }
-
-    .medium input::-webkit-slider-runnable-track {
-        height: 6px;
-        border-radius: 3px;
-        background: linear-gradient(var(--accent), var(--accent)) 0 / var(--filled) 100% no-repeat
-            var(--line);
-    }
-
-    .medium input:dir(rtl)::-webkit-slider-runnable-track {
-        background-position: 100%;
-    }
-
-    .medium input::-moz-range-track {
-        height: 6px;
-        border-radius: 3px;
-        background: var(--line);
-    }
-
-    .medium input::-moz-range-progress {
-        height: 6px;
-        border-radius: 3px;
-        background: var(--accent);
-    }
-
-    .medium input::-webkit-slider-thumb {
-        appearance: none;
-        width: 20px;
-        height: 20px;
-        margin-top: -7px;
-        border: none;
-        border-radius: 50%;
-        background: var(--accent);
-        box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
-    }
-
-    .medium input::-moz-range-thumb {
-        width: 20px;
-        height: 20px;
-        border: none;
-        border-radius: 50%;
-        background: var(--accent);
-        box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+    .routes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+        gap: 12px;
     }
 
     /* PEQ and chips of the medium card */
@@ -830,33 +746,8 @@ export const themedStyles = css`
         gap: 10px;
     }
 
-    .step {
-        height: 42px;
-        min-width: 52px;
-        border-radius: 21px;
-        background: var(--surface);
-        font-weight: 500;
-    }
-
-    .step.muteControl {
-        padding-block: 0;
-        padding-inline: 14px 18px;
-        font-size: 13px;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-    }
-
     /* Panels of the expanded card */
 
-    .head {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 8px;
-        font-weight: 500;
-    }
-
-    .head ha-icon,
     .display > ha-icon {
         flex: none;
         color: var(--text-secondary);
@@ -897,11 +788,6 @@ export const themedStyles = css`
         align-items: stretch;
         justify-content: flex-start;
         gap: 6px;
-    }
-
-    .panel-label {
-        color: var(--text);
-        font-weight: 500;
     }
 
     .three .panel-label {
@@ -1032,29 +918,6 @@ export const themedStyles = css`
 
         .panels.three > :last-child:nth-child(odd) {
             grid-column: 1 / -1;
-        }
-
-        .medium .header {
-            display: grid;
-            grid-template-columns: auto 1fr auto;
-            gap: 0 12px;
-        }
-
-        .medium .badge {
-            grid-area: 1 / 1 / 3 / 2;
-        }
-
-        .medium .round {
-            grid-area: 1 / 3 / 3 / 4;
-        }
-
-        .medium .header .subtitle {
-            display: none;
-        }
-
-        .medium .header .pill {
-            grid-area: 2 / 2;
-            justify-self: start;
         }
     }
 

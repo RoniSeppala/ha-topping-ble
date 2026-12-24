@@ -123,7 +123,7 @@ describe("configuration", () => {
     });
 
     it("reports its size", () => {
-        expect(createCard().getCardSize()).toBe(6);
+        expect(createCard().getCardSize()).toBe(5);
         expect(createCard().getGridOptions()).toEqual({ columns: 12, min_columns: 9 });
     });
 });

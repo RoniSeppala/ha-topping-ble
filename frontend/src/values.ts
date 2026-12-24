@@ -17,8 +17,6 @@ const VALUES = {
     s4: ["s4", "S4: bs2b-JanMeier"],
     low: ["low", "Low"],
     high: ["high", "High"],
-    // The sensor and the selector of the line out mode name this one differently.
-    preamp: ["preamp", "pre", "Preamp", "PRE"],
     dac: ["dac", "DAC"],
 } as const satisfies Record<string, readonly string[]>;
 
