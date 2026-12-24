@@ -1,4 +1,4 @@
-/** The compact, medium and expanded cards in the real frontend. */
+/** Every card except the first one in the real frontend. */
 
 import { type Locator, type Page, expect, test } from "@playwright/test";
 
@@ -19,6 +19,8 @@ const TYPES = [
     "topping-ble-compact-card",
     "topping-ble-medium-card",
     "topping-ble-expanded-card",
+    "topping-ble-dial-card",
+    "topping-ble-remote-card",
 ] as const;
 const MUTED: typeof AWAKE = {
     "switch.mute_control": ["on"],
@@ -27,8 +29,12 @@ const MUTED: typeof AWAKE = {
 };
 const NAMES = { peq_names: { EQ2: "HD 650" } };
 
+function hasPeqNames(type: string): boolean {
+    return /medium|expanded/.test(type);
+}
+
 function optionsOf(type: string): object {
-    return type === "topping-ble-compact-card" ? {} : NAMES;
+    return hasPeqNames(type) ? NAMES : {};
 }
 
 async function picture(page: Page, card: Locator, name: string): Promise<void> {
@@ -59,7 +65,7 @@ for (const type of TYPES) {
         await expect(preview.locator(".level")).toHaveText("−40.0 dB");
         await typeInto(dialog.locator("ha-selector-text input").first(), "Desk");
         await expect(preview.locator(".name")).toHaveText("Desk");
-        if (type !== "topping-ble-compact-card") {
+        if (hasPeqNames(type)) {
             await dialog.getByText("Names of the PEQ slots").click();
             await typeInto(dialog.locator("ha-form-expandable ha-selector-text input").nth(1), "HD 650");
             await expect(preview.locator("#peqSlotControl option:checked")).toHaveText(
@@ -132,7 +138,7 @@ test("takes pictures of other states", async ({ page, browserName }) => {
     await setStates(page, {
         ...Object.fromEntries(
             [...Object.keys(AWAKE), ...Object.keys(SOUND)]
-                .filter((key) => /control$/.test(key) && key !== "switch.power_control")
+                .filter((key) => /^button\.|control$/.test(key) && key !== "switch.power_control")
                 .map((key) => [key, ["unavailable"] as [string]]),
         ),
         "switch.power_control": ["off"],
@@ -158,6 +164,26 @@ test("sends one action for each control of the compact card", async ({ page }) =
             ["select", "select_option", { option: "OPT" }],
             ["select", "select_option", { option: "LO SE" }],
             ["switch", "turn_on", {}],
+        ]);
+    expect(seen.errors).toEqual([]);
+});
+
+test("sends one action for each button of the remote card", async ({ page }) => {
+    const seen = watch(page);
+    const card = await openCard(page, "topping-ble-remote-card");
+    // The states are invented, so the integration behind them ignores the presses.
+    for (const [index, name] of ["A Input Select", "B Previous Track", "C1 Scene", "C2 Scene"].entries()) {
+        const button = card.getByRole("button", { name, exact: true });
+        await expect(button).toHaveAttribute("aria-disabled", "false");
+        await button.click();
+        await expect.poll(() => seen.calls.length).toBe(index + 1);
+    }
+    await card.locator(".plus").click();
+    await expect.poll(() => seen.calls.length).toBe(5);
+    expect(seen.calls.map(({ domain, service, service_data }) => [domain, service, service_data]))
+        .toEqual([
+            ...Array(4).fill(["button", "press", {}]),
+            ["number", "set_value", { value: -39.5 }],
         ]);
     expect(seen.errors).toEqual([]);
 });
@@ -193,28 +219,30 @@ async function dialPoint(card: Locator, level: number): Promise<{ x: number; y: 
     };
 }
 
-test("turns the dial by its handle, and sends the volume on release", async ({ page }) => {
-    const seen = watch(page);
-    const card = await openCard(page, "topping-ble-expanded-card");
-    const to = await dialPoint(card, -60);
-    // A tap or a drag elsewhere on the dial changes nothing.
-    await page.mouse.click(to.x, to.y);
-    const from = await dialPoint(card, -40);
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    for (let level = -41; level >= -60; level--) {
-        const { x, y } = await dialPoint(card, level);
-        await page.mouse.move(x, y);
-    }
-    await expect(card.locator(".level")).toHaveText("−60.0 dB");
-    expect(seen.calls).toEqual([]);
-    await page.mouse.up();
-    await expect.poll(() => seen.calls.map((call) => call.service_data)).toEqual([{ value: -60 }]);
-    await setVolume(page, "-60");
-    await setVolume(page, "-70");
-    await expect(card.locator(".level")).toHaveText("−70.0 dB");
-    expect(seen.errors).toEqual([]);
-});
+for (const type of ["topping-ble-expanded-card", "topping-ble-dial-card"]) {
+    test(`turns the dial of ${type} by its handle, and sends the volume on release`, async ({ page }) => {
+        const seen = watch(page);
+        const card = await openCard(page, type);
+        const to = await dialPoint(card, -60);
+        // A tap or a drag elsewhere on the dial changes nothing.
+        await page.mouse.click(to.x, to.y);
+        const from = await dialPoint(card, -40);
+        await page.mouse.move(from.x, from.y);
+        await page.mouse.down();
+        for (let level = -41; level >= -60; level--) {
+            const { x, y } = await dialPoint(card, level);
+            await page.mouse.move(x, y);
+        }
+        await expect(card.locator(".level")).toHaveText("−60.0 dB");
+        expect(seen.calls).toEqual([]);
+        await page.mouse.up();
+        await expect.poll(() => seen.calls.map((call) => call.service_data)).toEqual([{ value: -60 }]);
+        await setVolume(page, "-60");
+        await setVolume(page, "-70");
+        await expect(card.locator(".level")).toHaveText("−70.0 dB");
+        expect(seen.errors).toEqual([]);
+    });
+}
 
 test("does not wrap the dial from quiet to loud", async ({ page }) => {
     const seen = watch(page);

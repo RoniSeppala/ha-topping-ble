@@ -340,14 +340,16 @@ Except for **Power control**, all controls need the device to be awake. If a rul
 
 ## Dashboard card
 
-The cards are part of the integration and load by themselves. The [README](../README.md#dashboard-card) shows how to add one. There are four ([pictures](cards.md)):
+The cards are part of the integration and load by themselves. The [README](../README.md#dashboard-card) shows how to add one. There are six ([pictures](cards.md)):
 
 | Card | Type | What it shows |
 | --- | --- | --- |
 | TOPPING BLE | `custom:topping-ble-card` | Power, volume with slider and buttons, mute, input and output |
 | TOPPING BLE compact | `custom:topping-ble-compact-card` | The same in less space, with a button for each input and output |
 | TOPPING BLE medium | `custom:topping-ble-medium-card` | Also the PEQ with its curve, high gain and crossfeed |
-| TOPPING BLE expanded | `custom:topping-ble-expanded-card` | A volume dial, the PEQ, gain, crossfeed, PCM filter and display brightness, and the [choices on the device](#choices-on-the-device) |
+| TOPPING BLE expanded | `custom:topping-ble-expanded-card` | A volume dial, the PEQ, gain, crossfeed, PCM filter and display brightness, the buttons A, B, C1 and C2, and the [choices on the device](#choices-on-the-device) |
+| TOPPING BLE dial | `custom:topping-ble-dial-card` | A large volume dial with power and mute |
+| TOPPING BLE remote | `custom:topping-ble-remote-card` | Large volume buttons, power, mute, input and output, and the buttons A, B, C1 and C2 of the remote control |
 
 They have these settings, which the visual editor offers too:
 
@@ -371,7 +373,7 @@ How the cards behave:
 - **The top is the same on every card:** the name, a status line and the power button. The status line shows the input and the sampling rate, or that the device is in standby or not connected. The sampling rate is the last one that the device reported, also after playback stopped. The bit depth, and whether the signal is PCM or DSD, are not known.
 - **Colours:** the choice in use is filled with the main colour of your theme. A function that is on, such as crossfeed, has a light tint of it. Mute and high gain have the warning colour.
 - **A change that the device has not confirmed yet** pulses, or is dimmed if your system asks for less motion.
-- **Volume:** the slider sends the level when you release it, and the buttons change it by the volume step of the device. Both end at the highest level that your [limits](#maximum-volume-limits) allow at the moment. A tap on the slider goes straight to that level. The dial of the expanded card only turns by its handle, so a tap elsewhere on it changes nothing. If no limit applies to the present output, you can only turn the volume down.
+- **Volume:** the slider sends the level when you release it, and the buttons change it by the volume step of the device. Both end at the highest level that your [limits](#maximum-volume-limits) allow at the moment. A tap on the slider goes straight to that level. The dial of the expanded and dial cards only turns by its handle, so a tap elsewhere on it changes nothing. If no limit applies to the present output, you can only turn the volume down.
 - **While the device is muted**, the card shows "Muted" and the volume in small text.
 - **Unavailable controls** are dimmed, and the card says why. The reason comes from [Control state](#control-state). The input and output in use stay visible. Other controls that you disabled in Home Assistant are left out.
 - **Without a connection to Home Assistant**, the card offers no controls, because the values can be out of date.
@@ -384,6 +386,9 @@ What the cards show:
 - **PEQ with Off and On side by side:** the device has not yet reported whether the PEQ is on. Choose one of them to set it.
 - **High gain** has a warning colour, because headphones are louder with it at the same volume setting.
 - **Crossfeed:** one list for both kinds of presets of the device. The switch returns to the kind that was active last.
+- **Buttons A and B:** below the letter is the function that is assigned on the device. A press runs it. To change the function, use **Remote button A function** or **Remote button B function**.
+- **Buttons C1 and C2:** recall a scene, which takes about five seconds. It takes longer if the integration has to connect first, or mutes the device for the change. Until a press has ended, the card accepts no other one, and Home Assistant refuses every change except mute.
+- **When A, B, C1 or C2 cannot be used,** the card says why, for example in DAC mode. Home Assistant can also refuse a press, because it can [recall a louder level](#changes-that-can-recall-a-louder-level). It then shows the reason.
 - **Display brightness:** the three levels Low, Medium and High, because the device has no finer steps.
 
 ### Choices on the device
