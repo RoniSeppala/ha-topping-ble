@@ -12,6 +12,9 @@ import {
     watch,
 } from "./helpers";
 
+/** The controls that are not disabled: four buttons, the slider and two lists. */
+const USABLE = ":is(button, input, select):enabled";
+
 test("adds the card with the visual editor", async ({ page }) => {
     const seen = watch(page);
     await page.goto("/profile");
@@ -52,7 +55,7 @@ for (const colorScheme of ["light", "dark"] as const) {
             "binary_sensor.mute": ["on"],
             "number.volume_control": ["unavailable"],
         });
-        await expect(card.locator(".level")).toHaveText("Muted");
+        await expect(card.locator(".level")).toHaveText("Muted −40.0 dB");
         await card.screenshot({ path: `screenshots/muted-${colorScheme}.png` });
         await setStates(page, AWAKE);
         await page.setViewportSize({ width: 390, height: 844 });
@@ -153,15 +156,15 @@ test("pauses control while Home Assistant is not connected", async ({ page }) =>
         }
     });
     const card = await openCard(page);
-    await expect(card.locator("button")).toHaveCount(4);
+    await expect(card.locator(USABLE)).toHaveCount(7);
     reachable = false;
     await socket?.close();
     await expect(card.locator(".notice")).toContainText("no connection to Home Assistant");
-    await expect(card.locator("button, input, select")).toHaveCount(0);
+    await expect(card.locator(USABLE)).toHaveCount(0);
     await setVolume(page, "-60");
     await page.waitForTimeout(1500);
     await expect(card.locator(".level")).toHaveText("−40.0 dB");
     reachable = true;
     await expect(card.locator(".level")).toHaveText("−60.0 dB", { timeout: 20_000 });
-    await expect(card.locator("button")).toHaveCount(4);
+    await expect(card.locator(USABLE)).toHaveCount(7);
 });

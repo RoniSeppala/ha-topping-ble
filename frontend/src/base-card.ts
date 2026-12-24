@@ -443,7 +443,6 @@ export abstract class BaseCard extends LitElement {
     ): TemplateResult {
         return html`<input
             type="range"
-            class="grow"
             aria-label=${text.volume}
             aria-valuetext=${level}
             aria-busy=${pending ? "true" : "false"}

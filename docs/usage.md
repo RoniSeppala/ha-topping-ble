@@ -368,16 +368,18 @@ peq_names:
 
 How the cards behave:
 
+- **The top is the same on every card:** the name, a status line and the power button. The status line shows the input and the sampling rate, or that the device is in standby or not connected. The sampling rate is the last one that the device reported, also after playback stopped. The bit depth, and whether the signal is PCM or DSD, are not known.
+- **Colours:** the choice in use is filled with the main colour of your theme. A function that is on, such as crossfeed, has a light tint of it. Mute and high gain have the warning colour.
+- **A change that the device has not confirmed yet** pulses, or is dimmed if your system asks for less motion.
 - **Volume:** the slider sends the level when you release it, and the buttons change it by the volume step of the device. Both end at the highest level that your [limits](#maximum-volume-limits) allow at the moment. A tap on the slider goes straight to that level. The dial of the expanded card only turns by its handle, so a tap elsewhere on it changes nothing. If no limit applies to the present output, you can only turn the volume down.
-- **While the device is muted**, the card shows "Muted" in place of the volume, and the volume in small text.
-- **Unavailable controls** are dimmed or replaced by their present value, and the card says why. The reason comes from [Control state](#control-state). A control that you disabled in Home Assistant is left out.
+- **While the device is muted**, the card shows "Muted" and the volume in small text.
+- **Unavailable controls** are dimmed, and the card says why. The reason comes from [Control state](#control-state). The input and output in use stay visible. Other controls that you disabled in Home Assistant are left out.
 - **Without a connection to Home Assistant**, the card offers no controls, because the values can be out of date.
 - **With the keyboard**, arrow keys change the volume on the slider or dial, and open the lists. Nothing is switched until you choose an option.
 
-What the compact, medium and expanded cards show:
+What the cards show:
 
 - **Inputs, outputs, PEQ slots, PCM filters and crossfeed presets:** only the ones that are enabled on the device, and always the one in use.
-- **Sampling rate:** the last one that the device reported, also after playback stopped. The bit depth, and whether the signal is PCM or DSD, are not known.
 - **PEQ curve:** calculated from the filters of the active slot, so it is not a measurement. It is flat while the PEQ is off, and hidden if the slot has a filter that the integration does not know. A second, dashed line appears if left and right differ.
 - **PEQ with Off and On side by side:** the device has not yet reported whether the PEQ is on. Choose one of them to set it.
 - **High gain** has a warning colour, because headphones are louder with it at the same volume setting.

@@ -49,39 +49,13 @@ export class ToppingBleMediumCard extends ThemedCard {
         return { columns: 12, min_columns: 9 };
     }
 
-    protected override contentClass(): string {
-        return `${super.contentClass()} medium`;
-    }
-
     protected override renderContent(name: string): TemplateResult {
-        return html`<div class="header">
-                ${this._renderBadge()}
-                <div class="titles">
-                    <h2 class="name">${name}</h2>
-                    <div class="subtitle">${text.subtitle}</div>
-                </div>
-                <span class="status pill">${this._renderDot()}${this._stream()}</span>
-                ${this._renderPowerButton()}
+        return html`${this._renderHeader(name)}
+            <div class="volume" role="group" aria-label=${text.volume}>
+                ${this._renderMuteButton()} ${this._renderBar()}
             </div>
-            ${this._renderVolume()} ${this._renderSegments("input", text.input)}
+            ${this._renderSegments("input", text.input)}
             ${this._renderSegments("output", text.output)} ${this._renderTuning()}`;
-    }
-
-    private _renderVolume(): TemplateResult {
-        const { range, shown, level, pending } = this._volumeView();
-        const share = this._share();
-        return html`<div
-            class="volume"
-            role="group"
-            aria-label=${text.volume}
-            style="--filled: calc(10px + (100% - 20px) * ${share})"
-        >
-            <ha-icon class="speaker" icon="mdi:volume-medium" aria-hidden="true"></ha-icon>
-            ${range && shown !== undefined
-                ? this._renderRange(range, shown, level, pending)
-                : html`<div class="track"></div>`}
-            ${this._renderLevel()} ${this._renderMuteButton()}
-        </div>`;
     }
 
     private _renderSegments(route: "input" | "output", label: string): TemplateResult {
@@ -166,6 +140,7 @@ export class ToppingBleMediumCard extends ThemedCard {
             class="chip ${name}"
             aria-pressed=${on ? "true" : "false"}
             aria-busy=${pending ? "true" : "false"}
+            title=${pending ? text.unconfirmed : nothing}
             ?disabled=${!usable}
             @click=${toggle}
         >

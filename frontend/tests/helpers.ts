@@ -291,6 +291,32 @@ export function has(card: BaseCard, selector: string): boolean {
     return Boolean(card.shadowRoot?.querySelector(selector));
 }
 
+/** The controls that a person can use, by their name for a screen reader. */
+export function usable(card: BaseCard): (string | null)[] {
+    return controlsOf(card)
+        .filter((control) => !control.disabled)
+        .map((control) => control.getAttribute("aria-label"));
+}
+
+/** Use every control, also the disabled ones, as an event could still reach them. */
+export async function useAll(card: BaseCard): Promise<void> {
+    for (const control of controlsOf(card)) {
+        if (control instanceof HTMLButtonElement) {
+            control.dispatchEvent(new Event("click", { bubbles: true, composed: true }));
+        } else {
+            control.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+            control.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+    }
+    await settle(card);
+}
+
+type Control = HTMLButtonElement | HTMLInputElement | HTMLSelectElement;
+
+function controlsOf(card: BaseCard): Control[] {
+    return [...(card.shadowRoot?.querySelectorAll<Control>("button, input, select") ?? [])];
+}
+
 export function textOf(card: BaseCard, selector: string): string {
     return (find(card, selector).textContent ?? "").replace(/\s+/g, " ").trim();
 }

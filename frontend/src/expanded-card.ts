@@ -91,39 +91,10 @@ export class ToppingBleExpandedCard extends ThemedCard {
         this._wantedChoices = {};
     }
 
-    protected override contentClass(): string {
-        return `${super.contentClass()} expanded`;
-    }
-
     protected override renderContent(name: string): TemplateResult {
-        return html`<div class="header">
-                ${this._renderBadge()}
-                <div class="titles">
-                    <h2 class="name">${name}</h2>
-                    <div class="status subtitle">${this._renderDot()}${this._status()}</div>
-                </div>
-                ${this._has("powerControl")
-                    ? this._renderSwitch("powerControl", text.power)
-                    : nothing}
-            </div>
-            ${this._renderDial()} ${this._renderSteps()}
-            ${this._renderTiles("input", text.input, "mdi:login-variant")}
-            ${this._renderTiles("output", text.output, "mdi:export")} ${this._renderSound()}
-            ${this._renderDisplay()} ${this._renderAvailableChoices()}`;
-    }
-
-    private _status(): string {
-        const power = this._power;
-        if (power !== "on") {
-            return power === "off" ? text.powerOff : text.offline;
-        }
-        const mode = this._value("outputMode");
-        const name = isValue(mode, "preamp")
-            ? text.preamp
-            : isValue(mode, "dac")
-              ? text.dacMode
-              : undefined;
-        return [text.online, name].filter(Boolean).join(" · ");
+        return html`${this._renderHeader(name)} ${this._renderDial()} ${this._renderSteps()}
+            ${this._renderTiles("input", text.input)} ${this._renderTiles("output", text.output)}
+            ${this._renderSound()} ${this._renderDisplay()} ${this._renderAvailableChoices()}`;
     }
 
     private _renderDial(): TemplateResult {
@@ -181,7 +152,11 @@ export class ToppingBleExpandedCard extends ThemedCard {
                     ${muted ? text.muted : level}
                 </div>
                 <div class="caption">
-                    ${muted ? html`<span class="muted-level">${level}</span>` : text.volume}
+                    ${muted
+                        ? html`<span class="muted-level">${level}</span>`
+                        : this._muteUnknown
+                          ? html`<span class="muted-level">${text.muteUnknown}</span>`
+                          : text.volume}
                 </div>
             </div>
         </div>`;
@@ -313,49 +288,9 @@ export class ToppingBleExpandedCard extends ThemedCard {
         }
     }
 
-    private _renderSteps(): TemplateResult {
-        const { range, shown, mute } = this._volumeView();
-        const step = (direction: 1 | -1, name: string, label: string) =>
-            html`<button
-                type="button"
-                class="step ${name}"
-                aria-label=${label}
-                title=${label}
-                ?disabled=${!range}
-                aria-disabled=${!range ||
-                shown === undefined ||
-                stepTarget(range, shown, direction) === undefined
-                    ? "true"
-                    : "false"}
-                @click=${() => this._stepVolume(direction)}
-            >
-                <ha-icon icon="mdi:${name}" aria-hidden="true"></ha-icon>
-            </button>`;
-        return html`<div class="steps">
-            ${this._has("volumeControl") ? step(-1, "minus", text.volumeDown) : nothing}
-            ${this._has("muteControl")
-                ? html`<button
-                      type="button"
-                      class="step muteControl"
-                      aria-pressed=${mute?.state === "on" ? "true" : "false"}
-                      aria-busy=${isPending(mute) ? "true" : "false"}
-                      ?disabled=${!mute}
-                      @click=${() => this._toggle("muteControl")}
-                  >
-                      <ha-icon
-                          icon=${mute?.state === "on" ? "mdi:volume-off" : "mdi:volume-high"}
-                          aria-hidden="true"
-                      ></ha-icon
-                      >${text.mute}
-                  </button>`
-                : nothing}
-            ${this._has("volumeControl") ? step(1, "plus", text.volumeUp) : nothing}
-        </div>`;
-    }
-
-    private _renderTiles(route: "input" | "output", label: string, icon: string): TemplateResult {
+    private _renderTiles(route: "input" | "output", label: string): TemplateResult {
         return html`<div class="group ${route}">
-            ${renderHead(icon, label)}
+            <div class="label" aria-hidden="true">${label}</div>
             ${this._renderChoices("tiles", label, this._routes(route))}
         </div>`;
     }
@@ -415,7 +350,7 @@ export class ToppingBleExpandedCard extends ThemedCard {
         return top.length + bottom.length === 0
             ? nothing
             : html`<div class="group sound">
-                  ${renderHead("mdi:equalizer", text.sound)}
+                  <div class="label">${text.sound}</div>
                   ${top.length ? html`<div class="panels two">${top}</div>` : nothing}
                   ${bottom.length ? html`<div class="panels three">${bottom}</div>` : nothing}
               </div>`;
@@ -460,10 +395,7 @@ export class ToppingBleExpandedCard extends ThemedCard {
         const entity = this._isLive() ? this._entity(group) : undefined;
         const enabled = this._wantedChoices[group] ?? names(entity, "enabled");
         const all = names(entity, "choices") ?? [];
-        // Home Assistant can have the sensor disabled. The integration checks it anyway.
-        const usable =
-            enabled !== undefined &&
-            (!this._has("controlState") || this._value("controlState") === "available");
+        const usable = enabled !== undefined && this._choicesUsable;
         const present = this._present(group);
         const choices = all.map((name): Choice => {
             const active = enabled?.includes(name) ?? false;
@@ -482,6 +414,11 @@ export class ToppingBleExpandedCard extends ThemedCard {
             <div class="label" aria-hidden="true">${label}</div>
             ${this._renderChoices("pills", label, choices)}
         </div>`;
+    }
+
+    /** Home Assistant can have the sensor disabled. The integration checks it anyway. */
+    private get _choicesUsable(): boolean {
+        return !this._has("controlState") || this._value("controlState") === "available";
     }
 
     /** The name of the choice in use, which the device would leave at once. */
@@ -507,7 +444,8 @@ export class ToppingBleExpandedCard extends ThemedCard {
         const enabled = this._wantedChoices[group] ?? names(entity, "enabled");
         const all = names(entity, "choices");
         const id = this._ids[group];
-        if (!enabled || !all || id === undefined || (!on && name === this._present(group))) {
+        const locked = !on && name === this._present(group);
+        if (!enabled || !all || id === undefined || locked || !this._choicesUsable) {
             return;
         }
         const wanted = this._wantedChoices;
@@ -529,10 +467,6 @@ export class ToppingBleExpandedCard extends ThemedCard {
         }
         this.requestUpdate();
     }
-}
-
-function renderHead(icon: string, label: string): TemplateResult {
-    return html`<div class="head"><ha-icon icon=${icon} aria-hidden="true"></ha-icon>${label}</div>`;
 }
 
 function pointAt(degrees: number, radius: number): [number, number] {

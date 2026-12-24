@@ -10,7 +10,7 @@ import { fill, text } from "./text";
 import { themedStyles } from "./themed-styles";
 import type { CardConfig, ConfigForm, HassEntity } from "./types";
 import { PEQ_SLOTS, type Value, choiceName, findOption, isValue, routeIcon } from "./values";
-import { parseLevel } from "./volume";
+import { parseLevel, stepTarget } from "./volume";
 
 /** The entities of the smallest card. */
 export const THEMED_ROLES = [
@@ -84,12 +84,13 @@ export abstract class ThemedCard extends BaseCard {
         const rate = parseLevel(this._value("samplingRate"));
         const role = this._value("input") === undefined ? "inputControl" : "input";
         const input = this._value(role);
-        return [
+        const parts = [
             input === undefined ? undefined : this._format(role, input),
             rate === undefined ? undefined : `${this._number(rate)}\u00a0kHz`,
         ]
             .filter(Boolean)
             .join(" · ");
+        return parts || text.on;
     }
 
     private _number(value: number): string {
@@ -101,24 +102,23 @@ export abstract class ThemedCard extends BaseCard {
         }
     }
 
-    protected _renderBadge(): TemplateResult {
-        return html`<div class="badge" aria-hidden="true">
-            <ha-icon icon="mdi:audio-video"></ha-icon>
+    /** The same on every card: icon, name, status line and power button. */
+    protected _renderHeader(name: string): TemplateResult {
+        return html`<div class="header">
+            <div class="badge" aria-hidden="true"><ha-icon icon="mdi:audio-video"></ha-icon></div>
+            <div class="titles">
+                <h2 class="name">${name}</h2>
+                <div class="status"><span class="dot" aria-hidden="true"></span>${this._stream()}</div>
+            </div>
+            ${this._renderRoundButton("powerControl", this._power, text.power, "mdi:power")}
         </div>`;
-    }
-
-    protected _renderDot(): TemplateResult {
-        return html`<span class="dot" aria-hidden="true"></span>`;
-    }
-
-    protected _renderPowerButton(): TemplateResult | typeof nothing {
-        return this._renderRoundButton("powerControl", this._power, text.power, "mdi:power");
     }
 
     protected _renderMuteButton(): TemplateResult | typeof nothing {
         const state = this._volumeView().muteState;
         const icon = state === "on" ? "mdi:volume-off" : "mdi:volume-high";
-        return this._renderRoundButton("muteControl", state, text.mute, icon);
+        const label = state === "on" || state === "off" ? text.mute : text.muteUnknown;
+        return this._renderRoundButton("muteControl", state, label, icon);
     }
 
     private _renderRoundButton(
@@ -135,8 +135,8 @@ export abstract class ThemedCard extends BaseCard {
             type="button"
             class="round ${role}"
             aria-label=${label}
-            title=${label}
-            aria-pressed=${state === "on" ? "true" : "false"}
+            title=${isPending(control) ? text.unconfirmed : label}
+            aria-pressed=${state === "on" ? "true" : state === "off" ? "false" : nothing}
             aria-busy=${isPending(control) ? "true" : "false"}
             ?disabled=${!control}
             @click=${() => this._toggle(role)}
@@ -147,17 +147,80 @@ export abstract class ThemedCard extends BaseCard {
 
     /** The volume in words: the level, or that the device is muted. */
     protected _renderLevel(): TemplateResult {
-        const { level, muted, pending, mute } = this._volumeView();
+        const { pending, mute } = this._volumeView();
         const busy = pending || isPending(mute);
         return html`<span
             class="level"
             aria-live=${this._drag ? "off" : "polite"}
             aria-busy=${busy ? "true" : "false"}
             title=${busy ? text.unconfirmed : nothing}
-            >${muted
-                ? html`${text.muted} <span class="muted-level">${level}</span>`
-                : level}</span
+            >${this._levelText()}</span
         >`;
+    }
+
+    private _levelText(): TemplateResult | string {
+        const { level, muted } = this._volumeView();
+        if (muted) {
+            return html`${text.muted} <span class="muted-level">${level}</span>`;
+        }
+        return this._muteUnknown
+            ? html`${level} <span class="muted-level">${text.muteUnknown}</span>`
+            : level;
+    }
+
+    /** Whether the device is on, but has not said if it is muted. */
+    protected get _muteUnknown(): boolean {
+        const { muteState } = this._volumeView();
+        // Without an entity for it, there is nothing to say about mute.
+        return this._power === "on" && muteState !== undefined && !/^(on|off)$/.test(muteState);
+    }
+
+    /** The slider, with the level in it. */
+    protected _renderBar(): TemplateResult {
+        const { range, shown, level, pending } = this._volumeView();
+        // The level is there twice, so that it can be read on and next to the filled part.
+        return html`<div
+            class="bar ${range ? "" : "fixed"}"
+            style="--share: ${this._share()}"
+            aria-busy=${pending ? "true" : "false"}
+        >
+            ${this._renderLevel()}
+            ${range && shown !== undefined
+                ? html`<div class="fill" aria-hidden="true"><span>${this._levelText()}</span></div>
+                      ${this._renderRange(range, shown, level, pending)}`
+                : nothing}
+        </div>`;
+    }
+
+    /** The buttons below a slider or dial: quieter, mute and louder. */
+    protected _renderSteps(): TemplateResult {
+        return html`<div class="steps">
+            ${this._renderStep(-1)} ${this._renderMuteButton()} ${this._renderStep(1)}
+        </div>`;
+    }
+
+    /** A button that changes the volume by one step of the device. */
+    private _renderStep(direction: 1 | -1): TemplateResult | typeof nothing {
+        if (!this._has("volumeControl")) {
+            return nothing;
+        }
+        const { range, shown } = this._volumeView();
+        const name = direction > 0 ? "plus" : "minus";
+        const label = direction > 0 ? text.volumeUp : text.volumeDown;
+        // At the end of the range, the button keeps the focus and does nothing.
+        const possible =
+            range && shown !== undefined && stepTarget(range, shown, direction) !== undefined;
+        return html`<button
+            type="button"
+            class="round ${name}"
+            aria-label=${label}
+            title=${label}
+            ?disabled=${!range}
+            aria-disabled=${possible ? "false" : "true"}
+            @click=${() => this._stepVolume(direction)}
+        >
+            <ha-icon icon="mdi:${name}" aria-hidden="true"></ha-icon>
+        </button>`;
     }
 
     /** How far the volume control is turned up, from 0 to 1. */
@@ -170,24 +233,43 @@ export abstract class ThemedCard extends BaseCard {
     }
 
     /** Every choice of an input or output, or only the present one if none can be made. */
-    protected _routes(route: Route): Choice[] {
+    private _route(route: Route) {
         const role = `${route}Control` as const;
         const control = this._entity(role);
         const options = selectOptions(control);
         const active = options ? control?.state : (this._value(route) ?? control?.state);
         const known = active !== undefined && !["unavailable", "unknown"].includes(active);
-        const shown =
-            options ??
-            this._enabled(route === "input" ? "enabledInputs" : "enabledOutputs") ??
-            (known ? [active] : []);
+        const listed =
+            options ?? this._enabled(route === "input" ? "enabledInputs" : "enabledOutputs") ?? [];
+        // The present one can be missing, because the device can use one that is not enabled.
+        const shown = known && !listed.includes(active) ? [...listed, active] : listed;
+        return { role, control, shown, active, usable: options !== undefined };
+    }
+
+    protected _routes(route: Route): Choice[] {
+        const { role, control, shown, active, usable } = this._route(route);
         return shown.map((name) => ({
             label: this._format(role, name),
             icon: routeIcon(route, name),
             active: name === active,
             pending: name === active && isPending(control),
-            usable: options !== undefined,
+            usable,
             choose: () => void this._selectOption(role, name),
         }));
+    }
+
+    /** The same as a list. */
+    protected _renderRouteList(route: Route, label: string): TemplateResult {
+        const { role, control, shown, active, usable } = this._route(route);
+        return this._renderList(
+            route,
+            label,
+            shown.map((name) => [name, this._format(role, name)]),
+            active,
+            usable,
+            isPending(control),
+            (name) => void this._selectOption(role, name),
+        );
     }
 
     /** The choices of a list as buttons, for lists with a few short options. */
@@ -224,7 +306,7 @@ export abstract class ThemedCard extends BaseCard {
                               type="button"
                               aria-pressed=${choice.active ? "true" : "false"}
                               aria-busy=${choice.pending ? "true" : "false"}
-                              title=${choice.title ?? nothing}
+                              title=${choice.title ?? (choice.pending ? text.unconfirmed : nothing)}
                               ?disabled=${!choice.usable}
                               @click=${choice.choose}
                           >
@@ -245,7 +327,7 @@ export abstract class ThemedCard extends BaseCard {
     }
 
     /** An on and off switch. While the state is unknown, both can be chosen. */
-    protected _renderSwitch(role: "powerControl" | "peqControl", label: string): TemplateResult {
+    protected _renderSwitch(role: "peqControl", label: string): TemplateResult {
         const entity = this._entity(role);
         if (entity?.state === "unknown") {
             const set = (service: "turn_on" | "turn_off", name: string): Choice => ({
@@ -282,6 +364,7 @@ export abstract class ThemedCard extends BaseCard {
             id=${id}
             aria-label=${label}
             aria-busy=${pending ? "true" : "false"}
+            title=${pending ? text.unconfirmed : nothing}
             ?disabled=${!usable}
             @keydown=${openWithKey}
             @change=${(event: Event) => {
@@ -469,7 +552,7 @@ export function renderSwitch(
         role="switch"
         class="switch ${name}"
         aria-label=${label}
-        title=${label}
+        title=${pending ? text.unconfirmed : label}
         aria-checked=${on ? "true" : "false"}
         aria-busy=${pending ? "true" : "false"}
         ?disabled=${!control}
