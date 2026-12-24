@@ -41,6 +41,26 @@ SERVICE_UUID = "000090fb-0000-1000-8000-00805f9b34fb"
 WRITE_UUID = "00008efa-0000-1000-8000-00805f9b34fb"
 NOTIFY_UUID = "00009cf1-0000-1000-8000-00805f9b34fb"
 KEY_FUNCTIONS = (*range(10), 11, 13, 14)
+# All fields of the PEQ edits in their order, from docs/control-protocol.md.
+EDITS: dict[int, dict[str, range]] = {
+    326: {
+        "peq_index": range(10),
+        "fir_index": range(10),
+        "l_or_r": range(3),
+        "enable": range(2),
+        "type": range(1, 6),
+        "frequency": range(20, 20_001),
+        "gain": range(-120, 121),
+        "q_val": range(1_000, 150_001),
+    },
+    328: {
+        "peq_index": range(10),
+        "l_or_r": range(3),
+        "enable": range(2),
+        "gain": range(8_428_400, 133_584_000),
+    },
+    342: {"channel": range(3)},
+}
 SCANNERS = {
     "local": "AA:BB:CC:DD:00:01",
     "proxy": "AA:BB:CC:DD:00:02",
@@ -85,7 +105,9 @@ def decode_request(payload: bytes) -> dict[str, Any]:
     assert int.from_bytes(payload[4:6], "big") == len(payload) - 6
     assert zlib.crc32(payload[6:-4]) == int.from_bytes(payload[-4:], "big")
     message: dict[str, Any] = json.loads(zlib.decompress(payload[6:-4], wbits=-15))
-    assert message["type"] == message["errcode"] == 0
+    # Only the question whether to continue the input levels gets an answer.
+    assert message["type"] == int(message["cmd"] == 413)
+    assert message["errcode"] == 0
     assert message["errmsg"] == ""
     assert type(message["session_id"]) is int and message["session_id"] > 0
     return message
@@ -248,7 +270,9 @@ class SimulatedGatt:
         self.persistent = False
         # Pending simulated messages, which end with the connection.
         self.timers: list[asyncio.TimerHandle] = []
-        self.expected_setters: list[tuple[int, int]] = []
+        self.expected_setters: list[tuple[int, object]] = []
+        # The numbers of the questions that the test expects an answer to.
+        self.expected_answers: list[int] = []
         self.control = False
         # PEQ queries that the test expects.
         self.peq_queries = 0
@@ -354,13 +378,19 @@ class SimulatedGatt:
         writes = self.client.write_gatt_char.call_args_list
         if not self.persistent and not self.control:
             assert len(writes) <= 1
-        setters = []
+        setters: list[tuple[int, object]] = []
+        answers = []
         sessions = []
         peq_sessions = set()
         queries = 0
         for write in writes:
             assert write.args[0] is self.write
             request = decode_request(write.args[1])
+            if request["cmd"] == 413:
+                assert write.kwargs == {"response": False}
+                assert request["data"].keys() == {"seq"}
+                answers.append(request["data"]["seq"])
+                continue
             sessions.append(request["session_id"])
             if request["cmd"] == 334:
                 assert request["data"] == {}
@@ -375,6 +405,14 @@ class SimulatedGatt:
                     setters.append((request["cmd"], 0))
                     assert write.kwargs == {"response": False}
                     continue
+                if (fields := EDITS.get(request["cmd"])) is not None:
+                    data = request["data"]
+                    assert list(data) == list(fields)
+                    for name, values in fields.items():
+                        assert type(data[name]) is int and data[name] in values
+                    setters.append((request["cmd"], data))
+                    assert write.kwargs == {"response": False}
+                    continue
                 field, allowed = {
                     256: ("is_on", range(2)),
                     258: ("volume", range(199)),
@@ -387,7 +425,7 @@ class SimulatedGatt:
                     272: ("usb_mode", range(2)),
                     274: ("brightness_type", range(3)),
                     284: ("filter", range(8)),
-                    330: ("peq_index", range(1, 8)),
+                    330: ("peq_index", range(1, 11)),
                     336: ("enable", range(2)),
                     288: ("mode", range(2)),
                     344: ("display_mode", range(3)),
@@ -443,6 +481,7 @@ class SimulatedGatt:
             )
         assert setters == self.expected_setters
         assert queries == self.peq_queries
+        assert answers == self.expected_answers
 
 
 class Simulation:
@@ -491,7 +530,8 @@ def frontend(hass: HomeAssistant) -> None:
 def peq_queries(request: pytest.FixtureRequest) -> Iterator[None]:
     """Query the PEQ only where the simulated device answers; others count requests."""
     module = request.module.__name__.rpartition(".")[2]
-    attempts = 3 if module in ("test_peq", "test_recall", "test_requests") else 0
+    answering = ("test_peq", "test_peq_edit", "test_recall", "test_requests")
+    attempts = 3 if module in answering else 0
     with patch.object(transport, "PEQ_ATTEMPTS", attempts):
         yield
 

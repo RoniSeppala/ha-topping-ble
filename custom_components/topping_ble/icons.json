@@ -388,6 +388,12 @@
     "services": {
         "set_enabled_choices": {
             "service": "mdi:format-list-checks"
+        },
+        "set_peq_filter": {
+            "service": "mdi:equalizer"
+        },
+        "set_peq_preamp": {
+            "service": "mdi:equalizer-outline"
         }
     }
 }

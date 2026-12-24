@@ -22,7 +22,9 @@ from homeassistant.util.hass_dict import HassKey
 from . import local_adapter
 from .control import recalls_peq
 from .errors import ErrorText
-from .peq import PeqTracker
+from .input_level import InputLevelHub
+from .peq import PeqState, PeqTracker
+from .peq_edit import Request
 from .protocol import (
     ACTION_COMMANDS,
     CMD_APTX,
@@ -30,6 +32,8 @@ from .protocol import (
     CMD_INPUT,
     CMD_MUTE,
     CMD_OUTPUT,
+    CMD_PEQ_ENABLE,
+    CMD_PEQ_FILTER,
     CMD_PEQ_MEMORY,
     CMD_PEQ_SLOT,
     CMD_PEQ_STATE,
@@ -44,12 +48,16 @@ from .protocol import (
     SCENE_COMMANDS,
     CommandAcknowledgement,
     DeviceStatus,
+    InputLevel,
+    KeepAlive,
+    LiveMessage,
     PeqReply,
     PersistentDecoder,
     ProtocolError,
     StatusEvent,
     UnrecognisedEvent,
     answers_peq,
+    build_keepalive_answer,
     build_request,
     project_control,
     verify_control,
@@ -169,6 +177,16 @@ class Recall:
 
     # Checks the result before unmuting; None changes without a temporary mute.
     unmute_policy: Callable[[DeviceStatus], None] | None
+
+
+@dataclass(frozen=True)
+class EditPlan:
+    """Change a part of the active PEQ slot, which only a query can confirm."""
+
+    # Shown at the time of the request. Decides whether the PEQ can be queried.
+    context: DeviceStatus
+    # Checks the present state, and returns the result and the commands.
+    policy: Callable[[DeviceStatus, PeqState], tuple[PeqState, list[Request]]]
 
 
 def _consume_result(task: asyncio.Future[Any]) -> None:
@@ -693,6 +711,13 @@ class PersistentSession(_Transaction):
         self._accepting = True
         # Receives every PEQ message. Without it, the PEQ is not queried either.
         self.peq: PeqTracker | None = None
+        # When the filters were last read on this connection.
+        self._peq_read_at: float | None = None
+        # Receives the input levels, and decides whether they are wanted.
+        self.levels: InputLevelHub | None = None
+        # Answers to the device are written between the requests, never during one.
+        self._write_lock = asyncio.Lock()
+        self._answer: asyncio.Task[None] | None = None
 
     def track_peq(self, peq: PeqTracker) -> None:
         """Report to a tracker, and recognise late replies to its earlier queries."""
@@ -715,6 +740,8 @@ class PersistentSession(_Transaction):
         if self._partial_done is not None:
             self._partial_done.cancel()
             self._partial_done = None
+        if self._answer is not None:
+            self._answer.cancel()
         self.failure = failure
         self.lost.set_result(None)
         self._on_lost()
@@ -759,13 +786,19 @@ class PersistentSession(_Transaction):
             return
         try:
             generation = self._decoder.assembly_generation
-            messages = self._decoder.feed_messages(
+            self._decoder.live = self.levels is not None and self.levels.wanted
+            received = self._decoder.feed_messages(
                 data,
                 session_id=self._session_id,
                 command=self._command,
                 arguments=self._arguments,
                 strict=self._control_events is not None,
             )
+            # They are no event and no reply, so nothing below may see them.
+            live = [msg for msg in received if isinstance(msg, (InputLevel, KeepAlive))]
+            messages = [
+                msg for msg in received if not isinstance(msg, (InputLevel, KeepAlive))
+            ]
             statuses = [
                 msg
                 for msg in messages
@@ -829,6 +862,55 @@ class PersistentSession(_Transaction):
             self._fail(CommunicationError("invalid_response", "response", error.reason))
         except IncompatibleDevice as error:
             self._fail(error)
+        else:
+            self._handle_live(live)
+
+    def _handle_live(self, messages: list[LiveMessage]) -> None:
+        """Hand on the input levels, and answer the device to keep them coming."""
+        if self.levels is None:
+            return
+        for message in messages:
+            if isinstance(message, InputLevel):
+                self.levels.receive(message)
+            elif (
+                self.levels.answers
+                and self._accepting
+                and (self._answer is None or self._answer.done())
+            ):
+                self._answer = self._loop.create_task(self._send_answer(message))
+
+    async def _send_answer(self, message: KeepAlive) -> None:
+        """Ask for more input levels. This changes no setting, and may be skipped."""
+        client, write, levels = self.client, self._write, self.levels
+        assert client is not None and write is not None and levels is not None
+        try:
+            answer = build_keepalive_answer(message)
+            async with asyncio.timeout(WRITE_TIMEOUT), self._write_lock:
+                if (
+                    self._accepting
+                    and levels.answers
+                    and write.max_write_without_response_size >= len(answer)
+                ):
+                    await client.write_gatt_char(write, answer, response=False)
+        except Exception:
+            # A lost connection is noticed elsewhere, and losing an answer is harmless.
+            _LOGGER.debug("Transaction %d: answer skipped", self.number)
+
+    @property
+    def resolved(self) -> bool:
+        return super().resolved and (self._answer is None or self._answer.done())
+
+    async def _settle_pending(self, timeout: float) -> bool:
+        """Also wait for an answer that is still being written."""
+        started = self._loop.time()
+        if self._answer is not None and not self._answer.done():
+            self._answer.cancel()
+            await asyncio.wait((self._answer,), timeout=timeout)
+            if not self._answer.done():
+                return False
+        return await super()._settle_pending(
+            max(0, timeout - (self._loop.time() - started))
+        )
 
     async def connect(self, hass: HomeAssistant, address: str) -> None:
         """Validate the GATT route before any application request."""
@@ -843,13 +925,14 @@ class PersistentSession(_Transaction):
         assert isinstance(status, DeviceStatus)
         return status
 
-    async def read_peq(self) -> bool:
+    async def read_peq(self, *, required: bool = False) -> bool:
         """Query the PEQ slot, gain and filters, which the status does not hold.
 
         Returns whether the device answered, or False if a control had to go first.
+        A required query is sent even then, but is not waited for much longer.
         """
         assert self.peq is not None
-        if self.peq.control_waiting.is_set():
+        if self.peq.control_waiting.is_set() and not required:
             return False
         self.peq.query()
         handover = self._loop.create_task(self._hand_over(self.peq.control_waiting))
@@ -871,7 +954,19 @@ class PersistentSession(_Transaction):
             return False
         assert isinstance(reply, PeqReply)
         self.peq.answer(reply.state)
+        self._peq_read_at = self._loop.time()
         return True
+
+    @property
+    def peq_recent(self) -> bool:
+        """Whether the filters were just read on this connection, and still hold."""
+        return (
+            self.peq is not None
+            and not self.peq.stale
+            and self.peq.shown is not None
+            and self._peq_read_at is not None
+            and self._loop.time() - self._peq_read_at <= CONTROL_STATUS_MAX_AGE
+        )
 
     async def read_peq_for_control(self) -> None:
         """Query the PEQ before a control whose checks need it."""
@@ -1132,6 +1227,92 @@ class PersistentSession(_Transaction):
                 after = await set_mute(0, after, unmute_policy)
             return after
 
+    async def edit_peq(
+        self,
+        plan: EditPlan,
+        authorised: Callable[[], bool],
+        submitted: Callable[[DeviceStatus], None],
+        *,
+        baseline: DeviceStatus | None = None,
+    ) -> DeviceStatus:
+        """Change a part of the active PEQ slot, and compare the whole slot with it."""
+        peq = self.peq
+        assert peq is not None
+        async with self._controlling(CMD_PEQ_FILTER):
+            if not self.peq_recent:
+                if not queries_peq(peq, plan.context):
+                    raise ControlRejected(
+                        ErrorText("peq_unknown"), "control", "not_ready"
+                    )
+                # Before the status, which must be recent when the command is written.
+                await self.read_peq_for_control()
+                baseline = None
+            before = await self.read_status() if baseline is None else baseline
+            fresh_status = before if baseline is None else None
+            prepared_at = self._loop.time()
+            self._check_control_events(before)
+            present = peq.shown
+            planned: tuple[PeqState, list[Request]] | None = None
+
+            def policy(status: DeviceStatus) -> None:
+                nonlocal planned
+                reported = peq.reported.get("peq_index")
+                if present is not None and reported not in (None, present.slot):
+                    raise ProtocolError(
+                        "policy_rejected", ErrorText("peq_slot_changed")
+                    )
+                if present is None or peq.shown is not present:
+                    raise ProtocolError("policy_rejected", ErrorText("peq_unknown"))
+                planned = plan.policy(status, present)
+
+            def check_before_write() -> None:
+                self._check_before_write(
+                    CMD_PEQ_FILTER,
+                    before,
+                    prepared_at,
+                    authorised,
+                    policy,
+                    fresh_status,
+                )
+
+            def mark_submitted() -> None:
+                assert self._control_events is not None
+                self._control_events.clear()
+                submitted(before)
+
+            check_before_write()
+            assert present is not None and planned is not None
+            expected, requests = planned
+            if not requests:
+                return before
+            for command, arguments in requests:
+                await self._exchange(
+                    command, arguments, check_before_write, mark_submitted
+                )
+            for _ in range(2):
+                if not await self.read_peq(required=True):
+                    # Mute goes first, and the filters are read again after it.
+                    peq.forget_slot()
+                    raise ControlRejected(
+                        "mute_or_standby_requested",
+                        "control",
+                        "not_ready",
+                        status=fresh_status,
+                    )
+                result = peq.shown
+                if result is None or result.settings != present.settings:
+                    break
+                # The reply may stem from the time before the change.
+            after = await self.read_status()
+            verify_control(before, after, CMD_PEQ_ENABLE, 1)
+            self._check_control_events(after)
+            if result is None or result.settings != expected.settings:
+                # The connection works, so what was read is shown.
+                raise ControlRejected(
+                    "verification_failed", "control", "state_mismatch", status=after
+                )
+            return after
+
     def _check_recall_events(self, after: DeviceStatus) -> None:
         """Require the last event of every control setting to match the result."""
         assert self._control_events is not None
@@ -1339,17 +1520,19 @@ class PersistentSession(_Transaction):
             if write.max_write_without_response_size < len(request):
                 self.invalidate("insufficient_capacity")
                 self.check_live()
-            if before_write is not None:
-                before_write()
-            self._session_id = session_id
-            self._next_session_id = session_id + 1
-            self._command = command
-            self._arguments = arguments
-            self._response = response
-            self._request_generation = self._decoder.assembly_generation
-            if on_submit is not None:
-                on_submit()
-            await client.write_gatt_char(write, request, response=False)
+            async with self._write_lock:
+                self.check_live()
+                if before_write is not None:
+                    before_write()
+                self._session_id = session_id
+                self._next_session_id = session_id + 1
+                self._command = command
+                self._arguments = arguments
+                self._response = response
+                self._request_generation = self._decoder.assembly_generation
+                if on_submit is not None:
+                    on_submit()
+                await client.write_gatt_char(write, request, response=False)
 
         try:
             await self._step(
@@ -1468,6 +1651,7 @@ async def async_set_control(
     recall: Recall | None = None,
     peq: PeqTracker | None = None,
     read_peq: bool = False,
+    edit: EditPlan | None = None,
 ) -> DeviceStatus:
     """Complete an entire control operation on a single temporary connection."""
     session = PersistentSession(lambda _: None, lambda: None)
@@ -1475,6 +1659,8 @@ async def async_set_control(
     if peq is not None:
         session.track_peq(peq)
     async with async_persistent_session(hass, address, session, strict_cleanup=True):
+        if edit is not None:
+            return await session.edit_peq(edit, authorised, submitted)
         if recall is not None:
             return await session.recall(
                 command,

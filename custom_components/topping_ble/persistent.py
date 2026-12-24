@@ -34,6 +34,7 @@ from .transport import (
     RESPONSE_TIMEOUT,
     CommunicationError,
     ControlRejected,
+    EditPlan,
     PersistentSession,
     Recall,
     async_persistent_session,
@@ -336,6 +337,7 @@ class PersistentMonitor:
         context: DeviceStatus,
         reuse_until: float,
         recall: Recall | None = None,
+        edit: EditPlan | None = None,
     ) -> DeviceStatus:
         """Operate immediately on a clean session or reconcile pending events first."""
         session = self._session
@@ -395,6 +397,9 @@ class PersistentMonitor:
                 if reconciled or reuse_clean or reuse_previous
                 else None
             )
+            if edit is not None and not session.peq_recent:
+                # The filters are read first, and the status must be newer.
+                baseline = None
             baseline_verified = reconciled or self._pending_control_baseline is None
 
             def authorised_at_submission() -> bool:
@@ -412,7 +417,22 @@ class PersistentMonitor:
                 was_submitted = True
                 submitted(before)
 
-            if recall is not None:
+            if edit is not None:
+                try:
+                    after = await session.edit_peq(
+                        edit,
+                        authorised_at_submission,
+                        mark_submitted,
+                        baseline=baseline,
+                    )
+                except ControlRejected:
+                    if was_submitted:
+                        # Read everything again, because the result is not as planned.
+                        self._control_dirty = True
+                        self._pending_control_baseline = None
+                        self._schedule_event_refresh()
+                    raise
+            elif recall is not None:
                 try:
                     after = await session.recall(
                         command,
@@ -649,6 +669,7 @@ class PersistentMonitor:
                 on_unrecognised=self._on_unrecognised,
             )
             session.track_peq(self.coordinator.peq)
+            session.levels = self.coordinator.levels
             try:
                 async with async_persistent_session(
                     self.coordinator.hass, self.coordinator.address, session

@@ -18,7 +18,7 @@ PLATFORMS = ("sensor", "binary_sensor", "button", "switch", "number", "select")
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the action, serve the dashboard card and load it in the frontend.
+    """Register actions and commands, serve the dashboard card and load it in the frontend.
 
     This runs once per process and before any entry. Setting up an entry fails
     while the device is unreachable, and dashboards must still find the card.
@@ -29,8 +29,10 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     from .const import CARD_TRANSLATIONS_URL, CARD_URL, DOMAIN
     from .services import async_setup_services
+    from .websocket_api import async_setup_websocket
 
     async_setup_services(hass)
+    async_setup_websocket(hass)
     files = Path(__file__).parent / "frontend"
     await hass.http.async_register_static_paths(
         [

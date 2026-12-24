@@ -1,5 +1,8 @@
 """Read-only TOPPING DX5 II settings."""
 
+from collections.abc import Mapping
+from typing import Any
+
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import EntityCategory, UnitOfFrequency
 from homeassistant.core import HomeAssistant
@@ -10,7 +13,9 @@ from .const import DOMAIN
 from .control import volume_in_half_db
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingEntity
+from .errors import ErrorText, translated
 from .peq import FILTER_TYPES, PeqChannel
+from .peq_edit import CHANNELS, RANGES, TYPES, PeqEdit, filter_edit, preamp_edit
 from .protocol import (
     CMD_CROSSFEED_RANGE,
     CMD_FILTER_RANGE,
@@ -42,6 +47,7 @@ LABELLED_FIELDS: dict[str, tuple[str, dict[int, str]]] = {
     "headphone_gain": LEVEL_OPTIONS[CMD_GAIN],
 }
 
+PEQ_SLOTS = list(RANGE_OPTIONS[CMD_PEQ_RANGE][1].values())
 # The choices that the knob and the remote switch between.
 ENABLED_CHOICES = {
     "enabled_inputs": CMD_INPUT_RANGE,
@@ -322,7 +328,7 @@ class ToppingPeqBoostSensor(ToppingEntity, SensorEntity):
     _attr_suggested_display_precision = 1
     # The filters rarely change, and would only fill the database. The names are
     # the user's own text.
-    _unrecorded_attributes = frozenset({"left", "right", "names"})
+    _unrecorded_attributes = frozenset({"limits", "channels", "left", "right", "names"})
 
     @property
     def native_value(self) -> float | None:
@@ -333,7 +339,19 @@ class ToppingPeqBoostSensor(ToppingEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, object]:
         state = self.coordinator.peq.shown
+        together = None if state is None else state.together
         attributes: dict[str, object] = {
+            "limits": {
+                **{
+                    field: {"min": low, "max": high, "step": step}
+                    for field, (low, high, step) in RANGES.items()
+                },
+                "types": list(TYPES),
+                "maximum_boost": self.coordinator.maximum_peq_boost,
+            },
+            "channels": None
+            if together is None
+            else ("together" if together else "separate"),
             "slot": None if state is None else state.slot,
             "left": None if state is None else _channel_attributes(state.left),
             "right": None if state is None else _channel_attributes(state.right),
@@ -343,6 +361,39 @@ class ToppingPeqBoostSensor(ToppingEntity, SensorEntity):
         if last is not None and last.names:
             attributes["names"] = {f"EQ{slot}": name for slot, name in last.names}
         return attributes
+
+    def edit_of(self, values: Mapping[str, Any], *, preamp: bool) -> PeqEdit:
+        """Return the change that an action asks for, or raise what is wrong with it."""
+        state = self.coordinator.peq.shown
+        if (label := values.get("slot")) is not None:
+            slot = PEQ_SLOTS.index(label) + 1
+        elif state is not None:
+            # The one that the user sees. Another one is refused later.
+            slot = state.slot
+        else:
+            raise translated(HomeAssistantError, ErrorText("peq_unknown"))
+        channel = CHANNELS[values["channel"]]
+        enabled, gain = values.get("enabled"), values.get("gain")
+        try:
+            if preamp:
+                return preamp_edit(slot, channel, enabled=enabled, gain=gain)
+            kind = values.get("type")
+            return filter_edit(
+                slot,
+                channel,
+                values["filter"],
+                enabled=enabled,
+                kind=None if kind is None else TYPES[kind],
+                frequency=values.get("frequency"),
+                gain=gain,
+                q=values.get("q"),
+            )
+        except ProtocolError as error:
+            raise translated(ServiceValidationError, error.message) from None
+
+    async def async_edit(self, edit: PeqEdit) -> None:
+        """Request a change of the active slot."""
+        await self.coordinator.async_edit_peq(edit)
 
 
 def _channel_attributes(channel: PeqChannel) -> dict[str, object]:
