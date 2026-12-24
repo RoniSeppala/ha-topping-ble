@@ -4,7 +4,7 @@ import asyncio
 import json
 import logging
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 from unittest.mock import patch
 
 import pytest
@@ -190,9 +190,84 @@ async def test_slot_boost_and_filters_are_read_without_any_setter(
     await known_slot(entry, 4)
     assert simulation.commands == [[278, 334]] * 2
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
-    states = [state.as_dict() for state in hass.states.async_all()]
-    for text in (caplog.text, json.dumps(diagnostics), json.dumps(states, default=str)):
+    # Home Assistant itself logs every state at this level, for all integrations.
+    log = "\n".join(
+        record.getMessage()
+        for record in caplog.records
+        if record.name != "homeassistant.core"
+    )
+    assert "custom_components.topping_ble" in {
+        record.name.rpartition(".")[0] for record in caplog.records
+    }
+    for text in (log, json.dumps(diagnostics)):
         assert PEQ_PRESET not in text
+    # The names are in one attribute, which is not recorded in the history.
+    for state in hass.states.async_all():
+        content = state.as_dict()
+        attributes = dict(content["attributes"])
+        if state.entity_id == entities["peq_boost"]:
+            assert attributes.pop("names") == {
+                f"EQ{number}": f"{PEQ_PRESET} {number}" for number in range(1, 8)
+            }
+            assert state.state_info is not None
+            assert "names" in state.state_info["unrecorded_attributes"]
+        assert PEQ_PRESET not in json.dumps(
+            {**content, "attributes": attributes}, default=str
+        )
+    # The options stay as they are, so that a new name breaks no automation.
+    selector = hass.states.get(entities["peq_index_control"])
+    assert selector is not None
+    assert selector.attributes["options"] == [f"EQ{number}" for number in range(1, 8)]
+
+
+@MODES
+async def test_names_follow_the_last_read(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    entry = await setup_control(device.configure, mode)
+    boost = entity_ids(hass, entry)["peq_boost"]
+    await known_slot(entry, 1)
+
+    def names() -> object:
+        state = hass.states.get(boost)
+        assert state is not None
+        return state.attributes.get("names", "absent")
+
+    async def refresh(
+        expected: object, *, slot: int = 1, renamed: object = None, active: str | None = None
+    ) -> None:
+        content = peq_content(slot, 10)
+        if renamed is not None:
+            content["names"] = renamed
+        if active is not None:
+            content["peq"] = {**cast(dict[str, object], content["peq"]), "name": active}
+        device.peq["peq_index"] = slot
+        with patch.object(device, "content", lambda: content):
+            if mode == "persistent":
+                # The regular interval has passed.
+                entry.runtime_data._persistent_monitor.interval = 0
+            await entry.runtime_data.async_request_refresh()
+            await known_slot(entry, slot)
+            await wait_until(lambda: names() == expected)
+
+    # A new name, an unnamed slot and one that cannot be read.
+    known = {"EQ1": "New", "EQ4": "Four"}
+    await refresh(known, renamed=["New", "", 5, "Four", "", "", ""], active="New")
+    # The names belong to all slots, so an unknown slot does not hide them.
+    entry.runtime_data.peq.forget_slot()
+    entry.runtime_data.async_update_listeners()
+    assert hass.states.is_state(boost, "unknown")
+    assert names() == known
+    # The order is in doubt, but the filters are still shown.
+    other = ["Other", "New", "", "", "", "", ""]
+    await refresh("absent", renamed=other, active="New")
+    assert hass.states.is_state(boost, "1.0")
+    # These slots have no name in the reply that could confirm the order.
+    await refresh("absent", slot=8)
+    assert hass.states.is_state(boost, "1.0")
+    every = {f"EQ{number}": f"{PEQ_PRESET} {number}" for number in range(1, 8)}
+    await refresh(every, slot=2)
 
 
 @MODES

@@ -148,10 +148,12 @@ There is a diagnostic sensor for every other value in the device's status, 42 in
 The integration reads the active PEQ slot after connecting and with every status read, while the device is awake.
 
 - **PEQ slot** shows the active slot. **PEQ maximum boost** shows its largest possible boost, and has the attributes `slot`, `left` and `right`, with the gain of each channel and its ten filters (type, gain, frequency and Q). `left` and `right` are not stored in the history.
+- The attribute `names` has the names of the profiles on the device, for example `EQ1: Timeless II`. The options of **PEQ slot** stay `EQ1` to `EQ7`, so a new name does not break your automations.
 - The boost is the slot gain, plus the gain of every enabled filter that boosts, plus the overshoot of steep shelf filters, for the louder channel. Filters rarely add up at one frequency, so **the real boost is usually lower**. The value does not depend on whether PEQ is on.
 - The known filter types are peaking, low shelf and high shelf. With another type the boost is unknown.
 - **The device does not tell whether PEQ is on or off when asked.** The **PEQ** switch is therefore unknown after connecting until the device reports it, which it does after a change in persistent mode. In fresh mode it stays unknown. While it is unknown, Home Assistant shows separate on and off buttons (lightning bolts), and both work.
-- Your preset names are never logged, stored or shown.
+- Slots without a name are left out of `names`. The attribute is missing if the device sent no names that can be used, and while a slot from EQ8 to EQ10 is active. A name that you change in the TOPPING app appears after the next read. Names are cut after 64 characters, and characters that cannot be shown or that change the direction of the text are removed.
+- **Your profile names stay in Home Assistant.** They are not stored in the history, and the integration does not write them to the log or to the diagnostics download. If you turn on debug logging for Home Assistant itself (`homeassistant.core`), it logs the attributes of all entities, including these names.
 - If the device does not answer, the slot and boost are unknown until a later read succeeds. After three failures in a row the integration stops asking until it is reloaded. The rest of the monitoring continues.
 
 ### Control state
@@ -397,7 +399,7 @@ A dashboard card finds an entity by device, integration (`topping_ble`) and tran
 | Switches, selectors, **Volume control** and **Balance** | `pending` | True while the shown value is requested and not confirmed. Not recorded |
 | **Volume control** | `effective_maximum_db` | The loudest level that the configured limits accept now, or none without a limit |
 | Range switches, and diagnostic sensors with labels | `code` | The number that the device uses |
-| **PEQ maximum boost** | `slot`, `left`, `right` | See [PEQ slot and filters](#peq-slot-and-filters) |
+| **PEQ maximum boost** | `slot`, `left`, `right`, `names` | See [PEQ slot and filters](#peq-slot-and-filters). `names` is missing if no names are known |
 | **Enabled inputs**, **Enabled outputs**, **Enabled PCM filters**, **Enabled PEQ slots**, **Enabled crossfeed presets** | `enabled`, `choices` | Lists of the enabled choices and of all choices. `enabled` is none while it is unknown |
 | **Control state** | `detail` | The unsupported setting, or none |
 

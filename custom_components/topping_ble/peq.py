@@ -2,9 +2,10 @@
 
 import asyncio
 import math
+import unicodedata
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 # Confirmed against the official app; see docs/control-protocol.md. Other filter
 # types exist in the protocol, but their meaning is unknown.
@@ -17,6 +18,9 @@ FILTER_TYPES = {
 _UNITY_GAIN = 2**25
 _SLOTS = 10
 _FILTERS = 10
+# The slots after these have no name in the message.
+_NAMED_SLOTS = 7
+_MAX_NAME_LENGTH = 64
 
 
 @dataclass(frozen=True)
@@ -70,11 +74,13 @@ class PeqChannel:
 
 @dataclass(frozen=True)
 class PeqState:
-    """The active slot. Preset names are never kept."""
+    """The active slot, and the names of the slots, which are the user's own text."""
 
     slot: int
     left: PeqChannel
     right: PeqChannel
+    # By slot. Not part of the representation, which may be logged.
+    names: tuple[tuple[int, str], ...] = field(default=(), repr=False)
 
     @property
     def boost(self) -> float | None:
@@ -114,16 +120,47 @@ def _channel(peq: dict[str, object], side: str) -> PeqChannel:
     )
 
 
+def _clean_name(value: object) -> str:
+    """Return a name that is safe to show as text, or nothing if there is none."""
+    if not isinstance(value, str):
+        return ""
+    # The categories C* are control, format (which includes text direction),
+    # surrogate, private and unassigned characters. Line breaks become spaces.
+    text = "".join(
+        char for char in value if char.isspace() or unicodedata.category(char)[0] != "C"
+    )
+    return " ".join(text.split())[:_MAX_NAME_LENGTH].rstrip()
+
+
+def _names(names: object, slot: int, active: object) -> tuple[tuple[int, str], ...]:
+    """Return the slots that have a name, or nothing if their order is in doubt.
+
+    That the list is in the order of the slots is inferred, so it is used only if
+    the active slot has the name of the active profile.
+    """
+    if (
+        not isinstance(names, list)
+        or len(names) != _NAMED_SLOTS
+        or slot > _NAMED_SLOTS
+        or not isinstance(active, str)
+        or names[slot - 1] != active
+    ):
+        return ()
+    cleaned = ((number, _clean_name(name)) for number, name in enumerate(names, 1))
+    return tuple((number, name) for number, name in cleaned if name)
+
+
 def parse_peq(data: object) -> PeqState | None:
-    """Read the PEQ message, or return None if any part of it is unexpected."""
-    peq = data.get("peq") if isinstance(data, dict) else None
-    if not isinstance(peq, dict):
+    """Read the PEQ message, or return None if the slot or filters are unexpected."""
+    if not isinstance(data, dict) or not isinstance(peq := data.get("peq"), dict):
         return None
     try:
+        slot = _number(peq, "index", 0, _SLOTS - 1) + 1
         return PeqState(
-            _number(peq, "index", 0, _SLOTS - 1) + 1,
+            slot,
             _channel(peq, "left"),
             _channel(peq, "right"),
+            _names(data.get("names"), slot, peq.get("name")),
         )
     except ValueError:
         return None
@@ -135,7 +172,7 @@ class PeqTracker:
     def __init__(self, on_change: Callable[[], None]) -> None:
         # Slot and on/off as shown, under the names of the protocol.
         self.reported: dict[str, int] = {}
-        # The last filters read. Kept while the slot is unknown.
+        # The last filters and names read. Kept while the slot is unknown.
         self.state: PeqState | None = None
         # The filters may no longer be those of the active slot.
         self.stale = True

@@ -298,8 +298,9 @@ class ToppingPeqBoostSensor(ToppingEntity, SensorEntity):
 
     _attr_native_unit_of_measurement = "dB"
     _attr_suggested_display_precision = 1
-    # The filters rarely change, and would only fill the database.
-    _unrecorded_attributes = frozenset({"left", "right"})
+    # The filters rarely change, and would only fill the database. The names are
+    # the user's own text.
+    _unrecorded_attributes = frozenset({"left", "right", "names"})
 
     @property
     def native_value(self) -> float | None:
@@ -310,13 +311,16 @@ class ToppingPeqBoostSensor(ToppingEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, object]:
         state = self.coordinator.peq.shown
-        if state is None:
-            return {"slot": None, "left": None, "right": None}
-        return {
-            "slot": state.slot,
-            "left": _channel_attributes(state.left),
-            "right": _channel_attributes(state.right),
+        attributes: dict[str, object] = {
+            "slot": None if state is None else state.slot,
+            "left": None if state is None else _channel_attributes(state.left),
+            "right": None if state is None else _channel_attributes(state.right),
         }
+        # Unlike the filters, the names do not depend on which slot is active.
+        last = self.coordinator.peq.state
+        if last is not None and last.names:
+            attributes["names"] = {f"EQ{slot}": name for slot, name in last.names}
+        return attributes
 
 
 def _channel_attributes(channel: PeqChannel) -> dict[str, object]:
