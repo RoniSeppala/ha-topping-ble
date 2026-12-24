@@ -1,7 +1,9 @@
 /** Calculates the frequency response of a PEQ slot from the filters that the device reports. */
 
+const FILTER_TYPES = ["Peaking", "Low-pass", "High-pass", "Low shelf", "High shelf"] as const;
+
 export interface PeqFilter {
-    type: "Peaking" | "Low shelf" | "High shelf";
+    type: (typeof FILTER_TYPES)[number];
     gain: number;
     frequency: number;
     q: number;
@@ -38,7 +40,7 @@ export function readResponse(channel: unknown): PeqResponse | undefined {
         const { enabled, type, gain_db: gain, frequency_hz: frequency, q } = item ?? {};
         if (
             enabled !== true ||
-            (type !== "Peaking" && type !== "Low shelf" && type !== "High shelf") ||
+            !isFilterType(type) ||
             !isNumber(gain) ||
             !isNumber(frequency) ||
             !isNumber(q) ||
@@ -52,7 +54,11 @@ export function readResponse(channel: unknown): PeqResponse | undefined {
     return response;
 }
 
-function isNumber(value: unknown): value is number {
+function isFilterType(value: unknown): value is PeqFilter["type"] {
+    return (FILTER_TYPES as readonly unknown[]).includes(value);
+}
+
+export function isNumber(value: unknown): value is number {
     return typeof value === "number" && Number.isFinite(value);
 }
 
@@ -69,9 +75,13 @@ export function levelAt(response: PeqResponse, frequency: number): number {
 }
 
 function filterLevel({ type, gain, frequency: centre, q }: PeqFilter, frequency: number): number {
-    const a = 10 ** (gain / 40);
     const w = frequency / centre;
     const w2 = w * w;
+    if (type === "Low-pass" || type === "High-pass") {
+        const passed = type === "Low-pass" ? 1 : w2;
+        return 20 * Math.log10(passed / Math.hypot(1 - w2, w / q));
+    }
+    const a = 10 ** (gain / 40);
     // Numerator and denominator at s = jw, as real and imaginary part.
     let above: [number, number];
     let below: [number, number];

@@ -35,6 +35,10 @@
         "name": "TOPPING BLE kumanda",
         "description": "A, B, C1 ve C2 tuşlarıyla uzaktan kumanda gibi çalışır."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Etkin PEQ yuvasının filtrelerini gösterip değiştirir ve giriş seviyesini gösterir."
+    },
     "offline": "Bağlı değil",
     "unavailable": "Kullanım dışı",
     "tuning": "Ses ince ayarı",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM filtreleri",
         "enabledCrossfeed": "Crossfeed ön ayarları"
     },
+    "close": "Kapat",
+    "peqEditor": {
+        "open": "Filtreleri düzenle",
+        "channel": "Kanal",
+        "both": "Sol ve sağ",
+        "differ": "Sol ve sağ kanal farklı olduğu için aynı anda yalnızca birini değiştirebilirsiniz.",
+        "filters": "Filtreler",
+        "preamp": "Ön kazanç",
+        "filterName": "Filtre {number}",
+        "type": "Tür",
+        "types": {
+            "peaking": "Tepe",
+            "low_pass": "Alçak geçiren",
+            "high_pass": "Yüksek geçiren",
+            "low_shelf": "Alçak raf",
+            "high_shelf": "Yüksek raf"
+        },
+        "frequency": "Frekans",
+        "gain": "Kazanç",
+        "boost": "Olası yükseltme: {boost}. İzin verilen: {maximum}.",
+        "refused": "Bu değişiklik gönderilmez, çünkü olası yükseltmesi izin verilen {maximum} değerinin üzerinde olur veya bilinmiyor.",
+        "invalid": "{lowest} ile {highest} arasında bir sayı girin.",
+        "unknown": "Etkin PEQ yuvasının filtreleri bilinmiyor.",
+        "outdated": "Filtreleri değiştirmek için TOPPING BLE'yi güncelleyin. Bunu zaten yaptıysanız Home Assistant'ı yeniden başlatın.",
+        "dacMode": "Hat çıkışı modu DAC iken PEQ değiştirilemez.",
+        "failed": "Değişiklik onaylanmadı. Kart, cihazın en son bildirdiği değerleri gösteriyor."
+    },
+    "inputLevel": {
+        "title": "Giriş seviyesi",
+        "hint": "PEQ, sessize alma ve ses seviyesinden önceki sinyal.",
+        "waiting": "Cihaz bekleniyor",
+        "freshConnection": "Giriş seviyesi için kalıcı bağlantı gerekir. Bunu TOPPING BLE seçeneklerinden seçebilirsiniz.",
+        "noData": "Cihaz şu anda giriş seviyesi göndermiyor."
+    },
     "form": {
         "device_id": "Cihaz",
-        "name": "Ad"
+        "name": "Ad",
+        "level": "Giriş seviyesini göster"
     },
     "hint": {
         "noDevice": "Bu kartın ayarlarında bir TOPPING cihazı seçin.",

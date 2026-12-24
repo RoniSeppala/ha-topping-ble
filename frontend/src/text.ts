@@ -149,14 +149,50 @@ function numberFormat(locale: Locale | undefined, options: Intl.NumberFormatOpti
 }
 
 /** Format a number as the user has chosen it in the profile, with a real minus sign. */
-export function formatNumber(value: number, minDigits: number, maxDigits: number, locale?: Locale): string {
+export function formatNumber(
+    value: number,
+    minDigits: number,
+    maxDigits: number,
+    locale?: Locale,
+    more: Intl.NumberFormatOptions = {},
+): string {
     const format = numberFormat(locale, {
+        ...more,
         minimumFractionDigits: minDigits,
         maximumFractionDigits: maxDigits,
     });
     // A small negative number that is shown as zero has no sign.
     const zero = value <= 0 && format.format(-value) === format.format(0);
     return format.format(zero ? 0 : value).replace("-", "−");
+}
+
+/**
+ * Read a number that a user typed: in the own format, or with a point or comma for the
+ * decimals. Digits in groups of three are read as such only with the user's separator.
+ */
+export function parseNumber(typed: string, locale?: Locale): number | undefined {
+    const format = numberFormat(locale, { useGrouping: true });
+    const digits = Array.from({ length: 10 }, (_, digit) => format.format(digit));
+    const group = format.formatToParts(1234567).find(({ type }) => type === "group")?.value;
+    let plain = [...typed.trim()]
+        .map((sign) => (digits.includes(sign) ? String(digits.indexOf(sign)) : sign))
+        .join("")
+        // Marks for the direction of the text, and the ways to write a minus sign.
+        .replace(/[\u061c\u200e\u200f]/g, "")
+        .replace(/^[−–]/, "-")
+        .replace("٫", ".");
+    const space = (value: string) => value.replace(/[\s\u00a0\u202f]/g, " ").replace("’", "'");
+    const parts = group ? space(plain).split(space(group)) : [];
+    const [first = "", ...others] = parts;
+    const last = others.at(-1) ?? "";
+    if (
+        /^[-+]?[1-9]\d{0,2}$/.test(first) &&
+        others.slice(0, -1).every((part) => /^\d{3}$/.test(part)) &&
+        /^\d{3}([.,]\d+)?$/.test(last)
+    ) {
+        plain = parts.join("");
+    }
+    return /^[-+]?(\d+([.,]\d*)?|[.,]\d+)$/.test(plain) ? Number(plain.replace(",", ".")) + 0 : undefined;
 }
 
 /** Format a level in decibels. */

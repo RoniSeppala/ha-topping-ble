@@ -306,10 +306,13 @@ export function has(card: BaseCard, selector: string): boolean {
     return Boolean(card.shadowRoot?.querySelector(selector));
 }
 
-/** The controls that a person can use, by their name for a screen reader. */
+/** Opens the editor of the PEQ filters. It changes nothing, and is there in every state. */
+export const OPENS_EDITOR = ".open-editor";
+
+/** The controls that a person can change something with, by their name for a screen reader. */
 export function usable(card: BaseCard): (string | null)[] {
     return controlsOf(card)
-        .filter((control) => !control.disabled)
+        .filter((control) => !control.disabled && !control.matches(OPENS_EDITOR))
         .map((control) => control.getAttribute("aria-label"));
 }
 

@@ -30,6 +30,14 @@ export interface HomeAssistant {
     locale?: Locale;
     /** The state of an entity, or another one that it could have, in the user's language. */
     formatEntityState(entity: HassEntity, state?: string): string;
+    /** Missing only in tests. */
+    connection?: {
+        subscribeMessage(
+            callback: (event: unknown) => void,
+            message: { type: string; entity_id: string },
+            options?: { resubscribe?: boolean },
+        ): Promise<() => unknown>;
+    };
     callService(
         domain: string,
         service: string,
@@ -55,6 +63,7 @@ export interface GridOptions {
 export interface FormField {
     name: string;
     required?: boolean;
+    default?: unknown;
     selector: Record<string, unknown>;
 }
 

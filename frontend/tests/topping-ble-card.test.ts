@@ -69,6 +69,12 @@ describe("registration", () => {
                 description: "Works like a remote control, with the buttons A, B, C1 and C2.",
                 ...shared,
             },
+            {
+                type: "topping-ble-peq-card",
+                name: "TOPPING BLE PEQ",
+                description: "Shows and changes the filters of the active PEQ slot, and shows the input level.",
+                ...shared,
+            },
         ]);
     });
 });

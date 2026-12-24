@@ -11,6 +11,7 @@ import {
     type Changes,
     DEVICE,
     type FakeHass,
+    OPENS_EDITOR,
     OTHER_DEVICE,
     SOUND_KEYS,
     choose,
@@ -167,7 +168,7 @@ describe.each(TYPES)("%s", (type) => {
         expect(textOf(card, ".status")).toBe("Standby");
         expect(textOf(card, ".notice")).toContain("The device is in standby");
         const usable = all(card, "button, input, select").filter(
-            (item) => !(item as HTMLButtonElement).disabled,
+            (item) => !(item as HTMLButtonElement).disabled && !item.matches(OPENS_EDITOR),
         );
         expect(usable).toEqual([find(card, ".powerControl")]);
         expect(has(card, "[role=slider]")).toBe(false);
@@ -203,7 +204,7 @@ describe.each(TYPES)("%s", (type) => {
         await card.updateComplete;
         expect(textOf(card, ".notice")).toContain("no connection to Home Assistant");
         for (const item of all(card, "button, input, select")) {
-            expect((item as HTMLButtonElement).disabled).toBe(true);
+            expect((item as HTMLButtonElement).disabled).toBe(!item.matches(OPENS_EDITOR));
             item.click();
         }
         expect(has(card, "input, [role=slider]")).toBe(false);

@@ -35,6 +35,10 @@
         "name": "TOPPING BLE fjernkontroll",
         "description": "Fungerer som en fjernkontroll, med knappene A, B, C1 og C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Viser og endrer filtrene i den aktive PEQ-plassen, og viser inngangsnivået."
+    },
     "offline": "Ikke tilkoblet",
     "unavailable": "Utilgjengelig",
     "tuning": "Lydtilpasning",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM-filtre",
         "enabledCrossfeed": "Forhåndsinnstillinger for crossfeed"
     },
+    "close": "Lukk",
+    "peqEditor": {
+        "open": "Rediger filtre",
+        "channel": "Kanal",
+        "both": "Venstre og høyre",
+        "differ": "Venstre og høyre kanal er forskjellige, så du kan bare endre én av dem om gangen.",
+        "filters": "Filtre",
+        "preamp": "Preamp",
+        "filterName": "Filter {number}",
+        "type": "Type",
+        "types": {
+            "peaking": "Peaking",
+            "low_pass": "Lavpass",
+            "high_pass": "Høypass",
+            "low_shelf": "Lavhylle",
+            "high_shelf": "Høyhylle"
+        },
+        "frequency": "Frekvens",
+        "gain": "Forsterkning",
+        "boost": "Mulig boost: {boost}. Tillatt: {maximum}.",
+        "refused": "Denne endringen sendes ikke, fordi den mulige boosten ville bli over tillatte {maximum}, eller ikke er kjent.",
+        "invalid": "Skriv inn et tall fra {lowest} til {highest}.",
+        "unknown": "Filtrene i den aktive PEQ-plassen er ikke kjent.",
+        "outdated": "Oppdater TOPPING BLE for å endre filtrene. Hvis du allerede har gjort det, start Home Assistant på nytt.",
+        "dacMode": "PEQ kan ikke endres mens modusen for linjeutgangen er DAC.",
+        "failed": "Endringen ble ikke bekreftet. Kortet viser verdiene som enheten sist rapporterte."
+    },
+    "inputLevel": {
+        "title": "Inngangsnivå",
+        "hint": "Signalet før PEQ, lydløs og volum.",
+        "waiting": "Venter på enheten",
+        "freshConnection": "Inngangsnivået krever vedvarende tilkobling. Du kan velge «Vedvarende tilkobling» i innstillingene for TOPPING BLE.",
+        "noData": "Enheten sender ikke noe inngangsnivå akkurat nå."
+    },
     "form": {
         "device_id": "Enhet",
-        "name": "Navn"
+        "name": "Navn",
+        "level": "Vis inngangsnivået"
     },
     "hint": {
         "noDevice": "Velg en TOPPING-enhet i innstillingene for dette kortet.",

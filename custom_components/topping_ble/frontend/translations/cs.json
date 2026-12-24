@@ -35,6 +35,10 @@
         "name": "TOPPING BLE dálkové ovládání",
         "description": "Funguje jako dálkové ovládání, s tlačítky A, B, C1 a C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Zobrazuje a mění filtry aktivního slotu PEQ a zobrazuje vstupní úroveň."
+    },
     "offline": "Nepřipojeno",
     "unavailable": "Nedostupné",
     "tuning": "Ladění zvuku",
@@ -76,9 +80,44 @@
         "enabledFilters": "Filtry PCM",
         "enabledCrossfeed": "Předvolby crossfeedu"
     },
+    "close": "Zavřít",
+    "peqEditor": {
+        "open": "Upravit filtry",
+        "channel": "Kanál",
+        "both": "Levý a pravý",
+        "differ": "Levý a pravý kanál se liší, proto lze měnit vždy jen jeden z nich.",
+        "filters": "Filtry",
+        "preamp": "Preamp",
+        "filterName": "Filtr {number}",
+        "type": "Typ",
+        "types": {
+            "peaking": "Vrcholový",
+            "low_pass": "Dolní propust",
+            "high_pass": "Horní propust",
+            "low_shelf": "Dolní shelf",
+            "high_shelf": "Horní shelf"
+        },
+        "frequency": "Frekvence",
+        "gain": "Zesílení",
+        "boost": "Možné zdůraznění: {boost}. Povoleno: {maximum}.",
+        "refused": "Tato změna se neodesílá, protože její možné zdůraznění by bylo nad povolenou hodnotou {maximum}, nebo není známé.",
+        "invalid": "Zadejte číslo od {lowest} do {highest}.",
+        "unknown": "Filtry aktivního slotu PEQ nejsou známé.",
+        "outdated": "Chcete-li měnit filtry, aktualizujte TOPPING BLE. Pokud jste to už udělali, restartujte Home Assistant.",
+        "dacMode": "PEQ nelze měnit, když je režim linkového výstupu DAC.",
+        "failed": "Změna nebyla potvrzena. Karta zobrazuje hodnoty, které zařízení nahlásilo naposledy."
+    },
+    "inputLevel": {
+        "title": "Vstupní úroveň",
+        "hint": "Signál před PEQ, ztlumením a hlasitostí.",
+        "waiting": "Čeká se na zařízení",
+        "freshConnection": "Vstupní úroveň vyžaduje volbu „Trvalé připojení“. Můžete ji vybrat ve volbách TOPPING BLE.",
+        "noData": "Zařízení momentálně neposílá vstupní úroveň."
+    },
     "form": {
         "device_id": "Zařízení",
-        "name": "Název"
+        "name": "Název",
+        "level": "Zobrazit vstupní úroveň"
     },
     "hint": {
         "noDevice": "Vyberte zařízení TOPPING v nastavení této karty.",

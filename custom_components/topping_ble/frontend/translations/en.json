@@ -35,6 +35,10 @@
         "name": "TOPPING BLE remote",
         "description": "Works like a remote control, with the buttons A, B, C1 and C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Shows and changes the filters of the active PEQ slot, and shows the input level."
+    },
     "offline": "Not connected",
     "unavailable": "Unavailable",
     "tuning": "Audio tuning",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM filters",
         "enabledCrossfeed": "Crossfeed presets"
     },
+    "close": "Close",
+    "peqEditor": {
+        "open": "Edit filters",
+        "channel": "Channel",
+        "both": "Left and right",
+        "differ": "The left and the right channel differ, so you can change only one of them at a time.",
+        "filters": "Filters",
+        "preamp": "Preamp",
+        "filterName": "Filter {number}",
+        "type": "Type",
+        "types": {
+            "peaking": "Peaking",
+            "low_pass": "Low-pass",
+            "high_pass": "High-pass",
+            "low_shelf": "Low shelf",
+            "high_shelf": "High shelf"
+        },
+        "frequency": "Frequency",
+        "gain": "Gain",
+        "boost": "Possible boost: {boost}. Permitted: {maximum}.",
+        "refused": "This change is not sent, because its possible boost would be above the permitted {maximum}, or is not known.",
+        "invalid": "Enter a number from {lowest} to {highest}.",
+        "unknown": "The filters of the active PEQ slot are not known.",
+        "outdated": "To change the filters, update TOPPING BLE. If you have already done that, restart Home Assistant.",
+        "dacMode": "The PEQ cannot be changed while the line out mode is DAC.",
+        "failed": "The change was not confirmed. The card shows the values that the device reported last."
+    },
+    "inputLevel": {
+        "title": "Input level",
+        "hint": "The signal before PEQ, mute and volume.",
+        "waiting": "Waiting for the device",
+        "freshConnection": "The input level needs the persistent connection. You can choose it in the options of TOPPING BLE.",
+        "noData": "The device is not sending an input level at the moment."
+    },
     "form": {
         "device_id": "Device",
-        "name": "Name"
+        "name": "Name",
+        "level": "Show the input level"
     },
     "hint": {
         "noDevice": "Select a TOPPING device in the settings of this card.",

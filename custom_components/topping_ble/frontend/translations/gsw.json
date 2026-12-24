@@ -35,6 +35,10 @@
         "name": "TOPPING BLE Fernbedienig",
         "description": "Funktioniert wie ne Fernbedienig, mit de Chnöpf A, B, C1 und C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Zeigt u änderet d Fiuter vom aktive PEQ-Slot u zeigt der Yygangspegel."
+    },
     "offline": "Nid verbunde",
     "unavailable": "Nid verfüegbar",
     "tuning": "Klangaapassig",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM-Fiuter",
         "enabledCrossfeed": "Crossfeed-Voryystellige"
     },
+    "close": "Schliesse",
+    "peqEditor": {
+        "open": "Fiuter bearbeite",
+        "channel": "Kanal",
+        "both": "Links und rächts",
+        "differ": "Der link u der rächt Kanal sy verschide, drum chasch nume eine ufs Mau ändere.",
+        "filters": "Fiuter",
+        "preamp": "Preamp",
+        "filterName": "Fiuter {number}",
+        "type": "Typ",
+        "types": {
+            "peaking": "Peak",
+            "low_pass": "Tiefpass",
+            "high_pass": "Hochpass",
+            "low_shelf": "Low-Shelf",
+            "high_shelf": "High-Shelf"
+        },
+        "frequency": "Frequänz",
+        "gain": "Verstärkig",
+        "boost": "Müglechi Aahebig: {boost}. Erloubt: {maximum}.",
+        "refused": "Die Änderig wird nid gschickt, wäu ihri müglechi Aahebig über de erloubte {maximum} wär oder nid bekannt isch.",
+        "invalid": "Gib e Zahl vo {lowest} bis {highest} y.",
+        "unknown": "D Fiuter vom aktive PEQ-Slot sy nid bekannt.",
+        "outdated": "Für d Fiuter z ändere, aktualisier TOPPING BLE. Wenn du das scho gmacht hesch, start Home Assistant nöi.",
+        "dacMode": "Der PEQ cha nid gänderet wärde, solang der Line-Out-Modus DAC isch.",
+        "failed": "D Änderig isch nid bestätiget worde. D Charte zeigt d Wärt, wo ds Grät z letscht gmäudet het."
+    },
+    "inputLevel": {
+        "title": "Yygangspegel",
+        "hint": "Ds Signal vor PEQ, Stummschaltig u Lutsterchi.",
+        "waiting": "Warte ufs Grät",
+        "freshConnection": "Der Yygangspegel bruucht d Duurhafti Verbindig. Du chasch se i de Optione vo TOPPING BLE uswähle.",
+        "noData": "Ds Grät schickt im Momänt ke Yygangspegel."
+    },
     "form": {
         "device_id": "Grät",
-        "name": "Name"
+        "name": "Name",
+        "level": "Yygangspegel aazeige"
     },
     "hint": {
         "noDevice": "Wäu i de Yystellige vo dere Charte es TOPPING-Grät us.",

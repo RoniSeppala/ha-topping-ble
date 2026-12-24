@@ -35,6 +35,10 @@
         "name": "TOPPING BLE Fernbedienung",
         "description": "Funktioniert wie eine Fernbedienung, mit den Tasten A, B, C1 und C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Zeigt und ändert die Filter des aktiven PEQ-Slots und zeigt den Eingangspegel."
+    },
     "offline": "Nicht verbunden",
     "unavailable": "Nicht verfügbar",
     "tuning": "Klanganpassung",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM-Filter",
         "enabledCrossfeed": "Crossfeed-Voreinstellungen"
     },
+    "close": "Schließen",
+    "peqEditor": {
+        "open": "Filter bearbeiten",
+        "channel": "Kanal",
+        "both": "Links und rechts",
+        "differ": "Der linke und der rechte Kanal unterscheiden sich, daher kannst du nur jeweils einen von beiden ändern.",
+        "filters": "Filter",
+        "preamp": "Preamp",
+        "filterName": "Filter {number}",
+        "type": "Typ",
+        "types": {
+            "peaking": "Peak",
+            "low_pass": "Tiefpass",
+            "high_pass": "Hochpass",
+            "low_shelf": "Low-Shelf",
+            "high_shelf": "High-Shelf"
+        },
+        "frequency": "Frequenz",
+        "gain": "Verstärkung",
+        "boost": "Mögliche Anhebung: {boost}. Erlaubt: {maximum}.",
+        "refused": "Diese Änderung wird nicht gesendet, weil ihre mögliche Anhebung über den erlaubten {maximum} läge oder nicht bekannt ist.",
+        "invalid": "Gib eine Zahl von {lowest} bis {highest} ein.",
+        "unknown": "Die Filter des aktiven PEQ-Slots sind nicht bekannt.",
+        "outdated": "Um die Filter zu ändern, aktualisiere TOPPING BLE. Falls du das schon getan hast, starte Home Assistant neu.",
+        "dacMode": "Der PEQ kann nicht geändert werden, solange der Line-Out-Modus DAC ist.",
+        "failed": "Die Änderung wurde nicht bestätigt. Die Karte zeigt die Werte, die das Gerät zuletzt gemeldet hat."
+    },
+    "inputLevel": {
+        "title": "Eingangspegel",
+        "hint": "Das Signal vor PEQ, Stummschaltung und Lautstärke.",
+        "waiting": "Warten auf das Gerät",
+        "freshConnection": "Für den Eingangspegel ist die Option „Dauerhafte Verbindung“ nötig. Du kannst sie in den Optionen von TOPPING BLE wählen.",
+        "noData": "Das Gerät sendet im Moment keinen Eingangspegel."
+    },
     "form": {
         "device_id": "Gerät",
-        "name": "Name"
+        "name": "Name",
+        "level": "Eingangspegel anzeigen"
     },
     "hint": {
         "noDevice": "Wähle in den Einstellungen dieser Karte ein TOPPING-Gerät aus.",

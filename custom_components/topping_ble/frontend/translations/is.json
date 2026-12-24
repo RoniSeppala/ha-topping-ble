@@ -35,6 +35,10 @@
         "name": "TOPPING BLE fjarstýring",
         "description": "Virkar eins og fjarstýring, með hnöppunum A, B, C1 og C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Sýnir og breytir síunum í virka PEQ-hólfinu og sýnir inntaksstyrk."
+    },
     "offline": "Ekki tengt",
     "unavailable": "Ekki tiltækt",
     "tuning": "Hljóðstillingar",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM-síur",
         "enabledCrossfeed": "Crossfeed-forstillingar"
     },
+    "close": "Loka",
+    "peqEditor": {
+        "open": "Breyta síum",
+        "channel": "Rás",
+        "both": "Vinstri og hægri",
+        "differ": "Vinstri og hægri rásin eru ólíkar, svo þú getur aðeins breytt annarri þeirra í einu.",
+        "filters": "Síur",
+        "preamp": "Formögnun",
+        "filterName": "Sía {number}",
+        "type": "Gerð",
+        "types": {
+            "peaking": "Bjöllusía",
+            "low_pass": "Lághleypisía",
+            "high_pass": "Háhleypisía",
+            "low_shelf": "Lág hillusía",
+            "high_shelf": "Há hillusía"
+        },
+        "frequency": "Tíðni",
+        "gain": "Mögnun",
+        "boost": "Möguleg hækkun: {boost}. Leyfð: {maximum}.",
+        "refused": "Þessi breyting er ekki send, því möguleg hækkun hennar færi yfir leyfðu mörkin {maximum} eða er ekki þekkt.",
+        "invalid": "Sláðu inn tölu frá {lowest} til {highest}.",
+        "unknown": "Síurnar í virka PEQ-hólfinu eru ekki þekktar.",
+        "outdated": "Uppfærðu TOPPING BLE til að breyta síunum. Ef þú hefur þegar gert það skaltu endurræsa Home Assistant.",
+        "dacMode": "Ekki er hægt að breyta PEQ meðan hamur línuúttaks er DAC.",
+        "failed": "Breytingin var ekki staðfest. Spjaldið sýnir gildin sem tækið tilkynnti síðast."
+    },
+    "inputLevel": {
+        "title": "Inntaksstyrkur",
+        "hint": "Merkið á undan PEQ, þöggun og hljóðstyrk.",
+        "waiting": "Beðið eftir tækinu",
+        "freshConnection": "Inntaksstyrkurinn krefst viðvarandi tengingar. Þú getur valið hana í valkostum TOPPING BLE.",
+        "noData": "Tækið sendir engan inntaksstyrk eins og er."
+    },
     "form": {
         "device_id": "Tæki",
-        "name": "Nafn"
+        "name": "Nafn",
+        "level": "Sýna inntaksstyrk"
     },
     "hint": {
         "noDevice": "Veldu TOPPING-tæki í stillingum þessa spjalds.",

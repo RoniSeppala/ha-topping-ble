@@ -35,6 +35,10 @@
         "name": "TOPPING BLE שלט רחוק",
         "description": "פועל כמו שלט רחוק, עם הלחצנים A, B, C1 ו-C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "מציג ומשנה את המסננים של משבצת ה-PEQ הפעילה, ומציג את רמת הכניסה."
+    },
     "offline": "לא מחובר",
     "unavailable": "לא זמין",
     "tuning": "כוונון שמע",
@@ -76,9 +80,44 @@
         "enabledFilters": "מסנני PCM",
         "enabledCrossfeed": "פריסטים של Crossfeed"
     },
+    "close": "סגירה",
+    "peqEditor": {
+        "open": "עריכת מסננים",
+        "channel": "ערוץ",
+        "both": "שמאל וימין",
+        "differ": "הערוץ השמאלי והערוץ הימני שונים זה מזה, ולכן אפשר לשנות רק אחד מהם בכל פעם.",
+        "filters": "מסננים",
+        "preamp": "קדם-הגבר",
+        "filterName": "מסנן {number}",
+        "type": "סוג",
+        "types": {
+            "peaking": "פעמון",
+            "low_pass": "מעביר נמוכים",
+            "high_pass": "מעביר גבוהים",
+            "low_shelf": "מדף נמוכים",
+            "high_shelf": "מדף גבוהים"
+        },
+        "frequency": "תדר",
+        "gain": "הגברה",
+        "boost": "חיזוק אפשרי: {boost}. מותר: {maximum}.",
+        "refused": "השינוי הזה לא נשלח, כי החיזוק האפשרי שלו יהיה מעל {maximum} המותרים, או שאינו ידוע.",
+        "invalid": "יש להזין מספר מ-{lowest} עד {highest}.",
+        "unknown": "המסננים של משבצת ה-PEQ הפעילה אינם ידועים.",
+        "outdated": "כדי לשנות את המסננים, יש לעדכן את TOPPING BLE. אם כבר עשית זאת, יש להפעיל מחדש את Home Assistant.",
+        "dacMode": "לא ניתן לשנות את ה-PEQ כל עוד מצב יציאת הקו הוא DAC.",
+        "failed": "השינוי לא אושר. הכרטיס מציג את הערכים שהמכשיר דיווח לאחרונה."
+    },
+    "inputLevel": {
+        "title": "רמת כניסה",
+        "hint": "האות לפני PEQ, השתקה ועוצמת הקול.",
+        "waiting": "ממתינים למכשיר",
+        "freshConnection": "רמת הכניסה דורשת חיבור קבוע. אפשר לבחור בו באפשרויות של TOPPING BLE.",
+        "noData": "המכשיר לא שולח כרגע רמת כניסה."
+    },
     "form": {
         "device_id": "מכשיר",
-        "name": "שם"
+        "name": "שם",
+        "level": "הצגת רמת הכניסה"
     },
     "hint": {
         "noDevice": "יש לבחור מכשיר TOPPING בהגדרות הכרטיס הזה.",

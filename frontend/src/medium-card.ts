@@ -1,21 +1,12 @@
-import { type TemplateResult, html, nothing, svg } from "lit";
+import { type TemplateResult, html, nothing } from "lit";
 
+import { renderCurve } from "./curve-view";
 import { type EntityRole, isPending } from "./entities";
-import { type PeqResponse, readResponse, sameResponse, sample } from "./peq-curve";
+import { type PeqResponse, readResponse, sameResponse } from "./peq-curve";
 import { THEMED_ROLES, ThemedCard, checkPeqNames, withPeqNames } from "./themed-card";
-import { fill, formatDb, formatNumber, text } from "./text";
+import { text } from "./text";
 import type { CardConfig, ConfigForm, GridOptions } from "./types";
 import { isValue } from "./values";
-
-const WIDTH = 240;
-const HEIGHT = 84;
-const POINTS = 121;
-const GRID = [
-    [20, 20, ""],
-    [100, 100, ""],
-    [1000, 1, "k"],
-    [10_000, 10, "k"],
-] as const;
 
 /** Adds the PEQ, high gain and crossfeed. */
 export class ToppingBleMediumCard extends ThemedCard {
@@ -158,48 +149,6 @@ export class ToppingBleMediumCard extends ThemedCard {
         const off = this._entity("peqControl")?.state === "off";
         const flat: PeqResponse = { gain: 0, filters: [] };
         const channels = off ? [flat] : sameResponse(left, right) ? [left] : [left, right];
-        const levels = channels.map((channel) => sample(channel, POINTS));
-        const all = levels.flat();
-        const highest = Math.max(...all);
-        const lowest = Math.min(...all);
-        // At least 6 dB in each direction, in steps of 3 dB.
-        const scale = Math.max(6, Math.ceil(Math.max(highest, -lowest) / 3) * 3);
-        const y = (level: number) => HEIGHT / 2 - (level / scale) * (HEIGHT / 2 - 6);
-        const x = (hz: number) => (Math.log10(hz / 20) / 3) * WIDTH;
-        const db = (level: number) => formatDb(level, undefined, this.hass?.locale);
-        const number = (value: number) => formatNumber(value, 0, 0, this.hass?.locale);
-        const path = (points: number[]) =>
-            points
-                .map(
-                    (level, i) =>
-                        `${i ? "L" : "M"}${((i / (POINTS - 1)) * WIDTH).toFixed(1)} ${y(level).toFixed(1)}`,
-                )
-                .join("");
-        const first = path(levels[0] as number[]);
-        return html`<figure class="curve ${off ? "dimmed" : ""}">
-            <svg
-                viewBox="0 0 ${WIDTH} ${HEIGHT}"
-                preserveAspectRatio="none"
-                role="img"
-                aria-label=${off ? `${text.curve}: ${text.off}` : fill(text.curveOf, { highest: db(highest), lowest: db(lowest) })}
-            >
-                ${GRID.slice(1).map(
-                    ([hz]) =>
-                        svg`<line class="grid" x1=${x(hz)} x2=${x(hz)} y1="0" y2=${HEIGHT}></line>`,
-                )}
-                <line class="grid" x1="0" x2=${WIDTH} y1=${HEIGHT / 2} y2=${HEIGHT / 2}></line>
-                <path class="area" d="${first}L${WIDTH} ${HEIGHT / 2}L0 ${HEIGHT / 2}Z"></path>
-                ${levels[1] ? svg`<path class="line second" d=${path(levels[1])}></path>` : nothing}
-                <path class="line" d=${first}></path>
-            </svg>
-            <span class="scale top" aria-hidden="true">+${number(scale)}</span>
-            <span class="scale bottom" aria-hidden="true">${number(-scale)} dB</span>
-            <figcaption aria-hidden="true">
-                ${GRID.map(
-                    ([hz, value, unit]) =>
-                        html`<span style="--at: ${x(hz) / WIDTH}">${number(value)}${unit}</span>`,
-                )}
-            </figcaption>
-        </figure>`;
+        return renderCurve({ channels, off, locale: this.hass?.locale });
     }
 }

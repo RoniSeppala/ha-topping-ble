@@ -35,6 +35,10 @@
         "name": "TOPPING BLE 遙控器",
         "description": "使用方式如同遙控器，具有按鈕 A、B、C1 和 C2。"
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "顯示並變更目前 PEQ 儲位的濾波器，並顯示輸入電平。"
+    },
     "offline": "未連線",
     "unavailable": "不可用",
     "tuning": "音訊調校",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM 濾波器",
         "enabledCrossfeed": "交叉饋送預置"
     },
+    "close": "關閉",
+    "peqEditor": {
+        "open": "編輯濾波器",
+        "channel": "聲道",
+        "both": "左和右",
+        "differ": "左右聲道不一致，因此一次只能變更其中一個。",
+        "filters": "濾波器",
+        "preamp": "前級增益",
+        "filterName": "濾波器 {number}",
+        "type": "類型",
+        "types": {
+            "peaking": "峰值",
+            "low_pass": "低通",
+            "high_pass": "高通",
+            "low_shelf": "低頻擱架",
+            "high_shelf": "高頻擱架"
+        },
+        "frequency": "頻率",
+        "gain": "增益",
+        "boost": "可能的增幅：{boost}。允許：{maximum}。",
+        "refused": "此變更不會傳送，因為它可能的增幅會高於允許的 {maximum}，或無法得知。",
+        "invalid": "請輸入 {lowest} 到 {highest} 之間的數字。",
+        "unknown": "目前 PEQ 儲位的濾波器未知。",
+        "outdated": "若要變更濾波器，請更新 TOPPING BLE。如果已經更新，請重新啟動 Home Assistant。",
+        "dacMode": "線路輸出模式為 DAC 時，無法變更 PEQ。",
+        "failed": "變更未獲確認。卡片顯示的是裝置最後回報的值。"
+    },
+    "inputLevel": {
+        "title": "輸入電平",
+        "hint": "經過 PEQ、靜音和音量之前的訊號。",
+        "waiting": "正在等待裝置",
+        "freshConnection": "輸入電平需要持續連線。您可以在 TOPPING BLE 的選項中選擇它。",
+        "noData": "裝置目前沒有傳送輸入電平。"
+    },
     "form": {
         "device_id": "裝置",
-        "name": "名稱"
+        "name": "名稱",
+        "level": "顯示輸入電平"
     },
     "hint": {
         "noDevice": "請在此面板的設定中選擇一台 TOPPING 裝置。",

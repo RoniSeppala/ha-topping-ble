@@ -3,6 +3,7 @@ import { type TemplateResult, html, nothing } from "lit";
 import { CROSSFEED_PRESETS } from "./crossfeed";
 import type { EntityRole } from "./entities";
 import { DialCard } from "./dial";
+import type { PeqEditor } from "./peq-editor";
 import {
     ACTION_ROLES,
     type Choice,
@@ -42,6 +43,10 @@ export class ToppingBleExpandedCard extends DialCard {
     /** Lists of enabled choices that were sent and not confirmed yet. */
     private _wantedChoices: Partial<Record<ChoiceGroup, string[]>> = {};
 
+    private readonly _editor: PeqEditor = this._createEditor();
+    /** Whether the dialog with the editor is open. */
+    private _editing = false;
+
     static override getConfigForm(): ConfigForm {
         return withPeqNames(super.getConfigForm());
     }
@@ -61,13 +66,84 @@ export class ToppingBleExpandedCard extends DialCard {
     protected override _findEntities(): void {
         super._findEntities();
         this._wantedChoices = {};
+        this._editor.reset();
+        this._dialog?.close();
+    }
+
+    override disconnectedCallback(): void {
+        super.disconnectedCallback();
+        this._closed();
+    }
+
+    private get _dialog(): HTMLDialogElement | null | undefined {
+        return this.shadowRoot?.querySelector("dialog");
+    }
+
+    private async _openEditor(): Promise<void> {
+        this._editing = true;
+        this.requestUpdate();
+        await this.updateComplete;
+        const dialog = this._dialog;
+        if (dialog?.isConnected && !dialog.open) {
+            // The browser moves the focus into it, keeps it there, and returns it afterwards.
+            dialog.showModal();
+        }
+    }
+
+    private _closed(): void {
+        this._editing = false;
+        this._editor.letGo();
+    }
+
+    /** The button, and below it what became of a change that was running when the dialog closed. */
+    private _renderEditorButton(): TemplateResult {
+        return html`<div class="panel stacked edit-peq">
+            <button type="button" class="open-editor" @click=${this._openEditor}>
+                <ha-icon icon="mdi:tune-variant" aria-hidden="true"></ha-icon>
+                <span>${text.peqEditor.open}</span>
+            </button>
+            ${this._editing ? nothing : this._editor.renderStatus()}
+        </div>`;
+    }
+
+    private _renderEditor(): TemplateResult {
+        const slot = this._value("peqSlotControl");
+        return html`<dialog
+            aria-label=${text.peqEditor.open}
+            @cancel=${() => this._editor.letGo()}
+            @close=${this._closed}
+        >
+            ${this._editing
+                ? html`<div class="${this.contentClass()} editor-content">
+                      <div class="header">
+                          <div class="titles">
+                              <h2 class="name">${text.peqEditor.open}</h2>
+                              ${slot === undefined
+                                  ? nothing
+                                  : html`<div class="status">${this._slotName(slot)}</div>`}
+                          </div>
+                          <button
+                              type="button"
+                              class="round close"
+                              aria-label=${text.close}
+                              title=${text.close}
+                              @click=${() => this._dialog?.close()}
+                          >
+                              <ha-icon icon="mdi:close" aria-hidden="true"></ha-icon>
+                          </button>
+                      </div>
+                      ${this._editor.render()}
+                  </div>`
+                : nothing}
+        </dialog>`;
     }
 
     protected override renderContent(name: string): TemplateResult {
         return html`${this._renderHeader(name)} ${this._renderDial()} ${this._renderSteps()}
             ${this._renderTiles("input", text.input)} ${this._renderTiles("output", text.output)}
             ${this._renderSound()} ${this._renderActions()} ${this._renderDisplay()}
-            ${this._renderAvailableChoices()}`;
+            ${this._renderAvailableChoices()}
+            ${this._has("peqBoost") ? this._renderEditor() : nothing}`;
     }
 
     private _renderTiles(route: "input" | "output", label: string): TemplateResult {
@@ -129,11 +205,12 @@ export class ToppingBleExpandedCard extends DialCard {
                   </div>`
                 : nothing,
         ].filter((item) => item !== nothing);
-        return top.length + bottom.length === 0
+        return top.length + bottom.length === 0 && !this._has("peqBoost")
             ? nothing
             : html`<div class="group sound">
                   <div class="label">${text.sound}</div>
                   ${top.length ? html`<div class="panels two">${top}</div>` : nothing}
+                  ${this._has("peqBoost") ? this._renderEditorButton() : nothing}
                   ${bottom.length ? html`<div class="panels three">${bottom}</div>` : nothing}
               </div>`;
     }
