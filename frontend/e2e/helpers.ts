@@ -42,7 +42,10 @@ const SLOTS = ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7"];
 export const SOUND: typeof AWAKE = {
     "sensor.sampling_rate": ["96"],
     "sensor.headphone_gain": ["Low"],
-    "sensor.peq_boost": ["1.5", { slot: 2, left: CHANNEL, right: CHANNEL }],
+    "sensor.peq_boost": [
+        "1.5",
+        { slot: 2, left: CHANNEL, right: CHANNEL, names: { EQ1: "Timeless II", EQ2: "Bright" } },
+    ],
     "switch.peq_control": ["on"],
     "select.peq_index_control": ["EQ2", { options: SLOTS }],
     "select.headphone_gain_control": ["Low", { options: ["Low", "High"] }],

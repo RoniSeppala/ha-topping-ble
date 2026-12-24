@@ -264,6 +264,8 @@ test("does not wrap the dial from quiet to loud", async ({ page }) => {
 
 test("shows the present choices as soon as it is drawn", async ({ page }) => {
     const card = await openCard(page, "topping-ble-expanded-card");
+    // The name of the profile on the device.
+    await expect(card.locator("#peqSlotControl option:checked")).toHaveText("Bright (EQ2)");
     const values = await card.evaluate(async (element) => {
         type Card = HTMLElement & {
             hass: unknown;

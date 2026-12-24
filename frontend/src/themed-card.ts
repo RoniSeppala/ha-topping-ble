@@ -452,9 +452,19 @@ export abstract class ThemedCard extends BaseCard {
     protected _renderPeqList(label: string): TemplateResult {
         const own = this._config?.peq_names;
         return this._renderEntityList("peqSlotControl", label, "enabledPeqSlots", (slot) => {
-            const name = own?.[slot]?.trim();
+            const name = own?.[slot]?.trim() || this._profileName(slot);
             return name ? fill(text.peqName, { name, slot }) : this._format("peqSlotControl", slot);
         });
+    }
+
+    /** The name of a PEQ profile on the device, which is free text of the user. */
+    private _profileName(slot: string): string | undefined {
+        const names = this._entity("peqBoost")?.attributes["names"];
+        const name =
+            typeof names === "object" && names !== null && Object.hasOwn(names, slot)
+                ? (names as Record<string, unknown>)[slot]
+                : undefined;
+        return typeof name === "string" ? name.trim() : undefined;
     }
 
     protected _renderFilterList(): TemplateResult {

@@ -366,7 +366,7 @@ peq_names:
 | --- | --- | --- |
 | `device_id` | Yes | The DX5 II to control. The card finds the entities itself, also if you renamed them |
 | `name` | No | Another title. Without it, the card shows the name of the device |
-| `peq_names` | No | Your own names for the PEQ slots EQ1 to EQ7. Only for the medium and expanded cards. The names stay in the card and are not sent to the device |
+| `peq_names` | No | Other names for the PEQ slots EQ1 to EQ7. Only for the medium and expanded cards. Without them, the cards show the names of the profiles on the device. The names stay in the card and are not sent to the device |
 
 How the cards behave:
 
@@ -382,6 +382,7 @@ How the cards behave:
 What the cards show:
 
 - **Inputs, outputs, PEQ slots, PCM filters and crossfeed presets:** only the ones that are enabled on the device, and always the one in use.
+- **PEQ slots** have the name of the profile on the device and the number of the slot, for example "Timeless II (EQ1)". A name in `peq_names` replaces it. A slot without a name shows only its number, and so do all slots while the names are [not known](#peq-slot-and-filters).
 - **PEQ curve:** calculated from the filters of the active slot, so it is not a measurement. It is flat while the PEQ is off, and hidden if the slot has a filter that the integration does not know. A second, dashed line appears if left and right differ.
 - **PEQ with Off and On side by side:** the device has not yet reported whether the PEQ is on. Choose one of them to set it.
 - **High gain** has a warning colour, because headphones are louder with it at the same volume setting.
