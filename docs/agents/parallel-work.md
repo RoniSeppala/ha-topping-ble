@@ -69,9 +69,20 @@ uv sync --locked
 - Branch prefixes are listed in [CONTRIBUTING.md](../../CONTRIBUTING.md#development-workflow-and-pull-requests).
 - Each worktree has its own `.venv`. Sharing the uv cache is fine.
 - Never edit files in, or switch branches of, another agent's worktree or the main checkout.
-- Manage the complete lifecycle of your task worktree. Retain it while implementation, review, CI, handoff or follow-up verification requires it. Once the task is complete, check that there is no unpublished work or private material requiring preservation, remove your disposable environments and temporary artefacts, then remove the worktree using `git worktree remove <worktree-path>` or the coding tool's equivalent.
-- After verifying that the PR was successfully merged and the local branch contains no unpublished commits, delete the branch with `git branch -d <branch>`. For a squash merge, verify the merged PR's final head SHA against the local branch tip before using `git branch -D <branch>` if Git rejects the normal deletion. Preserve unfinished or abandoned work until its disposition is agreed. Report cleanup or any blocker. Routine cleanup of completed task worktrees requires no further maintainer instruction.
 - Local-only paths (`.venv`, `.venv-ha`, `.captures`, caches) are ignored by git. Do not commit them and do not copy captures between worktrees.
+
+### Clean up
+
+Clean up your own task without asking, then report it. Do not ask for permission first or leave it to the maintainer.
+
+1. **When CI has passed:** remove the temporary files, containers and other disposable environments you created. Keep the worktree and branch for review and follow-up. Say that they will be removed after the merge.
+2. **When the PR is merged:** remove the worktree and the local branch. Check the PR state yourself with `gh pr view <PR> --json state,headRefOid` whenever the session continues after CI. A task without a PR is done when its result is delivered.
+    - First check that the worktree has no uncommitted or unpublished work and no private material that must be kept, such as captures.
+    - Run `git worktree remove <worktree-path>` from outside the worktree, or use the coding tool's equivalent.
+    - Delete the branch with `git branch -d <branch>`. Git may reject this after a squash merge. Use `git branch -D <branch>` only if the PR is merged and its `headRefOid` equals the local branch tip.
+3. **Afterwards:** report what you removed, what you kept and why.
+
+If a check fails, keep the affected item and report the blocker. Never force the removal of a worktree. Keep unfinished or abandoned work until the maintainer has decided what happens to it. Never clean up another contributor's worktree or branch.
 
 ## 3. Respect file ownership
 
