@@ -27,15 +27,19 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     from homeassistant.components.http import StaticPathConfig
     from homeassistant.loader import async_get_integration
 
-    from .const import CARD_URL, DOMAIN
+    from .const import CARD_TRANSLATIONS_URL, CARD_URL, DOMAIN
     from .services import async_setup_services
 
     async_setup_services(hass)
-    card = Path(__file__).parent / "frontend" / "topping-ble-card.js"
+    files = Path(__file__).parent / "frontend"
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(CARD_URL, str(card), False)]
+        [
+            StaticPathConfig(CARD_URL, str(files / "topping-ble-card.js"), False),
+            StaticPathConfig(CARD_TRANSLATIONS_URL, str(files / "translations"), False),
+        ]
     )
-    # The version makes browsers load the new card after an update.
+    # The version makes browsers load the new card after an update. The card asks
+    # for its texts with the same version.
     integration = await async_get_integration(hass, DOMAIN)
     add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}")
     return True

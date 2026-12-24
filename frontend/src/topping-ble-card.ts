@@ -7,7 +7,7 @@ import { isPending, withValue } from "./entities";
 import { ToppingBleExpandedCard } from "./expanded-card";
 import { ToppingBleMediumCard } from "./medium-card";
 import { styles } from "./styles";
-import { text } from "./text";
+import { text, useLanguage } from "./text";
 import type { GridOptions, HassEntity } from "./types";
 import { type VolumeRange, stepTarget } from "./volume";
 
@@ -174,37 +174,34 @@ function renderUnconfirmed(pending: boolean): TemplateResult | typeof nothing {
 }
 
 // The module can be loaded more than once, for example after an update.
-for (const [type, element, name, description] of [
-    ["topping-ble-card", ToppingBleCard, text.card.name, text.card.description],
-    [
-        "topping-ble-compact-card",
-        ToppingBleCompactCard,
-        text.compactCard.name,
-        text.compactCard.description,
-    ],
-    [
-        "topping-ble-medium-card",
-        ToppingBleMediumCard,
-        text.mediumCard.name,
-        text.mediumCard.description,
-    ],
-    [
-        "topping-ble-expanded-card",
-        ToppingBleExpandedCard,
-        text.expandedCard.name,
-        text.expandedCard.description,
-    ],
+for (const [type, element, texts] of [
+    ["topping-ble-card", ToppingBleCard, "card"],
+    ["topping-ble-compact-card", ToppingBleCompactCard, "compactCard"],
+    ["topping-ble-medium-card", ToppingBleMediumCard, "mediumCard"],
+    ["topping-ble-expanded-card", ToppingBleExpandedCard, "expandedCard"],
 ] as const) {
     if (!customElements.get(type)) {
         customElements.define(type, element);
         window.customCards ??= [];
         window.customCards.push({
             type,
-            name,
-            description,
+            // The picker reads these when it opens, in the language of that moment.
+            get name() {
+                return text[texts].name;
+            },
+            get description() {
+                return text[texts].description;
+            },
             documentationURL: "https://github.com/RoniSeppala/ha-topping-ble",
             // The picker shows the card with the configuration of getStubConfig().
             preview: true,
         });
     }
 }
+
+// Home Assistant marks the page with its language. Without a card on the dashboard,
+// nothing else tells the picker which language to use.
+new MutationObserver(() => useLanguage(document.documentElement.lang)).observe(
+    document.documentElement,
+    { attributeFilter: ["lang"] },
+);

@@ -10,6 +10,7 @@ from homeassistant.setup import async_setup_component
 from pytest_homeassistant.typing import (  # type: ignore[import-untyped]
     ClientSessionGenerator,
 )
+from yarl import URL
 
 from custom_components.topping_ble.const import CONF_MONITORING_ENABLED, DOMAIN
 
@@ -36,9 +37,38 @@ async def test_card_is_served(
     assert response.content_type in ("text/javascript", "application/javascript")
     card = COMPONENT / "frontend/topping-ble-card.js"
     assert await response.read() == card.read_bytes()
-    # Only the card itself is public.
+    # Only the card and its texts are public.
     for path in ("/topping_ble/", "/topping_ble/manifest.json"):
         assert (await client.get(path)).status == 404
+
+
+async def test_card_texts_are_served(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    hass_client_no_auth: ClientSessionGenerator,
+) -> None:
+    """The card finds the file of a language next to itself."""
+    assert await async_setup_component(hass, DOMAIN, {})
+    client = await hass_client_no_auth()
+    folder = COMPONENT / "frontend/translations"
+    files = sorted(folder.glob("*.json"))
+    assert files
+    for file in files:
+        response = await client.get(
+            f"/topping_ble/translations/{file.name}?v={VERSION}"
+        )
+        assert response.status == 200
+        assert response.content_type == "application/json"
+        assert await response.read() == file.read_bytes()
+    # A missing language has to be an error, so that the card shows English.
+    assert (await client.get("/topping_ble/translations/xx.json")).status == 404
+    # The folder shows no list of its files, and nothing outside it.
+    assert (await client.get("/topping_ble/translations/")).status in (403, 404)
+    for path in ("%2e%2e/LICENSE-lit.txt", "..%2f..%2fmanifest.json"):
+        response = await client.get(
+            URL(f"/topping_ble/translations/{path}", encoded=True)
+        )
+        assert response.status in (400, 403, 404)
 
 
 async def test_card_without_a_reachable_device(

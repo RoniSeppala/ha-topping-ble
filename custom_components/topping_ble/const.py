@@ -2,6 +2,8 @@
 
 DOMAIN = "topping_ble"
 CARD_URL = f"/{DOMAIN}/topping-ble-card.js"
+# The card looks for its texts in this folder next to itself.
+CARD_TRANSLATIONS_URL = f"/{DOMAIN}/translations"
 
 CONF_POLLING_MODE = "polling_mode"
 CONF_MONITORING_ENABLED = "monitoring_enabled"

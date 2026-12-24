@@ -3,7 +3,7 @@ import { type TemplateResult, html, nothing, svg } from "lit";
 import { type EntityRole, isPending } from "./entities";
 import { type PeqResponse, readResponse, sameResponse, sample } from "./peq-curve";
 import { THEMED_ROLES, ThemedCard, checkPeqNames, withPeqNames } from "./themed-card";
-import { formatDb, text } from "./text";
+import { fill, formatDb, text } from "./text";
 import type { CardConfig, ConfigForm, GridOptions } from "./types";
 import { isValue } from "./values";
 
@@ -205,7 +205,7 @@ export class ToppingBleMediumCard extends ThemedCard {
                 viewBox="0 0 ${WIDTH} ${HEIGHT}"
                 preserveAspectRatio="none"
                 role="img"
-                aria-label=${off ? `${text.curve}: ${text.off}` : text.curveOf(db(highest), db(lowest))}
+                aria-label=${off ? `${text.curve}: ${text.off}` : fill(text.curveOf, { highest: db(highest), lowest: db(lowest) })}
             >
                 ${GRID.slice(1).map(
                     ([hz]) =>
