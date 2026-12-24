@@ -26,6 +26,15 @@ Agents and people both maintain this file. It is exempt from the overlap checks 
 
 Task numbers are stable identifiers: do not renumber when tasks move or finish. Status values: `planned`, `in progress (#PR)`, `blocked (reason)`, `done (#PR)`. Hardware: `yes` means a supervised DX5 II session ([hardware testing](agents/parallel-work.md#5-hardware-testing)).
 
+## Settled decisions
+
+The maintainer decided these on 24 December 2026. Do not plan or propose them again without new evidence.
+
+- **New installations keep the present default options.** This includes those that affect safety: control is off, and the volume limits start at −50 dB. Existing installations keep their settings.
+- **The power and mute sensors stay**, although the control switches show the same state. The sensors also work while control is off, and removing them would break automations.
+- **No reconfigure flow.** The review against the quality scale in [Phase 4](#phase-4-polish-before-10) lists it as an exception.
+- **No entity overrides in the cards.** A card is set up by its device.
+
 ## Phase 1: finished
 
 Phase 1 ends with v0.7.1, the first release without the pre-release flag. Its tasks are under [Done](#done). The rules below apply to every later change of the cards.
@@ -36,7 +45,7 @@ The architecture follows the maintainer's decision in [#67](https://github.com/R
 
 - npm with a committed lockfile and `npm ci`, because npm needs no tool beyond Node itself.
 - esbuild as the only bundler, because it adds the fewest dependencies.
-- Configuration by device, with the native form editor (`getConfigForm`). Optional entity overrides are left for later, because the entity keys are fixed by a test.
+- Configuration by device, with the native form editor (`getConfigForm`). There are [no entity overrides](#settled-decisions), because the entity keys are fixed by a test.
 - The cache-busting version comes from `manifest.json` at registration (`?v=<version>`), so release preparation never needs a Node rebuild.
 
 Every tool version was checked against its upstream source, not taken from the proposal.
@@ -49,7 +58,6 @@ Safety invariants for every card task:
 
 ## Phase 2: medium term
 
-- **Review the default options**: decide again which values suit a new installation, now that the controls and the card are tested. This covers monitoring, polling interval, device control, the volume limits and the changes that can recall a louder level. New installations already start in persistent mode ([#147](https://github.com/RoniSeppala/ha-topping-ble/issues/147)). Existing installations keep their settings. The maintainer decides about the defaults that affect safety.
 - **One design for all cards, and two new ones** ([#152](https://github.com/RoniSeppala/ha-topping-ble/issues/152)): the issue lists where the cards differ today.
     - The same header on every card: icon, name, power button, and a status line with the online dot, input and sampling rate in the same place. Controls that look the same behave the same, built from shared parts.
     - A **remote** card that works like a remote control, and a minimal **dial** card with the large volume dial of the expanded card.
@@ -72,14 +80,13 @@ Everything the official app offers that the integration does not control yet.
 Coarse and expected to change.
 
 - PEQ band editing, and profile import and export. The filters can already be [read](usage.md#peq-slot-and-filters).
-- More for the cards: optional entity overrides; VU or FFT display from the [live meter stream](protocol.md#live-meter-stream), which Home Assistant can [start without the app](protocol.md#live-meter-stream).
+- More for the cards: VU or FFT display from the [live meter stream](protocol.md#live-meter-stream), which Home Assistant can [start without the app](protocol.md#live-meter-stream).
 - Translatable text: connection modes, sensor states and error messages are hard-coded in English. The translations in [Phase 4](#phase-4-polish-before-10) need this first.
-- Repair issues and a reconfigure flow.
+- Repair issues.
 - **Review possible BLE authentication**: after the DAC was without power, it may answer Home Assistant only when the TOPPING app [has connected once](usage.md#after-the-dac-was-without-power). Decide whether the integration should ever handle this itself, including the legal side and how a secret would be stored. Nothing is implemented until the maintainer decides. Also check whether a short power cut has the same effect ([#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158)).
 - **Other firmware versions of the DX5 II**: control is allowed only with V2.63 (Bluetooth firmware 1.04), because nothing else has been tested. This is a precaution, not a known limit of the device. Collect the versions and status fields that users report, compare them with the known ones, and decide how a version is added: after a supervised test, or with an option that states the risk (maintainer decision, because it affects safety). TOPPING offers a downgrade to V2.31, so an older version could also be tested on the maintainer's device, if the maintainer decides that this is worth the risk ([#150](https://github.com/RoniSeppala/ha-topping-ble/issues/150)).
 - Test the features in the list of what was [not tested in a real Home Assistant](untested.md).
-- **More on Bluetooth adapters connected directly**: collect the [reports of users](https://github.com/RoniSeppala/ha-topping-ble/issues/new?title=Direct%20Bluetooth%20adapter%3A%20), because the maintainer has no such setup. Home Assistant OS, other adapters, and an adapter together with a proxy are untested. Follow the kernel client of Home Assistant's Bluetooth library: when Home Assistant uses it itself, check whether [our own part](bluetooth.md#local-adapters-and-bluez) is still needed. It would help to propose the two missing pieces there, the answers to a device's requests and the interval before connecting (maintainer decision).
-- Settle overlapping entities before 1.0: the power and mute sensors duplicate the control switches. The four raw sensors that duplicate readable ones are diagnostic and disabled by default since v0.5.0. Removing entities after 1.0 would break automations.
+- **More on Bluetooth adapters connected directly**: collect the [reports of users](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=direct-adapter.yml), because the maintainer has no such setup. Home Assistant OS, other adapters, and an adapter together with a proxy are untested. Follow the kernel client of Home Assistant's Bluetooth library: when Home Assistant uses it itself, check whether [our own part](bluetooth.md#local-adapters-and-bluez) is still needed. It would help to propose the two missing pieces there, the answers to a device's requests and the interval before connecting (maintainer decision).
 
 ## Phase 4: polish before 1.0
 
@@ -158,4 +165,5 @@ Decide first:
 - Setup error and troubleshooting for a DAC that does not answer after it was without power ([#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158)).
 - Agents clean up on their own when a task is done, and report it afterwards ([PR 169](https://github.com/RoniSeppala/ha-topping-ble/pull/169)).
 - Persistent mode recovers from an unexpected internal error without a reload ([#170](https://github.com/RoniSeppala/ha-topping-ble/issues/170), simulated, [PR 184](https://github.com/RoniSeppala/ha-topping-ble/pull/184)).
+- Report form for Bluetooth adapters connected directly, and the [settled decisions](#settled-decisions) ([PR 186](https://github.com/RoniSeppala/ha-topping-ble/pull/186)).
 - Preview releases up to v0.7.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
