@@ -260,8 +260,8 @@ export function createHass(changes: Changes = {}, other?: Changes, entities = AW
 }
 
 /** The same with the entities for sound, display and enabled choices. */
-export function createFullHass(changes: Changes = {}): FakeHass {
-    return createHass(changes, undefined, { ...AWAKE, ...SOUND });
+export function createFullHass(changes: Changes = {}, other?: Changes): FakeHass {
+    return createHass(changes, other, { ...AWAKE, ...SOUND });
 }
 
 /** Give the card a new hass object, as the frontend does after a state change. */

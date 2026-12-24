@@ -58,7 +58,16 @@ export abstract class ThemedCard extends BaseCard {
     /** The crossfeed that a running change asks for. */
     private _wantedCrossfeed: string | undefined;
     /** The button A, B, C1 or C2 whose press has not ended yet. */
-    private _running: Action | undefined;
+    private _running: { action: Action } | undefined;
+
+    override setConfig(config: CardConfig): void {
+        const device = this._config?.device_id;
+        super.setConfig(config);
+        if (config.device_id !== device) {
+            // The press belongs to the other device.
+            this._running = undefined;
+        }
+    }
 
     /** Whether the entity exists. One without a value stays visible, but dimmed. */
     protected _has(role: EntityRole): boolean {
@@ -571,7 +580,7 @@ export abstract class ThemedCard extends BaseCard {
     }
 
     private _renderAction(action: Action): TemplateResult {
-        const running = this._running === action;
+        const running = this._running?.action === action;
         return html`<button
             type="button"
             class="key ${action.role}"
@@ -597,20 +606,16 @@ export abstract class ThemedCard extends BaseCard {
 
     private _actionsNote(actions: readonly Action[]): string {
         if (this._running) {
-            return "functionRole" in this._running ? text.actions.pressing : text.actions.recalling;
+            return "functionRole" in this._running.action ? text.actions.pressing : text.actions.recalling;
         }
         // The notice of the card explains everything that is not special to these buttons.
         if (this._value("controlState") === "available") {
             if (isValue(this._entity("outputMode")?.state, "dac")) {
                 return text.actions.dacMode;
             }
-            if (
-                actions.some(
-                    (action) =>
-                        "functionRole" in action &&
-                        this._entity(action.functionRole)?.state === "unknown",
-                )
-            ) {
+            // Apart from DAC mode, only A and B have a rule of their own.
+            const blocked = actions.filter(({ role }) => !isPressable(this._entity(role)));
+            if (blocked.length > 0 && blocked.every((action) => "functionRole" in action)) {
                 return text.actions.unknownFunction;
             }
         }
@@ -622,10 +627,13 @@ export abstract class ThemedCard extends BaseCard {
         if (this._running || !isPressable(this._entity(action.role))) {
             return;
         }
-        this._running = action;
+        const running = (this._running = { action });
         this.requestUpdate();
         await this._call(action.role, "press");
-        this._running = undefined;
+        // The card can show another device by now, with a press of its own.
+        if (this._running === running) {
+            this._running = undefined;
+        }
         this.requestUpdate();
     }
 

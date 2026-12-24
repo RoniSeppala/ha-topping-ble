@@ -11,6 +11,7 @@ import {
     type Changes,
     DEVICE,
     type FakeHass,
+    OTHER_DEVICE,
     SOUND_KEYS,
     choose,
     createFullHass,
@@ -1199,7 +1200,7 @@ describe.each([REMOTE, EXPANDED])("the buttons A, B, C1 and C2 of %s", (type) =>
     );
 
     it.each([
-        [".sceneC1Control", "The device is recalling the scene, which takes about five seconds. Until then, only mute works."],
+        [".sceneC1Control", "The device is recalling the scene. This takes five seconds or longer. Until then, only mute works."],
         [".buttonBControl", "Waiting for the device to run the function of the button."],
     ])("wait until the press of %s has ended", async (selector, note) => {
         const hass = createFullHass();
@@ -1251,6 +1252,19 @@ describe.each([REMOTE, EXPANDED])("the buttons A, B, C1 and C2 of %s", (type) =>
             { "select.remote_a_key_function_control": { state: "unknown" } },
             "A button cannot be used while its function is unknown.",
         ],
+        [
+            "a function that the device leaves out",
+            unavailable("button.button_b"),
+            unavailable("select.remote_b_key_function_control"),
+            "A button cannot be used while its function is unknown.",
+        ],
+        [
+            "a function whose entity is disabled",
+            unavailable("button.button_a", "button.button_b"),
+            { "select.remote_a_key_function_control": null },
+            "A button cannot be used while its function is unknown.",
+        ],
+        ["a reason that is not known", unavailable(...KEYS), { "sensor.output_mode": null }, HINT],
     ] as [string, Changes, Changes, string][])("say why with %s", async (_name, keys, changes, reason) => {
         const hass = createFullHass({ ...keys, ...changes });
         const card = await open(hass, type);
@@ -1263,6 +1277,41 @@ describe.each([REMOTE, EXPANDED])("the buttons A, B, C1 and C2 of %s", (type) =>
             }
         }
         expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("do not take a wait along to another device", async () => {
+        const hass = createFullHass({}, {});
+        const held = holdCalls(hass);
+        const card = await open(hass, type);
+        find(card, ".sceneC1Control").click();
+        card.setConfig({ type: `custom:${type}`, device_id: OTHER_DEVICE });
+        await card.updateComplete;
+        expect(find(card, ".sceneC1Control").getAttribute("aria-busy")).toBe("false");
+        find(card, ".sceneC2Control").click();
+        // The late answer of the first device does not end the press on the second one.
+        held[0]?.resolve();
+        await settle(card);
+        expect(find(card, ".sceneC2Control").getAttribute("aria-busy")).toBe("true");
+        find(card, ".sceneC1Control").click();
+        expect(hass.callService.mock.calls.map((call) => call[3].entity_id)).toEqual([
+            entityId("button.scene_c1"),
+            entityId("button.scene_c2", OTHER_DEVICE),
+        ]);
+    });
+
+    it("keep waiting while the settings, the entities or the page change", async () => {
+        const hass = createFullHass();
+        holdCalls(hass);
+        const card = await open(hass, type);
+        find(card, ".sceneC1Control").click();
+        card.setConfig({ type: `custom:${type}`, device_id: DEVICE, name: "Desk" });
+        card.hass = { ...hass, entities: { ...hass.entities } };
+        card.remove();
+        document.body.append(card);
+        await card.updateComplete;
+        expect(find(card, ".sceneC1Control").getAttribute("aria-busy")).toBe("true");
+        find(card, ".sceneC2Control").click();
+        expect(hass.callService).toHaveBeenCalledTimes(1);
     });
 
     it("leave the function out if its entity is disabled in Home Assistant", async () => {

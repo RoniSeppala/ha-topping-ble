@@ -387,7 +387,7 @@ What the cards show:
 - **High gain** has a warning colour, because headphones are louder with it at the same volume setting.
 - **Crossfeed:** one list for both kinds of presets of the device. The switch returns to the kind that was active last.
 - **Buttons A and B:** below the letter is the function that is assigned on the device. A press runs it. To change the function, use **Remote button A function** or **Remote button B function**.
-- **Buttons C1 and C2:** recall a scene, which takes about five seconds. Until a press has ended, the card accepts no other one, and Home Assistant refuses every change except mute.
+- **Buttons C1 and C2:** recall a scene, which takes about five seconds. It takes longer if the integration has to connect first, or mutes the device for the change. Until a press has ended, the card accepts no other one, and Home Assistant refuses every change except mute.
 - **When A, B, C1 or C2 cannot be used,** the card says why, for example in DAC mode. Home Assistant can also refuse a press, because it can [recall a louder level](#changes-that-can-recall-a-louder-level). It then shows the reason.
 - **Display brightness:** the three levels Low, Medium and High, because the device has no finer steps.
 
