@@ -287,6 +287,8 @@ async def test_cancelling_a_waiting_change_drops_the_ones_behind_it(
     assert isinstance(results[1 + position], asyncio.CancelledError)
     if position == 0:
         assert str(results[2]) == str(coordinator.DROPPED)
+        assert isinstance(results[2], HomeAssistantError)
+        assert results[2].translation_key == "dropped"
         assert device.sent == [(274, HIGH)]
     else:
         assert results[1] is None

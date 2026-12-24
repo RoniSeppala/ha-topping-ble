@@ -111,28 +111,34 @@ def test_no_hard_coded_errors() -> None:
         "Unsupported action command",
         "Unsupported range command",
     }
-    # What control.py and coordinator.py refuse is shown. In protocol.py and
-    # transport.py a text describes an invalid response, and is only logged.
-    text_position = {"HomeAssistantError": 0, "ServiceValidationError": 0}
+    shown = {
+        "HomeAssistantError",
+        "ServiceValidationError",
+        "UpdateFailed",
+        "UpdateFailedUnreachable",
+        "ConfigEntryAuthFailed",
+        "ConfigEntryError",
+        "ConfigEntryNotReady",
+    }
     found = set()
     for path in COMPONENT.glob("*.py"):
-        positions = dict(text_position)
-        if path.name in ("control.py", "coordinator.py"):
-            positions["ProtocolError"] = 1
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if (
-                not isinstance(node, ast.Call)
-                or not isinstance(node.func, ast.Name)
-                or node.func.id not in positions
-                or any(option.arg == "translation_key" for option in node.keywords)
-            ):
+            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
                 continue
-            text = node.args[positions[node.func.id]]
-            for part in ast.walk(text):
-                if isinstance(part, ast.JoinedStr):
-                    found.add(ast.unparse(part))
-            if isinstance(text, ast.Constant):
-                found.add(str(text.value))
+            if node.func.id in shown:
+                if any(option.arg == "translation_key" for option in node.keywords):
+                    continue
+                # Anything but a known text fails, also a text from elsewhere.
+                found.add(ast.unparse(node.args[0]).strip("'") if node.args else "")
+            elif node.func.id == "ProtocolError" and path.name in (
+                "control.py",
+                "coordinator.py",
+            ):
+                # Their refusals are shown. In protocol.py and transport.py a text
+                # describes an invalid response, and is only logged.
+                assert not isinstance(node.args[1], ast.Constant | ast.JoinedStr), (
+                    ast.unparse(node)
+                )
     assert found == unreachable
 
 

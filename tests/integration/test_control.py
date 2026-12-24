@@ -2793,6 +2793,9 @@ async def test_gain_and_balance_without_a_limit_write_nothing(
         await select(hass, entities["headphone_gain_control"], "high")
     with pytest.raises(HomeAssistantError, match="volume limit"):
         await set_balance(hass, entities["balance_control"], 0.5)
+    with pytest.raises(HomeAssistantError, match="Use half-decibel values") as failure:
+        await set_balance(hass, entities["balance_control"], 0.3)
+    assert failure.value.translation_key == "balance_step"
     for client in simulation.clients:
         assert set(client.commands) == {278}
 

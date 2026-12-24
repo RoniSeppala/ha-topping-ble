@@ -514,6 +514,7 @@ async def test_inconsistent_entry_identity(
     entry.add_to_hass(hass)
     assert not await hass.config_entries.async_setup(entry.entry_id)
     assert_entry_state(entry, ConfigEntryState.SETUP_ERROR)
+    assert entry.error_reason_translation_key == "inconsistent_identity"
     assert not simulation.clients
 
 
