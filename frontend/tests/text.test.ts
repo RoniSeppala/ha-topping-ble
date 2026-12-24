@@ -160,6 +160,20 @@ describe("the texts", () => {
         expect(text.input).toBe("Ingång");
     });
 
+    it("ignore an earlier request of the same language that fails late", async () => {
+        hold = ["fi"];
+        await change("fi");
+        const releaseFirst = held["fi"];
+        await change("en");
+        hold = [];
+        await change("fi");
+        files["fi"] = 503;
+        releaseFirst?.();
+        await settle();
+        expect(requests).toEqual(["fi", "fi"]);
+        expect(text.input).toBe("Tulo");
+    });
+
     it.each(["../../secret", "fi/../en", "fi?x", "", "a b"])(
         "never request an address made of %j",
         async (language) => {

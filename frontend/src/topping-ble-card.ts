@@ -201,7 +201,9 @@ for (const [type, element, texts] of [
 
 // Home Assistant marks the page with its language. Without a card on the dashboard,
 // nothing else tells the picker which language to use.
-new MutationObserver(() => useLanguage(document.documentElement.lang)).observe(
-    document.documentElement,
-    { attributeFilter: ["lang"] },
-);
+const usePageLanguage = () => useLanguage(document.documentElement.lang);
+new MutationObserver(usePageLanguage).observe(document.documentElement, {
+    attributeFilter: ["lang"],
+});
+// The page can have its language already when this module loads.
+usePageLanguage();

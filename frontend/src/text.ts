@@ -29,6 +29,7 @@ const RETRY_MS = 30_000;
 
 let wanted = "en";
 let retryAt = Infinity;
+let newestRequest = 0;
 const listeners = new Set<() => void>();
 
 /** Call a function after every change of the texts. Returns how to stop that. */
@@ -50,6 +51,7 @@ export function useLanguage(language: string | undefined): void {
 }
 
 async function loadTexts(tag: string): Promise<void> {
+    const request = ++newestRequest;
     let translation: unknown;
     let failed = false;
     if (tag !== "en") {
@@ -66,8 +68,8 @@ async function loadTexts(tag: string): Promise<void> {
             failed = true;
         }
     }
-    // The language can have changed again in the meantime.
-    if (tag !== wanted) {
+    // The language can have changed again in the meantime, even back to this one.
+    if (request !== newestRequest) {
         return;
     }
     retryAt = failed ? Date.now() + RETRY_MS : Infinity;
