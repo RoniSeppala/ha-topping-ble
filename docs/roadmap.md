@@ -151,6 +151,7 @@ Decide first:
 - Other settings can be changed while a change is still being confirmed, and volume changes in persistent mode need no status read before them ([PR 142](https://github.com/RoniSeppala/ha-topping-ble/pull/142)).
 - Readable sensors for the enabled inputs, outputs, PCM filters, PEQ slots and crossfeed presets, next to the raw ones, and an [action](usage.md#enabled-choices) that sets them ([PR 145](https://github.com/RoniSeppala/ha-topping-ble/pull/145)).
 - Compact, medium and expanded cards ([PR 146](https://github.com/RoniSeppala/ha-topping-ble/pull/146)), and the persistent mode as the default of new installations ([PR 149](https://github.com/RoniSeppala/ha-topping-ble/pull/149)).
+- The cards accept the present option values and the translatable ones of [#174](https://github.com/RoniSeppala/ha-topping-ble/issues/174), and show options with the texts of Home Assistant ([PR 185](https://github.com/RoniSeppala/ha-topping-ble/pull/185)).
 - Card documentation (former 1.14, [PR 127](https://github.com/RoniSeppala/ha-topping-ble/pull/127)), and the README and reference for users (former 1.25, [PR 117](https://github.com/RoniSeppala/ha-topping-ble/pull/117)). The installation was followed with the Marketplace in the maintainer's Home Assistant. An installation from scratch is part of [Phase 4](#phase-4-polish-before-10).
 - v0.7.0 [accepted on the physical device](verification.md#v070-acceptance-sessions) in both connection modes, through a Windows PC and through an ESPHome proxy.
 - Native Bluetooth adapter test (1.26, [#155](https://github.com/RoniSeppala/ha-topping-ble/issues/155)): it [did not work](verification.md#native-adapter-session-v070) through the GATT client of BlueZ, and the causes are known.
@@ -159,5 +160,4 @@ Decide first:
 - Setup error and troubleshooting for a DAC that does not answer after it was without power ([#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158)).
 - Agents clean up on their own when a task is done, and report it afterwards ([PR 169](https://github.com/RoniSeppala/ha-topping-ble/pull/169)).
 - Persistent mode recovers from an unexpected internal error without a reload ([#170](https://github.com/RoniSeppala/ha-topping-ble/issues/170), simulated, [PR 184](https://github.com/RoniSeppala/ha-topping-ble/pull/184)).
-- The cards accept the present option values and the translatable ones of [#174](https://github.com/RoniSeppala/ha-topping-ble/issues/174), and show options with the texts of Home Assistant ([PR 185](https://github.com/RoniSeppala/ha-topping-ble/pull/185)).
 - Preview releases up to v0.7.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
