@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "TOPPING DX5 II befêstigje",
+                "description": "De DX5 II mei Bluetooth-adres {address} tafoegje? Slút earst de TOPPING-app. Home Assistant lêst allinnich de status fan it apparaat, oantst yn de opsjes de apparaatbetsjinning ynskeakelest."
+            },
+            "user": {
+                "title": "Kies in TOPPING DX5 II",
+                "description": "Slút earst de TOPPING-app. Home Assistant lêst allinnich de status fan it apparaat, oantst yn de opsjes de apparaatbetsjinning ynskeakelest.",
+                "data": {
+                    "address": "Apparaat"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "It apparaat wurdt al kontrolearre. Wachtsje efkes en probearje it opnij.",
+            "device_unavailable": "It apparaat is net beskikber. Kontrolearje oft it oan stiet en binnen berik fan in Bluetooth-proxy of -adapter is.",
+            "incompatible_device": "Dit apparaat antwurdet net as in DX5 II, of de Bluetooth-ferbining stipet de berjochten net dy’t dêrfoar nedich binne. De details steane yn it debuglochboek.",
+            "cannot_connect": "Kin gjin ferbining meitsje, of de ferbining is ferbrutsen. Kontrolearje oft it apparaat oan stiet en binnen berik is, oft de TOPPING-app sluten is en oft dyn Bluetooth-proxy in frije ferbining hat. Probearje it dêrnei opnij.",
+            "response_timeout": "It apparaat hat net op ’e tiid antwurde. As it sûnder stroom west hat, meitsje der dan ien kear ferbining mei fia de TOPPING-app. Slút dêrnei de app, kontrolearje oft it apparaat binnen berik is en probearje it opnij.",
+            "unsupported_fragmentation": "It apparaat hat in antwurd stjoerd dat dizze yntegraasje net begrypt. As dit wer bart, meld it dan mei in debuglochboek.",
+            "invalid_response": "It apparaat hat in ûnjildige status stjoerd. Probearje it opnij. As dit wer bart, meld it dan mei in debuglochboek.",
+            "cleanup_failed": "De Bluetooth-ferbining koe net sluten wurde. Wachtsje in minút en probearje it opnij. As dat net helpt, start de Bluetooth-proxy dan opnij."
+        },
+        "abort": {
+            "no_adapters": "Der is gjin Bluetooth-adapter beskikber dy’t aktive ferbiningen meitsje kin.",
+            "no_devices": "Der is gjin DX5 II fûn. Kontrolearje oft it apparaat oan stiet en binnen berik is, en oft de TOPPING-app sluten is.",
+            "already_configured": "Dit apparaat is al konfigurearre.",
+            "incompatible_device": "It apparaat is gjin DX5 II.",
+            "no_connectable_path": "Gjin inkelde Bluetooth-proxy of -adapter binnen berik kin ferbining meitsje mei dit apparaat."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Ynstellingen",
+                "description": "Folumelimiten jilde allinnich foar feroarings dy’t fan Home Assistant út makke wurde.",
+                "data": {
+                    "monitoring_enabled": "Monitoring ynskeakele",
+                    "connection_mode": "Ferbiningsmodus",
+                    "polling_mode": "Pollingynterfal",
+                    "control_enabled": "Apparaatbetsjinning",
+                    "loud_changes": "Feroarings tastean dy’t in lûder nivo oproppe kinne",
+                    "max_volume_hpa_se": "Maksimum HPA SE (dB)",
+                    "max_volume_hpa_bal": "Maksimum HPA BAL (dB)",
+                    "max_volume_lo_se": "Maksimum LO SE (dB)",
+                    "max_volume_lo_bal": "Maksimum LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Maksimum HPA SE, hege fersterking (dB)",
+                    "max_volume_hpa_bal_high": "Maksimum HPA BAL, hege fersterking (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Sênes, folumeûnthâld, de modus fan de line-útgong en it wikseljen fan yngong of útgong mei folumeûnthâld kinne in nivo oproppe dat fier boppe it aktuele leit, bygelyks -12,5 dB ynstee fan -90 dB. Binnen de limiten wurdt it lûd ûnder de feroaring dôve, en it bliuwt dôve as it nije nivo boppe dyn maksimum leit. Sûnder beskerming is it nije nivo daliks te hearren."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Fier in wearde yn fan -99 oant 0 dB, yn stappen fan 0,5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Eltse kear in nije ferbining",
+                "persistent": "Fêste ferbining"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 sekonden",
+                "30_seconds": "30 sekonden",
+                "60_seconds": "60 sekonden"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Allinnich as it lûd dôve is",
+                "limits": "Altyd, binnen de folumelimiten",
+                "any": "Altyd, sûnder beskerming"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Ynskeakele karren ynstelle",
+            "description": "Stelt yn hokker yngongen, útgongen, PCM-filters, PEQ-slots of crossfeed-foarynstellingen de DX5 II oanbiedt. Kies ien fan syn sensoren foar ynskeakele karren as doel. Dêr is apparaatbetsjinning foar nedich, en de kar dy’t yn gebrûk is, moat ynskeakele bliuwe.",
+            "fields": {
+                "choices": {
+                    "name": "Karren",
+                    "description": "Alle karren dy’t ynskeakele wêze moatte. Alle oare karren fan de keazen sensor wurde útskeakele. Brûk allinnich karren fan dy sensor; se steane yn it attribút choices."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Betsjinning fan dôvjen"},
+            "power_control": {"name": "Betsjinning fan oan/út"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Ôfstânsbetsjinning"},
+            "input_options_control": {"name": "Yngong {choice} ynskeakele"},
+            "output_options_control": {"name": "Útgong {choice} ynskeakele"},
+            "pcm_options_control": {"name": "PCM-filter {choice} ynskeakele"},
+            "peq_options_control": {"name": "PEQ-slot {choice} ynskeakele"},
+            "crossfeed_options_control": {"name": "Crossfeed-foarynstelling {choice} ynskeakele"}
+        },
+        "number": {
+            "volume_control": {"name": "Folumebetsjinning"},
+            "balance_control": {"name": "Balâns"}
+        },
+        "select": {
+            "input_control": {"name": "Betsjinning fan yngong"},
+            "output_control": {"name": "Betsjinning fan útgong"},
+            "brightness_type_control": {
+                "name": "Skermhelderheid",
+                "state": {
+                    "low": "Leech",
+                    "medium": "Gemiddeld",
+                    "high": "Heech"
+                }
+            },
+            "filter_control": {
+                "name": "PCM-filter",
+                "state": {
+                    "f_1": "F-1: Minimumfaze (standert)",
+                    "f_2": "F-2: Lineêre faze, flugge roll-off, apodizing",
+                    "f_3": "F-3: Lineêre faze, flugge roll-off",
+                    "f_4": "F-4: Lineêre faze, flugge roll-off, lege rimpel",
+                    "f_5": "F-5: Lineêre faze, stadige roll-off",
+                    "f_6": "F-6: Minimumfaze, flugge roll-off",
+                    "f_7": "F-7: Minimumfaze, stadige roll-off",
+                    "f_8": "F-8: Minimumfaze, stadige roll-off, lege dispersje"
+                }
+            },
+            "display_mode_control": {
+                "name": "Skermmodus",
+                "state": {
+                    "normal": "Normaal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Skermtema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oranje",
+                    "peru": "Peru",
+                    "pea_green": "Eartegrien",
+                    "dark_khaki": "Donkerkaky",
+                    "rosy_brown": "Rôzebrún",
+                    "blue": "Blau",
+                    "purple_magic": "Pearse magy",
+                    "white": "Wyt"
+                }
+            },
+            "polarity_control": {
+                "name": "Polariteit",
+                "state": {
+                    "normal": "Normaal",
+                    "inverted": "Omkeard"
+                }
+            },
+            "vu_meter_level_control": {"name": "Referinsjenivo fan VU-meter"},
+            "vu_display_mode_control": {
+                "name": "Werjefte fan VU-meter",
+                "state": {
+                    "all_on": "Alles oan",
+                    "normal_page": "Normale side",
+                    "fft_page": "FFT-side",
+                    "all_off": "Alles út"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Fertraging foar skerm dimmen",
+                "state": {
+                    "never": "Nea",
+                    "10_seconds": "10 sekonden",
+                    "30_seconds": "30 sekonden",
+                    "60_seconds": "60 sekonden"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Styl fan skerm dimmen",
+                "state": {
+                    "show_input_only": "Allinnich yngong sjen litte",
+                    "completely_off": "Hielendal út"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Koptelefoanfersterking",
+                "state": {
+                    "low": "Leech",
+                    "high": "Heech"
+                }
+            },
+            "step_control": {"name": "Betsjinning fan folumestap"},
+            "peq_index_control": {"name": "PEQ-slot"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Út",
+                    "c_presets": "C-foarynstellingen",
+                    "s_presets": "S-foarynstellingen"
+                }
+            },
+            "convolution_control": {
+                "name": "C-foarynstelling foar crossfeed",
+                "state": {
+                    "c1": "C1: Lytse keamer",
+                    "c2": "C2: Studio"
+                }
+            },
+            "simple_control": {
+                "name": "S-foarynstelling foar crossfeed",
+                "state": {
+                    "s1": "S1: Ferbettere",
+                    "s2": "S2: bs2b-standert",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth-audio",
+                "state": {
+                    "off": "Út",
+                    "on": "Oan",
+                    "bluetooth_input_only": "Allinnich Bluetooth-yngong"
+                }
+            },
+            "usb_mode_control": {"name": "USB-modus"},
+            "power_trigger_control": {
+                "name": "Ynskeakeltrigger",
+                "state": {
+                    "signal": "Sinjaal",
+                    "12v": "12V",
+                    "off": "Út"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Triggerútgong",
+                "state": {
+                    "follow_power": "Folget oan/út-status",
+                    "follow_line_out": "Folget line-útgong"
+                }
+            },
+            "language_control": {
+                "name": "Skermtaal",
+                "state": {
+                    "english": "Ingelsk",
+                    "simplified_chinese": "Ferienfâldige Sineesk",
+                    "japanese": "Japansk",
+                    "traditional_chinese": "Tradisjoneel Sineesk"
+                }
+            },
+            "input_option_control": {
+                "name": "Wikseljen fan yngong",
+                "state": {
+                    "auto_detect": "Automatysk detektearje",
+                    "manual_selection": "Mei de hân kieze"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF-yngong"},
+            "remote_mute_control": {
+                "name": "Dôvje mei ôfstânsbetsjinning",
+                "state": {
+                    "device_mute": "Apparaat dôvje",
+                    "input_based": "Per yngong"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Funksje by yndrukken fan draaiknop",
+                "state": {
+                    "input_select": "Yngong kieze",
+                    "output_select": "Útgong kieze",
+                    "home": "Startskerm",
+                    "brightness": "Helderheid",
+                    "dim_screen": "Skerm dimme",
+                    "mute": "Dôvje",
+                    "peq": "PEQ",
+                    "power_trigger": "Ynskeakeltrigger",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Fersterking",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ôfspylje/pauzearje",
+                    "previous_track": "Foarige nûmer"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Funksje by dûbel yndrukken fan draaiknop",
+                "state": {
+                    "input_select": "Yngong kieze",
+                    "output_select": "Útgong kieze",
+                    "home": "Startskerm",
+                    "brightness": "Helderheid",
+                    "dim_screen": "Skerm dimme",
+                    "mute": "Dôvje",
+                    "peq": "PEQ",
+                    "power_trigger": "Ynskeakeltrigger",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Fersterking",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ôfspylje/pauzearje",
+                    "previous_track": "Foarige nûmer"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Funksje fan knop A op ôfstânsbetsjinning",
+                "state": {
+                    "input_select": "Yngong kieze",
+                    "output_select": "Útgong kieze",
+                    "home": "Startskerm",
+                    "brightness": "Helderheid",
+                    "dim_screen": "Skerm dimme",
+                    "mute": "Dôvje",
+                    "peq": "PEQ",
+                    "power_trigger": "Ynskeakeltrigger",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Fersterking",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ôfspylje/pauzearje",
+                    "previous_track": "Foarige nûmer"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Funksje fan knop B op ôfstânsbetsjinning",
+                "state": {
+                    "input_select": "Yngong kieze",
+                    "output_select": "Útgong kieze",
+                    "home": "Startskerm",
+                    "brightness": "Helderheid",
+                    "dim_screen": "Skerm dimme",
+                    "mute": "Dôvje",
+                    "peq": "PEQ",
+                    "power_trigger": "Ynskeakeltrigger",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Fersterking",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ôfspylje/pauzearje",
+                    "previous_track": "Foarige nûmer"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Betsjinning fan folumeûnthâld",
+                "state": {
+                    "follow_input": "Folget yngong",
+                    "follow_output": "Folget útgong",
+                    "disabled": "Útskeakele"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ-ûnthâld",
+                "state": {
+                    "follow_input": "Folget yngong",
+                    "follow_output": "Folget útgong",
+                    "disabled": "Útskeakele"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed-ûnthâld",
+                "state": {
+                    "follow_input": "Folget yngong",
+                    "follow_output": "Folget útgong",
+                    "disabled": "Útskeakele"
+                }
+            },
+            "mode_control": {
+                "name": "Modus fan line-útgong",
+                "state": {
+                    "preamp": "Foarfersterker",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Status ophelje"},
+            "reconnect": {"name": "Opnij ferbine"},
+            "scene_c1": {"name": "Sêne C1 oproppe"},
+            "scene_c2": {"name": "Sêne C2 oproppe"},
+            "button_a": {"name": "Knop A fan ôfstânsbetsjinning yndrukke"},
+            "button_b": {"name": "Knop B fan ôfstânsbetsjinning yndrukke"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Oan/út"},
+            "mute": {"name": "Dôve"}
+        },
+        "sensor": {
+            "volume": {"name": "Folume"},
+            "headphone_gain": {
+                "name": "Koptelefoanfersterking",
+                "state": {
+                    "low": "Leech",
+                    "high": "Heech"
+                }
+            },
+            "volume_raw": {"name": "Folume (ûnbewurke)"},
+            "input": {"name": "Yngong"},
+            "input_code_raw": {"name": "Yngongskoade (ûnbewurke)"},
+            "output": {"name": "Útgong"},
+            "output_code_raw": {"name": "Útgongskoade (ûnbewurke)"},
+            "headphone_gain_code_raw": {"name": "Koade fan koptelefoanfersterking (ûnbewurke)"},
+            "volume_step": {"name": "Folumestap"},
+            "volume_memory": {
+                "name": "Folumeûnthâld",
+                "state": {
+                    "follow_input": "Folget yngong",
+                    "follow_output": "Folget útgong",
+                    "disabled": "Útskeakele"
+                }
+            },
+            "output_mode": {
+                "name": "Útgongsmodus",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Ynskeakele yngongen",
+                "state": {
+                    "none": "Gjin"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Ynskeakele útgongen",
+                "state": {
+                    "none": "Gjin"
+                }
+            },
+            "enabled_filters": {
+                "name": "Ynskeakele PCM-filters",
+                "state": {
+                    "none": "Gjin"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Ynskeakele PEQ-slots",
+                "state": {
+                    "none": "Gjin"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Ynskeakele crossfeed-foarynstellingen",
+                "state": {
+                    "none": "Gjin"
+                }
+            },
+            "sampling_rate": {"name": "Samplefrekwinsje"},
+            "peq_boost": {"name": "Maksimale PEQ-boost"},
+            "control_state": {
+                "name": "Betsjinningsstatus",
+                "state": {
+                    "available": "Beskikber",
+                    "disabled": "Útskeakele yn de opsjes",
+                    "no_connection": "Gjin ferbining",
+                    "confirming": "Wachtsje op befêstiging",
+                    "standby": "Stand-by",
+                    "unsupported_firmware": "Net-teste firmware",
+                    "unsupported_setting": "Net-stipe ynstelling"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX ynskeakele",
+                "state": {
+                    "off": "Út",
+                    "on": "Oan"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth-audio ynskeakele",
+                "state": {
+                    "off": "Út",
+                    "on": "Oan",
+                    "bluetooth_input_only": "Allinnich Bluetooth-yngong"
+                }
+            },
+            "balance_raw": {"name": "Balâns (ûnbewurke)"},
+            "brightness_type_raw": {
+                "name": "Helderheidstype",
+                "state": {
+                    "low": "Leech",
+                    "medium": "Gemiddeld",
+                    "high": "Heech"
+                }
+            },
+            "bt_version_raw": {"name": "BT-ferzje (ûnbewurke)"},
+            "convolution_raw": {
+                "name": "Konvolúsje",
+                "state": {
+                    "c1": "C1: Lytse keamer",
+                    "c2": "C2: Studio"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Modus fan crossfeed-ûnthâld",
+                "state": {
+                    "follow_input": "Folget yngong",
+                    "follow_output": "Folget útgong",
+                    "disabled": "Útskeakele"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Crossfeed-opsjes (ûnbewurke)"},
+            "crossfeed_type_raw": {
+                "name": "Crossfeed-type",
+                "state": {
+                    "off": "Út",
+                    "c_presets": "C-foarynstellingen",
+                    "s_presets": "S-foarynstellingen"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Gefoelichheid fan DC-deteksje (ûnbewurke)"},
+            "dim_screen_timeout_raw": {
+                "name": "Time-out foar skerm dimmen",
+                "state": {
+                    "never": "Nea",
+                    "10_seconds": "10 sekonden",
+                    "30_seconds": "30 sekonden",
+                    "60_seconds": "60 sekonden"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Type skerm dimmen",
+                "state": {
+                    "show_input_only": "Allinnich yngong sjen litte",
+                    "completely_off": "Hielendal út"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Skermmodus",
+                "state": {
+                    "normal": "Normaal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Filter",
+                "state": {
+                    "f_1": "F-1: Minimumfaze (standert)",
+                    "f_2": "F-2: Lineêre faze, flugge roll-off, apodizing",
+                    "f_3": "F-3: Lineêre faze, flugge roll-off",
+                    "f_4": "F-4: Lineêre faze, flugge roll-off, lege rimpel",
+                    "f_5": "F-5: Lineêre faze, stadige roll-off",
+                    "f_6": "F-6: Minimumfaze, flugge roll-off",
+                    "f_7": "F-7: Minimumfaze, stadige roll-off",
+                    "f_8": "F-8: Minimumfaze, stadige roll-off, lege dispersje"
+                }
+            },
+            "input_option_raw": {
+                "name": "Yngongsopsje",
+                "state": {
+                    "auto_detect": "Automatysk detektearje",
+                    "manual_selection": "Mei de hân kieze"
+                }
+            },
+            "input_options_raw": {"name": "Yngongsopsjes (ûnbewurke)"},
+            "language_raw": {
+                "name": "Taal",
+                "state": {
+                    "english": "Ingelsk",
+                    "simplified_chinese": "Ferienfâldige Sineesk",
+                    "japanese": "Japansk",
+                    "traditional_chinese": "Tradisjoneel Sineesk"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU-ferzje (ûnbewurke)"},
+            "mode_raw": {"name": "Modus (ûnbewurke)"},
+            "multifunction_double_key_raw": {
+                "name": "Multyfunksjetoets dûbel yndrukke",
+                "state": {
+                    "input_select": "Yngong kieze",
+                    "output_select": "Útgong kieze",
+                    "home": "Startskerm",
+                    "brightness": "Helderheid",
+                    "dim_screen": "Skerm dimme",
+                    "mute": "Dôvje",
+                    "peq": "PEQ",
+                    "power_trigger": "Ynskeakeltrigger",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Fersterking",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ôfspylje/pauzearje",
+                    "previous_track": "Foarige nûmer"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Multyfunksjetoets",
+                "state": {
+                    "input_select": "Yngong kieze",
+                    "output_select": "Útgong kieze",
+                    "home": "Startskerm",
+                    "brightness": "Helderheid",
+                    "dim_screen": "Skerm dimme",
+                    "mute": "Dôvje",
+                    "peq": "PEQ",
+                    "power_trigger": "Ynskeakeltrigger",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Fersterking",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ôfspylje/pauzearje",
+                    "previous_track": "Foarige nûmer"
+                }
+            },
+            "output_options_raw": {"name": "Útgongsopsjes (ûnbewurke)"},
+            "pcm_options_raw": {"name": "PCM-opsjes (ûnbewurke)"},
+            "peq_memory_mode_raw": {
+                "name": "Modus fan PEQ-ûnthâld",
+                "state": {
+                    "follow_input": "Folget yngong",
+                    "follow_output": "Folget útgong",
+                    "disabled": "Útskeakele"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ-opsjes (ûnbewurke)"},
+            "polarity_raw": {
+                "name": "Polariteit",
+                "state": {
+                    "normal": "Normaal",
+                    "inverted": "Omkeard"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Ynskeakeltrigger",
+                "state": {
+                    "signal": "Sinjaal",
+                    "12v": "12V",
+                    "off": "Út"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Funksje fan toets A op ôfstânsbetsjinning",
+                "state": {
+                    "input_select": "Yngong kieze",
+                    "output_select": "Útgong kieze",
+                    "home": "Startskerm",
+                    "brightness": "Helderheid",
+                    "dim_screen": "Skerm dimme",
+                    "mute": "Dôvje",
+                    "peq": "PEQ",
+                    "power_trigger": "Ynskeakeltrigger",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Fersterking",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ôfspylje/pauzearje",
+                    "previous_track": "Foarige nûmer"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Funksje fan toets B op ôfstânsbetsjinning",
+                "state": {
+                    "input_select": "Yngong kieze",
+                    "output_select": "Útgong kieze",
+                    "home": "Startskerm",
+                    "brightness": "Helderheid",
+                    "dim_screen": "Skerm dimme",
+                    "mute": "Dôvje",
+                    "peq": "PEQ",
+                    "power_trigger": "Ynskeakeltrigger",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Fersterking",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ôfspylje/pauzearje",
+                    "previous_track": "Foarige nûmer"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Ôfstânsbetsjinning ynskeakele",
+                "state": {
+                    "off": "Út",
+                    "on": "Oan"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Dôvje mei ôfstânsbetsjinning",
+                "state": {
+                    "device_mute": "Apparaat dôvje",
+                    "input_based": "Per yngong"
+                }
+            },
+            "sampling_raw": {"name": "Sampling (ûnbewurke)"},
+            "simple_raw": {
+                "name": "Ienfâldich",
+                "state": {
+                    "s1": "S1: Ferbettere",
+                    "s2": "S2: bs2b-standert",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF-kar"},
+            "step_raw": {"name": "Stap (ûnbewurke)"},
+            "theme_raw": {
+                "name": "Tema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oranje",
+                    "peru": "Peru",
+                    "pea_green": "Eartegrien",
+                    "dark_khaki": "Donkerkaky",
+                    "rosy_brown": "Rôzebrún",
+                    "blue": "Blau",
+                    "purple_magic": "Pearse magy",
+                    "white": "Wyt"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Trigger-out",
+                "state": {
+                    "follow_power": "Folget oan/út-status",
+                    "follow_line_out": "Folget line-útgong"
+                }
+            },
+            "usb_mode_raw": {"name": "USB-modus"},
+            "volume_memory_mode_raw": {"name": "Modus fan folumeûnthâld (ûnbewurke)"},
+            "vu_display_mode_raw": {
+                "name": "VU-werjeftemodus",
+                "state": {
+                    "all_on": "Alles oan",
+                    "normal_page": "Normale side",
+                    "fft_page": "FFT-side",
+                    "all_off": "Alles út"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Nivo fan VU-meter"},
+            "xmos_version_raw": {"name": "XMOS-ferzje (ûnbewurke)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Der is in oare betsjinning aktyf ({code})"},
+        "active_request": {"message": "Der is in oar statusfersyk aktyf ({code})"},
+        "active_route_disabled": {"message": "Aktive rûte is útskeakele: {field}"},
+        "active_transaction": {"message": "Der is in oare transaksje aktyf ({code})"},
+        "also_cleanup_failed": {"message": "{error}; ferbining slute mislearre (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Karakteristiken foar betsjinning ûntbrekke of binne net iendúdlich ({code})"},
+        "authorisation_ended": {"message": "Tastimming foar betsjinning is beëinige ({code})"},
+        "balance_step": {"message": "Brûk wearden yn heale desibels fan -9,5 oant 9,5"},
+        "button_changed": {"message": "De funksje fan dizze knop is feroare"},
+        "c_presets_inactive": {"message": "De C-foarynstellingen binne net aktyf"},
+        "characteristic_properties": {"message": "Net-stipe eigenskippen fan karakteristyk ({code})"},
+        "choice_in_use": {"message": "De kar dy’t yn gebrûk is, kin net útskeakele wurde; feroarje dy earst"},
+        "choice_in_use_unknown": {"message": "It is ûnbekend hokker kar yn gebrûk is, dus der kin gjin kar útskeakele wurde"},
+        "cleanup_failed": {"message": "Ferbining slute mislearre ({code})"},
+        "configure_both_limits": {"message": "Stel de folumelimiten fan beide útgongen yn"},
+        "configure_high_gain_limit": {"message": "Stel de folumelimyt foar hege fersterking fan de aktive útgong yn"},
+        "configure_limit": {"message": "Stel de folumelimyt fan de aktive útgong yn"},
+        "configure_output_limit": {"message": "Stel de folumelimyt fan {output} yn"},
+        "control_busy": {"message": "Apparaatbetsjinning is net beskikber of beset"},
+        "control_cancelled": {"message": "Betsjinningsfersyk annulearre"},
+        "control_expired": {"message": "Fersyk foar apparaatbetsjinning is ferrûn"},
+        "control_in_progress": {"message": "Der wurdt al in oar fersyk foar apparaatbetsjinning útfierd"},
+        "control_unavailable": {"message": "Apparaatbetsjinning is net beskikber"},
+        "dac_action": {"message": "Dizze aksje is net ferifiearre yn de fêste DAC-modus"},
+        "dac_configuration": {"message": "Net-stipe konfiguraasje foar betsjinning yn de fêste DAC-modus"},
+        "dac_input_change": {"message": "Net-ferifiearre wikseling fan yngong yn de DAC-modus"},
+        "dac_limits": {"message": "De DAC-modus fereasket in limyt fan 0 dB op de line-útgongen en in sintrearre balâns"},
+        "dac_output": {"message": "Net-stipe útgong foar de fêste DAC-modus"},
+        "dac_output_change": {"message": "Net-ferifiearre wikseling fan útgong yn de DAC-modus"},
+        "dac_requirements": {"message": "De DAC-modus fereasket in USB- of OPT-yngong, in balansearre line-útgong, lege fersterking, stappen fan 0,5 dB en útskeakele folumeûnthâld"},
+        "dac_setting": {"message": "It feroarjen fan dizze ynstelling is net ferifiearre yn de fêste DAC-modus"},
+        "dac_volume": {"message": "De fêste DAC-útgong hat gjin folumebetsjinning"},
+        "device_changed": {"message": "It apparaat is sûnt it fersyk feroare"},
+        "device_disconnected": {"message": "Ferbining mei apparaat ferbrutsen ({code})"},
+        "device_unavailable": {"message": "Apparaat net beskikber ({code})"},
+        "dropped": {"message": "Net ferstjoerd, om’t de feroaring dêrfoar mislearre is"},
+        "enabled_choices_unknown": {"message": "Ynskeakele karren ûnbekend"},
+        "entry_stopping": {"message": "De apparaatynfier wurdt stoppe"},
+        "expired_before_sending": {"message": "It fersyk is ferrûn foardat it ferstjoerd waard, om’t it ferbinen te lang duorre. Der is neat feroare"},
+        "high_gain_routing": {"message": "Rûtering by hege fersterking mei folumeûnthâld is net ferifiearre"},
+        "inconsistent_identity": {"message": "De identiteit fan it konfigurearre apparaat is net konsekwint"},
+        "input_after_dac": {"message": "Nei de DAC-modus soe in automatyske wikseling fan yngong in lûder folume weromsette kinne"},
+        "input_volume_memory": {"message": "It folumeûnthâld folget de yngong wylst it apparaat automatysk fan yngong wikselet; dat soe in lûder folume weromsette kinne"},
+        "invalid_response": {"message": "Ûnjildich antwurd fan apparaat ({code})"},
+        "invalid_volume": {"message": "Ûnjildich folume"},
+        "keeps_mute": {"message": "Dôvjen is oanfrege"},
+        "last_choice": {"message": "Op syn minst ien kar fan {entity_id} moat ynskeakele bliuwe"},
+        "limit_exceeded": {"message": "It frege folume is heger as it ynstelde maksimum"},
+        "loud_change": {"message": "Dizze feroaring kin in lûder nivo oproppe: dôvje earst it apparaat, of feroarje yn de opsjes fan de yntegraasje wannear’t sokke feroarings tastien binne"},
+        "maybe_still_muted": {"message": "It lûd fan it apparaat is mooglik noch dôve: {error}"},
+        "missing_address": {"message": "Adres fan konfigurearre apparaat ûntbrekt"},
+        "missing_service": {"message": "Tsjinst foar betsjinning ûntbrekt ({code})"},
+        "monitoring_failed": {"message": "Fêste monitoring mislearre ({code})"},
+        "mute_blocks_volume": {"message": "Dôvjen is oanfrege, dus it folume kin net feroare wurde"},
+        "mute_or_standby_requested": {"message": "Dôvjen of stand-by is oanfrege ({code})"},
+        "mute_requested": {"message": "Dôvjen is oanfrege, dus dizze feroaring is net ferstjoerd"},
+        "muted_routing": {"message": "Rûtering ûnder it dôvjen is net ferifiearre foar dizze konfiguraasje"},
+        "muted_wake": {"message": "Ynskeakeljen út stand-by wei ûnder it dôvjen is net ferifiearre foar dizze konfiguraasje"},
+        "no_choices": {"message": "{entity_id} hat gjin karren om yn te skeakeljen; kies ien fan de sensoren foar ynskeakele yngongen, útgongen, PCM-filters, PEQ-slots of crossfeed-foarynstellingen"},
+        "no_session": {"message": "Gjin sesje ree ({code})"},
+        "operation_cancelled": {"message": "Bluetooth-bewurking annulearre ({code})"},
+        "previous_cleanup_failed": {"message": "Foarige ferbining slute mislearre ({code})"},
+        "reconciliation_pending": {"message": "Ôfstimming fan de status rint noch ({code})"},
+        "response_timeout": {"message": "Time-out by antwurd fan apparaat ({code})"},
+        "retrieval_active": {"message": "Status wurdt noch ophelle ({code})"},
+        "route_disabled": {"message": "De frege rûte is útskeakele"},
+        "route_volume_memory": {"message": "Folume of fersterking fan de bestimming wurdt mooglik út it ûnthâld weromset"},
+        "s_presets_inactive": {"message": "De S-foarynstellingen binne net aktyf"},
+        "safety_status_expired": {"message": "Feilichheidsstatus foar betsjinning is ferrûn ({code})"},
+        "session_changed": {"message": "Sesje feroare ({code})"},
+        "session_ended": {"message": "Bluetooth-sesje beëinige ({code})"},
+        "session_lost": {"message": "Earste sesje ferlern ({code})"},
+        "setting_under_mute": {"message": "It feroarjen fan dizze ynstelling ûnder it dôvjen is net ferifiearre"},
+        "standby_requested": {"message": "Net ferstjoerd, om’t stand-by oanfrege is"},
+        "status_deadline": {"message": "Tiidslimyt foar earste status foarby ({code})"},
+        "status_retrieval_active": {"message": "De status wurdt noch ophelle"},
+        "stays_muted": {"message": "It lûd fan it apparaat bliuwt dôve: {error}"},
+        "too_many_waiting": {"message": "Der wachtsje te folle feroarings"},
+        "transaction_failed": {"message": "Bluetooth-transaksje mislearre ({code})"},
+        "transition_not_confirmed": {"message": "Yn- of útskeakeljen net befêstige ({code})"},
+        "unexpected_model": {"message": "Ûnferwacht apparaatmodel ({code})"},
+        "unexpected_setting": {"message": "Ûnferwachte ynstelling foar betsjinning: {field} (ferwachte: {expected}, meld: {reported})"},
+        "unknown_button_function": {"message": "De funksje fan dizze knop is ûnbekend"},
+        "unknown_choice": {"message": "{entity_id} hat gjin kar {unknown}; brûk {choices}"},
+        "unknown_level": {"message": "It nivo dat dêrút folget, is ûnbekend"},
+        "unknown_option": {"message": "{entity_id} hat gjin opsje {option}"},
+        "unknown_routes": {"message": "Ynskeakele rûteringsopsjes ûnbekend"},
+        "unknown_setting": {"message": "Aktuele ynstelling ûnbekend"},
+        "unknown_volume": {"message": "Folume of folumestap ûnbekend"},
+        "unknown_volume_step": {"message": "Folumestap ûnbekend"},
+        "unsupported_request": {"message": "Net-stipe opdracht of wearde"},
+        "unsupported_setting": {"message": "Net-stipe ynstelling foar betsjinning: {field}"},
+        "verification_failed": {"message": "Ferifikaasje fan betsjinning mislearre ({code})"},
+        "volume_between_steps": {"message": "It aktuele folume leit tusken twa stappen fan 1 dB; pas it earst oan"},
+        "volume_expired": {"message": "Folumefersyk ferrûn"},
+        "volume_invalidated": {"message": "Folumefersyk ûnjildich wurden"},
+        "volume_not_numeric": {"message": "Folume moat in getal wêze"},
+        "volume_outside_step": {"message": "Folume bûten it berik foar stappen fan 1 dB"},
+        "volume_range": {"message": "Brûk wearden yn heale desibels fan -99 oant 0"},
+        "volume_step_mismatch": {"message": "Doelwearde past net by de folumestap fan it apparaat"},
+        "volume_under_mute": {"message": "It oanpassen fan it folume ûnder it dôvjen kin it dôvjen opheffe"},
+        "volume_unmeasured": {"message": "Folume bûten it metten berik"},
+        "write_capacity": {"message": "Net genôch skriuwkapasiteit ({code})"},
+        "wrong_device": {"message": "Ferbûn apparaat komt net oerien mei de seleksje ({code})"}
+    }
+}

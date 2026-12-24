@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Bevestig TOPPING DX5 II",
+                "description": "Voeg die DX5 II met Bluetooth-adres {address} by? Maak eers die TOPPING-toep toe. Home Assistant lees net die status van die toestel totdat jy toestelbeheer in die opsies aktiveer."
+            },
+            "user": {
+                "title": "Kies ’n TOPPING DX5 II",
+                "description": "Maak eers die TOPPING-toep toe. Home Assistant lees net die status van die toestel totdat jy toestelbeheer in die opsies aktiveer.",
+                "data": {
+                    "address": "Toestel"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Die toestel word reeds nagegaan. Wag ’n oomblik en probeer weer.",
+            "device_unavailable": "Die toestel is nie beskikbaar nie. Kyk of dit aan is en binne bereik van ’n Bluetooth-proxy of -adapter is.",
+            "incompatible_device": "Hierdie toestel antwoord nie soos ’n DX5 II nie, of die Bluetooth-verbinding ondersteun nie die boodskappe wat nodig is nie. Die besonderhede is in die ontfoutlog.",
+            "cannot_connect": "Kon nie koppel nie, of die verbinding is verbreek. Kyk of die toestel aan is en binne bereik is, of die TOPPING-toep toe is en of jou Bluetooth-proxy ’n vry verbinding het. Probeer dan weer.",
+            "response_timeout": "Die toestel het nie betyds geantwoord nie. As dit sonder krag was, koppel een keer met die TOPPING-toep daaraan. Maak dan die toep toe, kyk of die toestel binne bereik is en probeer weer.",
+            "unsupported_fragmentation": "Die toestel het ’n antwoord gestuur wat hierdie integrasie nie verstaan nie. As dit weer gebeur, rapporteer dit met ’n ontfoutlog.",
+            "invalid_response": "Die toestel het ’n ongeldige status gestuur. Probeer weer. As dit weer gebeur, rapporteer dit met ’n ontfoutlog.",
+            "cleanup_failed": "Die Bluetooth-verbinding kon nie gesluit word nie. Wag ’n minuut en probeer weer. As dit nie help nie, herbegin die Bluetooth-proxy."
+        },
+        "abort": {
+            "no_adapters": "Geen Bluetooth-adapter wat aktiewe verbindings kan maak, is beskikbaar nie.",
+            "no_devices": "Geen DX5 II is gevind nie. Kyk of dit aan is en binne bereik is, en of die TOPPING-toep toe is.",
+            "already_configured": "Hierdie toestel is reeds opgestel.",
+            "incompatible_device": "Die toestel is nie ’n DX5 II nie.",
+            "no_connectable_path": "Geen Bluetooth-proxy of -adapter binne bereik kan aan hierdie toestel koppel nie."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Instellings",
+                "description": "Volumeperke geld net vir veranderinge wat vanuit Home Assistant gemaak word.",
+                "data": {
+                    "monitoring_enabled": "Monitering geaktiveer",
+                    "connection_mode": "Verbindingsmodus",
+                    "polling_mode": "Peilinterval",
+                    "control_enabled": "Toestelbeheer",
+                    "loud_changes": "Laat veranderinge toe wat ’n harder klankvlak kan oproep",
+                    "max_volume_hpa_se": "Maksimum vir HPA SE (dB)",
+                    "max_volume_hpa_bal": "Maksimum vir HPA BAL (dB)",
+                    "max_volume_lo_se": "Maksimum vir LO SE (dB)",
+                    "max_volume_lo_bal": "Maksimum vir LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Maksimum vir HPA SE, hoë versterking (dB)",
+                    "max_volume_hpa_bal_high": "Maksimum vir HPA BAL, hoë versterking (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Tonele, volumegeheue, die lynuitsetmodus en veranderinge van inset of uitset met volumegeheue kan ’n klankvlak oproep wat ver bo die huidige een is, byvoorbeeld -12,5 dB in plaas van -90 dB. Binne die perke word die toestel tydens die verandering gedemp, en dit bly gedemp as die nuwe klankvlak bo jou maksimum is. Sonder beskerming is die nuwe klankvlak onmiddellik hoorbaar."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Voer ’n waarde van -99 tot 0 dB in, in stappe van 0,5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Nuwe verbinding elke keer",
+                "persistent": "Blywende verbinding"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 sekondes",
+                "30_seconds": "30 sekondes",
+                "60_seconds": "60 sekondes"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Net terwyl die toestel gedemp is",
+                "limits": "Enige tyd, binne die volumeperke",
+                "any": "Enige tyd, sonder beskerming"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Stel geaktiveerde keuses",
+            "description": "Stel watter insette, uitsette, PCM-filters, PEQ-gleuwe of crossfeed-voorinstellings die DX5 II aanbied. Kies een van sy sensors vir geaktiveerde keuses as teiken. Toestelbeheer is nodig, en die keuse wat in gebruik is, moet geaktiveer bly.",
+            "fields": {
+                "choices": {
+                    "name": "Keuses",
+                    "description": "Al die keuses wat geaktiveer moet wees. Elke ander keuse van die gekose sensor word gedeaktiveer. Gebruik net keuses van daardie sensor; hulle word in sy choices-attribuut gelys."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Dempbeheer"},
+            "power_control": {"name": "Aan/af-beheer"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Afstandbeheerder"},
+            "input_options_control": {"name": "Inset {choice} geaktiveer"},
+            "output_options_control": {"name": "Uitset {choice} geaktiveer"},
+            "pcm_options_control": {"name": "PCM-filter {choice} geaktiveer"},
+            "peq_options_control": {"name": "PEQ-gleuf {choice} geaktiveer"},
+            "crossfeed_options_control": {"name": "Crossfeed-voorinstelling {choice} geaktiveer"}
+        },
+        "number": {
+            "volume_control": {"name": "Volumebeheer"},
+            "balance_control": {"name": "Balans"}
+        },
+        "select": {
+            "input_control": {"name": "Insetbeheer"},
+            "output_control": {"name": "Uitsetbeheer"},
+            "brightness_type_control": {
+                "name": "Skermhelderheid",
+                "state": {
+                    "low": "Laag",
+                    "medium": "Medium",
+                    "high": "Hoog"
+                }
+            },
+            "filter_control": {
+                "name": "PCM-filter",
+                "state": {
+                    "f_1": "F-1: Minimumfase (verstek)",
+                    "f_2": "F-2: Lineêre fase, vinnige afrol, apodizing",
+                    "f_3": "F-3: Lineêre fase, vinnige afrol",
+                    "f_4": "F-4: Lineêre fase, vinnige afrol, lae rimpeling",
+                    "f_5": "F-5: Lineêre fase, stadige afrol",
+                    "f_6": "F-6: Minimumfase, vinnige afrol",
+                    "f_7": "F-7: Minimumfase, stadige afrol",
+                    "f_8": "F-8: Minimumfase, stadige afrol, lae dispersie"
+                }
+            },
+            "display_mode_control": {
+                "name": "Skermmodus",
+                "state": {
+                    "normal": "Normaal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Skermtema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oranje",
+                    "peru": "Peru",
+                    "pea_green": "Ertjiegroen",
+                    "dark_khaki": "Donkerkakie",
+                    "rosy_brown": "Roosbruin",
+                    "blue": "Blou",
+                    "purple_magic": "Pers towerkrag",
+                    "white": "Wit"
+                }
+            },
+            "polarity_control": {
+                "name": "Polariteit",
+                "state": {
+                    "normal": "Normaal",
+                    "inverted": "Omgekeer"
+                }
+            },
+            "vu_meter_level_control": {"name": "Verwysingsvlak van VU-meter"},
+            "vu_display_mode_control": {
+                "name": "Vertoon van VU-meter",
+                "state": {
+                    "all_on": "Alles aan",
+                    "normal_page": "Normale bladsy",
+                    "fft_page": "FFT-bladsy",
+                    "all_off": "Alles af"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Vertraging voor skerm verdof",
+                "state": {
+                    "never": "Nooit",
+                    "10_seconds": "10 sekondes",
+                    "30_seconds": "30 sekondes",
+                    "60_seconds": "60 sekondes"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Styl van verdofte skerm",
+                "state": {
+                    "show_input_only": "Wys net inset",
+                    "completely_off": "Heeltemal af"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Oorfoonversterking",
+                "state": {
+                    "low": "Laag",
+                    "high": "Hoog"
+                }
+            },
+            "step_control": {"name": "Volumestapbeheer"},
+            "peq_index_control": {"name": "PEQ-gleuf"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Af",
+                    "c_presets": "C-voorinstellings",
+                    "s_presets": "S-voorinstellings"
+                }
+            },
+            "convolution_control": {
+                "name": "C-voorinstelling vir crossfeed",
+                "state": {
+                    "c1": "C1: Klein kamer",
+                    "c2": "C2: Ateljee"
+                }
+            },
+            "simple_control": {
+                "name": "S-voorinstelling vir crossfeed",
+                "state": {
+                    "s1": "S1: Verbeter",
+                    "s2": "S2: bs2b-verstek",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth-oudio",
+                "state": {
+                    "off": "Af",
+                    "on": "Aan",
+                    "bluetooth_input_only": "Net Bluetooth-inset"
+                }
+            },
+            "usb_mode_control": {"name": "USB-modus"},
+            "power_trigger_control": {
+                "name": "Aanskakelsneller",
+                "state": {
+                    "signal": "Sein",
+                    "12v": "12V",
+                    "off": "Af"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Snelleruitset",
+                "state": {
+                    "follow_power": "Volg aan/af-status",
+                    "follow_line_out": "Volg lynuitset"
+                }
+            },
+            "language_control": {
+                "name": "Skermtaal",
+                "state": {
+                    "english": "Engels",
+                    "simplified_chinese": "Vereenvoudigde Sjinees",
+                    "japanese": "Japannees",
+                    "traditional_chinese": "Tradisionele Sjinees"
+                }
+            },
+            "input_option_control": {
+                "name": "Wissel van inset",
+                "state": {
+                    "auto_detect": "Bespeur outomaties",
+                    "manual_selection": "Kies handmatig"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF-inset"},
+            "remote_mute_control": {
+                "name": "Demping met afstandbeheerder",
+                "state": {
+                    "device_mute": "Demp toestel",
+                    "input_based": "Per inset"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Funksie wanneer draaiknop gedruk word",
+                "state": {
+                    "input_select": "Kies inset",
+                    "output_select": "Kies uitset",
+                    "home": "Tuisskerm",
+                    "brightness": "Helderheid",
+                    "dim_screen": "Verdof skerm",
+                    "mute": "Demp",
+                    "peq": "PEQ",
+                    "power_trigger": "Aanskakelsneller",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Versterking",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Speel/onderbreek",
+                    "previous_track": "Vorige snit"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Funksie wanneer draaiknop dubbel gedruk word",
+                "state": {
+                    "input_select": "Kies inset",
+                    "output_select": "Kies uitset",
+                    "home": "Tuisskerm",
+                    "brightness": "Helderheid",
+                    "dim_screen": "Verdof skerm",
+                    "mute": "Demp",
+                    "peq": "PEQ",
+                    "power_trigger": "Aanskakelsneller",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Versterking",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Speel/onderbreek",
+                    "previous_track": "Vorige snit"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Funksie van knoppie A op afstandbeheerder",
+                "state": {
+                    "input_select": "Kies inset",
+                    "output_select": "Kies uitset",
+                    "home": "Tuisskerm",
+                    "brightness": "Helderheid",
+                    "dim_screen": "Verdof skerm",
+                    "mute": "Demp",
+                    "peq": "PEQ",
+                    "power_trigger": "Aanskakelsneller",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Versterking",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Speel/onderbreek",
+                    "previous_track": "Vorige snit"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Funksie van knoppie B op afstandbeheerder",
+                "state": {
+                    "input_select": "Kies inset",
+                    "output_select": "Kies uitset",
+                    "home": "Tuisskerm",
+                    "brightness": "Helderheid",
+                    "dim_screen": "Verdof skerm",
+                    "mute": "Demp",
+                    "peq": "PEQ",
+                    "power_trigger": "Aanskakelsneller",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Versterking",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Speel/onderbreek",
+                    "previous_track": "Vorige snit"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Volumegeheuebeheer",
+                "state": {
+                    "follow_input": "Volg inset",
+                    "follow_output": "Volg uitset",
+                    "disabled": "Gedeaktiveer"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ-geheue",
+                "state": {
+                    "follow_input": "Volg inset",
+                    "follow_output": "Volg uitset",
+                    "disabled": "Gedeaktiveer"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed-geheue",
+                "state": {
+                    "follow_input": "Volg inset",
+                    "follow_output": "Volg uitset",
+                    "disabled": "Gedeaktiveer"
+                }
+            },
+            "mode_control": {
+                "name": "Lynuitsetmodus",
+                "state": {
+                    "preamp": "Voorversterker",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Haal status op"},
+            "reconnect": {"name": "Koppel weer"},
+            "scene_c1": {"name": "Roep toneel C1 op"},
+            "scene_c2": {"name": "Roep toneel C2 op"},
+            "button_a": {"name": "Druk knoppie A van afstandbeheerder"},
+            "button_b": {"name": "Druk knoppie B van afstandbeheerder"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Aan/af"},
+            "mute": {"name": "Gedemp"}
+        },
+        "sensor": {
+            "volume": {"name": "Volume"},
+            "headphone_gain": {
+                "name": "Oorfoonversterking",
+                "state": {
+                    "low": "Laag",
+                    "high": "Hoog"
+                }
+            },
+            "volume_raw": {"name": "Volume (onverwerk)"},
+            "input": {"name": "Inset"},
+            "input_code_raw": {"name": "Insetkode (onverwerk)"},
+            "output": {"name": "Uitset"},
+            "output_code_raw": {"name": "Uitsetkode (onverwerk)"},
+            "headphone_gain_code_raw": {"name": "Kode van oorfoonversterking (onverwerk)"},
+            "volume_step": {"name": "Volumestap"},
+            "volume_memory": {
+                "name": "Volumegeheue",
+                "state": {
+                    "follow_input": "Volg inset",
+                    "follow_output": "Volg uitset",
+                    "disabled": "Gedeaktiveer"
+                }
+            },
+            "output_mode": {
+                "name": "Uitsetmodus",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Geaktiveerde insette",
+                "state": {
+                    "none": "Geen"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Geaktiveerde uitsette",
+                "state": {
+                    "none": "Geen"
+                }
+            },
+            "enabled_filters": {
+                "name": "Geaktiveerde PCM-filters",
+                "state": {
+                    "none": "Geen"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Geaktiveerde PEQ-gleuwe",
+                "state": {
+                    "none": "Geen"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Geaktiveerde crossfeed-voorinstellings",
+                "state": {
+                    "none": "Geen"
+                }
+            },
+            "sampling_rate": {"name": "Monstertempo"},
+            "peq_boost": {"name": "Maksimum PEQ-verhoging"},
+            "control_state": {
+                "name": "Beheerstatus",
+                "state": {
+                    "available": "Beskikbaar",
+                    "disabled": "Afgeskakel in die opsies",
+                    "no_connection": "Geen verbinding",
+                    "confirming": "Wag vir bevestiging",
+                    "standby": "Bystand",
+                    "unsupported_firmware": "Ongetoetste fermware",
+                    "unsupported_setting": "Nie-ondersteunde instelling"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX geaktiveer",
+                "state": {
+                    "off": "Af",
+                    "on": "Aan"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth-oudio geaktiveer",
+                "state": {
+                    "off": "Af",
+                    "on": "Aan",
+                    "bluetooth_input_only": "Net Bluetooth-inset"
+                }
+            },
+            "balance_raw": {"name": "Balans (onverwerk)"},
+            "brightness_type_raw": {
+                "name": "Tipe helderheid",
+                "state": {
+                    "low": "Laag",
+                    "medium": "Medium",
+                    "high": "Hoog"
+                }
+            },
+            "bt_version_raw": {"name": "BT-weergawe (onverwerk)"},
+            "convolution_raw": {
+                "name": "Konvolusie",
+                "state": {
+                    "c1": "C1: Klein kamer",
+                    "c2": "C2: Ateljee"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Crossfeed-geheuemodus",
+                "state": {
+                    "follow_input": "Volg inset",
+                    "follow_output": "Volg uitset",
+                    "disabled": "Gedeaktiveer"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Crossfeed-opsies (onverwerk)"},
+            "crossfeed_type_raw": {
+                "name": "Crossfeed-tipe",
+                "state": {
+                    "off": "Af",
+                    "c_presets": "C-voorinstellings",
+                    "s_presets": "S-voorinstellings"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Sensitiwiteit van DC-bespeuring (onverwerk)"},
+            "dim_screen_timeout_raw": {
+                "name": "Uitteltyd voor skerm verdof",
+                "state": {
+                    "never": "Nooit",
+                    "10_seconds": "10 sekondes",
+                    "30_seconds": "30 sekondes",
+                    "60_seconds": "60 sekondes"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Tipe verdofte skerm",
+                "state": {
+                    "show_input_only": "Wys net inset",
+                    "completely_off": "Heeltemal af"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Skermmodus",
+                "state": {
+                    "normal": "Normaal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Filter",
+                "state": {
+                    "f_1": "F-1: Minimumfase (verstek)",
+                    "f_2": "F-2: Lineêre fase, vinnige afrol, apodizing",
+                    "f_3": "F-3: Lineêre fase, vinnige afrol",
+                    "f_4": "F-4: Lineêre fase, vinnige afrol, lae rimpeling",
+                    "f_5": "F-5: Lineêre fase, stadige afrol",
+                    "f_6": "F-6: Minimumfase, vinnige afrol",
+                    "f_7": "F-7: Minimumfase, stadige afrol",
+                    "f_8": "F-8: Minimumfase, stadige afrol, lae dispersie"
+                }
+            },
+            "input_option_raw": {
+                "name": "Insetopsie",
+                "state": {
+                    "auto_detect": "Bespeur outomaties",
+                    "manual_selection": "Kies handmatig"
+                }
+            },
+            "input_options_raw": {"name": "Insetopsies (onverwerk)"},
+            "language_raw": {
+                "name": "Taal",
+                "state": {
+                    "english": "Engels",
+                    "simplified_chinese": "Vereenvoudigde Sjinees",
+                    "japanese": "Japannees",
+                    "traditional_chinese": "Tradisionele Sjinees"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU-weergawe (onverwerk)"},
+            "mode_raw": {"name": "Modus (onverwerk)"},
+            "multifunction_double_key_raw": {
+                "name": "Dubbeldruk van multifunksiesleutel",
+                "state": {
+                    "input_select": "Kies inset",
+                    "output_select": "Kies uitset",
+                    "home": "Tuisskerm",
+                    "brightness": "Helderheid",
+                    "dim_screen": "Verdof skerm",
+                    "mute": "Demp",
+                    "peq": "PEQ",
+                    "power_trigger": "Aanskakelsneller",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Versterking",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Speel/onderbreek",
+                    "previous_track": "Vorige snit"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Multifunksiesleutel",
+                "state": {
+                    "input_select": "Kies inset",
+                    "output_select": "Kies uitset",
+                    "home": "Tuisskerm",
+                    "brightness": "Helderheid",
+                    "dim_screen": "Verdof skerm",
+                    "mute": "Demp",
+                    "peq": "PEQ",
+                    "power_trigger": "Aanskakelsneller",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Versterking",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Speel/onderbreek",
+                    "previous_track": "Vorige snit"
+                }
+            },
+            "output_options_raw": {"name": "Uitsetopsies (onverwerk)"},
+            "pcm_options_raw": {"name": "PCM-opsies (onverwerk)"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ-geheuemodus",
+                "state": {
+                    "follow_input": "Volg inset",
+                    "follow_output": "Volg uitset",
+                    "disabled": "Gedeaktiveer"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ-opsies (onverwerk)"},
+            "polarity_raw": {
+                "name": "Polariteit",
+                "state": {
+                    "normal": "Normaal",
+                    "inverted": "Omgekeer"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Aanskakelsneller",
+                "state": {
+                    "signal": "Sein",
+                    "12v": "12V",
+                    "off": "Af"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Funksie van sleutel A op afstandbeheerder",
+                "state": {
+                    "input_select": "Kies inset",
+                    "output_select": "Kies uitset",
+                    "home": "Tuisskerm",
+                    "brightness": "Helderheid",
+                    "dim_screen": "Verdof skerm",
+                    "mute": "Demp",
+                    "peq": "PEQ",
+                    "power_trigger": "Aanskakelsneller",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Versterking",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Speel/onderbreek",
+                    "previous_track": "Vorige snit"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Funksie van sleutel B op afstandbeheerder",
+                "state": {
+                    "input_select": "Kies inset",
+                    "output_select": "Kies uitset",
+                    "home": "Tuisskerm",
+                    "brightness": "Helderheid",
+                    "dim_screen": "Verdof skerm",
+                    "mute": "Demp",
+                    "peq": "PEQ",
+                    "power_trigger": "Aanskakelsneller",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Versterking",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Speel/onderbreek",
+                    "previous_track": "Vorige snit"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Afstandbeheerder geaktiveer",
+                "state": {
+                    "off": "Af",
+                    "on": "Aan"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Demping met afstandbeheerder",
+                "state": {
+                    "device_mute": "Demp toestel",
+                    "input_based": "Per inset"
+                }
+            },
+            "sampling_raw": {"name": "Monsterneming (onverwerk)"},
+            "simple_raw": {
+                "name": "Eenvoudig",
+                "state": {
+                    "s1": "S1: Verbeter",
+                    "s2": "S2: bs2b-verstek",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF-keuse"},
+            "step_raw": {"name": "Stap (onverwerk)"},
+            "theme_raw": {
+                "name": "Tema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oranje",
+                    "peru": "Peru",
+                    "pea_green": "Ertjiegroen",
+                    "dark_khaki": "Donkerkakie",
+                    "rosy_brown": "Roosbruin",
+                    "blue": "Blou",
+                    "purple_magic": "Pers towerkrag",
+                    "white": "Wit"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Sneller-uit",
+                "state": {
+                    "follow_power": "Volg aan/af-status",
+                    "follow_line_out": "Volg lynuitset"
+                }
+            },
+            "usb_mode_raw": {"name": "USB-modus"},
+            "volume_memory_mode_raw": {"name": "Volumegeheuemodus (onverwerk)"},
+            "vu_display_mode_raw": {
+                "name": "VU-vertoonmodus",
+                "state": {
+                    "all_on": "Alles aan",
+                    "normal_page": "Normale bladsy",
+                    "fft_page": "FFT-bladsy",
+                    "all_off": "Alles af"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Vlak van VU-meter"},
+            "xmos_version_raw": {"name": "XMOS-weergawe (onverwerk)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "’n Ander beheeraksie is aktief ({code})"},
+        "active_request": {"message": "’n Ander statusversoek is aktief ({code})"},
+        "active_route_disabled": {"message": "Aktiewe roete is gedeaktiveer: {field}"},
+        "active_transaction": {"message": "’n Ander transaksie is aktief ({code})"},
+        "also_cleanup_failed": {"message": "{error}; kon nie die verbinding afsluit nie (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Beheerkarakteristieke ontbreek of is dubbelsinnig ({code})"},
+        "authorisation_ended": {"message": "Magtiging vir beheer is beëindig ({code})"},
+        "balance_step": {"message": "Gebruik waardes in halwe desibels van -9,5 tot 9,5"},
+        "button_changed": {"message": "Die funksie van hierdie knoppie het verander"},
+        "c_presets_inactive": {"message": "Die C-voorinstellings is nie aktief nie"},
+        "characteristic_properties": {"message": "Nie-ondersteunde eienskappe van karakteristiek ({code})"},
+        "choice_in_use": {"message": "Die keuse wat in gebruik is, kan nie gedeaktiveer word nie; verander dit eers"},
+        "choice_in_use_unknown": {"message": "Dit is onbekend watter keuse in gebruik is, dus kan geen keuse gedeaktiveer word nie"},
+        "cleanup_failed": {"message": "Kon nie die verbinding afsluit nie ({code})"},
+        "configure_both_limits": {"message": "Stel die volumeperke van albei uitsette"},
+        "configure_high_gain_limit": {"message": "Stel die volumeperk vir hoë versterking van die aktiewe uitset"},
+        "configure_limit": {"message": "Stel die volumeperk van die aktiewe uitset"},
+        "configure_output_limit": {"message": "Stel die volumeperk van {output}"},
+        "control_busy": {"message": "Toestelbeheer is onbeskikbaar of besig"},
+        "control_cancelled": {"message": "Beheerversoek gekanselleer"},
+        "control_expired": {"message": "Versoek vir toestelbeheer het verval"},
+        "control_in_progress": {"message": "’n Ander versoek vir toestelbeheer word reeds uitgevoer"},
+        "control_unavailable": {"message": "Toestelbeheer is nie beskikbaar nie"},
+        "dac_action": {"message": "Hierdie aksie is nie in die vaste DAC-modus geverifieer nie"},
+        "dac_configuration": {"message": "Nie-ondersteunde opstelling vir beheer in die vaste DAC-modus"},
+        "dac_input_change": {"message": "Ongeverifieerde insetwisseling in die DAC-modus"},
+        "dac_limits": {"message": "Die DAC-modus vereis ’n perk van 0 dB op die lynuitsette en ’n gesentreerde balans"},
+        "dac_output": {"message": "Nie-ondersteunde uitset vir die vaste DAC-modus"},
+        "dac_output_change": {"message": "Ongeverifieerde uitsetwisseling in die DAC-modus"},
+        "dac_requirements": {"message": "Die DAC-modus vereis ’n USB- of OPT-inset, ’n gebalanseerde lynuitset, lae versterking, stappe van 0,5 dB en gedeaktiveerde volumegeheue"},
+        "dac_setting": {"message": "Verandering van hierdie instelling is nie in die vaste DAC-modus geverifieer nie"},
+        "dac_volume": {"message": "Die vaste DAC-uitset het nie volumebeheer nie"},
+        "device_changed": {"message": "Die toestel het sedert die versoek verander"},
+        "device_disconnected": {"message": "Verbinding met toestel verbreek ({code})"},
+        "device_unavailable": {"message": "Toestel nie beskikbaar nie ({code})"},
+        "dropped": {"message": "Nie gestuur nie, omdat die vorige verandering misluk het"},
+        "enabled_choices_unknown": {"message": "Geaktiveerde keuses is onbekend"},
+        "entry_stopping": {"message": "Die toestelinskrywing word gestop"},
+        "expired_before_sending": {"message": "Die versoek het verval voordat dit gestuur is, omdat dit te lank geneem het om te koppel. Niks is verander nie"},
+        "high_gain_routing": {"message": "Roetering by hoë versterking met volumegeheue is nie geverifieer nie"},
+        "inconsistent_identity": {"message": "Die identiteit van die opgestelde toestel is nie konsekwent nie"},
+        "input_after_dac": {"message": "Ná die DAC-modus kan ’n outomatiese insetwisseling dalk ’n harder volume herstel"},
+        "input_volume_memory": {"message": "Die volumegeheue volg die inset terwyl die toestel outomaties van inset wissel; dit kan dalk ’n harder volume herstel"},
+        "invalid_response": {"message": "Ongeldige antwoord van toestel ({code})"},
+        "invalid_volume": {"message": "Ongeldige volume"},
+        "keeps_mute": {"message": "Demping is versoek"},
+        "last_choice": {"message": "Minstens een keuse van {entity_id} moet geaktiveer bly"},
+        "limit_exceeded": {"message": "Die versoekte volume is hoër as die ingestelde maksimum"},
+        "loud_change": {"message": "Hierdie verandering kan ’n harder klankvlak oproep: demp eers die toestel, of verander in die integrasie se opsies wanneer sulke veranderinge toegelaat word"},
+        "maybe_still_muted": {"message": "Die toestel is dalk nog gedemp: {error}"},
+        "missing_address": {"message": "Adres van opgestelde toestel ontbreek"},
+        "missing_service": {"message": "Beheerdiens ontbreek ({code})"},
+        "monitoring_failed": {"message": "Blywende monitering het misluk ({code})"},
+        "mute_blocks_volume": {"message": "Demping is versoek, dus kan die volume nie verander nie"},
+        "mute_or_standby_requested": {"message": "Demping of bystand is versoek ({code})"},
+        "mute_requested": {"message": "Demping is versoek, dus is hierdie verandering nie gestuur nie"},
+        "muted_routing": {"message": "Roetering tydens demping is nie vir hierdie opstelling geverifieer nie"},
+        "muted_wake": {"message": "Aanskakeling uit bystand tydens demping is nie vir hierdie opstelling geverifieer nie"},
+        "no_choices": {"message": "{entity_id} het geen keuses om te aktiveer nie; kies een van die sensors vir geaktiveerde insette, uitsette, PCM-filters, PEQ-gleuwe of crossfeed-voorinstellings"},
+        "no_session": {"message": "Geen sessie is gereed nie ({code})"},
+        "operation_cancelled": {"message": "Bluetooth-bewerking gekanselleer ({code})"},
+        "previous_cleanup_failed": {"message": "Kon nie die vorige verbinding afsluit nie ({code})"},
+        "reconciliation_pending": {"message": "Status word nog versoen ({code})"},
+        "response_timeout": {"message": "Toestel het nie betyds geantwoord nie ({code})"},
+        "retrieval_active": {"message": "Status word nog opgehaal ({code})"},
+        "route_disabled": {"message": "Die versoekte roete is gedeaktiveer"},
+        "route_volume_memory": {"message": "Volume of versterking van die bestemming kan moontlik uit die geheue herstel word"},
+        "s_presets_inactive": {"message": "Die S-voorinstellings is nie aktief nie"},
+        "safety_status_expired": {"message": "Veiligheidstatus vir beheer het verval ({code})"},
+        "session_changed": {"message": "Sessie het verander ({code})"},
+        "session_ended": {"message": "Bluetooth-sessie is beëindig ({code})"},
+        "session_lost": {"message": "Eerste sessie is verloor ({code})"},
+        "setting_under_mute": {"message": "Verandering van hierdie instelling tydens demping is nie geverifieer nie"},
+        "standby_requested": {"message": "Nie gestuur nie, omdat bystand versoek is"},
+        "status_deadline": {"message": "Tydsperk vir eerste status is oorskry ({code})"},
+        "status_retrieval_active": {"message": "Die status word nog opgehaal"},
+        "stays_muted": {"message": "Die toestel bly gedemp: {error}"},
+        "too_many_waiting": {"message": "Te veel veranderinge wag"},
+        "transaction_failed": {"message": "Bluetooth-transaksie het misluk ({code})"},
+        "transition_not_confirmed": {"message": "Aan- of afskakeling nie bevestig nie ({code})"},
+        "unexpected_model": {"message": "Onverwagte toestelmodel ({code})"},
+        "unexpected_setting": {"message": "Onverwagte beheerinstelling: {field} (verwag: {expected}, gerapporteer: {reported})"},
+        "unknown_button_function": {"message": "Die funksie van hierdie knoppie is onbekend"},
+        "unknown_choice": {"message": "{entity_id} het nie die keuse {unknown} nie; gebruik {choices}"},
+        "unknown_level": {"message": "Die gevolglike klankvlak is onbekend"},
+        "unknown_option": {"message": "{entity_id} het nie die opsie {option} nie"},
+        "unknown_routes": {"message": "Geaktiveerde roeteringsopsies is onbekend"},
+        "unknown_setting": {"message": "Huidige instelling is onbekend"},
+        "unknown_volume": {"message": "Volume of volumestap is onbekend"},
+        "unknown_volume_step": {"message": "Volumestap is onbekend"},
+        "unsupported_request": {"message": "Nie-ondersteunde opdrag of waarde"},
+        "unsupported_setting": {"message": "Nie-ondersteunde beheerinstelling: {field}"},
+        "verification_failed": {"message": "Verifiëring van beheer het misluk ({code})"},
+        "volume_between_steps": {"message": "Die huidige volume is tussen twee stappe van 1 dB; pas dit eers aan"},
+        "volume_expired": {"message": "Volumeversoek het verval"},
+        "volume_invalidated": {"message": "Volumeversoek het ongeldig geword"},
+        "volume_not_numeric": {"message": "Volume moet ’n getal wees"},
+        "volume_outside_step": {"message": "Volume is buite die bereik vir stappe van 1 dB"},
+        "volume_range": {"message": "Gebruik waardes in halwe desibels van -99 tot 0"},
+        "volume_step_mismatch": {"message": "Teikenwaarde pas nie by die toestel se volumestap nie"},
+        "volume_under_mute": {"message": "Aanpassing van die volume tydens demping kan die demping ophef"},
+        "volume_unmeasured": {"message": "Volume is buite die gemete bereik"},
+        "write_capacity": {"message": "Onvoldoende skryfkapasiteit ({code})"},
+        "wrong_device": {"message": "Gekoppelde toestel stem nie ooreen met die keuse nie ({code})"}
+    }
+}

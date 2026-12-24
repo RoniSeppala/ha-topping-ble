@@ -1,0 +1,105 @@
+{
+    "unknown": "Onbekend",
+    "unconfirmed": "Wag vir bevestiging",
+    "power": "Aan/af",
+    "powerOff": "Bystand",
+    "volume": "Volume",
+    "volumeUp": "Verhoog volume",
+    "volumeDown": "Verlaag volume",
+    "mute": "Demp",
+    "muted": "Gedemp",
+    "muteUnknown": "Demp: onbekend",
+    "input": "Inset",
+    "output": "Uitset",
+    "card": {
+        "name": "TOPPING BLE",
+        "description": "Beheer ’n TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING BLE kompak",
+        "description": "Aan/af, volume, inset en uitset in min spasie."
+    },
+    "mediumCard": {
+        "name": "TOPPING BLE medium",
+        "description": "Voeg die PEQ met sy kurwe, hoë versterking en crossfeed by."
+    },
+    "expandedCard": {
+        "name": "TOPPING BLE uitgebrei",
+        "description": "’n Volledige beheerpaneel met ’n volumewiel en instellings vir klank en skerm."
+    },
+    "dialCard": {
+        "name": "TOPPING BLE volumewiel",
+        "description": "’n Groot volumewiel met aan/af en demp."
+    },
+    "remoteCard": {
+        "name": "TOPPING BLE afstandbeheerder",
+        "description": "Werk soos ’n afstandbeheerder, met die knoppies A, B, C1 en C2."
+    },
+    "offline": "Nie gekoppel nie",
+    "unavailable": "Nie beskikbaar nie",
+    "tuning": "Klankverstelling",
+    "sound": "Klank en DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ-profiel",
+    "preset": "Voorinstelling",
+    "on": "Aan",
+    "off": "Af",
+    "curve": "Berekende PEQ-kurwe",
+    "curveOf": "Berekende PEQ-kurwe, tussen {lowest} en {highest}",
+    "left": "Links",
+    "right": "Regs",
+    "gain": "Versterking",
+    "highGain": "Hoë versterking",
+    "crossfeed": "Crossfeed",
+    "filter": "PCM-filter",
+    "display": "Skerm",
+    "theme": "Tema: {name}",
+    "brightness": "Skermhelderheid",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Name van die PEQ-gleuwe",
+    "actions": {
+        "title": "Knoppies van die afstandbeheerder",
+        "scene": "Toneel",
+        "hint": "’n Toneel neem omtrent vyf sekondes. ’n Druk op ’n knoppie kan geweier word, omdat dit ’n harder klankvlak kan oproep.",
+        "pressing": "Wag dat die toestel die knoppie se funksie uitvoer.",
+        "recalling": "Die toestel roep die toneel op. Dit neem vyf sekondes of langer. Tot dan werk net demp.",
+        "dacMode": "Hierdie knoppies kan nie gebruik word terwyl die lynuitsetmodus DAC is nie.",
+        "unknownFunction": "’n Knoppie kan nie gebruik word terwyl sy funksie onbekend is nie."
+    },
+    "choices": "Keuses op die toestel",
+    "choicesHint": "Net die gemerkte keuses word op hierdie kaart en deur die draaiknop en die afstandbeheerder aangebied.",
+    "choiceInUse": "Hierdie keuse is in gebruik en kan dus nie afgeskakel word nie",
+    "choiceGroups": {
+        "enabledInputs": "Insette",
+        "enabledOutputs": "Uitsette",
+        "enabledPeqSlots": "PEQ-gleuwe",
+        "enabledFilters": "PCM-filters",
+        "enabledCrossfeed": "Crossfeed-voorinstellings"
+    },
+    "form": {
+        "device_id": "Toestel",
+        "name": "Naam"
+    },
+    "hint": {
+        "noDevice": "Kies ’n TOPPING-toestel in die instellings van hierdie kaart.",
+        "notFound": "Die gekose toestel is nie gevind nie, of dit het geen TOPPING BLE-entiteite nie."
+    },
+    "notice": {
+        "disconnected": "Daar is geen verbinding met Home Assistant nie. Die waardes kan verouderd wees.",
+        "unreachable": "Monitering is afgeskakel, of die toestel kan nie bereik word nie.",
+        "muted": "Die volume kan nie verander word terwyl die toestel gedemp is nie.",
+        "fixedVolume": "Die volume is vas, omdat die lynuitsetmodus DAC is.",
+        "noLimit": "Die volume kan net verlaag word totdat jy ’n maksimum volume in die opsies van TOPPING BLE stel.",
+        "unavailable": "Sommige kontroles is op die oomblik nie beskikbaar nie.",
+        "unknownState": "Die toestel kan op die oomblik nie beheer word nie."
+    },
+    "controlState": {
+        "disabled": "Om die toestel te beheer, skakel “Toestelbeheer” in die opsies van TOPPING BLE aan.",
+        "no_connection": "Daar is geen verbinding met die toestel nie.",
+        "confirming": "Wag dat die toestel ’n verandering bevestig.",
+        "standby": "Die toestel is op bystand. Skakel dit aan om die ander kontroles te gebruik.",
+        "unsupported_firmware": "Beheer is nie met die fermware van hierdie toestel getoets nie en bly dus afgeskakel.",
+        "unsupported_setting": "Beheer word nie met die huidige instellings van die toestel ondersteun nie."
+    },
+    "unsupportedSetting": "Beheer word nie met die huidige instellings van die toestel ondersteun nie: {detail}"
+}
