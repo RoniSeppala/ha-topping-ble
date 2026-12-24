@@ -14,6 +14,8 @@ export interface RegistryEntity {
     device_id?: string;
     platform?: string;
     translation_key?: string;
+    /** The name in the language of the server, or the one that the user gave it. */
+    name?: string | null;
 }
 
 export interface RegistryDevice {
@@ -28,6 +30,9 @@ export interface HomeAssistant {
     entities: Record<string, RegistryEntity | undefined>;
     devices: Record<string, RegistryDevice | undefined>;
     locale?: Locale;
+    /** The language of the server. */
+    config?: { language?: string };
+    localize?(key: string): string | undefined;
     /** The state of an entity, or another one that it could have, in the user's language. */
     formatEntityState(entity: HassEntity, state?: string): string;
     /** Missing only in tests. */

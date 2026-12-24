@@ -98,6 +98,43 @@ export const SOUND: typeof AWAKE = {
     ),
 };
 
+const KNOB = ["input_select", "output_select", "home", "brightness", "mute"];
+const MEMORY = ["follow_input", "follow_output", "disabled"];
+
+/** The states that only the settings card uses. */
+export const SETTINGS: typeof AWAKE = {
+    "select.input_option_control": ["auto_detect", { options: ["auto_detect", "manual_selection"] }],
+    "select.usb_mode_control": ["UAC 2.0", { options: ["UAC 1.0", "UAC 2.0"] }],
+    "select.audio_bt_enable_control": ["on", { options: ["off", "on", "bluetooth_input_only"] }],
+    "switch.aptx_enable_control": ["on"],
+    "select.spdif_select_control": ["OPT", { options: ["OPT", "COAX"] }],
+    "number.balance_control": ["-1.5", { min: -9.5, max: 9.5, step: 0.5, unit_of_measurement: "dB" }],
+    "select.step_control": ["0.5 dB", { options: ["0.5 dB", "1 dB"] }],
+    "select.polarity_control": ["normal", { options: ["normal", "inverted"] }],
+    "select.mode_control": ["preamp", { options: ["preamp", "dac"] }],
+    "select.language_control": ["english", { options: ["english", "japanese"] }],
+    "select.display_mode_control": ["vu", { options: ["normal", "vu", "fft"] }],
+    "select.dim_screen_timeout_control": ["30_seconds", { options: ["never", "30_seconds"] }],
+    "select.dim_screen_type_control": [
+        "completely_off",
+        { options: ["show_input_only", "completely_off"] },
+    ],
+    "select.vu_meter_level_control": ["4 dBu", { options: ["4 dBu", "10 dBu"] }],
+    "select.vu_display_mode_control": [
+        "normal_page",
+        { options: ["all_on", "normal_page", "fft_page", "all_off"] },
+    ],
+    "select.power_trigger_control": ["12v", { options: ["signal", "12v", "off"] }],
+    "select.trigger_out_control": ["follow_line_out", { options: ["follow_power", "follow_line_out"] }],
+    "select.volume_memory_mode_control": ["follow_output", { options: MEMORY }],
+    "select.peq_memory_mode_control": ["disabled", { options: MEMORY }],
+    "select.crossfeed_memory_mode_control": ["disabled", { options: MEMORY }],
+    "switch.remote_enable_control": ["on"],
+    "select.multifunction_key_control": ["home", { options: KNOB }],
+    "select.multifunction_double_key_control": ["mute", { options: KNOB }],
+    "select.remote_mute_control": ["device_mute", { options: ["device_mute", "input_based"] }],
+};
+
 function enabled(on: string[], choices: string[]): [string, Record<string, unknown>] {
     return [on.join(", "), { enabled: on, choices }];
 }
@@ -260,13 +297,17 @@ export async function openCard(
 ): Promise<Locator> {
     await page.goto("/profile");
     await waitForHass(page);
-    await setStates(page, type === "topping-ble-card" ? AWAKE : { ...AWAKE, ...SOUND });
+    await setStates(page, {
+        ...AWAKE,
+        ...(type !== "topping-ble-card" && SOUND),
+        ...(type === "topping-ble-settings-card" && SETTINGS),
+    });
     await saveDashboard(page, [{ type: `custom:${type}`, ...options }]);
     await page.goto("/card-test/0");
     await waitForHass(page);
     const card = page.locator(type);
-    // The PEQ card shows no volume.
-    await expect(card.locator(".level, .curve.large").first()).toBeVisible();
+    // The PEQ card and the settings card show no volume.
+    await expect(card.locator(".level, .curve.large, .tabs").first()).toBeVisible();
     await expect(card.locator(".level:not(:text-is('−40.0 dB'))")).toHaveCount(0);
     // The splash screen of Home Assistant would still catch the pointer.
     await expect(page.locator("#ha-launch-screen")).toHaveCount(0);

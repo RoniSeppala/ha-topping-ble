@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "تعرض مرشحات خانة PEQ النشطة وتغيّرها، وتعرض مستوى الدخل."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE للإعدادات",
+        "description": "إعدادات الجهاز في أربع علامات تبويب."
+    },
+    "advanced": "متقدم",
     "offline": "غير متصل",
     "unavailable": "غير متوفر",
     "tuning": "ضبط الصوت",

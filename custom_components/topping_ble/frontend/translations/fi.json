@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Näyttää aktiivisen PEQ-paikan suodattimet ja muuttaa niitä sekä näyttää tulotason."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE, asetukset",
+        "description": "Laitteen asetukset neljällä välilehdellä."
+    },
+    "advanced": "Lisäasetukset",
     "offline": "Ei yhteyttä",
     "unavailable": "Ei saatavilla",
     "tuning": "Äänen viritys",

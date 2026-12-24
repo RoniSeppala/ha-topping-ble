@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "מציג ומשנה את המסננים של משבצת ה-PEQ הפעילה, ומציג את רמת הכניסה."
     },
+    "settingsCard": {
+        "name": "הגדרות TOPPING BLE",
+        "description": "ההגדרות של המכשיר בארבע לשוניות."
+    },
+    "advanced": "מתקדם",
     "offline": "לא מחובר",
     "unavailable": "לא זמין",
     "tuning": "כוונון שמע",

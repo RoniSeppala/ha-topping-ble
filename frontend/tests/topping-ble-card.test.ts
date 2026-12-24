@@ -75,6 +75,12 @@ describe("registration", () => {
                 description: "Shows and changes the filters of the active PEQ slot, and shows the input level.",
                 ...shared,
             },
+            {
+                type: "topping-ble-settings-card",
+                name: "TOPPING BLE settings",
+                description: "The settings of the device in four tabs.",
+                ...shared,
+            },
         ]);
     });
 });

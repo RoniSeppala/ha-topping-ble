@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Näitab ja muudab aktiivse PEQ pesa filtreid ning näitab sisendi taset."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE, seaded",
+        "description": "Seadme seaded neljal vahekaardil."
+    },
+    "advanced": "Täpsemalt",
     "offline": "Pole ühendatud",
     "unavailable": "Pole saadaval",
     "tuning": "Heli häälestus",

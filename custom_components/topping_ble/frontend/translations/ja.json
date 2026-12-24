@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "使用中のPEQスロットのフィルターを表示・変更し、入力レベルを表示します。"
     },
+    "settingsCard": {
+        "name": "TOPPING BLE 設定",
+        "description": "デバイスの設定を4つのタブにまとめています。"
+    },
+    "advanced": "詳細",
     "offline": "接続されていません",
     "unavailable": "利用不可",
     "tuning": "音質調整",

@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Mostra i canvia els filtres de la ranura de PEQ activa, i mostra el nivell d’entrada."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE configuració",
+        "description": "La configuració del dispositiu en quatre pestanyes."
+    },
+    "advanced": "Avançat",
     "offline": "No connectat",
     "unavailable": "No disponible",
     "tuning": "Ajust d’àudio",

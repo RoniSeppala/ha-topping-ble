@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "PEQ zirrikitu aktiboaren iragazkiak erakusten eta aldatzen ditu, eta sarrera-maila erakusten du."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE ezarpenak",
+        "description": "Gailuaren ezarpenak lau fitxatan."
+    },
+    "advanced": "Aurreratua",
     "offline": "Ez dago konektatuta",
     "unavailable": "Ez dago erabilgarri",
     "tuning": "Audio-doikuntza",

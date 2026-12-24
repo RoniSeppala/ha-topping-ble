@@ -232,16 +232,24 @@ export abstract class BaseCard extends LitElement {
         if (id === undefined || !this._hass) {
             return false;
         }
+        this._onAction();
         const domain = id.split(".", 1)[0] as string;
         try {
             await this._hass.callService(domain, service, data, { entity_id: id });
             return true;
-        } catch {
+        } catch (error) {
+            this._onRefusal(error);
             return false;
         } finally {
             this.requestUpdate();
         }
     }
+
+    /** An action is about to be sent. */
+    protected _onAction(): void {}
+
+    /** An action failed. Home Assistant shows the message, so most cards add nothing. */
+    protected _onRefusal(_error: unknown): void {}
 
     protected _toggle(role: EntityRole): void {
         const state = this._entity(role)?.state;

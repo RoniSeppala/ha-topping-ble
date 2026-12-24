@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Yn dangos ac yn newid hidlyddion y slot PEQ gweithredol, ac yn dangos lefel y mewnbwn."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE gosodiadau",
+        "description": "Gosodiadau’r ddyfais mewn pedwar tab."
+    },
+    "advanced": "Uwch",
     "offline": "Heb ei chysylltu",
     "unavailable": "Ddim ar gael",
     "tuning": "Tiwnio sain",

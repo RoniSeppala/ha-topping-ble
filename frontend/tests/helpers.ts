@@ -264,6 +264,52 @@ export function createFullHass(changes: Changes = {}, other?: Changes): FakeHass
     return createHass(changes, other, { ...AWAKE, ...SOUND });
 }
 
+/** The settings that only the settings card shows. */
+const SETTINGS: [key: string, state: string, options?: string[]][] = [
+    ["select.input_option_control", "auto_detect", ["auto_detect", "manual_selection"]],
+    ["select.usb_mode_control", "UAC 2.0", ["UAC 1.0", "UAC 2.0"]],
+    ["select.audio_bt_enable_control", "on", ["off", "on", "bluetooth_input_only"]],
+    ["switch.aptx_enable_control", "on"],
+    ["select.spdif_select_control", "OPT", ["OPT", "COAX"]],
+    ["number.balance_control", "-1.5"],
+    ["select.step_control", "0.5 dB", ["0.5 dB", "1 dB"]],
+    ["select.polarity_control", "normal", ["normal", "inverted"]],
+    ["select.mode_control", "preamp", ["preamp", "dac"]],
+    ["select.language_control", "english", ["english", "japanese"]],
+    ["select.display_mode_control", "normal", ["normal", "vu", "fft"]],
+    ["select.dim_screen_timeout_control", "never", ["never", "10_seconds"]],
+    ["select.dim_screen_type_control", "completely_off", ["show_input_only", "completely_off"]],
+    ["select.vu_meter_level_control", "4 dBu", ["4 dBu", "10 dBu"]],
+    ["select.vu_display_mode_control", "all_on", ["all_on", "all_off"]],
+    ["select.power_trigger_control", "signal", ["signal", "12v", "off"]],
+    ["select.trigger_out_control", "follow_power", ["follow_power", "follow_line_out"]],
+    ["select.volume_memory_mode_control", "disabled", ["follow_input", "disabled"]],
+    ["select.peq_memory_mode_control", "disabled", ["follow_input", "disabled"]],
+    ["select.crossfeed_memory_mode_control", "disabled", ["follow_input", "disabled"]],
+    ["switch.remote_enable_control", "on"],
+    ["select.multifunction_key_control", "home", ["home", "mute"]],
+    ["select.multifunction_double_key_control", "mute", ["home", "mute"]],
+    ["select.remote_mute_control", "device_mute", ["device_mute", "input_based"]],
+];
+export const SETTINGS_KEYS = SETTINGS.map(([key]) => key);
+
+/** A device with every entity that a card can use. */
+export function createSettingsHass(changes: Changes = {}, other?: Changes): FakeHass {
+    const settings = SETTINGS.map(([key, state, options]): [string, HassEntity] => [
+        key,
+        {
+            entity_id: "",
+            state,
+            attributes: {
+                pending: false,
+                ...(options && { options }),
+                ...(key.startsWith("number") && { min: -9.5, max: 9.5, step: 0.5 }),
+            },
+        },
+    ]);
+    return createHass(changes, other, { ...AWAKE, ...SOUND, ...Object.fromEntries(settings) });
+}
+
 /** Give the card a new hass object, as the frontend does after a state change. */
 export async function update(card: BaseCard, changes: Changes): Promise<void> {
     const hass = card.hass as HomeAssistant;

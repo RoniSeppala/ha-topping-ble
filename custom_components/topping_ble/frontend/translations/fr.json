@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Affiche et modifie les filtres de l’emplacement PEQ actif, et affiche le niveau d’entrée."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE réglages",
+        "description": "Les réglages de l’appareil dans quatre onglets."
+    },
+    "advanced": "Avancé",
     "offline": "Non connecté",
     "unavailable": "Indisponible",
     "tuning": "Réglages audio",

@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Parāda un maina aktīvās PEQ vietas filtrus un parāda ieejas līmeni."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE iestatījumi",
+        "description": "Ierīces iestatījumi četrās cilnēs."
+    },
+    "advanced": "Papildu",
     "offline": "Nav savienota",
     "unavailable": "Nepieejama",
     "tuning": "Skaņas regulēšana",

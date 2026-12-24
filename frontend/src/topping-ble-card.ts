@@ -5,6 +5,7 @@ import { ToppingBleDialCard } from "./dial-card";
 import { ToppingBleExpandedCard } from "./expanded-card";
 import { ToppingBleMediumCard } from "./medium-card";
 import { ToppingBlePeqCard } from "./peq-card";
+import { ToppingBleSettingsCard } from "./settings-card";
 import { ToppingBleRemoteCard } from "./remote-card";
 import { text, useLanguage } from "./text";
 import { ThemedCard } from "./themed-card";
@@ -47,6 +48,7 @@ for (const [type, element, texts] of [
     ["topping-ble-dial-card", ToppingBleDialCard, "dialCard"],
     ["topping-ble-remote-card", ToppingBleRemoteCard, "remoteCard"],
     ["topping-ble-peq-card", ToppingBlePeqCard, "peqCard"],
+    ["topping-ble-settings-card", ToppingBleSettingsCard, "settingsCard"],
 ] as const) {
     if (!customElements.get(type)) {
         customElements.define(type, element);

@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Taispeánann agus athraíonn sé scagairí an tsliotáin PEQ ghníomhaigh, agus taispeánann sé an leibhéal ionchuir."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE socruithe",
+        "description": "Socruithe an ghléis i gceithre chluaisín."
+    },
+    "advanced": "Casta",
     "offline": "Gan cheangal",
     "unavailable": "Níl fáil air",
     "tuning": "Tiúnadh fuaime",

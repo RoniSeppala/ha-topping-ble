@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Rodo ir keičia aktyvios PEQ vietos filtrus ir rodo įvesties lygį."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE nustatymai",
+        "description": "Prietaiso nustatymai keturiose kortelėse."
+    },
+    "advanced": "Išplėstiniai",
     "offline": "Neprijungta",
     "unavailable": "Nepasiekiama",
     "tuning": "Garso derinimas",

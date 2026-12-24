@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Hiển thị và thay đổi các bộ lọc của khe PEQ đang dùng, và hiển thị mức đầu vào."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE cài đặt",
+        "description": "Các cài đặt của thiết bị trong bốn tab."
+    },
+    "advanced": "Nâng cao",
     "offline": "Không kết nối",
     "unavailable": "Không khả dụng",
     "tuning": "Tinh chỉnh âm thanh",

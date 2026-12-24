@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Etkin PEQ yuvasının filtrelerini gösterip değiştirir ve giriş seviyesini gösterir."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE ayarlar",
+        "description": "Cihazın ayarları dört sekmede."
+    },
+    "advanced": "Gelişmiş",
     "offline": "Bağlı değil",
     "unavailable": "Kullanım dışı",
     "tuning": "Ses ince ayarı",

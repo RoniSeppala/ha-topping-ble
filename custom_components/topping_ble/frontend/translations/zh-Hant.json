@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "顯示並變更目前 PEQ 儲位的濾波器，並顯示輸入電平。"
     },
+    "settingsCard": {
+        "name": "TOPPING BLE 設定",
+        "description": "分四個分頁顯示裝置的設定。"
+    },
+    "advanced": "進階",
     "offline": "未連線",
     "unavailable": "不可用",
     "tuning": "音訊調校",

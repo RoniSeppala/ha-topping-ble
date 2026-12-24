@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "সক্রিয় PEQ স্লটের ফিল্টার দেখায় ও বদলায়, এবং ইনপুট লেভেল দেখায়।"
     },
+    "settingsCard": {
+        "name": "TOPPING BLE সেটিংস",
+        "description": "চারটি ট্যাবে ডিভাইসের সেটিংস।"
+    },
+    "advanced": "উন্নত",
     "offline": "সংযুক্ত নয়",
     "unavailable": "অনুপলব্ধ",
     "tuning": "অডিও টিউনিং",

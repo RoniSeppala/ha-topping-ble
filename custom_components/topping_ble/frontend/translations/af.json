@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Wys en verander die filters van die aktiewe PEQ-gleuf, en wys die insetvlak."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE instellings",
+        "description": "Die instellings van die toestel in vier oortjies."
+    },
+    "advanced": "Gevorderd",
     "offline": "Nie gekoppel nie",
     "unavailable": "Nie beskikbaar nie",
     "tuning": "Klankverstelling",

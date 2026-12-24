@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Menampilkan dan mengubah filter pada slot PEQ yang aktif, serta menampilkan level input."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE pengaturan",
+        "description": "Pengaturan perangkat dalam empat tab."
+    },
+    "advanced": "Lanjutan",
     "offline": "Tidak terhubung",
     "unavailable": "Tidak tersedia",
     "tuning": "Penyetelan audio",

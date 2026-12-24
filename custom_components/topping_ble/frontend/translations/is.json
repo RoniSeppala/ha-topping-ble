@@ -39,6 +39,11 @@
         "name": "TOPPING BLE PEQ",
         "description": "Sýnir og breytir síunum í virka PEQ-hólfinu og sýnir inntaksstyrk."
     },
+    "settingsCard": {
+        "name": "TOPPING BLE stillingar",
+        "description": "Stillingar tækisins í fjórum flipum."
+    },
+    "advanced": "Ítarlegt",
     "offline": "Ekki tengt",
     "unavailable": "Ekki tiltækt",
     "tuning": "Hljóðstillingar",
