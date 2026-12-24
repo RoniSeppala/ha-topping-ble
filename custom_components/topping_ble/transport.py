@@ -516,6 +516,8 @@ class _Transaction:
                 )
         if not await self._settle_pending(remaining()):
             return False
+        # Read before the attempt, after which a proxy's client always reports this.
+        ended = not client.is_connected
         try:
             await self._step(
                 "disconnect", client.disconnect(), min(DISCONNECT_TIMEOUT, remaining())
@@ -526,9 +528,20 @@ class _Transaction:
                     self.number,
                 )
                 return False
-        except Exception:
+        except Exception as error:
             _LOGGER.debug("Transaction %d: disconnect failed", self.number)
-            return False
+            if (
+                not ended
+                or client.is_connected
+                or not isinstance(error, CommunicationError)
+                or error.reason != "backend_failure"
+            ):
+                return False
+            # Home Assistant has lost the proxy, so no attempt can reach it. A timeout
+            # is different: the proxy is still known, and may hold the connection.
+            _LOGGER.debug(
+                "Transaction %d: the connection had already ended", self.number
+            )
         self.client = None
         self.notify = None
         return notified
