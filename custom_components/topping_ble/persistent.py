@@ -660,20 +660,24 @@ class PersistentMonitor:
                         session.invalidate("monitor_ended")
                         async with self._operation:
                             pass
-            except CommunicationError as error:
+            except Exception as raised:
+                ended_by = session.failure.reason if session.failure else None
+                if isinstance(raised, CommunicationError):
+                    error = raised
+                else:
+                    _LOGGER.exception("Unexpected error in persistent monitoring")
+                    error = CommunicationError(
+                        "Persistent monitoring failed", "session", "internal_failure"
+                    )
+                    # Always wait, so that a lasting error cannot repeat at once.
+                    ended_by = None
                 self._on_lost()
                 if not self._first.done():
                     self._first.set_result(error)
                     return
-                if (
-                    session.failure is not None
-                    and session.failure.reason == "manual_reconnect"
-                ):
+                if ended_by == "manual_reconnect":
                     continue
-                if (
-                    session.failure is not None
-                    and session.failure.reason == "bluetooth_restart"
-                ):
+                if ended_by == "bluetooth_restart":
                     # Expected, so it does not count as a failure.
                     delay = BLUETOOTH_RESTART_DELAY
                 else:
@@ -690,22 +694,12 @@ class PersistentMonitor:
                 self._retry_waiting = True
                 try:
                     while (
-                        not self._expedite
+                        not self._stopping
+                        and not self._expedite
                         and (remaining := deadline - self._loop.time()) > 0
                     ):
                         await self._wait(remaining)
                 finally:
                     self._retry_waiting = self._expedite = False
-            except Exception:
-                self._on_lost()
-                if not self._first.done():
-                    self._first.set_result(
-                        CommunicationError(
-                            "Persistent monitoring failed",
-                            "session",
-                            "internal_failure",
-                        )
-                    )
-                raise
             finally:
                 self._session = None

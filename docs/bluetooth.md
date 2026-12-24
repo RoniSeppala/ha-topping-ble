@@ -76,7 +76,7 @@ Periodic status reconciliation uses the selected interval after completion and c
 
 Communication and partial assembly deadlines are bounded. The direct Windows experiment measured status response latency around 1-2 seconds. Home Assistant notification delivery and refresh latency depend on the adapter or proxy and require measurement.
 
-A lost, timed-out or invalid session makes monitoring entities unavailable promptly. The last validated snapshot is retained internally. The integration retries with delays of 5, 15, 30, 60, 120 and 300 seconds, capped at 300 seconds until a connection succeeds.
+A lost, timed-out or invalid session makes monitoring entities unavailable promptly. The last validated snapshot is retained internally. The integration retries with delays of 5, 15, 30, 60, 120 and 300 seconds, capped at 300 seconds until a connection succeeds. An unexpected internal error is handled in the same way, except during the first connection, where it fails the setup and Home Assistant tries again. A control command is never sent again.
 
 A full valid status restores availability; 60 seconds of stable operation resets the backoff. Each new session resolves the current connection path and validates the device again.
 
@@ -190,9 +190,9 @@ The configuration flow reports cleanup failure when retrieval and cleanup both f
 
 A failed unsubscribe followed by successful disconnection is reported as unsuccessful cleanup with resolved resources. A retained unresolved transaction blocks new connections and subsequent attempts retry cleanup first.
 
-Successful normal transactions and persistent status validation produce debug messages. Persistent failures record the sanitised reason and retry delay. Unresolved cleanup generates a warning once per retained transaction.
+Successful normal transactions and persistent status validation produce debug messages. Persistent failures record the sanitised reason and retry delay. An unexpected internal error in persistent mode is logged as an error with its traceback. Unresolved cleanup generates a warning once per retained transaction.
 
-Integration messages exclude device addresses, names, private backend exception text and raw payloads. Keep logging scoped to the integration. Broader Home Assistant, Bluetooth and dependency logs may contain private identifiers or payloads. Review and sanitise all excerpts before sharing, and keep original material in ignored local directories. See [the contribution and hardware safety guidance](../CONTRIBUTING.md) before physical verification.
+Integration messages exclude device addresses, names, private backend exception text and raw payloads. The traceback of an unexpected internal error is not sanitised, so check it before sharing. Keep logging scoped to the integration. Broader Home Assistant, Bluetooth and dependency logs may contain private identifiers or payloads. Review and sanitise all excerpts before sharing, and keep original material in ignored local directories. See [the contribution and hardware safety guidance](../CONTRIBUTING.md) before physical verification.
 
 The [diagnostics download](usage.md#diagnostics-download) reads only in-memory entry, coordinator and last validated status state. It opens no Bluetooth connection, sends no status request or control command, and does not wait on in-flight transactions. It redacts the Bluetooth address, `device_name`, configuration entry title and unique ID, and excludes raw BLE payloads, backend exception text and adapter or proxy identifiers. Firmware version fields and status setting codes are included as raw protocol values, or `status` is `null` when no validated status has been received yet.
 
