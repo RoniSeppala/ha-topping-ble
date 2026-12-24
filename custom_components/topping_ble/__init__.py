@@ -92,8 +92,12 @@ async def async_remove_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> 
     """Retry any unresolved cleanup, including for entries already unloaded."""
     from homeassistant.const import CONF_ADDRESS
 
+    from .issues import async_note_adapter, async_note_answer
     from .transport import async_retry_cleanup
 
+    async_note_answer(hass, entry.entry_id)
+    if not hass.config_entries.async_entries(entry.domain):
+        async_note_adapter(hass, permitted=True)
     address = entry.data.get(CONF_ADDRESS)
     if isinstance(address, str) and entry.unique_id == address.upper():
         await async_retry_cleanup(hass, address)

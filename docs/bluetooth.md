@@ -34,7 +34,7 @@ The GATT client of BlueZ, which Home Assistant normally uses for a local adapter
 - **Requests of the device:** the device is a GATT client as well. It asks for the MTU and the services of Home Assistant while Home Assistant asks for its own. The kernel client does not expect that, so the integration answers: MTU 247, and "request not supported" for everything else.
 - **Discovery:** only the control service is read. Reading all services took about 6 seconds, because each request takes about 250 to 550 ms. Connecting can also wait up to about 10 seconds for a running scan to end.
 - **Pairing:** never requested.
-- **Fallback:** Home Assistant does not use this client itself yet, and its interface is not declared stable. If it is missing or Home Assistant lacks the permissions `NET_ADMIN` and `NET_RAW`, the connection goes through BlueZ as before, and the log says why. The integration tests use the real library with a simulated kernel, so run them for every Home Assistant update.
+- **Fallback:** Home Assistant does not use this client itself yet, and its interface is not declared stable. If it is missing or Home Assistant lacks the permissions `NET_ADMIN` and `NET_RAW`, the connection goes through BlueZ as before, and the log says why. Missing permissions also appear under **Repairs** in Home Assistant. The integration tests use the real library with a simulated kernel, so run them for every Home Assistant update.
 
 ## Connection lifecycle and polling
 

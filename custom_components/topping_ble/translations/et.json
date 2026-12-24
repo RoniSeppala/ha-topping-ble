@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Helitugevus on väljaspool mõõdetud vahemikku"},
         "write_capacity": {"message": "Kirjutamismaht pole piisav ({code})"},
         "wrong_device": {"message": "Ühendatud seade ei vasta valikule ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} ei vasta",
+            "description": "Home Assistant saab seadmega ühenduse luua, kuid ei saa vastust. See võib juhtuda pärast seda, kui DAC on olnud vooluta. Ühenda sellega üks kord TOPPINGu rakendusest ja seejärel sulge rakendus. Kui rakendus ei saa ühendust luua, lülita „Jälgimine lubatud“ seadetes välja, kuni oled lõpetanud. Home Assistant proovib ise uuesti umbes 5 minuti jooksul ja see teade kaob, kui seade vastab."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant vajab Bluetoothi jaoks rohkem õigusi",
+            "description": "Ilma õigusteta NET_ADMIN ja NET_RAW võib ühendus DAC-iga Home Assistanti enda Bluetoothi adapteri kaudu nurjuda või umbes 50 sekundi pärast katkeda. Kui Home Assistant töötab konteineris, anna konteinerile need õigused ja käivita see uuesti. ESPHome’i Bluetoothi puhverserver töötab ilma nendeta."
+        }
     }
 }

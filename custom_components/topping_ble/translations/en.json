@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Volume outside measured range"},
         "write_capacity": {"message": "Insufficient write capacity ({code})"},
         "wrong_device": {"message": "Connected device does not match the selection ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} does not answer",
+            "description": "Home Assistant can connect to the device, but gets no answer. This can happen after the DAC was without power. Connect to it once with the TOPPING app, then close the app. If the app cannot connect, turn off “Monitoring enabled” in the options until you are done. Home Assistant tries again by itself within about 5 minutes, and this message disappears when the device answers."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant needs more permissions for Bluetooth",
+            "description": "Without the permissions NET_ADMIN and NET_RAW, the connection to the DAC through Home Assistant’s own Bluetooth adapter may fail or end after about 50 seconds. If Home Assistant runs in a container, give these permissions to the container and start it again. An ESPHome Bluetooth proxy works without them."
+        }
     }
 }

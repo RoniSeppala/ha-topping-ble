@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Volume buiten het gemeten bereik"},
         "write_capacity": {"message": "Onvoldoende schrijfcapaciteit ({code})"},
         "wrong_device": {"message": "Verbonden apparaat komt niet overeen met de selectie ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} antwoordt niet",
+            "description": "Home Assistant kan verbinding maken met het apparaat, maar krijgt geen antwoord. Dit kan gebeuren nadat de DAC zonder stroom heeft gezeten. Maak er één keer verbinding mee via de TOPPING-app en sluit daarna de app. Als de app geen verbinding kan maken, schakel “Monitoring ingeschakeld” dan uit in de opties totdat je klaar bent. Home Assistant probeert het binnen ongeveer 5 minuten vanzelf opnieuw, en dit bericht verdwijnt wanneer het apparaat antwoordt."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant heeft meer rechten nodig voor Bluetooth",
+            "description": "Zonder de rechten NET_ADMIN en NET_RAW kan de verbinding met de DAC via de eigen Bluetooth-adapter van Home Assistant mislukken of na ongeveer 50 seconden wegvallen. Als Home Assistant in een container draait, geef de container dan deze rechten en start hem opnieuw. Een ESPHome-Bluetooth-proxy werkt zonder deze rechten."
+        }
     }
 }

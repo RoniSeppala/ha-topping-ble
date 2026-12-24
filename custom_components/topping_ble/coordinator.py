@@ -50,6 +50,7 @@ from .control import (
     volume_to_raw,
 )
 from .errors import ErrorText, translated
+from .issues import async_note_answer, async_note_failure
 from .peq import PeqTracker
 from .persistent import PersistentMonitor
 from .protocol import (
@@ -1011,11 +1012,23 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             return True
         return False
 
+    def note_failure(self, error: CommunicationError) -> None:
+        """Count a failed attempt of either connection mode for Repairs."""
+        assert self.config_entry is not None
+        if not self._stopping:
+            async_note_failure(self.hass, self.config_entry, error)
+
+    def note_answer(self) -> None:
+        """Record that the device sent a status."""
+        assert self.config_entry is not None
+        self.last_success = datetime.now(UTC)
+        async_note_answer(self.hass, self.config_entry.entry_id)
+
     def _accept_status(self, status: DeviceStatus) -> None:
         """Record a full status read and settle what depended on it."""
         self._cancel_recovery()
         self._failures = 0
-        self.last_success = datetime.now(UTC)
+        self.note_answer()
         self.reconcile_volume_context(status)
         self.confirm_pending(status)
         self.note_dac_route(status)
@@ -1322,6 +1335,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     )
         except CommunicationError as error:
             self.invalidate_pending_volume()
+            self.note_failure(error)
             delay = _FAILURE_BACKOFF[self._failures]
             self._failures = min(self._failures + 1, len(_FAILURE_BACKOFF) - 1)
             error_type = UpdateFailed

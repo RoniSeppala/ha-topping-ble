@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "עוצמת הקול מחוץ לטווח שנמדד"},
         "write_capacity": {"message": "קיבולת הכתיבה לא מספיקה ({code})"},
         "wrong_device": {"message": "המכשיר המחובר לא תואם למכשיר שנבחר ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "אין תשובה מ-{name}",
+            "description": "Home Assistant יכול להתחבר למכשיר, אבל לא מקבל תשובה. זה יכול לקרות אחרי שה-DAC היה מנותק מהחשמל. יש להתחבר אליו פעם אחת עם אפליקציית TOPPING, ואז לסגור את האפליקציה. אם האפליקציה לא מצליחה להתחבר, יש לכבות את ״ניטור מופעל״ באפשרויות עד לסיום. Home Assistant מנסה שוב מעצמו בתוך כ-5 דקות, וההודעה הזאת נעלמת כשהמכשיר עונה."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant צריך הרשאות נוספות עבור Bluetooth",
+            "description": "ללא ההרשאות NET_ADMIN ו-NET_RAW, החיבור ל-DAC דרך מתאם ה-Bluetooth של Home Assistant עצמו עלול להיכשל או להתנתק אחרי כ-50 שניות. אם Home Assistant פועל בקונטיינר, יש לתת לקונטיינר את ההרשאות האלה ולהפעיל אותו מחדש. פרוקסי Bluetooth של ESPHome פועל בלעדיהן."
+        }
     }
 }

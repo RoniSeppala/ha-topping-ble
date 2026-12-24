@@ -94,6 +94,7 @@ Tests use the official plugin's temporary Home Assistant configuration directory
 | `tests/integration/test_control.py` | Opt-in power, volume, mute, input, output, display, filter and polarity controls, coalescing, write audit, expiry, read-only recovery after uncertain control |
 | `tests/integration/test_enabled_choices.py` | The action that sets the enabled choices of a range: exact masks, refusals, waiting and recovery |
 | `tests/integration/test_frontend.py` | Serving and loading the dashboard card and its texts, also without a reachable device |
+| `tests/integration/test_issues.py` | Messages under Repairs: when they appear, what does not cause them, and when they disappear |
 | `tests/integration/test_queue.py` | Changes requested while another one is running: order, replacement, cancellation, mute, standby, limits |
 | `tests/integration/test_diagnostics.py` | Configuration-entry diagnostics download, identifier redaction, unavailable states, zero-I/O and lock-free guarantees |
 

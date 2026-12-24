@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Garsumas nepatenka į išmatuotą diapazoną"},
         "write_capacity": {"message": "Nepakankama rašymo talpa ({code})"},
         "wrong_device": {"message": "Prijungtas prietaisas neatitinka pasirinktojo ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} neatsako",
+            "description": "Home Assistant gali prisijungti prie prietaiso, bet negauna atsakymo. Taip gali nutikti po to, kai DAC buvo atjungtas nuo elektros. Vieną kartą prisijunkite prie jo TOPPING programėle, tada uždarykite programėlę. Jei programėlei nepavyksta prisijungti, parinktyse išjunkite „Stebėjimas įjungtas“, kol baigsite. Home Assistant automatiškai bando dar kartą maždaug per 5 minutes, o šis pranešimas dingsta, kai prietaisas atsako."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant reikia daugiau leidimų naudoti Bluetooth",
+            "description": "Be leidimų NET_ADMIN ir NET_RAW ryšio su DAC per paties Home Assistant Bluetooth adapterį gali nepavykti užmegzti arba jis gali nutrūkti maždaug po 50 sekundžių. Jei Home Assistant veikia konteineryje, suteikite šiuos leidimus konteineriui ir paleiskite jį iš naujo. ESPHome Bluetooth tarpinis serveris veikia ir be jų."
+        }
     }
 }

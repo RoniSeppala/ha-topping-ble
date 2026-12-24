@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Âm lượng nằm ngoài phạm vi đã đo"},
         "write_capacity": {"message": "Không đủ dung lượng ghi ({code})"},
         "wrong_device": {"message": "Thiết bị đã kết nối không khớp với thiết bị được chọn ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} không phản hồi",
+            "description": "Home Assistant có thể kết nối với thiết bị nhưng không nhận được phản hồi. Điều này có thể xảy ra sau khi DAC bị ngắt nguồn điện. Hãy kết nối với thiết bị một lần bằng ứng dụng TOPPING, sau đó đóng ứng dụng. Nếu ứng dụng không thể kết nối, hãy tắt “Bật theo dõi” trong phần tùy chọn cho đến khi bạn làm xong. Home Assistant sẽ tự thử lại trong vòng khoảng 5 phút, và thông báo này sẽ biến mất khi thiết bị phản hồi."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant cần thêm quyền cho Bluetooth",
+            "description": "Nếu không có các quyền NET_ADMIN và NET_RAW, kết nối với DAC qua bộ điều hợp Bluetooth của chính Home Assistant có thể thất bại hoặc bị ngắt sau khoảng 50 giây. Nếu Home Assistant chạy trong container, hãy cấp các quyền này cho container và khởi động lại container. Proxy Bluetooth ESPHome hoạt động mà không cần các quyền này."
+        }
     }
 }

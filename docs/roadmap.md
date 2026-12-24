@@ -78,7 +78,6 @@ Coarse and expected to change.
 
 - PEQ band editing, and profile import and export. The filters can already be [read](usage.md#peq-slot-and-filters).
 - More for the cards: VU or FFT display from the [live meter stream](protocol.md#live-meter-stream), which Home Assistant can [start without the app](protocol.md#live-meter-stream).
-- Repair issues.
 - **Review possible BLE authentication**: after the DAC was without power, it may answer Home Assistant only when the TOPPING app [has connected once](usage.md#after-the-dac-was-without-power). Decide whether the integration should ever handle this itself, including the legal side and how a secret would be stored. Nothing is implemented until the maintainer decides. Also check whether a short power cut has the same effect ([#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158)).
 - **Other firmware versions of the DX5 II**: control is allowed only with V2.63 (Bluetooth firmware 1.04), because nothing else has been tested. This is a precaution, not a known limit of the device. Collect the versions and status fields that users report, compare them with the known ones, and decide how a version is added: after a supervised test, or with an option that states the risk (maintainer decision, because it affects safety). TOPPING offers a downgrade to V2.31, so an older version could also be tested on the maintainer's device, if the maintainer decides that this is worth the risk ([#150](https://github.com/RoniSeppala/ha-topping-ble/issues/150)).
 - Test the features in the list of what was [not tested in a real Home Assistant](untested.md).
@@ -172,3 +171,4 @@ Decide first:
 - Names of the PEQ profiles disappear when they can be outdated, and keep the characters that join letters and emoji ([#206](https://github.com/RoniSeppala/ha-topping-ble/issues/206), simulated).
 - Preview releases up to v0.7.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
 - Review against the quality scale of Home Assistant and the Marketplace requirements, with [the result for every rule](quality-scale.md): icons, descriptions of all options, one log message for a lost connection, and tests ([PR 212](https://github.com/RoniSeppala/ha-topping-ble/pull/212)).
+- Messages under **Repairs** for problems that the user can solve: a DAC that does not answer, and missing permissions for the Bluetooth adapter ([PR 214](https://github.com/RoniSeppala/ha-topping-ble/pull/214)).

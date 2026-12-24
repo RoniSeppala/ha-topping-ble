@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "音量が測定済みの範囲外です"},
         "write_capacity": {"message": "書き込み容量が不足しています（{code}）"},
         "wrong_device": {"message": "接続されたデバイスが選択したデバイスと一致しません（{code}）"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name}が応答しません",
+            "description": "Home Assistantはデバイスに接続できますが、応答がありません。これは、DACの電源供給が切れていた後に起こることがあります。TOPPINGアプリで一度接続してから、アプリを閉じてください。アプリが接続できない場合は、作業が終わるまでオプションで「モニタリングを有効化」をオフにしてください。Home Assistantは約5分以内に自動的に再試行し、デバイスが応答するとこのメッセージは消えます。"
+        },
+        "adapter_permissions": {
+            "title": "Home AssistantにはBluetoothのための追加の権限が必要です",
+            "description": "NET_ADMINとNET_RAWの権限がないと、Home Assistant自体のBluetoothアダプターを介したDACへの接続が失敗したり、約50秒後に切れたりする可能性があります。Home Assistantをコンテナーで実行している場合は、コンテナーにこれらの権限を付与して、もう一度起動してください。ESPHomeのBluetoothプロキシは、これらの権限がなくても動作します。"
+        }
     }
 }

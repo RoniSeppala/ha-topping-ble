@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "音量超出已测量的范围"},
         "write_capacity": {"message": "写入容量不足（{code}）"},
         "wrong_device": {"message": "已连接的设备与所选设备不符（{code}）"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} 没有响应",
+            "description": "Home Assistant 可以连接到设备，但没有收到响应。DAC 断电后可能会出现这种情况。请用 TOPPING 应用连接一次，然后关闭该应用。如果应用无法连接，请在选项中关闭“启用监测”，直到您完成操作。Home Assistant 会在大约 5 分钟内自动重试，设备响应后，此消息就会消失。"
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant 需要更多蓝牙权限",
+            "description": "如果没有 NET_ADMIN 和 NET_RAW 权限，通过 Home Assistant 自身的蓝牙适配器与 DAC 建立的连接可能会失败，或在大约 50 秒后断开。如果 Home Assistant 在容器中运行，请将这些权限授予该容器，然后重新启动容器。ESPHome 蓝牙代理无需这些权限即可工作。"
+        }
     }
 }

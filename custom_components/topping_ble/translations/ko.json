@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "음량이 측정된 범위를 벗어났습니다"},
         "write_capacity": {"message": "쓰기 용량이 부족합니다({code})"},
         "wrong_device": {"message": "연결된 기기가 선택한 기기와 일치하지 않습니다({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name}에서 응답이 없습니다",
+            "description": "Home Assistant가 기기에 연결할 수 있지만 응답을 받지 못합니다. DAC의 전원 공급이 끊긴 후에 이런 일이 발생할 수 있습니다. TOPPING 앱으로 한 번 연결한 다음 앱을 닫아 주세요. 앱이 연결하지 못하면 작업을 마칠 때까지 옵션에서 “모니터링 활성화”를 꺼 주세요. Home Assistant는 약 5분 이내에 자동으로 다시 시도하며, 기기가 응답하면 이 메시지는 사라집니다."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant에 블루투스를 위한 추가 권한이 필요합니다",
+            "description": "NET_ADMIN 및 NET_RAW 권한이 없으면 Home Assistant 자체 블루투스 어댑터를 통한 DAC 연결이 실패하거나 약 50초 후에 끊어질 수 있습니다. Home Assistant가 컨테이너에서 실행 중이면 컨테이너에 이 권한을 부여하고 다시 시작해 주세요. ESPHome 블루투스 프록시는 이 권한 없이도 작동합니다."
+        }
     }
 }

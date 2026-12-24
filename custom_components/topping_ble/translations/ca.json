@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Volum fora de l’interval mesurat"},
         "write_capacity": {"message": "Capacitat d’escriptura insuficient ({code})"},
         "wrong_device": {"message": "El dispositiu connectat no coincideix amb el seleccionat ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} no respon",
+            "description": "Home Assistant es pot connectar al dispositiu, però no rep cap resposta. Això pot passar després que el DAC hagi estat sense corrent. Connecta-t’hi una vegada amb l’aplicació TOPPING i després tanca l’aplicació. Si l’aplicació no es pot connectar, desactiva «Monitoratge activat» a les opcions fins que hagis acabat. Home Assistant ho torna a intentar automàticament en uns 5 minuts com a màxim, i aquest missatge desapareix quan el dispositiu respon."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant necessita més permisos per a Bluetooth",
+            "description": "Sense els permisos NET_ADMIN i NET_RAW, la connexió amb el DAC a través de l’adaptador Bluetooth propi de Home Assistant pot fallar o tallar-se al cap d’uns 50 segons. Si Home Assistant s’executa en un contenidor, dona aquests permisos al contenidor i torna’l a iniciar. Un servidor intermediari Bluetooth d’ESPHome funciona sense aquests permisos."
+        }
     }
 }

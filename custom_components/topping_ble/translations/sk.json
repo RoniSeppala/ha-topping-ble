@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Hlasitosť mimo zmeraného rozsahu"},
         "write_capacity": {"message": "Nedostatočná kapacita zápisu ({code})"},
         "wrong_device": {"message": "Pripojené zariadenie nezodpovedá výberu ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} neodpovedá",
+            "description": "Home Assistant sa môže k zariadeniu pripojiť, ale nedostáva odpoveď. Môže sa to stať po tom, ako bol DAC bez napájania. Pripojte sa k nemu raz pomocou aplikácie TOPPING a potom aplikáciu zatvorte. Ak sa aplikácia nemôže pripojiť, vypnite v možnostiach „Monitorovanie povolené“, kým neskončíte. Home Assistant to sám skúsi znova približne do 5 minút a táto správa zmizne, keď zariadenie odpovie."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant potrebuje pre Bluetooth viac oprávnení",
+            "description": "Bez oprávnení NET_ADMIN a NET_RAW sa pripojenie k DAC cez vlastný adaptér Bluetooth systému Home Assistant nemusí podariť alebo sa môže ukončiť asi po 50 sekundách. Ak Home Assistant beží v kontajneri, udeľte tieto oprávnenia kontajneru a znova ho spustite. Proxy Bluetooth s ESPHome funguje aj bez nich."
+        }
     }
 }

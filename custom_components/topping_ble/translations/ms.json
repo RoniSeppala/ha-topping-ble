@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Kelantangan di luar julat yang telah diukur"},
         "write_capacity": {"message": "Kapasiti tulis tidak mencukupi ({code})"},
         "wrong_device": {"message": "Peranti yang disambungkan tidak sepadan dengan pilihan ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} tidak menjawab",
+            "description": "Home Assistant dapat menyambung ke peranti, tetapi tidak mendapat jawapan. Ini boleh berlaku selepas bekalan elektrik DAC terputus. Sambung kepadanya sekali dengan aplikasi TOPPING, kemudian tutup aplikasi. Jika aplikasi tidak dapat menyambung, matikan “Pemantauan didayakan” dalam opsyen sehingga anda selesai. Home Assistant mencuba lagi dengan sendirinya dalam masa kira-kira 5 minit, dan mesej ini hilang apabila peranti menjawab."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant memerlukan lebih banyak kebenaran untuk Bluetooth",
+            "description": "Tanpa kebenaran NET_ADMIN dan NET_RAW, sambungan ke DAC melalui penyesuai Bluetooth Home Assistant sendiri mungkin gagal atau terputus selepas kira-kira 50 saat. Jika Home Assistant berjalan dalam kontena, berikan kebenaran ini kepada kontena dan mulakannya semula. Proksi Bluetooth ESPHome berfungsi tanpa kebenaran ini."
+        }
     }
 }

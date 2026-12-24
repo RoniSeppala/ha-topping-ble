@@ -40,7 +40,7 @@ After a lost connection, the integration tries again by itself, first after a fe
 
 Since v0.8.0 the integration also works with a Bluetooth adapter connected directly to Home Assistant on Linux. We could test it only with [one adapter, inside WSL on Windows](verification.md#local-adapter-session-v080), and not with Home Assistant OS, a Raspberry Pi or a proxy at the same time. An ESPHome Bluetooth proxy has been tested much more.
 
-- **In a container**, Home Assistant needs the permissions `NET_ADMIN` and `NET_RAW`. Without them the setup is likely to fail, and the log says why. See the [instructions for Bluetooth](https://www.home-assistant.io/integrations/bluetooth/).
+- **In a container**, Home Assistant needs the permissions `NET_ADMIN` and `NET_RAW`. Without them the setup is likely to fail, and the log and **Settings > System > Repairs** say why. If you use an ESPHome proxy instead and keep the adapter, ignore that message. See the [instructions for Bluetooth](https://www.home-assistant.io/integrations/bluetooth/).
 - **Prefer the persistent connection.** In fresh mode a change took 10 to 29 seconds in our test, because every change needs a new connection. In persistent mode it took up to about 6 seconds.
 - **After a restart of the Bluetooth service**, it took almost two minutes until the DAC was connected again.
 - **After a Home Assistant update**, check that the DAC still connects. The integration uses a part of Home Assistant's Bluetooth library that can change without notice. ESPHome proxies are not affected.
@@ -427,7 +427,7 @@ The device appears to accept one control connection at a time, so the TOPPING ap
 
 ### After the DAC was without power
 
-In our tests, the DX5 II accepted connections after it had been turned off completely and on again, but it did not answer Home Assistant until the TOPPING app had connected to it once. After that, Home Assistant worked normally.
+In our tests, the DX5 II accepted connections after it had been turned off completely and on again, but it did not answer Home Assistant until the TOPPING app had connected to it once. After that, Home Assistant worked normally. If the DAC does not answer three times, a message appears under **Settings > System > Repairs**. It disappears when the DAC answers.
 
 1. Turn the DAC on and connect to it with the TOPPING app. If the app cannot connect, turn off **Monitoring enabled** in the options until you are done.
 2. Close the app, so that it releases the connection.

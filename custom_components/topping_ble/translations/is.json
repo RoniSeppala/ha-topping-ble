@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Hljóðstyrkurinn er utan mælda sviðsins"},
         "write_capacity": {"message": "Ónóg skrifgeta ({code})"},
         "wrong_device": {"message": "Tengda tækið er ekki það sem var valið ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} svarar ekki",
+            "description": "Home Assistant getur tengst tækinu en fær ekkert svar. Þetta getur gerst eftir að DAC-tækið hefur verið án rafmagns. Tengstu því einu sinni með TOPPING-forritinu og lokaðu svo forritinu. Ef forritið getur ekki tengst skaltu slökkva á „Vöktun virk“ í valkostunum þar til þú hefur lokið þessu. Home Assistant reynir sjálfkrafa aftur innan um það bil 5 mínútna og þessi skilaboð hverfa þegar tækið svarar."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant þarf fleiri heimildir fyrir Bluetooth",
+            "description": "Án heimildanna NET_ADMIN og NET_RAW getur tengingin við DAC-tækið um eigið Bluetooth-millistykki Home Assistant mistekist eða rofnað eftir um það bil 50 sekúndur. Ef Home Assistant keyrir í gámi (container) skaltu veita gáminum þessar heimildir og ræsa hann aftur. ESPHome Bluetooth-milliþjónn virkar án þeirra."
+        }
     }
 }

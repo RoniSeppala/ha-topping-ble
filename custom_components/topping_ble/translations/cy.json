@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Uchder sain y tu allan i’r ystod a fesurwyd"},
         "write_capacity": {"message": "Capasiti ysgrifennu annigonol ({code})"},
         "wrong_device": {"message": "Nid y ddyfais sydd wedi’i chysylltu yw’r un a ddewiswyd ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "Nid yw {name} yn ateb",
+            "description": "Gall Home Assistant gysylltu â’r ddyfais, ond nid yw’n cael ateb. Gall hyn ddigwydd ar ôl i’r DAC fod heb bŵer. Cysylltwch ag ef unwaith gyda’r ap TOPPING, yna caewch yr ap. Os na all yr ap gysylltu, trowch “Monitro wedi’i alluogi” i ffwrdd yn y dewisiadau nes i chi orffen. Bydd Home Assistant yn rhoi cynnig arall arni ar ei ben ei hun o fewn tua 5 munud, a bydd y neges hon yn diflannu pan fydd y ddyfais yn ateb."
+        },
+        "adapter_permissions": {
+            "title": "Mae angen rhagor o ganiatadau ar Home Assistant ar gyfer Bluetooth",
+            "description": "Heb y caniatadau NET_ADMIN a NET_RAW, gall y cysylltiad â’r DAC drwy addasydd Bluetooth Home Assistant ei hun fethu neu ddod i ben ar ôl tua 50 eiliad. Os yw Home Assistant yn rhedeg mewn cynhwysydd, rhowch y caniatadau hyn i’r cynhwysydd a’i ailgychwyn. Mae dirprwy Bluetooth ESPHome yn gweithio hebddynt."
+        }
     }
 }

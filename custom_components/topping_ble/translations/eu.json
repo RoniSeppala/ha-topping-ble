@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Bolumena neurtutako tartetik kanpo dago"},
         "write_capacity": {"message": "Idazteko ahalmena ez da nahikoa ({code})"},
         "wrong_device": {"message": "Konektatutako gailua ez dator bat hautatutakoarekin ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} ez da erantzuten ari",
+            "description": "Home Assistant gailura konekta daiteke, baina ez du erantzunik jasotzen. Hori gerta daiteke DACa korronterik gabe egon ondoren. Konektatu behin TOPPING aplikazioarekin, eta ondoren itxi aplikazioa. Aplikazioa ezin bada konektatu, desgaitu «Monitorizazioa gaituta» aukeretan, amaitu arte. Home Assistant automatikoki saiatzen da berriro, gehienez 5 minutu inguruan, eta mezu hau desagertu egiten da gailuak erantzuten duenean."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant-ek baimen gehiago behar ditu Bluetooth erabiltzeko",
+            "description": "NET_ADMIN eta NET_RAW baimenik gabe, Home Assistant-en beraren Bluetooth egokitzailearen bidezko DACarekiko konexioak huts egin dezake, edo 50 segundo inguru igarota eten daiteke. Home Assistant edukiontzi batean exekutatzen bada, eman baimen hauek edukiontziari eta abiarazi berriro. ESPHome Bluetooth proxy batek baimen horiek gabe funtzionatzen du."
+        }
     }
 }
