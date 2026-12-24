@@ -1,0 +1,105 @@
+{
+    "unknown": "Sconosciuto",
+    "unconfirmed": "In attesa di conferma",
+    "power": "Accensione",
+    "powerOff": "Standby",
+    "volume": "Volume",
+    "volumeUp": "Alza il volume",
+    "volumeDown": "Abbassa il volume",
+    "mute": "Silenzia",
+    "muted": "Silenziato",
+    "muteUnknown": "Silenziamento: sconosciuto",
+    "input": "Ingresso",
+    "output": "Uscita",
+    "card": {
+        "name": "TOPPING BLE",
+        "description": "Controlla un TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING BLE compatta",
+        "description": "Accensione, volume, ingresso e uscita in poco spazio."
+    },
+    "mediumCard": {
+        "name": "TOPPING BLE media",
+        "description": "Aggiunge il PEQ con la sua curva, il guadagno alto e il crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING BLE estesa",
+        "description": "Un pannello di controllo completo con dial del volume e impostazioni di suono e display."
+    },
+    "dialCard": {
+        "name": "TOPPING BLE dial",
+        "description": "Un grande dial del volume con accensione e silenziamento."
+    },
+    "remoteCard": {
+        "name": "TOPPING BLE telecomando",
+        "description": "Funziona come un telecomando, con i pulsanti A, B, C1 e C2."
+    },
+    "offline": "Non connesso",
+    "unavailable": "Non disponibile",
+    "tuning": "Regolazione audio",
+    "sound": "Suono e DSP",
+    "peq": "PEQ",
+    "peqProfile": "Profilo PEQ",
+    "preset": "Preimpostazione",
+    "on": "Acceso",
+    "off": "Spento",
+    "curve": "Curva PEQ calcolata",
+    "curveOf": "Curva PEQ calcolata, tra {lowest} e {highest}",
+    "left": "Sinistra",
+    "right": "Destra",
+    "gain": "Guadagno",
+    "highGain": "Guadagno alto",
+    "crossfeed": "Crossfeed",
+    "filter": "Filtro PCM",
+    "display": "Display",
+    "theme": "Tema: {name}",
+    "brightness": "Luminosità del display",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Nomi degli slot PEQ",
+    "actions": {
+        "title": "Pulsanti del telecomando",
+        "scene": "Scena",
+        "hint": "Una scena richiede circa cinque secondi. Una pressione può essere rifiutata, perché può richiamare un volume più alto.",
+        "pressing": "In attesa che il dispositivo esegua la funzione del pulsante.",
+        "recalling": "Il dispositivo sta richiamando la scena. Ci vogliono cinque secondi o più. Fino ad allora funziona solo il silenziamento.",
+        "dacMode": "Questi pulsanti non possono essere usati finché la modalità dell’uscita di linea è DAC.",
+        "unknownFunction": "Un pulsante non può essere usato finché la sua funzione è sconosciuta."
+    },
+    "choices": "Scelte sul dispositivo",
+    "choicesHint": "Solo le scelte contrassegnate sono offerte su questa scheda, dalla manopola e dal telecomando.",
+    "choiceInUse": "Questa scelta è in uso, quindi non può essere disattivata",
+    "choiceGroups": {
+        "enabledInputs": "Ingressi",
+        "enabledOutputs": "Uscite",
+        "enabledPeqSlots": "Slot PEQ",
+        "enabledFilters": "Filtri PCM",
+        "enabledCrossfeed": "Preimpostazioni crossfeed"
+    },
+    "form": {
+        "device_id": "Dispositivo",
+        "name": "Nome"
+    },
+    "hint": {
+        "noDevice": "Seleziona un dispositivo TOPPING nelle impostazioni di questa scheda.",
+        "notFound": "Il dispositivo selezionato non è stato trovato, oppure non ha entità TOPPING BLE."
+    },
+    "notice": {
+        "disconnected": "Non c’è connessione a Home Assistant. I valori potrebbero non essere aggiornati.",
+        "unreachable": "Il monitoraggio è disattivato, oppure il dispositivo non è raggiungibile.",
+        "muted": "Il volume non può essere modificato mentre il dispositivo è silenziato.",
+        "fixedVolume": "Il volume è fisso, perché la modalità dell’uscita di linea è DAC.",
+        "noLimit": "Il volume può solo essere abbassato finché non imposti un volume massimo nelle opzioni di TOPPING BLE.",
+        "unavailable": "Alcuni controlli non sono disponibili al momento.",
+        "unknownState": "Il dispositivo non può essere controllato al momento."
+    },
+    "controlState": {
+        "disabled": "Per controllare il dispositivo, attiva «Controllo del dispositivo» nelle opzioni di TOPPING BLE.",
+        "no_connection": "Non c’è connessione al dispositivo.",
+        "confirming": "In attesa che il dispositivo confermi una modifica.",
+        "standby": "Il dispositivo è in standby. Accendilo per usare gli altri controlli.",
+        "unsupported_firmware": "Il controllo non è stato testato con il firmware di questo dispositivo, quindi resta disattivato.",
+        "unsupported_setting": "Il controllo non è supportato con le impostazioni attuali del dispositivo."
+    },
+    "unsupportedSetting": "Il controllo non è supportato con le impostazioni attuali del dispositivo: {detail}"
+}

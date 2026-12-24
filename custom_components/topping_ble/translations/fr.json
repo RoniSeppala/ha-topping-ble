@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Confirmer le TOPPING DX5 II",
+                "description": "Ajouter le DX5 II avec l’adresse Bluetooth {address} ? Fermez d’abord l’application TOPPING. Home Assistant lit seulement l’état de l’appareil, tant que vous n’activez pas la commande de l’appareil dans les options."
+            },
+            "user": {
+                "title": "Sélectionner un TOPPING DX5 II",
+                "description": "Fermez d’abord l’application TOPPING. Home Assistant lit seulement l’état de l’appareil, tant que vous n’activez pas la commande de l’appareil dans les options.",
+                "data": {
+                    "address": "Appareil"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "L’appareil est déjà en cours de vérification. Attendez un instant et réessayez.",
+            "device_unavailable": "L’appareil n’est pas disponible. Vérifiez qu’il est allumé et à portée d’un proxy ou d’un adaptateur Bluetooth.",
+            "incompatible_device": "Cet appareil ne répond pas comme un DX5 II, ou la connexion Bluetooth ne prend pas en charge les messages nécessaires. Les détails se trouvent dans le journal de débogage.",
+            "cannot_connect": "Impossible de se connecter, ou la connexion a été perdue. Vérifiez que l’appareil est allumé et à portée, que l’application TOPPING est fermée et que votre proxy Bluetooth a une connexion libre. Puis réessayez.",
+            "response_timeout": "L’appareil n’a pas répondu à temps. S’il a été privé de courant, connectez-vous-y une fois avec l’application TOPPING. Fermez ensuite l’application, vérifiez que l’appareil est à portée et réessayez.",
+            "unsupported_fragmentation": "L’appareil a envoyé une réponse que cette intégration ne comprend pas. Si cela se reproduit, signalez-le avec un journal de débogage.",
+            "invalid_response": "L’appareil a envoyé un état non valide. Réessayez. Si cela se reproduit, signalez-le avec un journal de débogage.",
+            "cleanup_failed": "La connexion Bluetooth n’a pas pu être fermée. Attendez une minute et réessayez. Si cela ne suffit pas, redémarrez le proxy Bluetooth."
+        },
+        "abort": {
+            "no_adapters": "Aucun adaptateur Bluetooth capable de connexions actives n’est disponible.",
+            "no_devices": "Aucun DX5 II n’a été trouvé. Vérifiez qu’il est allumé et à portée, et que l’application TOPPING est fermée.",
+            "already_configured": "Cet appareil est déjà configuré.",
+            "incompatible_device": "L’appareil n’est pas un DX5 II.",
+            "no_connectable_path": "Aucun proxy ou adaptateur Bluetooth à portée ne peut se connecter à cet appareil."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Paramètres",
+                "description": "Les limites de volume s’appliquent uniquement aux changements effectués depuis Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "Surveillance activée",
+                    "connection_mode": "Mode de connexion",
+                    "polling_mode": "Intervalle d’interrogation",
+                    "control_enabled": "Commande de l’appareil",
+                    "loud_changes": "Autoriser les changements qui peuvent rappeler un volume plus fort",
+                    "max_volume_hpa_se": "Maximum HPA SE (dB)",
+                    "max_volume_hpa_bal": "Maximum HPA BAL (dB)",
+                    "max_volume_lo_se": "Maximum LO SE (dB)",
+                    "max_volume_lo_bal": "Maximum LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Maximum HPA SE, gain élevé (dB)",
+                    "max_volume_hpa_bal_high": "Maximum HPA BAL, gain élevé (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Les scènes, la mémoire de volume, le mode de la sortie ligne et les changements d’entrée ou de sortie avec mémoire de volume peuvent rappeler un niveau bien supérieur au niveau actuel, par exemple -12,5 dB au lieu de -90 dB. Dans les limites, l’appareil est mis en sourdine pendant le changement et reste en sourdine si le nouveau niveau dépasse votre maximum. Sans protection, le nouveau niveau s’entend immédiatement."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Saisissez une valeur de -99 à 0 dB par pas de 0,5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Nouvelle connexion à chaque fois",
+                "persistent": "Connexion permanente"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 secondes",
+                "30_seconds": "30 secondes",
+                "60_seconds": "60 secondes"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Uniquement en sourdine",
+                "limits": "À tout moment, dans les limites de volume",
+                "any": "À tout moment, sans protection"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Définir les choix activés",
+            "description": "Définit les entrées, sorties, filtres PCM, emplacements PEQ ou préréglages de crossfeed que le DX5 II propose. Ciblez l’un de ses capteurs de choix activés. Nécessite la commande de l’appareil, et le choix en cours d’utilisation doit rester activé.",
+            "fields": {
+                "choices": {
+                    "name": "Choix",
+                    "description": "Tous les choix qui doivent être activés. Tous les autres choix du capteur ciblé sont désactivés. Utilisez uniquement les choix de ce capteur, indiqués dans son attribut « choices »."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Commande de la sourdine"},
+            "power_control": {"name": "Commande marche/arrêt"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Télécommande"},
+            "input_options_control": {"name": "Entrée activée {choice}"},
+            "output_options_control": {"name": "Sortie activée {choice}"},
+            "pcm_options_control": {"name": "Filtre PCM activé {choice}"},
+            "peq_options_control": {"name": "PEQ activé {choice}"},
+            "crossfeed_options_control": {"name": "Crossfeed activé {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Commande du volume"},
+            "balance_control": {"name": "Balance"}
+        },
+        "select": {
+            "input_control": {"name": "Commande de l’entrée"},
+            "output_control": {"name": "Commande de la sortie"},
+            "brightness_type_control": {
+                "name": "Luminosité de l’écran",
+                "state": {
+                    "low": "Faible",
+                    "medium": "Moyenne",
+                    "high": "Élevée"
+                }
+            },
+            "filter_control": {
+                "name": "Filtre PCM",
+                "state": {
+                    "f_1": "F-1 : Phase minimale (par défaut)",
+                    "f_2": "F-2 : Phase linéaire, pente raide, apodisant",
+                    "f_3": "F-3 : Phase linéaire, pente raide",
+                    "f_4": "F-4 : Phase linéaire, pente raide, faible ondulation",
+                    "f_5": "F-5 : Phase linéaire, pente douce",
+                    "f_6": "F-6 : Phase minimale, pente raide",
+                    "f_7": "F-7 : Phase minimale, pente douce",
+                    "f_8": "F-8 : Phase minimale, pente douce, faible dispersion"
+                }
+            },
+            "display_mode_control": {
+                "name": "Mode d’affichage",
+                "state": {
+                    "normal": "Normal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Thème de l’écran",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Orange",
+                    "peru": "Peru",
+                    "pea_green": "Vert petit pois",
+                    "dark_khaki": "Kaki foncé",
+                    "rosy_brown": "Brun rosé",
+                    "blue": "Bleu",
+                    "purple_magic": "Violet magique",
+                    "white": "Blanc"
+                }
+            },
+            "polarity_control": {
+                "name": "Polarité",
+                "state": {
+                    "normal": "Normale",
+                    "inverted": "Inversée"
+                }
+            },
+            "vu_meter_level_control": {"name": "Niveau de référence du VU-mètre"},
+            "vu_display_mode_control": {
+                "name": "Affichage du VU-mètre",
+                "state": {
+                    "all_on": "Tout activé",
+                    "normal_page": "Page normale",
+                    "fft_page": "Page FFT",
+                    "all_off": "Tout désactivé"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Délai avant atténuation de l’écran",
+                "state": {
+                    "never": "Jamais",
+                    "10_seconds": "10 secondes",
+                    "30_seconds": "30 secondes",
+                    "60_seconds": "60 secondes"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Style de l’écran atténué",
+                "state": {
+                    "show_input_only": "Afficher uniquement l’entrée",
+                    "completely_off": "Complètement éteint"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Gain du casque",
+                "state": {
+                    "low": "Faible",
+                    "high": "Élevé"
+                }
+            },
+            "step_control": {"name": "Commande du pas de volume"},
+            "peq_index_control": {"name": "Emplacement PEQ"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Désactivé",
+                    "c_presets": "Préréglages C",
+                    "s_presets": "Préréglages S"
+                }
+            },
+            "convolution_control": {
+                "name": "Préréglage C du crossfeed",
+                "state": {
+                    "c1": "C1 : Petite pièce",
+                    "c2": "C2 : Studio"
+                }
+            },
+            "simple_control": {
+                "name": "Préréglage S du crossfeed",
+                "state": {
+                    "s1": "S1 : Amélioré",
+                    "s2": "S2: bs2b-Default",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Audio Bluetooth",
+                "state": {
+                    "off": "Désactivé",
+                    "on": "Activé",
+                    "bluetooth_input_only": "Entrée Bluetooth uniquement"
+                }
+            },
+            "usb_mode_control": {"name": "Mode USB"},
+            "power_trigger_control": {
+                "name": "Déclencheur de mise en marche",
+                "state": {
+                    "signal": "Signal",
+                    "12v": "12V",
+                    "off": "Désactivé"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Sortie trigger",
+                "state": {
+                    "follow_power": "Selon la mise en marche",
+                    "follow_line_out": "Selon la sortie ligne"
+                }
+            },
+            "language_control": {
+                "name": "Langue de l’écran",
+                "state": {
+                    "english": "Anglais",
+                    "simplified_chinese": "Chinois simplifié",
+                    "japanese": "Japonais",
+                    "traditional_chinese": "Chinois traditionnel"
+                }
+            },
+            "input_option_control": {
+                "name": "Changement d’entrée",
+                "state": {
+                    "auto_detect": "Détection automatique",
+                    "manual_selection": "Sélection manuelle"
+                }
+            },
+            "spdif_select_control": {"name": "Entrée S/PDIF"},
+            "remote_mute_control": {
+                "name": "Sourdine de la télécommande",
+                "state": {
+                    "device_mute": "Appareil entier",
+                    "input_based": "Selon l’entrée"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Fonction de l’appui sur le bouton rotatif",
+                "state": {
+                    "input_select": "Sélection de l’entrée",
+                    "output_select": "Sélection de la sortie",
+                    "home": "Accueil",
+                    "brightness": "Luminosité",
+                    "dim_screen": "Atténuer l’écran",
+                    "mute": "Sourdine",
+                    "peq": "PEQ",
+                    "power_trigger": "Déclencheur de mise en marche",
+                    "pcm_filter": "Filtre PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Lecture/pause",
+                    "previous_track": "Piste précédente"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Fonction du double appui sur le bouton rotatif",
+                "state": {
+                    "input_select": "Sélection de l’entrée",
+                    "output_select": "Sélection de la sortie",
+                    "home": "Accueil",
+                    "brightness": "Luminosité",
+                    "dim_screen": "Atténuer l’écran",
+                    "mute": "Sourdine",
+                    "peq": "PEQ",
+                    "power_trigger": "Déclencheur de mise en marche",
+                    "pcm_filter": "Filtre PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Lecture/pause",
+                    "previous_track": "Piste précédente"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Fonction du bouton A de la télécommande",
+                "state": {
+                    "input_select": "Sélection de l’entrée",
+                    "output_select": "Sélection de la sortie",
+                    "home": "Accueil",
+                    "brightness": "Luminosité",
+                    "dim_screen": "Atténuer l’écran",
+                    "mute": "Sourdine",
+                    "peq": "PEQ",
+                    "power_trigger": "Déclencheur de mise en marche",
+                    "pcm_filter": "Filtre PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Lecture/pause",
+                    "previous_track": "Piste précédente"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Fonction du bouton B de la télécommande",
+                "state": {
+                    "input_select": "Sélection de l’entrée",
+                    "output_select": "Sélection de la sortie",
+                    "home": "Accueil",
+                    "brightness": "Luminosité",
+                    "dim_screen": "Atténuer l’écran",
+                    "mute": "Sourdine",
+                    "peq": "PEQ",
+                    "power_trigger": "Déclencheur de mise en marche",
+                    "pcm_filter": "Filtre PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Lecture/pause",
+                    "previous_track": "Piste précédente"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Commande de la mémoire de volume",
+                "state": {
+                    "follow_input": "Selon l’entrée",
+                    "follow_output": "Selon la sortie",
+                    "disabled": "Désactivée"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "Mémoire PEQ",
+                "state": {
+                    "follow_input": "Selon l’entrée",
+                    "follow_output": "Selon la sortie",
+                    "disabled": "Désactivée"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Mémoire de crossfeed",
+                "state": {
+                    "follow_input": "Selon l’entrée",
+                    "follow_output": "Selon la sortie",
+                    "disabled": "Désactivée"
+                }
+            },
+            "mode_control": {
+                "name": "Mode de la sortie ligne",
+                "state": {
+                    "preamp": "Préampli",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Lire l’état"},
+            "reconnect": {"name": "Reconnecter"},
+            "scene_c1": {"name": "Rappeler la scène C1"},
+            "scene_c2": {"name": "Rappeler la scène C2"},
+            "button_a": {"name": "Appuyer sur le bouton A de la télécommande"},
+            "button_b": {"name": "Appuyer sur le bouton B de la télécommande"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Marche/arrêt"},
+            "mute": {"name": "Sourdine"}
+        },
+        "sensor": {
+            "volume": {"name": "Volume"},
+            "headphone_gain": {
+                "name": "Gain du casque",
+                "state": {
+                    "low": "Faible",
+                    "high": "Élevé"
+                }
+            },
+            "volume_raw": {"name": "Volume (brut)"},
+            "input": {"name": "Entrée"},
+            "input_code_raw": {"name": "Code d’entrée (brut)"},
+            "output": {"name": "Sortie"},
+            "output_code_raw": {"name": "Code de sortie (brut)"},
+            "headphone_gain_code_raw": {"name": "Code du gain du casque (brut)"},
+            "volume_step": {"name": "Pas de volume"},
+            "volume_memory": {
+                "name": "Mémoire de volume",
+                "state": {
+                    "follow_input": "Selon l’entrée",
+                    "follow_output": "Selon la sortie",
+                    "disabled": "Désactivée"
+                }
+            },
+            "output_mode": {
+                "name": "Mode de sortie",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Entrées activées",
+                "state": {
+                    "none": "Aucune"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Sorties activées",
+                "state": {
+                    "none": "Aucune"
+                }
+            },
+            "enabled_filters": {
+                "name": "Filtres PCM activés",
+                "state": {
+                    "none": "Aucun"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Emplacements PEQ activés",
+                "state": {
+                    "none": "Aucun"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Préréglages de crossfeed activés",
+                "state": {
+                    "none": "Aucun"
+                }
+            },
+            "sampling_rate": {"name": "Fréquence d’échantillonnage"},
+            "peq_boost": {"name": "Amplification maximale du PEQ"},
+            "control_state": {
+                "name": "État de la commande",
+                "state": {
+                    "available": "Disponible",
+                    "disabled": "Désactivée dans les options",
+                    "no_connection": "Pas de connexion",
+                    "confirming": "En attente de confirmation",
+                    "standby": "En veille",
+                    "unsupported_firmware": "Micrologiciel non testé",
+                    "unsupported_setting": "Réglage non pris en charge"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX activé",
+                "state": {
+                    "off": "Désactivé",
+                    "on": "Activé"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Audio Bluetooth activé",
+                "state": {
+                    "off": "Désactivé",
+                    "on": "Activé",
+                    "bluetooth_input_only": "Entrée Bluetooth uniquement"
+                }
+            },
+            "balance_raw": {"name": "Balance (brut)"},
+            "brightness_type_raw": {
+                "name": "Type de luminosité",
+                "state": {
+                    "low": "Faible",
+                    "medium": "Moyenne",
+                    "high": "Élevée"
+                }
+            },
+            "bt_version_raw": {"name": "Version BT (brut)"},
+            "convolution_raw": {
+                "name": "Convolution",
+                "state": {
+                    "c1": "C1 : Petite pièce",
+                    "c2": "C2 : Studio"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Mode de la mémoire de crossfeed",
+                "state": {
+                    "follow_input": "Selon l’entrée",
+                    "follow_output": "Selon la sortie",
+                    "disabled": "Désactivée"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Options de crossfeed (brut)"},
+            "crossfeed_type_raw": {
+                "name": "Type de crossfeed",
+                "state": {
+                    "off": "Désactivé",
+                    "c_presets": "Préréglages C",
+                    "s_presets": "Préréglages S"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Sensibilité de la détection CC (brut)"},
+            "dim_screen_timeout_raw": {
+                "name": "Temporisation de l’atténuation de l’écran",
+                "state": {
+                    "never": "Jamais",
+                    "10_seconds": "10 secondes",
+                    "30_seconds": "30 secondes",
+                    "60_seconds": "60 secondes"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Type d’écran atténué",
+                "state": {
+                    "show_input_only": "Afficher uniquement l’entrée",
+                    "completely_off": "Complètement éteint"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Mode d’affichage",
+                "state": {
+                    "normal": "Normal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Filtre",
+                "state": {
+                    "f_1": "F-1 : Phase minimale (par défaut)",
+                    "f_2": "F-2 : Phase linéaire, pente raide, apodisant",
+                    "f_3": "F-3 : Phase linéaire, pente raide",
+                    "f_4": "F-4 : Phase linéaire, pente raide, faible ondulation",
+                    "f_5": "F-5 : Phase linéaire, pente douce",
+                    "f_6": "F-6 : Phase minimale, pente raide",
+                    "f_7": "F-7 : Phase minimale, pente douce",
+                    "f_8": "F-8 : Phase minimale, pente douce, faible dispersion"
+                }
+            },
+            "input_option_raw": {
+                "name": "Option d’entrée",
+                "state": {
+                    "auto_detect": "Détection automatique",
+                    "manual_selection": "Sélection manuelle"
+                }
+            },
+            "input_options_raw": {"name": "Options d’entrée (brut)"},
+            "language_raw": {
+                "name": "Langue",
+                "state": {
+                    "english": "Anglais",
+                    "simplified_chinese": "Chinois simplifié",
+                    "japanese": "Japonais",
+                    "traditional_chinese": "Chinois traditionnel"
+                }
+            },
+            "mcu_version_raw": {"name": "Version MCU (brut)"},
+            "mode_raw": {"name": "Mode (brut)"},
+            "multifunction_double_key_raw": {
+                "name": "Double appui sur la touche multifonction",
+                "state": {
+                    "input_select": "Sélection de l’entrée",
+                    "output_select": "Sélection de la sortie",
+                    "home": "Accueil",
+                    "brightness": "Luminosité",
+                    "dim_screen": "Atténuer l’écran",
+                    "mute": "Sourdine",
+                    "peq": "PEQ",
+                    "power_trigger": "Déclencheur de mise en marche",
+                    "pcm_filter": "Filtre PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Lecture/pause",
+                    "previous_track": "Piste précédente"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Touche multifonction",
+                "state": {
+                    "input_select": "Sélection de l’entrée",
+                    "output_select": "Sélection de la sortie",
+                    "home": "Accueil",
+                    "brightness": "Luminosité",
+                    "dim_screen": "Atténuer l’écran",
+                    "mute": "Sourdine",
+                    "peq": "PEQ",
+                    "power_trigger": "Déclencheur de mise en marche",
+                    "pcm_filter": "Filtre PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Lecture/pause",
+                    "previous_track": "Piste précédente"
+                }
+            },
+            "output_options_raw": {"name": "Options de sortie (brut)"},
+            "pcm_options_raw": {"name": "Options PCM (brut)"},
+            "peq_memory_mode_raw": {
+                "name": "Mode de la mémoire PEQ",
+                "state": {
+                    "follow_input": "Selon l’entrée",
+                    "follow_output": "Selon la sortie",
+                    "disabled": "Désactivée"
+                }
+            },
+            "peq_options_raw": {"name": "Options PEQ (brut)"},
+            "polarity_raw": {
+                "name": "Polarité",
+                "state": {
+                    "normal": "Normale",
+                    "inverted": "Inversée"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Déclencheur de mise en marche",
+                "state": {
+                    "signal": "Signal",
+                    "12v": "12V",
+                    "off": "Désactivé"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Fonction de la touche A de la télécommande",
+                "state": {
+                    "input_select": "Sélection de l’entrée",
+                    "output_select": "Sélection de la sortie",
+                    "home": "Accueil",
+                    "brightness": "Luminosité",
+                    "dim_screen": "Atténuer l’écran",
+                    "mute": "Sourdine",
+                    "peq": "PEQ",
+                    "power_trigger": "Déclencheur de mise en marche",
+                    "pcm_filter": "Filtre PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Lecture/pause",
+                    "previous_track": "Piste précédente"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Fonction de la touche B de la télécommande",
+                "state": {
+                    "input_select": "Sélection de l’entrée",
+                    "output_select": "Sélection de la sortie",
+                    "home": "Accueil",
+                    "brightness": "Luminosité",
+                    "dim_screen": "Atténuer l’écran",
+                    "mute": "Sourdine",
+                    "peq": "PEQ",
+                    "power_trigger": "Déclencheur de mise en marche",
+                    "pcm_filter": "Filtre PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Lecture/pause",
+                    "previous_track": "Piste précédente"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Télécommande activée",
+                "state": {
+                    "off": "Désactivé",
+                    "on": "Activé"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Sourdine de la télécommande",
+                "state": {
+                    "device_mute": "Appareil entier",
+                    "input_based": "Selon l’entrée"
+                }
+            },
+            "sampling_raw": {"name": "Échantillonnage (brut)"},
+            "simple_raw": {
+                "name": "Simple",
+                "state": {
+                    "s1": "S1 : Amélioré",
+                    "s2": "S2: bs2b-Default",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "Sélection S/PDIF"},
+            "step_raw": {"name": "Pas (brut)"},
+            "theme_raw": {
+                "name": "Thème",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Orange",
+                    "peru": "Peru",
+                    "pea_green": "Vert petit pois",
+                    "dark_khaki": "Kaki foncé",
+                    "rosy_brown": "Brun rosé",
+                    "blue": "Bleu",
+                    "purple_magic": "Violet magique",
+                    "white": "Blanc"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Trigger de sortie",
+                "state": {
+                    "follow_power": "Selon la mise en marche",
+                    "follow_line_out": "Selon la sortie ligne"
+                }
+            },
+            "usb_mode_raw": {"name": "Mode USB"},
+            "volume_memory_mode_raw": {"name": "Mode de la mémoire de volume (brut)"},
+            "vu_display_mode_raw": {
+                "name": "Mode d’affichage VU",
+                "state": {
+                    "all_on": "Tout activé",
+                    "normal_page": "Page normale",
+                    "fft_page": "Page FFT",
+                    "all_off": "Tout désactivé"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Niveau du VU-mètre"},
+            "xmos_version_raw": {"name": "Version XMOS (brut)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Une autre commande est déjà active ({code})"},
+        "active_request": {"message": "Une autre demande d’état est déjà active ({code})"},
+        "active_route_disabled": {"message": "Le routage actif est désactivé : {field}"},
+        "active_transaction": {"message": "Une autre transaction est déjà active ({code})"},
+        "also_cleanup_failed": {"message": "{error} ; la connexion n’a pas pu être fermée correctement (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Caractéristiques de commande manquantes ou ambiguës ({code})"},
+        "authorisation_ended": {"message": "L’autorisation de commande a pris fin ({code})"},
+        "balance_step": {"message": "Utilisez des valeurs par demi-décibel de -9,5 à 9,5"},
+        "button_changed": {"message": "La fonction de ce bouton a changé"},
+        "c_presets_inactive": {"message": "Les préréglages C ne sont pas actifs"},
+        "characteristic_properties": {"message": "Propriétés de caractéristique non prises en charge ({code})"},
+        "choice_in_use": {"message": "Le choix en cours d’utilisation ne peut pas être désactivé ; changez-le d’abord"},
+        "choice_in_use_unknown": {"message": "Le choix en cours d’utilisation est inconnu, aucun ne peut donc être désactivé"},
+        "cleanup_failed": {"message": "La connexion n’a pas pu être fermée correctement ({code})"},
+        "configure_both_limits": {"message": "Configurez les deux limites de volume de sortie"},
+        "configure_high_gain_limit": {"message": "Configurez la limite de volume en gain élevé de la sortie active"},
+        "configure_limit": {"message": "Configurez la limite de volume de la sortie active"},
+        "configure_output_limit": {"message": "Configurez la limite de volume pour {output}"},
+        "control_busy": {"message": "La commande de l’appareil est indisponible ou occupée"},
+        "control_cancelled": {"message": "Demande de commande annulée"},
+        "control_expired": {"message": "La demande de commande de l’appareil a expiré"},
+        "control_in_progress": {"message": "Une autre demande de commande de l’appareil est en cours"},
+        "control_unavailable": {"message": "La commande de l’appareil est indisponible"},
+        "dac_action": {"message": "Cette action n’est pas vérifiée en mode DAC fixe"},
+        "dac_configuration": {"message": "Configuration de commande non prise en charge en mode DAC fixe"},
+        "dac_input_change": {"message": "Changement d’entrée non vérifié en mode DAC"},
+        "dac_limits": {"message": "Le mode DAC nécessite une limite de 0 dB sur les sorties ligne et une balance centrée"},
+        "dac_output": {"message": "Sortie non prise en charge en mode DAC fixe"},
+        "dac_output_change": {"message": "Changement de sortie non vérifié en mode DAC"},
+        "dac_requirements": {"message": "Le mode DAC nécessite une entrée USB ou OPT, une sortie ligne symétrique, un gain faible, des pas de 0,5 dB et une mémoire de volume désactivée"},
+        "dac_setting": {"message": "Modifier ce réglage en mode DAC fixe n’est pas vérifié"},
+        "dac_volume": {"message": "La sortie DAC fixe n’a pas de commande de volume"},
+        "device_changed": {"message": "L’appareil a changé depuis la demande"},
+        "device_disconnected": {"message": "Appareil déconnecté ({code})"},
+        "device_unavailable": {"message": "Appareil indisponible ({code})"},
+        "dropped": {"message": "Non envoyé, car le changement précédent a échoué"},
+        "enabled_choices_unknown": {"message": "Choix activés inconnus"},
+        "entry_stopping": {"message": "L’entrée de configuration de l’appareil est en cours d’arrêt"},
+        "expired_before_sending": {"message": "La demande a expiré avant son envoi, car la connexion a pris trop de temps. Rien n’a été modifié"},
+        "high_gain_routing": {"message": "Le changement d’entrée ou de sortie en gain élevé avec mémoire de volume n’est pas vérifié"},
+        "inconsistent_identity": {"message": "L’identité de l’appareil configuré est incohérente"},
+        "input_after_dac": {"message": "Après le mode DAC, un changement automatique d’entrée pourrait rappeler un volume plus fort"},
+        "input_volume_memory": {"message": "La mémoire de volume dépend de l’entrée alors que l’appareil change d’entrée automatiquement, ce qui pourrait rappeler un volume plus fort"},
+        "invalid_response": {"message": "Réponse non valide de l’appareil ({code})"},
+        "invalid_volume": {"message": "Volume non valide"},
+        "keeps_mute": {"message": "La sourdine a été demandée"},
+        "last_choice": {"message": "Au moins un choix de {entity_id} doit rester activé"},
+        "limit_exceeded": {"message": "Le volume demandé dépasse le maximum configuré"},
+        "loud_change": {"message": "Ce changement peut rappeler un volume plus fort : mettez d’abord l’appareil en sourdine, ou modifiez dans les options de l’intégration quand ces changements sont autorisés"},
+        "maybe_still_muted": {"message": "L’appareil est peut-être encore en sourdine : {error}"},
+        "missing_address": {"message": "L’adresse de l’appareil configuré est manquante"},
+        "missing_service": {"message": "Service de commande manquant ({code})"},
+        "monitoring_failed": {"message": "La surveillance permanente a échoué ({code})"},
+        "mute_blocks_volume": {"message": "La sourdine a été demandée, le volume ne peut donc pas changer"},
+        "mute_or_standby_requested": {"message": "La sourdine ou la mise en veille a été demandée ({code})"},
+        "mute_requested": {"message": "La sourdine a été demandée, ce changement n’a donc pas été envoyé"},
+        "muted_routing": {"message": "Le changement d’entrée ou de sortie en sourdine n’est pas vérifié pour cette configuration"},
+        "muted_wake": {"message": "L’allumage en sourdine n’est pas vérifié pour cette configuration"},
+        "no_choices": {"message": "{entity_id} n’a aucun choix à activer ; sélectionnez l’un des capteurs des entrées, sorties, filtres PCM, emplacements PEQ ou préréglages de crossfeed activés"},
+        "no_session": {"message": "Aucune session prête ({code})"},
+        "operation_cancelled": {"message": "Opération Bluetooth annulée ({code})"},
+        "previous_cleanup_failed": {"message": "La connexion précédente n’a pas pu être fermée correctement ({code})"},
+        "reconciliation_pending": {"message": "Vérification de l’état de l’appareil encore en cours ({code})"},
+        "response_timeout": {"message": "L’appareil n’a pas répondu à temps ({code})"},
+        "retrieval_active": {"message": "La lecture de l’état est encore active ({code})"},
+        "route_disabled": {"message": "Le routage demandé est désactivé"},
+        "route_volume_memory": {"message": "Le volume ou le gain de la destination peut être rappelé depuis la mémoire"},
+        "s_presets_inactive": {"message": "Les préréglages S ne sont pas actifs"},
+        "safety_status_expired": {"message": "L’état de sécurité de la commande a expiré ({code})"},
+        "session_changed": {"message": "La session a changé ({code})"},
+        "session_ended": {"message": "La session Bluetooth est terminée ({code})"},
+        "session_lost": {"message": "La session initiale a été perdue ({code})"},
+        "setting_under_mute": {"message": "Modifier ce réglage en sourdine n’est pas vérifié"},
+        "standby_requested": {"message": "Non envoyé, car la mise en veille a été demandée"},
+        "status_deadline": {"message": "Le délai de l’état initial est dépassé ({code})"},
+        "status_retrieval_active": {"message": "La lecture de l’état est encore active"},
+        "stays_muted": {"message": "L’appareil reste en sourdine : {error}"},
+        "too_many_waiting": {"message": "Trop de changements sont en attente"},
+        "transaction_failed": {"message": "La transaction Bluetooth a échoué ({code})"},
+        "transition_not_confirmed": {"message": "Le passage en marche ou en veille n’a pas été confirmé ({code})"},
+        "unexpected_model": {"message": "Modèle d’appareil inattendu ({code})"},
+        "unexpected_setting": {"message": "Réglage de commande inattendu : {field} (attendu : {expected}, reçu : {reported})"},
+        "unknown_button_function": {"message": "La fonction de ce bouton est inconnue"},
+        "unknown_choice": {"message": "{entity_id} n’a pas le choix {unknown} ; utilisez {choices}"},
+        "unknown_level": {"message": "Le niveau obtenu est inconnu"},
+        "unknown_option": {"message": "{entity_id} n’a pas l’option {option}"},
+        "unknown_routes": {"message": "Entrées ou sorties activées inconnues"},
+        "unknown_setting": {"message": "Réglage actuel inconnu"},
+        "unknown_volume": {"message": "Volume ou pas de volume inconnu"},
+        "unknown_volume_step": {"message": "Pas de volume inconnu"},
+        "unsupported_request": {"message": "Commande ou valeur non prise en charge"},
+        "unsupported_setting": {"message": "Réglage de commande non pris en charge : {field}"},
+        "verification_failed": {"message": "La vérification de la commande a échoué ({code})"},
+        "volume_between_steps": {"message": "Le volume actuel se trouve entre deux pas de 1 dB ; ajustez-le d’abord"},
+        "volume_expired": {"message": "La demande de volume a expiré"},
+        "volume_invalidated": {"message": "La demande de volume n’est plus valable"},
+        "volume_not_numeric": {"message": "Le volume doit être un nombre"},
+        "volume_outside_step": {"message": "Volume en dehors de la plage de 1 dB"},
+        "volume_range": {"message": "Utilisez des valeurs par demi-décibel de -99 à 0"},
+        "volume_step_mismatch": {"message": "La valeur ne correspond pas au pas de volume de l’appareil"},
+        "volume_under_mute": {"message": "Régler le volume en sourdine peut réactiver le son de l’appareil"},
+        "volume_unmeasured": {"message": "Volume en dehors de la plage mesurée"},
+        "write_capacity": {"message": "Capacité d’écriture insuffisante ({code})"},
+        "wrong_device": {"message": "L’appareil connecté ne correspond pas à la sélection ({code})"}
+    }
+}

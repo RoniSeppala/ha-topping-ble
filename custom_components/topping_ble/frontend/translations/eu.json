@@ -1,0 +1,105 @@
+{
+    "unknown": "Ezezaguna",
+    "unconfirmed": "Berrespenaren zain",
+    "power": "Piztu/itzali",
+    "powerOff": "Egonean",
+    "volume": "Bolumena",
+    "volumeUp": "Igo bolumena",
+    "volumeDown": "Jaitsi bolumena",
+    "mute": "Mututu",
+    "muted": "Mutututa",
+    "muteUnknown": "Mututzea: ezezaguna",
+    "input": "Sarrera",
+    "output": "Irteera",
+    "card": {
+        "name": "TOPPING BLE",
+        "description": "TOPPING DX5 II bat kontrolatzen du."
+    },
+    "compactCard": {
+        "name": "TOPPING BLE trinkoa",
+        "description": "Piztea, bolumena, sarrera eta irteera leku gutxian."
+    },
+    "mediumCard": {
+        "name": "TOPPING BLE ertaina",
+        "description": "PEQa eta haren kurba, irabazi altua eta crossfeed-a gehitzen ditu."
+    },
+    "expandedCard": {
+        "name": "TOPPING BLE zabaldua",
+        "description": "Kontrol-panel osoa, bolumen-dialarekin eta soinuaren eta pantailaren ezarpenekin."
+    },
+    "dialCard": {
+        "name": "TOPPING BLE diala",
+        "description": "Bolumen-dial handia, pizteko eta mututzeko botoiekin."
+    },
+    "remoteCard": {
+        "name": "TOPPING BLE urruneko agintea",
+        "description": "Urruneko aginte baten moduan funtzionatzen du, A, B, C1 eta C2 botoiekin."
+    },
+    "offline": "Ez dago konektatuta",
+    "unavailable": "Ez dago erabilgarri",
+    "tuning": "Audio-doikuntza",
+    "sound": "Soinua eta DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ profila",
+    "preset": "Aurrezarpena",
+    "on": "Piztuta",
+    "off": "Itzalita",
+    "curve": "Kalkulatutako PEQ kurba",
+    "curveOf": "Kalkulatutako PEQ kurba, {lowest} eta {highest} artean",
+    "left": "Ezkerra",
+    "right": "Eskuina",
+    "gain": "Irabazia",
+    "highGain": "Irabazi altua",
+    "crossfeed": "Crossfeed",
+    "filter": "PCM iragazkia",
+    "display": "Pantaila",
+    "theme": "Gaia: {name}",
+    "brightness": "Pantailaren distira",
+    "peqName": "{name} ({slot})",
+    "peqNames": "PEQ zirrikituen izenak",
+    "actions": {
+        "title": "Urruneko agintearen botoiak",
+        "scene": "Eszena",
+        "hint": "Eszena batek bost segundo inguru behar ditu. Baliteke botoi bat sakatzea ez onartzea, maila ozenagoa berreskura dezakeelako.",
+        "pressing": "Gailuak botoiaren funtzioa exekutatzeko zain.",
+        "recalling": "Gailua eszena berreskuratzen ari da. Bost segundo edo gehiago behar ditu. Ordura arte, mututzeak bakarrik funtzionatzen du.",
+        "dacMode": "Botoi hauek ezin dira erabili linea-irteeraren modua DAC den bitartean.",
+        "unknownFunction": "Botoi bat ezin da erabili haren funtzioa ezezaguna den bitartean."
+    },
+    "choices": "Gailuko aukerak",
+    "choicesHint": "Markatutako aukerak bakarrik eskaintzen dira txartel honetan, botoi birakarian eta urruneko agintean.",
+    "choiceInUse": "Aukera hau erabiltzen ari da, beraz ezin da desgaitu",
+    "choiceGroups": {
+        "enabledInputs": "Sarrerak",
+        "enabledOutputs": "Irteerak",
+        "enabledPeqSlots": "PEQ zirrikituak",
+        "enabledFilters": "PCM iragazkiak",
+        "enabledCrossfeed": "Crossfeed aurrezarpenak"
+    },
+    "form": {
+        "device_id": "Gailua",
+        "name": "Izena"
+    },
+    "hint": {
+        "noDevice": "Hautatu TOPPING gailu bat txartel honen ezarpenetan.",
+        "notFound": "Ez da hautatutako gailua aurkitu, edo ez du TOPPING BLE entitaterik."
+    },
+    "notice": {
+        "disconnected": "Ez dago Home Assistant-ekin konexiorik. Baliteke balioak zaharkituta egotea.",
+        "unreachable": "Monitorizazioa desgaituta dago, edo ezin da gailura iritsi.",
+        "muted": "Bolumena ezin da aldatu gailua mutututa dagoen bitartean.",
+        "fixedVolume": "Bolumena finkoa da, linea-irteeraren modua DAC delako.",
+        "noLimit": "Bolumena jaitsi baino ezin da egin, TOPPING BLEren aukeretan gehieneko bolumena ezarri arte.",
+        "unavailable": "Kontrol batzuk ez daude erabilgarri une honetan.",
+        "unknownState": "Gailua ezin da kontrolatu une honetan."
+    },
+    "controlState": {
+        "disabled": "Gailua kontrolatzeko, gaitu «Gailuaren kontrola» TOPPING BLEren aukeretan.",
+        "no_connection": "Ez dago gailuarekin konexiorik.",
+        "confirming": "Gailuak aldaketa bat berresteko zain.",
+        "standby": "Gailua egonean dago. Piztu gainerako kontrolak erabiltzeko.",
+        "unsupported_firmware": "Kontrola ez da gailu honen firmwarearekin probatu, beraz desgaituta jarraitzen du.",
+        "unsupported_setting": "Kontrola ez da onartzen gailuaren uneko ezarpenekin."
+    },
+    "unsupportedSetting": "Kontrola ez da onartzen gailuaren uneko ezarpenekin: {detail}"
+}
