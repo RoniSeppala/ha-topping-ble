@@ -8,6 +8,7 @@ from collections.abc import Collection, Iterator, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
+from .errors import ErrorText
 from .peq import PeqState, parse_peq
 
 _MAGIC = b"\x5e\xc7"
@@ -274,9 +275,15 @@ CONTROL_ARGUMENTS: dict[int, tuple[str, Collection[int]]] = {
 class ProtocolError(ValueError):
     """A validation failure with a fixed, sanitised reason."""
 
-    def __init__(self, reason: str, message: str) -> None:
-        super().__init__(message)
+    def __init__(self, reason: str, message: str | ErrorText) -> None:
+        """Take a translatable text, or details of an invalid response for the logs."""
+        super().__init__(str(message))
         self.reason = reason
+        self.message = (
+            ErrorText("invalid_response", {"code": reason})
+            if isinstance(message, str)
+            else message
+        )
 
 
 @dataclass(frozen=True)
@@ -371,10 +378,10 @@ def validate_control_status(status: DeviceStatus, *, power: bool = False) -> Non
         expected_type = str if field == "device_name" else int
         if type(value) is not expected_type or value not in allowed:
             raise ProtocolError(
-                "unsafe_status", f"Unsupported control setting: {field}"
+                "unsafe_status", ErrorText("unsupported_setting", {"field": field})
             )
     if status.raw["step"] == 1 and status.raw["volume"] not in range(100):
-        raise ProtocolError("unsafe_status", "Volume outside the 1 dB range")
+        raise ProtocolError("unsafe_status", ErrorText("volume_outside_step"))
     for field, mask_field in (
         ("input_type", "input_options"),
         ("output_type", "output_options"),
@@ -382,7 +389,9 @@ def validate_control_status(status: DeviceStatus, *, power: bool = False) -> Non
         code, mask = status.raw[field], status.raw[mask_field]
         assert type(code) is int and type(mask) is int
         if not mask & (1 << code):
-            raise ProtocolError("unsafe_status", f"Active route is disabled: {field}")
+            raise ProtocolError(
+                "unsafe_status", ErrorText("active_route_disabled", {"field": field})
+            )
     # HPA BAL keeps its volume in this mode, while the line outputs report 0 dB.
     if (
         status.raw["mode"] == 1
@@ -392,7 +401,7 @@ def validate_control_status(status: DeviceStatus, *, power: bool = False) -> Non
             or status.raw["volume"] != 0
         )
     ):
-        raise ProtocolError("unsafe_status", "Unsupported fixed DAC mode output")
+        raise ProtocolError("unsafe_status", ErrorText("dac_output"))
 
 
 def project_control(before: DeviceStatus, command: int, value: int) -> DeviceStatus:
@@ -404,7 +413,7 @@ def project_control(before: DeviceStatus, command: int, value: int) -> DeviceSta
         if value == 1 and volume % 2:
             raise ProtocolError(
                 "policy_rejected",
-                "The current volume is between two 1 dB steps; adjust it first",
+                ErrorText("volume_between_steps"),
             )
         raw["volume"] = volume // 2 if value == 1 else volume * 2
     return DeviceStatus(MappingProxyType(raw))
@@ -421,6 +430,13 @@ def known_firmware(status: DeviceStatus) -> bool:
 def answers_peq(status: DeviceStatus) -> bool:
     """Whether the PEQ query was recorded in this state: awake, known firmware."""
     return known_firmware(status) and status.raw.get("is_on") == 1
+
+
+def _unexpected(field: str, expected: object, reported: object) -> ErrorText:
+    return ErrorText(
+        "unexpected_setting",
+        {"field": field, "expected": repr(expected), "reported": repr(reported)},
+    )
 
 
 def verify_control(
@@ -454,16 +470,14 @@ def verify_control(
         if after.raw[field] != expected:
             raise ProtocolError(
                 "state_mismatch",
-                f"Unexpected control setting: {field} "
-                f"(expected {expected!r}, reported {after.raw[field]!r})",
+                _unexpected(field, expected, after.raw[field]),
             )
     if changed not in _CONTROL_SETTINGS and command not in PEQ_COMMANDS:
         reported = after.raw.get(changed)
         if type(reported) is not int or reported != value:
             raise ProtocolError(
                 "state_mismatch",
-                f"Unexpected control setting: {changed} "
-                f"(expected {value!r}, reported {reported!r})",
+                _unexpected(changed, value, reported),
             )
 
 
@@ -507,8 +521,7 @@ def verify_recall(
         if field not in allowed and after.raw[field] != raw[field]:
             raise ProtocolError(
                 "state_mismatch",
-                f"Unexpected control setting: {field} "
-                f"(expected {raw[field]!r}, reported {after.raw[field]!r})",
+                _unexpected(field, raw[field], after.raw[field]),
             )
 
 

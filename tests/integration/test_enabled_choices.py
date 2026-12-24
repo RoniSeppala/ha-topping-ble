@@ -148,8 +148,10 @@ async def test_invalid_requests_are_refused_before_any_change(
     for key in ("enabled_inputs", "enabled_outputs", "enabled_filters"):
         with pytest.raises(ServiceValidationError, match="At least one choice"):
             await set_choices(hass, entities[key], [])
-    with pytest.raises(ServiceValidationError, match="no choices to enable"):
+    with pytest.raises(ServiceValidationError, match="no choices to enable") as failure:
         await set_choices(hass, entities["input"], ["USB"])
+    assert failure.value.translation_key == "no_choices"
+    assert failure.value.translation_placeholders == {"entity_id": entities["input"]}
     # The list is valid for the first sensor only.
     with pytest.raises(ServiceValidationError, match="no choice USB"):
         await set_choices(hass, [inputs, entities["enabled_outputs"]], ["USB"])

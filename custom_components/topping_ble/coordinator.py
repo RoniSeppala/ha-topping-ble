@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -13,6 +13,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.translation import async_get_cached_translations
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailed,
@@ -30,6 +31,7 @@ from .const import (
     DEFAULT_CONTROL_ENABLED,
     DEFAULT_MONITORING_ENABLED,
     DEFAULT_POLLING_MODE,
+    DOMAIN,
     POLLING_INTERVALS,
 )
 from .control import (
@@ -47,6 +49,7 @@ from .control import (
     volume_in_half_db,
     volume_to_raw,
 )
+from .errors import ErrorText, translated
 from .peq import PeqTracker
 from .persistent import PersistentMonitor
 from .protocol import (
@@ -103,9 +106,9 @@ BASELINE_REUSE = 0.5
 # Requests that wait at the same time. More than a user makes, and few enough that
 # a runaway automation is noticed.
 MAX_WAITING = 8
-DROPPED = "Not sent, because the change before it failed"
-MUTE_REQUESTED = "Mute was requested, so this change was not sent"
-STANDBY_REQUESTED = "Not sent, because standby was requested"
+DROPPED = ErrorText("dropped")
+MUTE_REQUESTED = ErrorText("mute_requested")
+STANDBY_REQUESTED = ErrorText("standby_requested")
 # An unconfirmed power or aptX command fences control until a full status read either
 # confirms the target with unchanged settings or is taken after this window.
 # The window is a design bound (twice the transition wait), not a measured
@@ -121,6 +124,16 @@ _PENDING: HassKey[dict[str, tuple[DeviceStatus, int, int, float]]] = HassKey(
 _DAC_ROUTE: HassKey[dict[str, tuple[object, object] | None]] = HassKey(
     "topping_ble_dac_route"
 )
+
+
+def _again(error: HomeAssistantError) -> HomeAssistantError:
+    """Copy an error for another request that ends for the same reason."""
+    return HomeAssistantError(
+        str(error),
+        translation_domain=error.translation_domain,
+        translation_key=error.translation_key,
+        translation_placeholders=error.translation_placeholders,
+    )
 
 
 @dataclass
@@ -151,7 +164,7 @@ class ControlIntent:
     adopted: bool = False
     # The request whose fresh connection writes this one, and how that ended.
     carrier: ControlIntent | None = None
-    error: str | None = None
+    error: HomeAssistantError | None = None
 
 
 @dataclass
@@ -170,7 +183,7 @@ class WaitingRequest:
     # The same change was just made for an earlier request.
     done: bool = False
     # Why it is not sent any more.
-    error: str | None = None
+    error: HomeAssistantError | None = None
     # Until then the status after the previous change needs no second reading.
     reuse_until: float = 0.0
 
@@ -423,6 +436,36 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             return None
         return status.raw.get(field, self.peq.reported.get(field))
 
+    def _localised(self, message: ErrorText) -> str:
+        """Translate a text that is part of another one, in the language of the server."""
+        text = async_get_cached_translations(
+            self.hass, self.hass.config.language, "exceptions", DOMAIN
+        ).get(f"component.{DOMAIN}.exceptions.{message.key}.message")
+        return str(message) if text is None else text.format(**message.values)
+
+    def _connection_error[E: HomeAssistantError](
+        self,
+        error: CommunicationError,
+        error_type: Callable[..., E],
+        prefix: str | None = None,
+        **options: object,
+    ) -> E:
+        """Translate an error of the connection; a prefix says what it means."""
+        text, message = str(error), error.message
+        if error.cleanup_failed:
+            message = ErrorText(
+                "also_cleanup_failed",
+                {
+                    "error": self._localised(message),
+                    "resolved": str(error.cleanup_resolved),
+                },
+            )
+        if prefix is not None:
+            detail = self._localised(message)
+            text = str(ErrorText(prefix, {"error": text}))
+            message = ErrorText(prefix, {"error": detail})
+        return translated(error_type, message, text=text, **options)
+
     def invalidate_pending_volume(self) -> None:
         """Revoke volume requests which have not reached Bluetooth."""
         revoked = False
@@ -521,9 +564,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         try:
             validate_request(command, value)
         except ProtocolError as error:
-            raise HomeAssistantError(str(error)) from None
+            raise translated(HomeAssistantError, error.message) from None
         if not self.available_for(command) or not self._control_authorised():
-            raise HomeAssistantError("Device control is unavailable")
+            raise translated(HomeAssistantError, ErrorText("control_unavailable"))
         recalls = self._recalls(self.data, command, value)
         if recalls:
             allowed = RECALL_DEADLINE
@@ -593,7 +636,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     # The mask is written as a whole, so it must be the present one.
                     mask = self.reported(RANGE_OPTIONS[command][0])
                     if type(mask) is not int:
-                        raise HomeAssistantError("Unknown enabled choices")
+                        raise translated(
+                            HomeAssistantError, ErrorText("enabled_choices_unknown")
+                        )
                     bit = 1 << choice
                     value = mask | bit if value else mask & ~bit
                 request = self._new_intent(command, value)
@@ -660,7 +705,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if waiting.command == CMD_MUTE:
                 waiting.superseded = True
             elif contradicted:
-                waiting.error = MUTE_REQUESTED
+                waiting.error = translated(HomeAssistantError, MUTE_REQUESTED)
             else:
                 continue
             self._waiting.remove(waiting)
@@ -674,7 +719,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         )
 
     def _drop_waiting(
-        self, finished: ControlIntent | None = None, reason: str = DROPPED
+        self, finished: ControlIntent | None = None, reason: ErrorText = DROPPED
     ) -> None:
         """Give up what was requested after a change that failed.
 
@@ -682,7 +727,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         does. A repetition of the failed change reports the same error.
         """
         for waiting in [item for item in self._waiting if not item.mutes]:
-            waiting.error = reason
+            waiting.error = translated(HomeAssistantError, reason)
             if (
                 finished is not None
                 and finished.error is not None
@@ -739,14 +784,14 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             # Its result is not known, so nothing can rely on it.
             or (self._intent is not None and self._intent.command in ACTION_COMMANDS)
         ):
-            raise HomeAssistantError("Another device control request is in progress")
+            raise translated(HomeAssistantError, ErrorText("control_in_progress"))
         if command != CMD_VOLUME:
             try:
                 validate_request(command, value if choice is None else 1 << choice)
             except ProtocolError as error:
-                raise HomeAssistantError(str(error)) from None
+                raise translated(HomeAssistantError, error.message) from None
         elif self.requested(CMD_MUTE) == 1:
-            raise HomeAssistantError("Mute was requested, so the volume cannot change")
+            raise translated(HomeAssistantError, ErrorText("mute_blocks_volume"))
         if mute:
             self._waiting.insert(0, waiting)
         else:
@@ -755,7 +800,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 last.superseded = True
                 self._waiting.pop()
             elif len(self._waiting) >= MAX_WAITING:
-                raise HomeAssistantError("Too many changes are waiting")
+                raise translated(HomeAssistantError, ErrorText("too_many_waiting"))
             self._waiting.append(waiting)
         self._wake_waiting()
         self.async_update_listeners()
@@ -782,15 +827,17 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     self._waiting[:behind],
                 )
                 for item in later:
-                    item.error = DROPPED
+                    item.error = translated(HomeAssistantError, DROPPED)
                 self._wake_waiting()
             if isinstance(error, TimeoutError):
-                raise HomeAssistantError("Device control request expired") from None
+                raise translated(
+                    HomeAssistantError, ErrorText("control_expired")
+                ) from None
             raise
         if waiting in self._waiting:
             self._waiting.remove(waiting)
         if waiting.error is not None:
-            raise HomeAssistantError(waiting.error)
+            raise _again(waiting.error)
         if waiting.superseded or waiting.done:
             self._wake_waiting()
             return None
@@ -832,7 +879,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             self._supersede_volume()
         try:
             if type(value) not in (int, float):
-                raise ProtocolError("invalid_volume", "Volume must be numeric")
+                raise ProtocolError("invalid_volume", ErrorText("volume_not_numeric"))
             attenuation = volume_to_raw(value)
             if queues:
                 # The step may change before its turn.
@@ -843,9 +890,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         except ProtocolError as error:
             if self._waiting and self._waiting[-1].command == CMD_VOLUME:
                 # The value that it was meant to replace is not wanted any more.
-                self._waiting.pop().error = "Volume request invalidated"
+                self._waiting.pop().error = translated(
+                    HomeAssistantError, ErrorText("volume_invalidated")
+                )
                 self._wake_waiting()
-            raise HomeAssistantError(str(error)) from None
+            raise translated(HomeAssistantError, error.message) from None
         if queues:
             await self._set_waiting_volume(attenuation)
             return
@@ -871,11 +920,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     def _volume_for_step(attenuation: int, step: object) -> int:
         """Express half decibels in the volume step of the device, without rounding."""
         if type(step) is not int or step not in (0, 1):
-            raise ProtocolError("invalid_volume", "Unknown volume step")
+            raise ProtocolError("invalid_volume", ErrorText("unknown_volume_step"))
         if attenuation % (step + 1):
-            raise ProtocolError(
-                "invalid_volume", "Target does not match the device volume step"
-            )
+            raise ProtocolError("invalid_volume", ErrorText("volume_step_mismatch"))
         return attenuation // (step + 1)
 
     async def _set_waiting_volume(self, attenuation: int) -> None:
@@ -890,7 +937,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                         attenuation, waited.context.raw.get("step")
                     )
                 except ProtocolError as error:
-                    raise HomeAssistantError(str(error)) from None
+                    raise translated(HomeAssistantError, error.message) from None
                 request = self._new_intent(CMD_VOLUME, raw)
             await self._execute_after(waited, request)
         finally:
@@ -908,7 +955,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                         break
         except TimeoutError:
             if request.carrier is None:
-                raise HomeAssistantError("Volume request expired") from None
+                raise translated(
+                    HomeAssistantError, ErrorText("volume_expired")
+                ) from None
             # The write itself is bounded by the same deadline.
             await self._control_finished.wait()
         except asyncio.CancelledError:
@@ -920,14 +969,17 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 self._pending_volume = None
         if request.carrier is not None:
             if request.carrier.error is not None:
-                raise HomeAssistantError(request.carrier.error)
+                raise _again(request.carrier.error)
             return
         if request.cancelled:
             if request.superseded:
                 _LOGGER.debug("Volume request superseded by a newer request")
                 return
-            raise HomeAssistantError(
-                MUTE_REQUESTED if request.keep_muted else "Volume request invalidated"
+            raise translated(
+                HomeAssistantError,
+                MUTE_REQUESTED
+                if request.keep_muted
+                else ErrorText("volume_invalidated"),
             )
         await self._execute(request)
 
@@ -966,12 +1018,14 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         try:
             await self._execute_control(request)
         except HomeAssistantError as error:
-            request.error = str(error)
+            request.error = error
             if not request.adopted:
                 raise
             _LOGGER.debug("Newest volume request failed: %s", error)
         except BaseException:
-            request.error = "Control request cancelled"
+            request.error = translated(
+                HomeAssistantError, ErrorText("control_cancelled")
+            )
             raise
         finally:
             self._settle_waiting(request)
@@ -979,7 +1033,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     async def _execute_control(self, request: ControlIntent) -> None:
         """Serialise explicit control with entry-owned monitoring."""
         if self._control_task is not None or not self.available_for(request.command):
-            raise HomeAssistantError("Device control is unavailable or busy")
+            raise translated(HomeAssistantError, ErrorText("control_busy"))
         self._cancel_recovery()
         self._intent = request
         self._control_task = asyncio.current_task()
@@ -995,7 +1049,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
         def unmute_policy(status: DeviceStatus) -> None:
             if request.keep_muted:
-                raise ProtocolError("policy_rejected", "Mute was requested")
+                raise ProtocolError("policy_rejected", ErrorText("keeps_mute"))
             validate_recalled(status, self._options, left_dac=self._left_dac(status))
 
         recall: Recall | None = None
@@ -1012,9 +1066,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if recall is not None:
                 function = button_function(status, request.command)
                 if function != button_function(request.context, request.command):
-                    raise ProtocolError(
-                        "state_mismatch", "The function of this button has changed"
-                    )
+                    raise ProtocolError("state_mismatch", ErrorText("button_changed"))
                 validate_recall(status, request.command, request.value, self._options)
                 # The path was chosen for the shown state, so that must still hold.
                 mute = request.context.raw["is_mute"]
@@ -1022,9 +1074,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 verify_control(request.context, status, CMD_MUTE, mute)
                 return
             if self._recalls(status, request.command, request.value):
-                raise ProtocolError(
-                    "state_mismatch", "The device has changed since the request"
-                )
+                raise ProtocolError("state_mismatch", ErrorText("device_changed"))
             validate_policy(
                 status,
                 request.command,
@@ -1099,9 +1149,13 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     _LOGGER.debug("Volume request superseded while waiting")
                     return
                 if not acquired:
-                    raise HomeAssistantError("Status retrieval is still active")
+                    raise translated(
+                        HomeAssistantError, ErrorText("status_retrieval_active")
+                    )
                 if not self.available_for(request.command) or not authorised():
-                    raise HomeAssistantError("Device control is unavailable")
+                    raise translated(
+                        HomeAssistantError, ErrorText("control_unavailable")
+                    )
                 status = await async_set_control(
                     self.hass,
                     self.address,
@@ -1122,7 +1176,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     and queries_peq(self.peq, request.context),
                 )
             if self._stopping:
-                raise HomeAssistantError("Device entry is stopping")
+                raise translated(HomeAssistantError, ErrorText("entry_stopping"))
             if request.command == CMD_APTX and request.submitted:
                 # Acknowledged, and confirmed by the first status after the restart.
                 self._schedule_recovery(BLUETOOTH_RESTART_DELAY)
@@ -1157,7 +1211,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             cleanup_failed = error.cleanup_failed
             if error.cleanup_failed:
                 self.invalidate_pending_volume()
-                self.async_set_update_error(UpdateFailed(str(error)))
+                self.async_set_update_error(self._connection_error(error, UpdateFailed))
             elif not self._stopping and error.status is not None:
                 self._accept_status(error.status)
                 self.async_set_updated_data(error.status)
@@ -1165,15 +1219,16 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 _LOGGER.debug("Volume request superseded before write: %s", error)
                 return
             if muting and request.submitted:
-                raise HomeAssistantError(f"The device stays muted: {error}") from None
-            if request.cancelled and request.keep_muted and not request.submitted:
-                raise HomeAssistantError(MUTE_REQUESTED) from None
-            if request.expired and not request.submitted:
-                raise HomeAssistantError(
-                    "The request expired before it was sent, because the connection "
-                    "took too long. Nothing was changed"
+                raise self._connection_error(
+                    error, HomeAssistantError, "stays_muted"
                 ) from None
-            raise HomeAssistantError(str(error)) from None
+            if request.cancelled and request.keep_muted and not request.submitted:
+                raise translated(HomeAssistantError, MUTE_REQUESTED) from None
+            if request.expired and not request.submitted:
+                raise translated(
+                    HomeAssistantError, ErrorText("expired_before_sending")
+                ) from None
+            raise self._connection_error(error, HomeAssistantError) from None
         except CommunicationError as error:
             cleanup_failed = error.cleanup_failed
             if error.reason not in ("busy", "not_ready"):
@@ -1181,23 +1236,25 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 if request.submitted:
                     # Also what was reported since the write may not be the result.
                     self.peq.clear()
-                self.async_set_update_error(UpdateFailed(str(error)))
+                self.async_set_update_error(self._connection_error(error, UpdateFailed))
                 if not error.cleanup_failed:
                     self._schedule_recovery()
             elif request.superseded:
                 _LOGGER.debug("Volume request superseded before write: %s", error)
                 return
             if muting and request.submitted:
-                raise HomeAssistantError(
-                    f"The device may still be muted: {error}"
+                raise self._connection_error(
+                    error, HomeAssistantError, "maybe_still_muted"
                 ) from None
-            raise HomeAssistantError(str(error)) from None
+            raise self._connection_error(error, HomeAssistantError) from None
         except asyncio.CancelledError:
             self.invalidate_pending_volume()
             if request.submitted:
                 self.peq.clear()
             if not self._stopping:
-                self.async_set_update_error(UpdateFailed("Control request cancelled"))
+                self.async_set_update_error(
+                    translated(UpdateFailed, ErrorText("control_cancelled"))
+                )
                 self._schedule_recovery()
             raise
         finally:
@@ -1267,7 +1324,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 "connection_slots",
             ):
                 error_type = UpdateFailedUnreachable
-            raise error_type(str(error), retry_after=delay) from None
+            raise self._connection_error(error, error_type, retry_after=delay) from None
         finally:
             self._active = None
             self._active_finished.set()

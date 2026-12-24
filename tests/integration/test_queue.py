@@ -98,7 +98,7 @@ async def test_a_failure_drops_everything_behind_it(
     device.release.set()
     results = failures(await asyncio.gather(first, *others, return_exceptions=True))
     assert results[0] is not None
-    assert results[1:] == [coordinator.DROPPED] * 2
+    assert results[1:] == [str(coordinator.DROPPED)] * 2
     assert device.sent == [(274, HIGH)]
     assert not runtime._waiting
 
@@ -119,7 +119,7 @@ async def test_a_waiting_change_that_fails_drops_the_ones_behind_it(
     results = failures(await asyncio.gather(first, *others, return_exceptions=True))
     assert results[0] is None
     assert results[1] is not None and "maximum" in results[1]
-    assert results[2] == coordinator.DROPPED
+    assert results[2] == str(coordinator.DROPPED)
     assert device.sent == [(274, HIGH)]
 
 
@@ -142,7 +142,7 @@ async def test_mute_goes_first_and_ends_what_would_unmute(
     device.release.set()
     results = failures(await asyncio.gather(first, *others, return_exceptions=True))
     # What was requested after the volume may rely on it.
-    assert results == [None, None, *[coordinator.MUTE_REQUESTED] * 2, None]
+    assert results == [None, None, *[str(coordinator.MUTE_REQUESTED)] * 2, None]
     assert device.sent == [(274, HIGH), MUTED, (368, 1)]
     assert device.mute == 1 and device.settings["volume"] == 151
 
@@ -159,7 +159,7 @@ async def test_mute_is_sent_even_if_the_running_change_fails(
     others = await later(runtime.async_set_setting(346, 8), runtime.async_set_mute(1))
     device.release.set()
     results = failures(await asyncio.gather(first, *others, return_exceptions=True))
-    assert results[0] is not None and results[1] == coordinator.DROPPED
+    assert results[0] is not None and results[1] == str(coordinator.DROPPED)
     assert (346, 8) not in device.sent
     # Mute may report that the connection ended, but is never dropped silently.
     assert (results[2] is None) == (device.mute == 1)
@@ -181,7 +181,7 @@ async def test_standby_ends_the_waiting_changes(
     device.release.set()
     results = failures(await asyncio.gather(first, *others, return_exceptions=True))
     assert results[0] is results[3] is None
-    assert results[1:3] == [coordinator.STANDBY_REQUESTED] * 2
+    assert results[1:3] == [str(coordinator.STANDBY_REQUESTED)] * 2
     assert [step[0] for step in device.sent] == [274, 256]
 
 
@@ -286,7 +286,9 @@ async def test_cancelling_a_waiting_change_drops_the_ones_behind_it(
     assert results[0] is None
     assert isinstance(results[1 + position], asyncio.CancelledError)
     if position == 0:
-        assert str(results[2]) == coordinator.DROPPED
+        assert str(results[2]) == str(coordinator.DROPPED)
+        assert isinstance(results[2], HomeAssistantError)
+        assert results[2].translation_key == "dropped"
         assert device.sent == [(274, HIGH)]
     else:
         assert results[1] is None
@@ -387,7 +389,7 @@ async def test_a_volume_revoked_by_the_device_ends_what_relies_on_it(
         runtime.async_set_setting(274, HIGH), runtime.async_set_setting(346, 8)
     )
     results = failures(await asyncio.gather(*before, *after, return_exceptions=True))
-    assert results[1] == coordinator.DROPPED
+    assert results[1] == str(coordinator.DROPPED)
     assert results[0] is not None and results[2:] == [None, None]
     assert device.sent == [(274, HIGH), (346, 8)]
 
