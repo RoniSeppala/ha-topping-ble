@@ -30,10 +30,14 @@ The safety-relevant column is the physical Home Assistant test. It includes test
 | Compact, medium and expanded cards | Not applicable | Done, in a real browser | Done in persistent mode (ESPHome proxy, v0.7.0) | [Results](#v070-acceptance-sessions) |
 | Queue of changes, and volume without a status read before it | Not applicable | Done | Done (bridge, v0.7.0, both modes) | [Results](#v070-acceptance-sessions) |
 | Bluetooth adapter connected directly | Not applicable | Done | Done with one adapter in WSL (v0.8.0 candidate, both modes) and another one in native Linux (v0.9.0, both modes). It had failed in v0.7.0 | [v0.8.0](#local-adapter-session-v080), [v0.9.0](#native-linux-session-v090) |
-| Dial and remote cards, buttons A, B, C1 and C2 on the cards, names of PEQ profiles, and texts in other languages | Not applicable | Done, in real browsers | Done in a test installation (v0.9.0, local adapter). Names are shown only with exactly seven profiles | [Results](#native-linux-session-v090) |
+| Dial and remote cards, buttons A, B, C1 and C2 on the cards, names of PEQ profiles, and texts in other languages | Not applicable | Done, in real browsers | Done in a test installation (v0.9.0, local adapter). v0.9.0 shows names only with exactly seven profiles. That was fixed and tested again in v0.10.0 | [v0.9.0](#native-linux-session-v090), [v0.10.0](#final-session-v0100) |
+| Changing PEQ filters and the preamp, with the option **Maximum PEQ boost** | Filter and gain commands sent directly and read back | Done | Done in a test installation (v0.10.0, local adapter in both modes, ESPHome proxy in persistent mode) | [Results](#final-session-v0100) |
+| Input level | Stream recorded, and compared with tones | Done | Done in a test installation (v0.10.0, local adapter and ESPHome proxy). The display on the card was not compared with a tone | [Results](#final-session-v0100) |
+| PEQ and settings cards | Not applicable | Done, in real browsers | Done in a test installation (v0.10.0, local adapter). Of the settings, only the display brightness was changed | [Results](#final-session-v0100) |
+| New connection after an ESPHome proxy was lost for good | Not applicable | Done | Done in a test installation (v0.10.0) | [Results](#final-session-v0100) |
 | Sensors and action for the enabled choices | Not applicable | Done | Done (bridge, v0.7.0, both modes; names compared with the menus of the device) | [Results](#v070-acceptance-sessions) |
 
-"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter was tested in [v0.7.0](#native-adapter-session-v070), [v0.8.0](#local-adapter-session-v080) and [v0.9.0](#native-linux-session-v090).
+"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter was tested in [v0.7.0](#native-adapter-session-v070), [v0.8.0](#local-adapter-session-v080), [v0.9.0](#native-linux-session-v090) and [v0.10.0](#final-session-v0100).
 
 ## Simulated and direct tests
 
@@ -334,3 +338,29 @@ The two failures change no setting, and are to be fixed for v0.10.0 ([#223](http
 The same session recorded the [PEQ edits](control-protocol.md#peq-edits-pr-226), the [live meter stream](protocol.md#live-meter-stream) and the [authentication after a power cut](control-protocol.md#authentication-after-a-power-cut-pr-226) without Home Assistant, over a direct connection and an ESPHome proxy.
 
 **Limits:** one adapter, one computer, and a test installation. Not tested: Home Assistant with the ESPHome proxy, a new name in Home Assistant after a profile was renamed, the messages under **Repairs**, and the recovery from an internal error.
+
+### Final session (v0.10.0)
+
+In the night from 24 to 25 December 2026 the maintainer supervised a test of the features for v0.10.0 before they were merged. The test Home Assistant, computer, adapter and device were the same as in the [session before](#native-linux-session-v090), and an ESP32 with ESPHome served as a Bluetooth proxy for a part of it. Only power and USB were connected, at −90 dB, USB and HPA BAL. All edits went to PEQ profiles that were made for the test. The cards ran in Chromium.
+
+The code was a local combination of the three pull requests: [PR 228](https://github.com/RoniSeppala/ha-topping-ble/pull/228) at `e3fee52`, [PR 229](https://github.com/RoniSeppala/ha-topping-ble/pull/229) at `ec78ee5` and the settings card of [PR 230](https://github.com/RoniSeppala/ha-topping-ble/pull/230) at `80a4e99`. Two defects were found, fixed in `99c7a89` and `c7ccc19`, and tested again in the same session. The merged code of the integration and the cards is the same as what was tested at the end. After the fixes, the cards were not used with the device again.
+
+| Area | Result |
+| --- | --- |
+| 28 edits in persistent mode: every filter type, the limits of gain, frequency and Q, filter on and off, and the preamp | Pass. The whole slot was read back as calculated, after about 5 s each |
+| Left and right channel separately, an edit while muted, during a volume change and during a change of the profile | Pass |
+| 21 edits that must be refused, for example above **Maximum PEQ boost** | Pass. Nothing changed, and the Bluetooth recording shows no command that changes a setting |
+| 4 edits and a refusal in fresh mode | Pass, 11 to 18 s for each edit |
+| Reload during an edit | **Fail**, then pass: the caller got no answer. With the fix it gets an error. The filter had either its old or its new values |
+| 7 edits and a refusal through the ESPHome proxy | Pass |
+| Network of the proxy cut during an edit, three times | Pass. A timeout was reported, the filter had either its old or its new values, and nothing else changed |
+| Proxy lost for good, with the local adapter as the other way | **Fail**, then pass: there was no new connection within 4.5 minutes. With the fix, the integration was connected again after about 160 s |
+| Profile deleted in the TOPPING app, so that the next one moved from EQ9 to EQ8 | Pass. An edit for the old number was refused, and one for the new number was read back as calculated |
+| Input level with one and two viewers | Pass, 12.5 to 13 values per second. Tones of −40 dBFS on the right channel were shown there |
+| PEQ card: typed values, slider, filter type, filter off and on, and a refused boost | Pass. Each change sent one command, and looking or dragging sent none |
+| Knob turned while the volume dial and slider were held, and a filter changed elsewhere while its slider was held | Pass. The control let go, and nothing was sent on release |
+| Settings card: all four tabs, and the display brightness | Pass. Each list showed a value, and looking at the tabs sent nothing |
+
+At the end the status, the seven profiles of the maintainer and their names were the same as in a backup from the start, and the maintainer compared the display. Volume, mute, gain, input and output never changed unexpectedly.
+
+**Limits:** a test installation, one computer, one adapter and one proxy. Not tested: EQ10, other settings than the display brightness through the settings card, the input level on the card against a tone, the calculated curve of low-pass and high-pass filters against the device, Firefox, Safari, a phone or tablet, and a second connection while a lost proxy still holds the device.
