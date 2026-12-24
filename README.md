@@ -193,7 +193,7 @@ Your entity IDs can differ. Nothing happens if a control is unavailable, for exa
 - The device does not tell whether PEQ is on when Home Assistant connects. The PEQ switch is unknown until it changes, and always in fresh connection mode.
 - PEQ filters are shown, but cannot be edited. Scenes can be recalled, but not saved. Use the TOPPING app or the device for that.
 - In fresh connection mode, a slow connection can make a change fail. Nothing is sent then, and you can try again.
-- The integration is available in English only.
+- The integration and the cards support all languages of Home Assistant, but the texts are machine translated and were not checked by native speakers. If you find a mistake, please [tell us or correct it](docs/translations.md#correct-a-text).
 
 ## Troubleshooting
 
