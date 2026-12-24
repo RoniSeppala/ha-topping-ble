@@ -192,7 +192,7 @@ async def test_slot_boost_and_filters_are_read_without_any_setter(
     diagnostics = await async_get_config_entry_diagnostics(hass, entry)
     # Home Assistant itself logs every state at this level, for all integrations.
     log = "\n".join(
-        record.getMessage()
+        logging.Formatter().format(record)
         for record in caplog.records
         if record.name != "homeassistant.core"
     )
@@ -204,7 +204,7 @@ async def test_slot_boost_and_filters_are_read_without_any_setter(
     # The names are in one attribute, which is not recorded in the history.
     for state in hass.states.async_all():
         content = state.as_dict()
-        attributes = dict(content["attributes"])
+        attributes = dict(state.attributes)
         if state.entity_id == entities["peq_boost"]:
             assert attributes.pop("names") == {
                 f"EQ{number}": f"{PEQ_PRESET} {number}" for number in range(1, 8)
@@ -235,7 +235,11 @@ async def test_names_follow_the_last_read(
         return state.attributes.get("names", "absent")
 
     async def refresh(
-        expected: object, *, slot: int = 1, renamed: object = None, active: str | None = None
+        expected: object,
+        *,
+        slot: int = 1,
+        renamed: object = None,
+        active: str | None = None,
     ) -> None:
         content = peq_content(slot, 10)
         if renamed is not None:
@@ -259,6 +263,17 @@ async def test_names_follow_the_last_read(
     entry.runtime_data.async_update_listeners()
     assert hass.states.is_state(boost, "unknown")
     assert names() == known
+    # A reply that cannot be read does not hide them either.
+    device.readable = False
+    queries = device.queries
+    if mode == "persistent":
+        entry.runtime_data._persistent_monitor.interval = 0
+    await entry.runtime_data.async_request_refresh()
+    await wait_until(lambda: device.queries > queries)
+    await hass.async_block_till_done()
+    assert hass.states.is_state(boost, "unknown")
+    assert names() == known
+    device.readable = True
     # The order is in doubt, but the filters are still shown.
     other = ["Other", "New", "", "", "", "", ""]
     await refresh("absent", renamed=other, active="New")
