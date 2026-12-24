@@ -21,6 +21,7 @@ Open **Settings > Devices & services > TOPPING BLE** and select the options of t
 | Device control | Off | Makes the [control entities](#controls) available |
 | Allow changes that can recall a louder level | Only while muted | See [changes that can recall a louder level](#changes-that-can-recall-a-louder-level) |
 | Maximum for each output, and for high headphone gain | −50 dB | See [volume limits](#maximum-volume-limits) |
+| Maximum PEQ boost (dB) | 0 dB | 0 to 24 dB in steps of 0.5. How much boost a [change of the PEQ filters or preamp](#change-the-peq) from Home Assistant may cause |
 
 ## Connection modes
 
@@ -83,7 +84,7 @@ Controls are unavailable until you turn on **Device control** in the options.
 | Volume control | Number | Sets the level in dB, from −99 dB to your [limit](#maximum-volume-limits) |
 | Input control, Output control | Select | Selects one of the inputs or outputs that are enabled on the device |
 | PEQ | Switch | Turns the parametric equaliser on or off |
-| PEQ slot | Select | Selects a stored slot, EQ1 to EQ7 |
+| PEQ slot | Select | Selects a stored slot. It offers the slots that exist on the device, at most EQ1 to EQ10 |
 | Crossfeed | Select | Off, C presets or S presets |
 | Crossfeed C preset, Crossfeed S preset | Select | C1 or C2, or S1 to S4. Available while Crossfeed is set to those presets |
 | Recall scene C1, Recall scene C2 | Button | Recalls a scene stored on the device |
@@ -216,14 +217,50 @@ There is a diagnostic sensor for every other value in the device's status, 42 in
 
 The integration reads the active PEQ slot after connecting and with every status read, while the device is awake.
 
-- **PEQ slot** shows the active slot. **PEQ maximum boost** shows its largest possible boost, and has the attributes `slot`, `left` and `right`, with the gain of each channel and its ten filters (type, gain, frequency and Q). `left` and `right` are not stored in the history.
-- The attribute `names` has the names of the profiles on the device, for example `EQ1: Timeless II`. The options of **PEQ slot** stay `EQ1` to `EQ7`, so a new name does not break your automations.
-- The boost is the slot gain, plus the gain of every enabled filter that boosts, plus the overshoot of steep shelf filters, for the louder channel. Filters rarely add up at one frequency, so **the real boost is usually lower**. The value does not depend on whether PEQ is on.
-- The known filter types are peaking, low shelf and high shelf. With another type the boost is unknown.
+- **PEQ slot** shows the active slot. **PEQ maximum boost** shows its largest possible boost, and has the attributes `slot`, `left` and `right`, with the gain of each channel and its ten filters (type, gain, frequency and Q). `channels` says whether both channels are edited `together` or are `separate`. `left`, `right`, `channels` and `limits` are not stored in the history.
+- The attribute `names` has the names of the profiles on the device, for example `EQ1: Timeless II`. The options of **PEQ slot** are always numbers such as `EQ1`, so a new name does not break your automations. There are as many as the device has profiles, and `EQ1` to `EQ7` while that is not known.
+- The boost is the slot gain, plus the gain of every enabled filter that boosts, plus the overshoot of steep shelf, low-pass and high-pass filters, for the louder channel. A slot gain that is off counts only if it is positive. Filters rarely add up at one frequency, so **the real boost is usually lower**. The value does not depend on whether PEQ is on.
+- The known filter types are peaking, low-pass, high-pass, low shelf and high shelf. With another type the boost is unknown.
 - **The device does not tell whether PEQ is on or off when asked.** The **PEQ** switch is therefore unknown after connecting until the device reports it, which it does after a change in persistent mode. In fresh mode it stays unknown. While it is unknown, Home Assistant shows separate on and off buttons (lightning bolts), and both work.
-- Slots without a name are left out of `names`. The attribute is missing if the device sent no names that can be used, and while a slot from EQ8 to EQ10 is active. A name that you change in the TOPPING app should appear after the next read. This has not been tested with a real device. Names are cut after 64 characters, and characters that cannot be shown or that change the direction of the text are removed.
+- If you delete a profile in the TOPPING app, the later ones move up. A profile can then have another slot number, also in your automations.
+- Slots without a name are left out of `names`. The attribute is missing if the device sent no names that can be used. A name that you change in the TOPPING app should appear after the next read. This has not been tested with a real device. Names are cut after 64 characters, and characters that cannot be shown or that change the direction of the text are removed.
 - Your profile names are not stored in the history, and the integration does not write them to its log messages or to the diagnostics download. Like every attribute, they are visible to the users of your Home Assistant and to integrations that export states. The debug log of Home Assistant itself (`homeassistant.core`) also contains the attributes of all entities.
 - If the device does not answer, the slot and boost are unknown until a later read succeeds. After three failures in a row the integration stops asking until it is reloaded, and removes `names`, because they could be outdated. The rest of the monitoring continues.
+
+### Change the PEQ
+
+Two actions change the **active** PEQ slot: `topping_ble.set_peq_filter` changes one of its ten filters, and `topping_ble.set_peq_preamp` changes the slot gain, which the TOPPING app calls Preamp. Select the sensor **PEQ maximum boost** as the target. **They have been tested only with simulated devices so far**, although the commands themselves were tested with a real DX5 II.
+
+```yaml
+action: topping_ble.set_peq_filter
+target:
+    entity_id: sensor.topping_dx5_ii_peq_maximum_boost
+data:
+    slot: EQ1
+    filter: 3
+    frequency: 2500
+    gain: -3.5
+```
+
+| Field | Value |
+| --- | --- |
+| `filter` | 1 to 10. Required for a filter, and not used for the preamp |
+| `slot` | `EQ1` to `EQ10`. The change is refused if another slot is active. Without it, the slot counts that Home Assistant shows |
+| `channel` | `both` (default), `left` or `right` |
+| `enabled` | On or off |
+| `gain` | −12 to 12 dB in steps of 0.1 |
+| `type` | `peaking`, `low_pass`, `high_pass`, `low_shelf` or `high_shelf`. Only for a filter |
+| `frequency` | 20 to 20,000 Hz. Only for a filter |
+| `q` | 0.1 to 15 in steps of 0.01. Only for a filter |
+
+- Give at least one value. What you leave out stays exactly as it is.
+- **A new type without a gain sets the gain to 0 dB**, as in the TOPPING app. Low-pass and high-pass filters have no gain.
+- `both` is refused while the two channels differ. `left` or `right` always works, and separates the channels. `both` joins them again as soon as they are equal.
+- **The device stores each change at once**, also without power. There is no undo, so note the old values first.
+- **The option Maximum PEQ boost (dB) limits each channel.** With the default of 0 dB you can lower filters, and raise one only as far as the preamp lowers the level. The boost counts as described [above](#peq-slot-and-filters), rounded to 0.1 dB. A change that does not raise the boost of a channel is always accepted, also above the limit. The option does not limit which slot you can select, and does not affect the TOPPING app.
+- The action ends when the whole slot has been read back, which takes a few seconds. If the slot is not as expected, you get an error, and Home Assistant shows what it read. Nothing is repeated.
+- Several changes of the same filter that wait behind another change are sent as one. If one of the values is refused, all of them are.
+- The same [rules](#rules-for-single-controls) apply as for the other PEQ controls.
 
 ### Control state
 
@@ -261,7 +298,7 @@ The options have a maximum for each physical output, and separate ones for headp
 - Clearing a field removes that limit. Home Assistant can then only lower the volume on that output, and cannot wake or unmute the device. Muting and standby always remain possible with supported firmware and settings.
 - If the device is already louder than the limit, a new value must be at or below the limit.
 - With 1 dB steps, a limit of −75.5 dB allows −76 dB and quieter.
-- A limit applies to the volume that the device displays. **What the active PEQ slot adds does not count**, so with a boosting slot the sound can be louder than the limit suggests. [PEQ maximum boost](#peq-slot-and-filters) shows by how much at most. Set the limits with that in mind.
+- A limit applies to the volume that the device displays. **What the active PEQ slot adds does not count**, so with a boosting slot the sound can be louder than the limit suggests. [PEQ maximum boost](#peq-slot-and-filters) shows by how much at most. Set the limits with that in mind. The option **Maximum PEQ boost (dB)** limits only what the [actions for the PEQ](#change-the-peq) can add.
 - The **balance** offset counts. With balance at 2 dB and a limit of −50 dB, the loudest accepted volume is −52 dB. In fixed DAC mode, balance must be centred for the required limits of 0 dB.
 - The attribute `effective_maximum_db` of **Volume control** shows the loudest level that is accepted now.
 
@@ -313,7 +350,8 @@ Except for **Power control**, all controls need the device to be awake. If a rul
 **PEQ and crossfeed** are unavailable in DAC mode, and work while muted. This includes **PEQ memory** and **Crossfeed memory**, which can recall another slot or preset.
 
 - **Selecting a slot or turning PEQ on or off can change how loud the sound is** at the same volume, and [the limits do not count it](#maximum-volume-limits). Lower the volume before you try a slot for the first time.
-- EQ8 to EQ10 can be included in the PEQ range, but cannot be selected from Home Assistant.
+- **PEQ slot** offers only the slots that exist. The PEQ range always has EQ1 to EQ10.
+- [Changing a filter or the preamp](#change-the-peq) needs a limit for every active output and the present volume within it, like the other PEQ controls. Mute stays as it is.
 
 **Scenes** store most settings, and more than the TOPPING app says: also volume memory and the enabled inputs and outputs. Recalling one takes about five seconds. Save scenes on the device or in the app.
 
@@ -477,9 +515,29 @@ A dashboard card finds an entity by device, integration (`topping_ble`) and tran
 | **Volume control** | `effective_maximum_db` | The loudest level that the configured limits accept now, or none without a limit |
 | Range switches, and diagnostic sensors with texts | `code` | The number that the device uses |
 | **PEQ maximum boost** | `slot`, `left`, `right`, `names` | See [PEQ slot and filters](#peq-slot-and-filters). `names` is missing if no names are known |
+| **PEQ maximum boost** | `channels` | `together`, `separate`, or none if unknown |
+| **PEQ maximum boost** | `limits` | The range and step of `gain`, `frequency` and `q`, the `types`, and `maximum_boost` from the options. For [the actions](#change-the-peq). Always present while the entity is available |
 | **Enabled inputs**, **Enabled outputs**, **Enabled PCM filters**, **Enabled PEQ slots**, **Enabled crossfeed presets** | `enabled`, `choices` | Lists of the enabled choices and of all choices. `enabled` is none while it is unknown |
 | **Control state** | `detail` | The unsupported setting, or none |
 
 - The control entities show a requested value at once. The read-only sensors, for example **Mute**, **Volume** and **Input**, show only what the device reported.
 - An unavailable control offers no action, and **Control state** says why.
 - The choices of a selector and the range and step of a number can change while it is in use, for example after an output is disabled.
+
+### Input level
+
+The WebSocket command `topping_ble/subscribe_input_level` sends the live level of the signal at the **input**, before PEQ, mute and volume. It is not the level at the outputs. `entity_id` is the read-only sensor with the translation key `input`, and the user needs permission to read it.
+
+```json
+{"type": "topping_ble/subscribe_input_level", "entity_id": "sensor.topping_dx5_ii_input"}
+```
+
+| `state` | Other fields |
+| --- | --- |
+| `waiting` | `reason` is null. The first level takes up to about 10 seconds |
+| `running` | `left`, `right` and 30 `bands` in dBFS from −60 to 0, where −60 also stands for everything below, and the `frequencies` of the bands in hertz. About 8 to 12 events per second |
+| `unavailable` | `reason` is `fresh_connection` (it needs the persistent connection), `no_connection`, `standby` or `no_data` (no level for 30 seconds) |
+
+- The subscription stays when the level is unavailable, and continues by itself.
+- The device sends levels only while at least one client is subscribed. For that, the integration answers a question of the device every 10 seconds. This changes no setting, so it does not need **Device control**. It is done only with the tested firmware.
+- Levels are not stored, and appear neither in the log messages of the integration nor in the diagnostics. A client that is too slow misses some of them.

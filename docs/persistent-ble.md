@@ -14,7 +14,7 @@ Use this when: changing connection lifecycle, polling, reconnection, unsolicited
 | Persistence through Home Assistant | Monitoring and recovery after a proxy power cycle worked in sessions of up to 30 minutes | Verified (hardware): v0.3.0 on V2.63, with a reported but unconfirmed ESPHome proxy route ([PR 53](verification.md#v030-control-acceptance-pr-53)). A [45-minute session](verification.md#esphome-proxy-session-v040) through a confirmed ESPHome proxy also stayed connected. A local adapter is unknown |
 | Other firmware, longer sessions, concurrent BLE users | | Unknown |
 
-Implementation rules: persistent mode is the default of new entries since v0.7.0, by decision of the maintainer. Entries without a stored mode keep fresh connections. Treat unsolicited events as partial updates or refresh triggers. Validate each event schema, debounce rapid events and reconcile full status after power and output changes.
+Implementation rules: persistent mode is the default of new entries since v0.7.0, by decision of the maintainer. Entries without a stored mode keep fresh connections. Treat unsolicited events as partial updates or refresh triggers. Validate each event schema, debounce rapid events and reconcile full status after power and output changes. Answer command `413` only while a client is subscribed to the [input level](protocol.md#live-meter-stream), never during another GATT write.
 
 ## Experimental conditions
 
@@ -42,7 +42,7 @@ All status responses in this connection contained the same 49 settings. The resp
 
 The second connection received 251 command `413` messages with consecutive integer sequence values (`27222` through `27472`), each one greater than its envelope session ID. The median interval was approximately 10.078 seconds, with a range of 9.953–11.281 seconds. No response was sent to any of them. The notification capture includes command `413` immediately before the first numbered status fragment and immediately after the final fragment. No standalone message between numbered fragments was observed in this session. The fixture tests preserve the observed ordering and use the existing per-transaction assembler for compatible recorded responses.
 
-These observations support a persistent status session with fixed session ID `1` on this device and Windows backend. An application acknowledgement for command `413` is unnecessary under the measured conditions; it starts the [live meter stream](protocol.md#live-meter-stream). Whether the firmware has a longer inactivity deadline, or whether other backends require different connection handling, remains unverified. The effect of polling on an inactivity deadline could not be established, because the session already survived without polling.
+These observations support a persistent status session with fixed session ID `1` on this device and Windows backend. An application acknowledgement for command `413` is unnecessary under the measured conditions; it starts the [live meter stream](protocol.md#live-meter-stream). The integration answers only while somebody looks at the input level, and otherwise stays silent as in this experiment. Whether the firmware has a longer inactivity deadline, or whether other backends require different connection handling, remains unverified. The effect of polling on an inactivity deadline could not be established, because the session already survived without polling.
 
 ## Physical state-change notifications
 
