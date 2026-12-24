@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "TOPPING DX5 II নিশ্চিত করুন",
+                "description": "Bluetooth ঠিকানা {address} সহ DX5 II যোগ করবেন? আগে TOPPING অ্যাপ বন্ধ করুন। আপনি অপশনে ডিভাইস নিয়ন্ত্রণ চালু না করা পর্যন্ত Home Assistant শুধু ডিভাইসের অবস্থা পড়ে।"
+            },
+            "user": {
+                "title": "একটি TOPPING DX5 II বেছে নিন",
+                "description": "আগে TOPPING অ্যাপ বন্ধ করুন। আপনি অপশনে ডিভাইস নিয়ন্ত্রণ চালু না করা পর্যন্ত Home Assistant শুধু ডিভাইসের অবস্থা পড়ে।",
+                "data": {
+                    "address": "ডিভাইস"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "ডিভাইসটি ইতিমধ্যে পরীক্ষা করা হচ্ছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।",
+            "device_unavailable": "ডিভাইসটি পাওয়া যাচ্ছে না। দেখুন সেটি চালু আছে এবং কোনো Bluetooth প্রক্সি বা অ্যাডাপ্টারের রেঞ্জের মধ্যে আছে কি না।",
+            "incompatible_device": "এই ডিভাইসটি DX5 II-এর মতো উত্তর দেয় না, অথবা Bluetooth সংযোগটি এর প্রয়োজনীয় বার্তাগুলো সমর্থন করে না। বিস্তারিত ডিবাগ লগে আছে।",
+            "cannot_connect": "সংযোগ করা যায়নি, অথবা সংযোগ বিচ্ছিন্ন হয়ে গেছে। দেখুন ডিভাইসটি চালু ও রেঞ্জের মধ্যে আছে, TOPPING অ্যাপ বন্ধ আছে এবং আপনার Bluetooth প্রক্সিতে একটি সংযোগ খালি আছে কি না। তারপর আবার চেষ্টা করুন।",
+            "response_timeout": "ডিভাইসটি সময়মতো উত্তর দেয়নি। এটি বিদ্যুৎহীন অবস্থায় থেকে থাকলে একবার TOPPING অ্যাপ দিয়ে এতে সংযোগ করুন। তারপর অ্যাপ বন্ধ করুন, ডিভাইসটি রেঞ্জের মধ্যে আছে কি না দেখুন এবং আবার চেষ্টা করুন।",
+            "unsupported_fragmentation": "ডিভাইসটি এমন উত্তর পাঠিয়েছে যা এই ইন্টিগ্রেশন বোঝে না। আবার এমন হলে ডিবাগ লগসহ রিপোর্ট করুন।",
+            "invalid_response": "ডিভাইসটি অবৈধ অবস্থা পাঠিয়েছে। আবার চেষ্টা করুন। আবার এমন হলে ডিবাগ লগসহ রিপোর্ট করুন।",
+            "cleanup_failed": "Bluetooth সংযোগ বন্ধ করা যায়নি। এক মিনিট অপেক্ষা করে আবার চেষ্টা করুন। তাতে কাজ না হলে Bluetooth প্রক্সি পুনরায় চালু করুন।"
+        },
+        "abort": {
+            "no_adapters": "সক্রিয় সংযোগ করতে পারে এমন কোনো Bluetooth অ্যাডাপ্টার পাওয়া যাচ্ছে না।",
+            "no_devices": "কোনো DX5 II পাওয়া যায়নি। দেখুন সেটি চালু ও রেঞ্জের মধ্যে আছে এবং TOPPING অ্যাপ বন্ধ আছে কি না।",
+            "already_configured": "এই ডিভাইস ইতিমধ্যে কনফিগার করা আছে।",
+            "incompatible_device": "ডিভাইসটি DX5 II নয়।",
+            "no_connectable_path": "রেঞ্জের মধ্যে থাকা কোনো Bluetooth প্রক্সি বা অ্যাডাপ্টার এই ডিভাইসে সংযোগ করতে পারে না।"
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "সেটিংস",
+                "description": "ভলিউম সীমা শুধু Home Assistant থেকে করা পরিবর্তনে প্রযোজ্য।",
+                "data": {
+                    "monitoring_enabled": "মনিটরিং চালু",
+                    "connection_mode": "সংযোগ মোড",
+                    "polling_mode": "অবস্থা জানার বিরতি",
+                    "control_enabled": "ডিভাইস নিয়ন্ত্রণ",
+                    "loud_changes": "বেশি জোরালো লেভেল ফিরিয়ে আনতে পারে এমন পরিবর্তনের অনুমতি দিন",
+                    "max_volume_hpa_se": "HPA SE-এর সর্বোচ্চ ভলিউম (dB)",
+                    "max_volume_hpa_bal": "HPA BAL-এর সর্বোচ্চ ভলিউম (dB)",
+                    "max_volume_lo_se": "LO SE-এর সর্বোচ্চ ভলিউম (dB)",
+                    "max_volume_lo_bal": "LO BAL-এর সর্বোচ্চ ভলিউম (dB)",
+                    "max_volume_hpa_se_high": "HPA SE-এর সর্বোচ্চ ভলিউম, উচ্চ গেইন (dB)",
+                    "max_volume_hpa_bal_high": "HPA BAL-এর সর্বোচ্চ ভলিউম, উচ্চ গেইন (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "সিন, ভলিউম মেমোরি, লাইন আউট মোড এবং ভলিউম মেমোরিসহ ইনপুট বা আউটপুট পরিবর্তন বর্তমান লেভেলের চেয়ে অনেক বেশি জোরালো লেভেল ফিরিয়ে আনতে পারে, যেমন -90 dB-এর বদলে -12.5 dB। সীমার মধ্যে থাকার বিকল্পে পরিবর্তনের সময় ডিভাইস মিউট থাকে, আর নতুন লেভেল আপনার সর্বোচ্চ ভলিউমের উপরে হলে মিউটই থেকে যায়। সুরক্ষা ছাড়া নতুন লেভেল সঙ্গে সঙ্গে শোনা যায়।"
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "-99 থেকে 0 dB-এর মধ্যে 0.5-এর ধাপে একটি মান দিন।"}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "প্রতিবার নতুন সংযোগ",
+                "persistent": "স্থায়ী সংযোগ"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 সেকেন্ড",
+                "30_seconds": "30 সেকেন্ড",
+                "60_seconds": "60 সেকেন্ড"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "শুধু মিউট থাকা অবস্থায়",
+                "limits": "যেকোনো সময়, ভলিউম সীমার মধ্যে",
+                "any": "যেকোনো সময়, সুরক্ষা ছাড়া"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "সক্রিয় বিকল্প সেট করুন",
+            "description": "DX5 II কোন কোন ইনপুট, আউটপুট, PCM ফিল্টার, PEQ স্লট বা ক্রসফিড প্রিসেট দেবে তা ঠিক করে। লক্ষ্য হিসেবে এর সক্রিয় বিকল্পের কোনো একটি সেন্সর বেছে নিন। এর জন্য ডিভাইস নিয়ন্ত্রণ প্রয়োজন, এবং ব্যবহৃত বিকল্পটি সক্রিয় থাকতে হবে।",
+            "fields": {
+                "choices": {
+                    "name": "বিকল্প",
+                    "description": "যেসব বিকল্প সক্রিয় থাকবে তার সবগুলো। বেছে নেওয়া সেন্সরের বাকি সব বিকল্প নিষ্ক্রিয় হয়ে যায়। শুধু ওই সেন্সরের বিকল্প ব্যবহার করুন, যেগুলো তার choices অ্যাট্রিবিউটে দেওয়া আছে।"
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "মিউট নিয়ন্ত্রণ"},
+            "power_control": {"name": "পাওয়ার নিয়ন্ত্রণ"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "রিমোট কন্ট্রোল"},
+            "input_options_control": {"name": "সক্রিয় ইনপুট {choice}"},
+            "output_options_control": {"name": "সক্রিয় আউটপুট {choice}"},
+            "pcm_options_control": {"name": "সক্রিয় PCM ফিল্টার {choice}"},
+            "peq_options_control": {"name": "সক্রিয় PEQ স্লট {choice}"},
+            "crossfeed_options_control": {"name": "সক্রিয় ক্রসফিড প্রিসেট {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "ভলিউম নিয়ন্ত্রণ"},
+            "balance_control": {"name": "ব্যালান্স"}
+        },
+        "select": {
+            "input_control": {"name": "ইনপুট নিয়ন্ত্রণ"},
+            "output_control": {"name": "আউটপুট নিয়ন্ত্রণ"},
+            "brightness_type_control": {
+                "name": "ডিসপ্লের উজ্জ্বলতা",
+                "state": {
+                    "low": "নিম্ন",
+                    "medium": "মাঝারি",
+                    "high": "উচ্চ"
+                }
+            },
+            "filter_control": {
+                "name": "PCM ফিল্টার",
+                "state": {
+                    "f_1": "F-1: মিনিমাম ফেজ (ডিফল্ট)",
+                    "f_2": "F-2: লিনিয়ার ফেজ, ফাস্ট রোল-অফ, অ্যাপোডাইজিং",
+                    "f_3": "F-3: লিনিয়ার ফেজ, ফাস্ট রোল-অফ",
+                    "f_4": "F-4: লিনিয়ার ফেজ, ফাস্ট রোল-অফ, কম রিপল",
+                    "f_5": "F-5: লিনিয়ার ফেজ, স্লো রোল-অফ",
+                    "f_6": "F-6: মিনিমাম ফেজ, ফাস্ট রোল-অফ",
+                    "f_7": "F-7: মিনিমাম ফেজ, স্লো রোল-অফ",
+                    "f_8": "F-8: মিনিমাম ফেজ, স্লো রোল-অফ, কম ডিসপারশন"
+                }
+            },
+            "display_mode_control": {
+                "name": "ডিসপ্লে মোড",
+                "state": {
+                    "normal": "সাধারণ",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "ডিসপ্লে থিম",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "কমলা",
+                    "peru": "Peru",
+                    "pea_green": "মটরশুঁটি সবুজ",
+                    "dark_khaki": "গাঢ় খাকি",
+                    "rosy_brown": "গোলাপি বাদামি",
+                    "blue": "নীল",
+                    "purple_magic": "বেগুনি জাদু",
+                    "white": "সাদা"
+                }
+            },
+            "polarity_control": {
+                "name": "পোলারিটি",
+                "state": {
+                    "normal": "সাধারণ",
+                    "inverted": "বিপরীত"
+                }
+            },
+            "vu_meter_level_control": {"name": "VU মিটারের রেফারেন্স লেভেল"},
+            "vu_display_mode_control": {
+                "name": "VU মিটার ডিসপ্লে",
+                "state": {
+                    "all_on": "সব চালু",
+                    "normal_page": "সাধারণ পেজ",
+                    "fft_page": "FFT পেজ",
+                    "all_off": "সব বন্ধ"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "স্ক্রিন ম্লান হওয়ার সময়",
+                "state": {
+                    "never": "কখনো না",
+                    "10_seconds": "10 সেকেন্ড",
+                    "30_seconds": "30 সেকেন্ড",
+                    "60_seconds": "60 সেকেন্ড"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "স্ক্রিন ম্লান হওয়ার ধরন",
+                "state": {
+                    "show_input_only": "শুধু ইনপুট দেখান",
+                    "completely_off": "পুরোপুরি বন্ধ"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "হেডফোন গেইন",
+                "state": {
+                    "low": "নিম্ন",
+                    "high": "উচ্চ"
+                }
+            },
+            "step_control": {"name": "ভলিউম ধাপ নিয়ন্ত্রণ"},
+            "peq_index_control": {"name": "PEQ স্লট"},
+            "crossfeed_type_control": {
+                "name": "ক্রসফিড",
+                "state": {
+                    "off": "বন্ধ",
+                    "c_presets": "C প্রিসেট",
+                    "s_presets": "S প্রিসেট"
+                }
+            },
+            "convolution_control": {
+                "name": "ক্রসফিড C প্রিসেট",
+                "state": {
+                    "c1": "C1: ছোট ঘর",
+                    "c2": "C2: স্টুডিও"
+                }
+            },
+            "simple_control": {
+                "name": "ক্রসফিড S প্রিসেট",
+                "state": {
+                    "s1": "S1: উন্নত",
+                    "s2": "S2: bs2b-ডিফল্ট",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth অডিও",
+                "state": {
+                    "off": "বন্ধ",
+                    "on": "চালু",
+                    "bluetooth_input_only": "শুধু Bluetooth ইনপুটে"
+                }
+            },
+            "usb_mode_control": {"name": "USB মোড"},
+            "power_trigger_control": {
+                "name": "পাওয়ার ট্রিগার",
+                "state": {
+                    "signal": "সিগন্যাল",
+                    "12v": "12V",
+                    "off": "বন্ধ"
+                }
+            },
+            "trigger_out_control": {
+                "name": "ট্রিগার আউটপুট",
+                "state": {
+                    "follow_power": "পাওয়ার অনুযায়ী",
+                    "follow_line_out": "লাইন আউট অনুযায়ী"
+                }
+            },
+            "language_control": {
+                "name": "ডিসপ্লের ভাষা",
+                "state": {
+                    "english": "ইংরেজি",
+                    "simplified_chinese": "সরলীকৃত চীনা",
+                    "japanese": "জাপানি",
+                    "traditional_chinese": "ঐতিহ্যবাহী চীনা"
+                }
+            },
+            "input_option_control": {
+                "name": "ইনপুট বদলের পদ্ধতি",
+                "state": {
+                    "auto_detect": "স্বয়ংক্রিয় শনাক্তকরণ",
+                    "manual_selection": "ম্যানুয়াল নির্বাচন"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF ইনপুট"},
+            "remote_mute_control": {
+                "name": "রিমোট মিউট",
+                "state": {
+                    "device_mute": "পুরো ডিভাইস মিউট",
+                    "input_based": "ইনপুট অনুযায়ী"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "নব চাপার ফাংশন",
+                "state": {
+                    "input_select": "ইনপুট নির্বাচন",
+                    "output_select": "আউটপুট নির্বাচন",
+                    "home": "মূল পেজ",
+                    "brightness": "উজ্জ্বলতা",
+                    "dim_screen": "স্ক্রিন ম্লান করা",
+                    "mute": "মিউট",
+                    "peq": "PEQ",
+                    "power_trigger": "পাওয়ার ট্রিগার",
+                    "pcm_filter": "PCM ফিল্টার",
+                    "gain": "গেইন",
+                    "crossfeed": "ক্রসফিড",
+                    "play_pause": "চালান/বিরতি",
+                    "previous_track": "আগের ট্র্যাক"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "নব দুবার চাপার ফাংশন",
+                "state": {
+                    "input_select": "ইনপুট নির্বাচন",
+                    "output_select": "আউটপুট নির্বাচন",
+                    "home": "মূল পেজ",
+                    "brightness": "উজ্জ্বলতা",
+                    "dim_screen": "স্ক্রিন ম্লান করা",
+                    "mute": "মিউট",
+                    "peq": "PEQ",
+                    "power_trigger": "পাওয়ার ট্রিগার",
+                    "pcm_filter": "PCM ফিল্টার",
+                    "gain": "গেইন",
+                    "crossfeed": "ক্রসফিড",
+                    "play_pause": "চালান/বিরতি",
+                    "previous_track": "আগের ট্র্যাক"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "রিমোট বোতাম A-এর ফাংশন",
+                "state": {
+                    "input_select": "ইনপুট নির্বাচন",
+                    "output_select": "আউটপুট নির্বাচন",
+                    "home": "মূল পেজ",
+                    "brightness": "উজ্জ্বলতা",
+                    "dim_screen": "স্ক্রিন ম্লান করা",
+                    "mute": "মিউট",
+                    "peq": "PEQ",
+                    "power_trigger": "পাওয়ার ট্রিগার",
+                    "pcm_filter": "PCM ফিল্টার",
+                    "gain": "গেইন",
+                    "crossfeed": "ক্রসফিড",
+                    "play_pause": "চালান/বিরতি",
+                    "previous_track": "আগের ট্র্যাক"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "রিমোট বোতাম B-এর ফাংশন",
+                "state": {
+                    "input_select": "ইনপুট নির্বাচন",
+                    "output_select": "আউটপুট নির্বাচন",
+                    "home": "মূল পেজ",
+                    "brightness": "উজ্জ্বলতা",
+                    "dim_screen": "স্ক্রিন ম্লান করা",
+                    "mute": "মিউট",
+                    "peq": "PEQ",
+                    "power_trigger": "পাওয়ার ট্রিগার",
+                    "pcm_filter": "PCM ফিল্টার",
+                    "gain": "গেইন",
+                    "crossfeed": "ক্রসফিড",
+                    "play_pause": "চালান/বিরতি",
+                    "previous_track": "আগের ট্র্যাক"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "ভলিউম মেমোরি নিয়ন্ত্রণ",
+                "state": {
+                    "follow_input": "ইনপুট অনুযায়ী",
+                    "follow_output": "আউটপুট অনুযায়ী",
+                    "disabled": "নিষ্ক্রিয়"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ মেমোরি",
+                "state": {
+                    "follow_input": "ইনপুট অনুযায়ী",
+                    "follow_output": "আউটপুট অনুযায়ী",
+                    "disabled": "নিষ্ক্রিয়"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "ক্রসফিড মেমোরি",
+                "state": {
+                    "follow_input": "ইনপুট অনুযায়ী",
+                    "follow_output": "আউটপুট অনুযায়ী",
+                    "disabled": "নিষ্ক্রিয়"
+                }
+            },
+            "mode_control": {
+                "name": "লাইন আউট মোড",
+                "state": {
+                    "preamp": "প্রিঅ্যাম্প",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "অবস্থা জেনে নিন"},
+            "reconnect": {"name": "আবার সংযোগ করুন"},
+            "scene_c1": {"name": "সিন C1 লোড করুন"},
+            "scene_c2": {"name": "সিন C2 লোড করুন"},
+            "button_a": {"name": "রিমোট বোতাম A চাপুন"},
+            "button_b": {"name": "রিমোট বোতাম B চাপুন"}
+        },
+        "binary_sensor": {
+            "power": {"name": "পাওয়ার"},
+            "mute": {"name": "মিউট"}
+        },
+        "sensor": {
+            "volume": {"name": "ভলিউম"},
+            "headphone_gain": {
+                "name": "হেডফোন গেইন",
+                "state": {
+                    "low": "নিম্ন",
+                    "high": "উচ্চ"
+                }
+            },
+            "volume_raw": {"name": "ভলিউম (মূল মান)"},
+            "input": {"name": "ইনপুট"},
+            "input_code_raw": {"name": "ইনপুট কোড (মূল মান)"},
+            "output": {"name": "আউটপুট"},
+            "output_code_raw": {"name": "আউটপুট কোড (মূল মান)"},
+            "headphone_gain_code_raw": {"name": "হেডফোন গেইন কোড (মূল মান)"},
+            "volume_step": {"name": "ভলিউম ধাপ"},
+            "volume_memory": {
+                "name": "ভলিউম মেমোরি",
+                "state": {
+                    "follow_input": "ইনপুট অনুযায়ী",
+                    "follow_output": "আউটপুট অনুযায়ী",
+                    "disabled": "নিষ্ক্রিয়"
+                }
+            },
+            "output_mode": {
+                "name": "আউটপুট মোড",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "সক্রিয় ইনপুট",
+                "state": {
+                    "none": "কোনোটি নয়"
+                }
+            },
+            "enabled_outputs": {
+                "name": "সক্রিয় আউটপুট",
+                "state": {
+                    "none": "কোনোটি নয়"
+                }
+            },
+            "enabled_filters": {
+                "name": "সক্রিয় PCM ফিল্টার",
+                "state": {
+                    "none": "কোনোটি নয়"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "সক্রিয় PEQ স্লট",
+                "state": {
+                    "none": "কোনোটি নয়"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "সক্রিয় ক্রসফিড প্রিসেট",
+                "state": {
+                    "none": "কোনোটি নয়"
+                }
+            },
+            "sampling_rate": {"name": "স্যাম্পলিং রেট"},
+            "peq_boost": {"name": "PEQ-এর সর্বোচ্চ বুস্ট"},
+            "control_state": {
+                "name": "নিয়ন্ত্রণের অবস্থা",
+                "state": {
+                    "available": "উপলব্ধ",
+                    "disabled": "অপশনে বন্ধ করা আছে",
+                    "no_connection": "সংযোগ নেই",
+                    "confirming": "নিশ্চিতকরণের অপেক্ষায়",
+                    "standby": "স্ট্যান্ডবাই",
+                    "unsupported_firmware": "অপরীক্ষিত ফার্মওয়্যার",
+                    "unsupported_setting": "অসমর্থিত সেটিং"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX সক্রিয়",
+                "state": {
+                    "off": "বন্ধ",
+                    "on": "চালু"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth অডিও সক্রিয়",
+                "state": {
+                    "off": "বন্ধ",
+                    "on": "চালু",
+                    "bluetooth_input_only": "শুধু Bluetooth ইনপুটে"
+                }
+            },
+            "balance_raw": {"name": "ব্যালান্স (মূল মান)"},
+            "brightness_type_raw": {
+                "name": "উজ্জ্বলতার ধরন",
+                "state": {
+                    "low": "নিম্ন",
+                    "medium": "মাঝারি",
+                    "high": "উচ্চ"
+                }
+            },
+            "bt_version_raw": {"name": "BT সংস্করণ (মূল মান)"},
+            "convolution_raw": {
+                "name": "কনভোলিউশন",
+                "state": {
+                    "c1": "C1: ছোট ঘর",
+                    "c2": "C2: স্টুডিও"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "ক্রসফিড মেমোরি মোড",
+                "state": {
+                    "follow_input": "ইনপুট অনুযায়ী",
+                    "follow_output": "আউটপুট অনুযায়ী",
+                    "disabled": "নিষ্ক্রিয়"
+                }
+            },
+            "crossfeed_options_raw": {"name": "ক্রসফিড বিকল্প (মূল মান)"},
+            "crossfeed_type_raw": {
+                "name": "ক্রসফিডের ধরন",
+                "state": {
+                    "off": "বন্ধ",
+                    "c_presets": "C প্রিসেট",
+                    "s_presets": "S প্রিসেট"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "DC শনাক্তকরণের সংবেদনশীলতা (মূল মান)"},
+            "dim_screen_timeout_raw": {
+                "name": "স্ক্রিন ম্লান টাইমআউট",
+                "state": {
+                    "never": "কখনো না",
+                    "10_seconds": "10 সেকেন্ড",
+                    "30_seconds": "30 সেকেন্ড",
+                    "60_seconds": "60 সেকেন্ড"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "স্ক্রিন ম্লানের প্রকার",
+                "state": {
+                    "show_input_only": "শুধু ইনপুট দেখান",
+                    "completely_off": "পুরোপুরি বন্ধ"
+                }
+            },
+            "display_mode_raw": {
+                "name": "ডিসপ্লে মোড",
+                "state": {
+                    "normal": "সাধারণ",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "ফিল্টার",
+                "state": {
+                    "f_1": "F-1: মিনিমাম ফেজ (ডিফল্ট)",
+                    "f_2": "F-2: লিনিয়ার ফেজ, ফাস্ট রোল-অফ, অ্যাপোডাইজিং",
+                    "f_3": "F-3: লিনিয়ার ফেজ, ফাস্ট রোল-অফ",
+                    "f_4": "F-4: লিনিয়ার ফেজ, ফাস্ট রোল-অফ, কম রিপল",
+                    "f_5": "F-5: লিনিয়ার ফেজ, স্লো রোল-অফ",
+                    "f_6": "F-6: মিনিমাম ফেজ, ফাস্ট রোল-অফ",
+                    "f_7": "F-7: মিনিমাম ফেজ, স্লো রোল-অফ",
+                    "f_8": "F-8: মিনিমাম ফেজ, স্লো রোল-অফ, কম ডিসপারশন"
+                }
+            },
+            "input_option_raw": {
+                "name": "ইনপুট বিকল্প",
+                "state": {
+                    "auto_detect": "স্বয়ংক্রিয় শনাক্তকরণ",
+                    "manual_selection": "ম্যানুয়াল নির্বাচন"
+                }
+            },
+            "input_options_raw": {"name": "ইনপুট বিকল্প (মূল মান)"},
+            "language_raw": {
+                "name": "ভাষা",
+                "state": {
+                    "english": "ইংরেজি",
+                    "simplified_chinese": "সরলীকৃত চীনা",
+                    "japanese": "জাপানি",
+                    "traditional_chinese": "ঐতিহ্যবাহী চীনা"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU সংস্করণ (মূল মান)"},
+            "mode_raw": {"name": "মোড (মূল মান)"},
+            "multifunction_double_key_raw": {
+                "name": "মাল্টিফাংশন বোতাম, দুবার চাপা",
+                "state": {
+                    "input_select": "ইনপুট নির্বাচন",
+                    "output_select": "আউটপুট নির্বাচন",
+                    "home": "মূল পেজ",
+                    "brightness": "উজ্জ্বলতা",
+                    "dim_screen": "স্ক্রিন ম্লান করা",
+                    "mute": "মিউট",
+                    "peq": "PEQ",
+                    "power_trigger": "পাওয়ার ট্রিগার",
+                    "pcm_filter": "PCM ফিল্টার",
+                    "gain": "গেইন",
+                    "crossfeed": "ক্রসফিড",
+                    "play_pause": "চালান/বিরতি",
+                    "previous_track": "আগের ট্র্যাক"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "মাল্টিফাংশন বোতাম",
+                "state": {
+                    "input_select": "ইনপুট নির্বাচন",
+                    "output_select": "আউটপুট নির্বাচন",
+                    "home": "মূল পেজ",
+                    "brightness": "উজ্জ্বলতা",
+                    "dim_screen": "স্ক্রিন ম্লান করা",
+                    "mute": "মিউট",
+                    "peq": "PEQ",
+                    "power_trigger": "পাওয়ার ট্রিগার",
+                    "pcm_filter": "PCM ফিল্টার",
+                    "gain": "গেইন",
+                    "crossfeed": "ক্রসফিড",
+                    "play_pause": "চালান/বিরতি",
+                    "previous_track": "আগের ট্র্যাক"
+                }
+            },
+            "output_options_raw": {"name": "আউটপুট বিকল্প (মূল মান)"},
+            "pcm_options_raw": {"name": "PCM বিকল্প (মূল মান)"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ মেমোরি মোড",
+                "state": {
+                    "follow_input": "ইনপুট অনুযায়ী",
+                    "follow_output": "আউটপুট অনুযায়ী",
+                    "disabled": "নিষ্ক্রিয়"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ বিকল্প (মূল মান)"},
+            "polarity_raw": {
+                "name": "পোলারিটি",
+                "state": {
+                    "normal": "সাধারণ",
+                    "inverted": "বিপরীত"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "পাওয়ার ট্রিগার",
+                "state": {
+                    "signal": "সিগন্যাল",
+                    "12v": "12V",
+                    "off": "বন্ধ"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "রিমোট A বোতামের ফাংশন",
+                "state": {
+                    "input_select": "ইনপুট নির্বাচন",
+                    "output_select": "আউটপুট নির্বাচন",
+                    "home": "মূল পেজ",
+                    "brightness": "উজ্জ্বলতা",
+                    "dim_screen": "স্ক্রিন ম্লান করা",
+                    "mute": "মিউট",
+                    "peq": "PEQ",
+                    "power_trigger": "পাওয়ার ট্রিগার",
+                    "pcm_filter": "PCM ফিল্টার",
+                    "gain": "গেইন",
+                    "crossfeed": "ক্রসফিড",
+                    "play_pause": "চালান/বিরতি",
+                    "previous_track": "আগের ট্র্যাক"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "রিমোট B বোতামের ফাংশন",
+                "state": {
+                    "input_select": "ইনপুট নির্বাচন",
+                    "output_select": "আউটপুট নির্বাচন",
+                    "home": "মূল পেজ",
+                    "brightness": "উজ্জ্বলতা",
+                    "dim_screen": "স্ক্রিন ম্লান করা",
+                    "mute": "মিউট",
+                    "peq": "PEQ",
+                    "power_trigger": "পাওয়ার ট্রিগার",
+                    "pcm_filter": "PCM ফিল্টার",
+                    "gain": "গেইন",
+                    "crossfeed": "ক্রসফিড",
+                    "play_pause": "চালান/বিরতি",
+                    "previous_track": "আগের ট্র্যাক"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "রিমোট সক্রিয়",
+                "state": {
+                    "off": "বন্ধ",
+                    "on": "চালু"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "রিমোট মিউট",
+                "state": {
+                    "device_mute": "পুরো ডিভাইস মিউট",
+                    "input_based": "ইনপুট অনুযায়ী"
+                }
+            },
+            "sampling_raw": {"name": "স্যাম্পলিং (মূল মান)"},
+            "simple_raw": {
+                "name": "সরল",
+                "state": {
+                    "s1": "S1: উন্নত",
+                    "s2": "S2: bs2b-ডিফল্ট",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF নির্বাচন"},
+            "step_raw": {"name": "ধাপ (মূল মান)"},
+            "theme_raw": {
+                "name": "থিম",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "কমলা",
+                    "peru": "Peru",
+                    "pea_green": "মটরশুঁটি সবুজ",
+                    "dark_khaki": "গাঢ় খাকি",
+                    "rosy_brown": "গোলাপি বাদামি",
+                    "blue": "নীল",
+                    "purple_magic": "বেগুনি জাদু",
+                    "white": "সাদা"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "ট্রিগার আউট",
+                "state": {
+                    "follow_power": "পাওয়ার অনুযায়ী",
+                    "follow_line_out": "লাইন আউট অনুযায়ী"
+                }
+            },
+            "usb_mode_raw": {"name": "USB মোড"},
+            "volume_memory_mode_raw": {"name": "ভলিউম মেমোরি মোড (মূল মান)"},
+            "vu_display_mode_raw": {
+                "name": "VU ডিসপ্লে মোড",
+                "state": {
+                    "all_on": "সব চালু",
+                    "normal_page": "সাধারণ পেজ",
+                    "fft_page": "FFT পেজ",
+                    "all_off": "সব বন্ধ"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VU মিটার লেভেল"},
+            "xmos_version_raw": {"name": "XMOS সংস্করণ (মূল মান)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "আরেকটি নিয়ন্ত্রণ অনুরোধ চলছে ({code})"},
+        "active_request": {"message": "অবস্থা জানার আরেকটি অনুরোধ চলছে ({code})"},
+        "active_route_disabled": {"message": "বর্তমান রুট নিষ্ক্রিয় করা আছে: {field}"},
+        "active_transaction": {"message": "আরেকটি ট্রানজ্যাকশন চলছে ({code})"},
+        "also_cleanup_failed": {"message": "{error}; ক্লিনআপ ব্যর্থ হয়েছে (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "নিয়ন্ত্রণ ক্যারেক্টারিস্টিক নেই বা অস্পষ্ট ({code})"},
+        "authorisation_ended": {"message": "নিয়ন্ত্রণের অনুমতি শেষ হয়ে গেছে ({code})"},
+        "balance_step": {"message": "-9.5 থেকে 9.5 পর্যন্ত মান 0.5 dB ধাপে ব্যবহার করুন"},
+        "button_changed": {"message": "এই বোতামের ফাংশন বদলে গেছে"},
+        "c_presets_inactive": {"message": "C প্রিসেট এখন ব্যবহৃত হচ্ছে না"},
+        "characteristic_properties": {"message": "ক্যারেক্টারিস্টিকের অসমর্থিত বৈশিষ্ট্য ({code})"},
+        "choice_in_use": {"message": "ব্যবহৃত বিকল্পটি নিষ্ক্রিয় করা যায় না; আগে সেটি বদলান"},
+        "choice_in_use_unknown": {"message": "কোন বিকল্পটি ব্যবহৃত হচ্ছে তা অজানা, তাই কোনোটিই নিষ্ক্রিয় করা যায় না"},
+        "cleanup_failed": {"message": "সংযোগের ক্লিনআপ ব্যর্থ হয়েছে ({code})"},
+        "configure_both_limits": {"message": "দুটি আউটপুটেরই ভলিউম সীমা সেট করুন"},
+        "configure_high_gain_limit": {"message": "বর্তমান আউটপুটের উচ্চ গেইনের ভলিউম সীমা সেট করুন"},
+        "configure_limit": {"message": "বর্তমান আউটপুটের ভলিউম সীমা সেট করুন"},
+        "configure_output_limit": {"message": "{output}-এর ভলিউম সীমা সেট করুন"},
+        "control_busy": {"message": "ডিভাইস নিয়ন্ত্রণ অনুপলব্ধ বা ব্যস্ত"},
+        "control_cancelled": {"message": "নিয়ন্ত্রণ অনুরোধ বাতিল হয়েছে"},
+        "control_expired": {"message": "ডিভাইস নিয়ন্ত্রণ অনুরোধের মেয়াদ শেষ হয়ে গেছে"},
+        "control_in_progress": {"message": "আরেকটি ডিভাইস নিয়ন্ত্রণ অনুরোধের কাজ চলছে"},
+        "control_unavailable": {"message": "ডিভাইস নিয়ন্ত্রণ অনুপলব্ধ"},
+        "dac_action": {"message": "ফিক্সড DAC মোডে এই কাজটি যাচাই করা হয়নি"},
+        "dac_configuration": {"message": "ফিক্সড DAC নিয়ন্ত্রণের অসমর্থিত কনফিগারেশন"},
+        "dac_input_change": {"message": "DAC মোডে ইনপুটের এই পরিবর্তন যাচাই করা হয়নি"},
+        "dac_limits": {"message": "DAC মোডের জন্য লাইন আউটপুটে 0 dB সীমা এবং মাঝখানে রাখা ব্যালান্স প্রয়োজন"},
+        "dac_output": {"message": "ফিক্সড DAC মোডের জন্য অসমর্থিত আউটপুট"},
+        "dac_output_change": {"message": "DAC মোডে আউটপুটের এই পরিবর্তন যাচাই করা হয়নি"},
+        "dac_requirements": {"message": "DAC মোডের জন্য USB বা OPT ইনপুট, ব্যালান্সড লাইন আউটপুট, নিম্ন গেইন, 0.5 dB ধাপ এবং নিষ্ক্রিয় ভলিউম মেমোরি প্রয়োজন"},
+        "dac_setting": {"message": "ফিক্সড DAC মোডে এই সেটিং বদলানো যাচাই করা হয়নি"},
+        "dac_volume": {"message": "ফিক্সড DAC আউটপুটে ভলিউম নিয়ন্ত্রণ নেই"},
+        "device_changed": {"message": "অনুরোধের পর ডিভাইসটি বদলে গেছে"},
+        "device_disconnected": {"message": "ডিভাইসের সংযোগ বিচ্ছিন্ন হয়েছে ({code})"},
+        "device_unavailable": {"message": "ডিভাইস অনুপলব্ধ ({code})"},
+        "dropped": {"message": "পাঠানো হয়নি, কারণ এর আগের পরিবর্তনটি ব্যর্থ হয়েছে"},
+        "enabled_choices_unknown": {"message": "সক্রিয় বিকল্পগুলো অজানা"},
+        "entry_stopping": {"message": "ডিভাইসের এন্ট্রি বন্ধ হচ্ছে"},
+        "expired_before_sending": {"message": "পাঠানোর আগেই অনুরোধের মেয়াদ শেষ হয়ে গেছে, কারণ সংযোগে খুব বেশি সময় লেগেছে। কিছুই পরিবর্তন করা হয়নি"},
+        "high_gain_routing": {"message": "ভলিউম মেমোরিসহ উচ্চ গেইনের রাউটিং যাচাই করা হয়নি"},
+        "inconsistent_identity": {"message": "কনফিগার করা ডিভাইসের পরিচয় মিলছে না"},
+        "input_after_dac": {"message": "DAC মোডের পরে ইনপুট স্বয়ংক্রিয়ভাবে বদলালে বেশি জোরালো ভলিউম ফিরে আসতে পারে"},
+        "input_volume_memory": {"message": "ভলিউম মেমোরি ইনপুট অনুযায়ী চলে আর ডিভাইস স্বয়ংক্রিয়ভাবে ইনপুট বদলায়, এতে বেশি জোরালো ভলিউম ফিরে আসতে পারে"},
+        "invalid_response": {"message": "ডিভাইসের অবৈধ উত্তর ({code})"},
+        "invalid_volume": {"message": "অবৈধ ভলিউম"},
+        "keeps_mute": {"message": "মিউট করার অনুরোধ করা হয়েছিল"},
+        "last_choice": {"message": "{entity_id}-এর অন্তত একটি বিকল্প সক্রিয় থাকতে হবে"},
+        "limit_exceeded": {"message": "অনুরোধ করা ভলিউম সেট করা সর্বোচ্চ ভলিউমের চেয়ে বেশি"},
+        "loud_change": {"message": "এই পরিবর্তন বেশি জোরালো লেভেল ফিরিয়ে আনতে পারে: আগে ডিভাইস মিউট করুন, অথবা এমন পরিবর্তনের অনুমতি কখন থাকবে তা ইন্টিগ্রেশনের অপশনে বদলান"},
+        "maybe_still_muted": {"message": "ডিভাইসটি হয়তো এখনও মিউট আছে: {error}"},
+        "missing_address": {"message": "কনফিগার করা ডিভাইসের ঠিকানা নেই"},
+        "missing_service": {"message": "নিয়ন্ত্রণ সার্ভিস নেই ({code})"},
+        "monitoring_failed": {"message": "স্থায়ী মনিটরিং ব্যর্থ হয়েছে ({code})"},
+        "mute_blocks_volume": {"message": "মিউট করার অনুরোধ করা হয়েছিল, তাই ভলিউম বদলানো যাবে না"},
+        "mute_or_standby_requested": {"message": "মিউট বা স্ট্যান্ডবাইয়ের অনুরোধ করা হয়েছিল ({code})"},
+        "mute_requested": {"message": "মিউট করার অনুরোধ করা হয়েছিল, তাই এই পরিবর্তন পাঠানো হয়নি"},
+        "muted_routing": {"message": "এই কনফিগারেশনে মিউট অবস্থায় রাউটিং যাচাই করা হয়নি"},
+        "muted_wake": {"message": "এই কনফিগারেশনে মিউট অবস্থায় স্ট্যান্ডবাই থেকে চালু করা যাচাই করা হয়নি"},
+        "no_choices": {"message": "{entity_id}-এ সক্রিয় করার মতো কোনো বিকল্প নেই; সক্রিয় ইনপুট, আউটপুট, PCM ফিল্টার, PEQ স্লট বা ক্রসফিড প্রিসেটের কোনো একটি সেন্সর বেছে নিন"},
+        "no_session": {"message": "কোনো সেশন প্রস্তুত নেই ({code})"},
+        "operation_cancelled": {"message": "Bluetooth অপারেশন বাতিল হয়েছে ({code})"},
+        "previous_cleanup_failed": {"message": "আগের সংযোগের ক্লিনআপ ব্যর্থ হয়েছে ({code})"},
+        "reconciliation_pending": {"message": "অবস্থা মেলানো এখনও বাকি ({code})"},
+        "response_timeout": {"message": "ডিভাইস সময়মতো উত্তর দেয়নি ({code})"},
+        "retrieval_active": {"message": "অবস্থা জানার কাজ এখনও চলছে ({code})"},
+        "route_disabled": {"message": "অনুরোধ করা রুটটি নিষ্ক্রিয় করা আছে"},
+        "route_volume_memory": {"message": "নতুন রুটের ভলিউম বা গেইন মেমোরি থেকে ফিরে আসতে পারে"},
+        "s_presets_inactive": {"message": "S প্রিসেট এখন ব্যবহৃত হচ্ছে না"},
+        "safety_status_expired": {"message": "নিয়ন্ত্রণের সুরক্ষা অবস্থার মেয়াদ শেষ হয়ে গেছে ({code})"},
+        "session_changed": {"message": "সেশন বদলে গেছে ({code})"},
+        "session_ended": {"message": "Bluetooth সেশন শেষ হয়ে গেছে ({code})"},
+        "session_lost": {"message": "প্রাথমিক সেশন বিচ্ছিন্ন হয়ে গেছে ({code})"},
+        "setting_under_mute": {"message": "মিউট অবস্থায় এই সেটিং বদলানো যাচাই করা হয়নি"},
+        "standby_requested": {"message": "পাঠানো হয়নি, কারণ স্ট্যান্ডবাইয়ের অনুরোধ করা হয়েছিল"},
+        "status_deadline": {"message": "প্রাথমিক অবস্থা সময়মতো পাওয়া যায়নি ({code})"},
+        "status_retrieval_active": {"message": "অবস্থা জানার কাজ এখনও চলছে"},
+        "stays_muted": {"message": "ডিভাইসটি মিউটই থাকছে: {error}"},
+        "too_many_waiting": {"message": "খুব বেশি পরিবর্তন অপেক্ষায় আছে"},
+        "transaction_failed": {"message": "Bluetooth ট্রানজ্যাকশন ব্যর্থ হয়েছে ({code})"},
+        "transition_not_confirmed": {"message": "পাওয়ার পরিবর্তন নিশ্চিত হয়নি ({code})"},
+        "unexpected_model": {"message": "অপ্রত্যাশিত ডিভাইস মডেল ({code})"},
+        "unexpected_setting": {"message": "অপ্রত্যাশিত নিয়ন্ত্রণ সেটিং: {field} (প্রত্যাশিত {expected}, পাওয়া গেছে {reported})"},
+        "unknown_button_function": {"message": "এই বোতামের ফাংশন অজানা"},
+        "unknown_choice": {"message": "{entity_id}-এ {unknown} বিকল্পটি নেই; এগুলো ব্যবহার করুন: {choices}"},
+        "unknown_level": {"message": "পরিবর্তনের পরের লেভেল অজানা"},
+        "unknown_option": {"message": "{entity_id}-এ {option} বিকল্পটি নেই"},
+        "unknown_routes": {"message": "সক্রিয় রাউটিং বিকল্পগুলো অজানা"},
+        "unknown_setting": {"message": "বর্তমান সেটিং অজানা"},
+        "unknown_volume": {"message": "ভলিউম বা ভলিউম ধাপ অজানা"},
+        "unknown_volume_step": {"message": "ভলিউম ধাপ অজানা"},
+        "unsupported_request": {"message": "অসমর্থিত কমান্ড বা মান"},
+        "unsupported_setting": {"message": "অসমর্থিত নিয়ন্ত্রণ সেটিং: {field}"},
+        "verification_failed": {"message": "নিয়ন্ত্রণ যাচাই ব্যর্থ হয়েছে ({code})"},
+        "volume_between_steps": {"message": "বর্তমান ভলিউম দুটি 1 dB ধাপের মাঝখানে আছে; আগে সেটি বদলান"},
+        "volume_expired": {"message": "ভলিউম অনুরোধের মেয়াদ শেষ হয়ে গেছে"},
+        "volume_invalidated": {"message": "ভলিউম অনুরোধটি আর বৈধ নয়"},
+        "volume_not_numeric": {"message": "ভলিউম একটি সংখ্যা হতে হবে"},
+        "volume_outside_step": {"message": "ভলিউম 1 dB রেঞ্জের বাইরে"},
+        "volume_range": {"message": "-99 থেকে 0 পর্যন্ত মান 0.5 dB ধাপে ব্যবহার করুন"},
+        "volume_step_mismatch": {"message": "বেছে নেওয়া মান ডিভাইসের ভলিউম ধাপের সঙ্গে মেলে না"},
+        "volume_under_mute": {"message": "মিউট অবস্থায় ভলিউম বদলালে ডিভাইসের মিউট উঠে যেতে পারে"},
+        "volume_unmeasured": {"message": "ভলিউম পরিমাপ করা রেঞ্জের বাইরে"},
+        "write_capacity": {"message": "লেখার ক্ষমতা যথেষ্ট নয় ({code})"},
+        "wrong_device": {"message": "সংযুক্ত ডিভাইসটি বেছে নেওয়া ডিভাইসের সঙ্গে মেলে না ({code})"}
+    }
+}

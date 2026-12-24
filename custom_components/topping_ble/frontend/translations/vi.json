@@ -1,0 +1,105 @@
+{
+    "unknown": "Không xác định",
+    "unconfirmed": "Đang chờ xác nhận",
+    "power": "Nguồn",
+    "powerOff": "Chế độ chờ",
+    "volume": "Âm lượng",
+    "volumeUp": "Tăng âm lượng",
+    "volumeDown": "Giảm âm lượng",
+    "mute": "Tắt tiếng",
+    "muted": "Đã tắt tiếng",
+    "muteUnknown": "Tắt tiếng: Không xác định",
+    "input": "Đầu vào",
+    "output": "Đầu ra",
+    "card": {
+        "name": "TOPPING BLE",
+        "description": "Điều khiển TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING BLE nhỏ gọn",
+        "description": "Nguồn, âm lượng, đầu vào và đầu ra trong một không gian nhỏ."
+    },
+    "mediumCard": {
+        "name": "TOPPING BLE cỡ vừa",
+        "description": "Thêm PEQ cùng đường cong của nó, gain cao và crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING BLE mở rộng",
+        "description": "Bảng điều khiển đầy đủ với vòng xoay âm lượng, cài đặt âm thanh và màn hình."
+    },
+    "dialCard": {
+        "name": "TOPPING BLE vòng xoay",
+        "description": "Vòng xoay âm lượng cỡ lớn cùng nút nguồn và tắt tiếng."
+    },
+    "remoteCard": {
+        "name": "TOPPING BLE điều khiển từ xa",
+        "description": "Hoạt động như điều khiển từ xa, với các nút A, B, C1 và C2."
+    },
+    "offline": "Không kết nối",
+    "unavailable": "Không khả dụng",
+    "tuning": "Tinh chỉnh âm thanh",
+    "sound": "Âm thanh & DSP",
+    "peq": "PEQ",
+    "peqProfile": "Hồ sơ PEQ",
+    "preset": "Cài sẵn",
+    "on": "Bật",
+    "off": "Tắt",
+    "curve": "Đường cong PEQ được tính toán",
+    "curveOf": "Đường cong PEQ được tính toán, từ {lowest} đến {highest}",
+    "left": "Trái",
+    "right": "Phải",
+    "gain": "Gain",
+    "highGain": "Gain cao",
+    "crossfeed": "Crossfeed",
+    "filter": "Bộ lọc PCM",
+    "display": "Màn hình",
+    "theme": "Chủ đề: {name}",
+    "brightness": "Độ sáng màn hình",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Tên các khe PEQ",
+    "actions": {
+        "title": "Các nút trên điều khiển từ xa",
+        "scene": "Cảnh",
+        "hint": "Một cảnh mất khoảng năm giây. Thao tác nhấn nút có thể bị từ chối vì có thể nạp lại mức âm lượng lớn hơn.",
+        "pressing": "Đang chờ thiết bị thực hiện chức năng của nút.",
+        "recalling": "Thiết bị đang nạp lại cảnh. Quá trình này mất từ năm giây trở lên. Trong thời gian đó, chỉ có thể tắt tiếng.",
+        "dacMode": "Không thể dùng các nút này khi chế độ đầu ra line là DAC.",
+        "unknownFunction": "Không thể dùng nút khi không xác định được chức năng của nút đó."
+    },
+    "choices": "Các lựa chọn trên thiết bị",
+    "choicesHint": "Chỉ những lựa chọn được đánh dấu mới chọn được trên thẻ này, bằng núm xoay và bằng điều khiển từ xa.",
+    "choiceInUse": "Lựa chọn này đang được dùng nên không thể tắt",
+    "choiceGroups": {
+        "enabledInputs": "Đầu vào",
+        "enabledOutputs": "Đầu ra",
+        "enabledPeqSlots": "Khe PEQ",
+        "enabledFilters": "Bộ lọc PCM",
+        "enabledCrossfeed": "Cài sẵn crossfeed"
+    },
+    "form": {
+        "device_id": "Thiết bị",
+        "name": "Tên"
+    },
+    "hint": {
+        "noDevice": "Hãy chọn một thiết bị TOPPING trong cài đặt của thẻ này.",
+        "notFound": "Không tìm thấy thiết bị đã chọn, hoặc thiết bị không có thực thể TOPPING BLE nào."
+    },
+    "notice": {
+        "disconnected": "Không có kết nối với Home Assistant. Các giá trị có thể đã cũ.",
+        "unreachable": "Theo dõi đang tắt hoặc không thể kết nối với thiết bị.",
+        "muted": "Không thể thay đổi âm lượng khi thiết bị đang tắt tiếng.",
+        "fixedVolume": "Âm lượng được cố định vì chế độ đầu ra line là DAC.",
+        "noLimit": "Bạn chỉ có thể giảm âm lượng cho đến khi đặt âm lượng tối đa trong tùy chọn của TOPPING BLE.",
+        "unavailable": "Một số mục điều khiển hiện không khả dụng.",
+        "unknownState": "Hiện không thể điều khiển thiết bị."
+    },
+    "controlState": {
+        "disabled": "Để điều khiển thiết bị, hãy bật “Điều khiển thiết bị” trong tùy chọn của TOPPING BLE.",
+        "no_connection": "Không có kết nối với thiết bị.",
+        "confirming": "Đang chờ thiết bị xác nhận một thay đổi.",
+        "standby": "Thiết bị đang ở chế độ chờ. Hãy bật thiết bị để dùng các mục điều khiển khác.",
+        "unsupported_firmware": "Tính năng điều khiển chưa được thử nghiệm với firmware của thiết bị này nên vẫn tắt.",
+        "unsupported_setting": "Không hỗ trợ điều khiển với các cài đặt hiện tại của thiết bị."
+    },
+    "unsupportedSetting": "Không hỗ trợ điều khiển với các cài đặt hiện tại của thiết bị: {detail}"
+}

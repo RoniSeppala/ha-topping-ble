@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Konfirmasikan TOPPING DX5 II",
+                "description": "Tambahkan DX5 II dengan alamat Bluetooth {address}? Tutup aplikasi TOPPING terlebih dahulu. Home Assistant hanya membaca status perangkat sampai Anda mengaktifkan kontrol perangkat di opsi."
+            },
+            "user": {
+                "title": "Pilih TOPPING DX5 II",
+                "description": "Tutup aplikasi TOPPING terlebih dahulu. Home Assistant hanya membaca status perangkat sampai Anda mengaktifkan kontrol perangkat di opsi.",
+                "data": {
+                    "address": "Perangkat"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Perangkat sedang diperiksa. Tunggu sebentar, lalu coba lagi.",
+            "device_unavailable": "Perangkat tidak tersedia. Pastikan perangkat menyala dan berada dalam jangkauan proksi atau adaptor Bluetooth.",
+            "incompatible_device": "Perangkat ini tidak menjawab seperti DX5 II, atau koneksi Bluetooth tidak mendukung pesan yang diperlukan. Detailnya ada di log debug.",
+            "cannot_connect": "Tidak dapat terhubung, atau koneksi terputus. Pastikan perangkat menyala dan berada dalam jangkauan, aplikasi TOPPING ditutup, dan proksi Bluetooth Anda masih memiliki koneksi yang kosong. Lalu coba lagi.",
+            "response_timeout": "Perangkat tidak menjawab tepat waktu. Jika aliran listriknya sempat terputus, hubungkan sekali dengan aplikasi TOPPING. Lalu tutup aplikasi, pastikan perangkat berada dalam jangkauan, dan coba lagi.",
+            "unsupported_fragmentation": "Perangkat mengirim jawaban yang tidak dipahami integrasi ini. Jika ini terjadi lagi, laporkan dengan log debug.",
+            "invalid_response": "Perangkat mengirim status yang tidak valid. Coba lagi. Jika ini terjadi lagi, laporkan dengan log debug.",
+            "cleanup_failed": "Koneksi Bluetooth tidak dapat ditutup. Tunggu satu menit, lalu coba lagi. Jika tidak membantu, mulai ulang proksi Bluetooth."
+        },
+        "abort": {
+            "no_adapters": "Tidak ada adaptor Bluetooth yang mampu membuat koneksi aktif.",
+            "no_devices": "DX5 II tidak ditemukan. Pastikan perangkat menyala dan berada dalam jangkauan, dan aplikasi TOPPING ditutup.",
+            "already_configured": "Perangkat ini sudah dikonfigurasi.",
+            "incompatible_device": "Perangkat ini bukan DX5 II.",
+            "no_connectable_path": "Tidak ada proksi atau adaptor Bluetooth dalam jangkauan yang dapat terhubung ke perangkat ini."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Pengaturan",
+                "description": "Batas volume hanya berlaku untuk perubahan yang dilakukan dari Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "Pemantauan diaktifkan",
+                    "connection_mode": "Mode koneksi",
+                    "polling_mode": "Interval polling",
+                    "control_enabled": "Kontrol perangkat",
+                    "loud_changes": "Izinkan perubahan yang dapat memulihkan level yang lebih keras",
+                    "max_volume_hpa_se": "Maksimum HPA SE (dB)",
+                    "max_volume_hpa_bal": "Maksimum HPA BAL (dB)",
+                    "max_volume_lo_se": "Maksimum LO SE (dB)",
+                    "max_volume_lo_bal": "Maksimum LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Maksimum HPA SE, gain tinggi (dB)",
+                    "max_volume_hpa_bal_high": "Maksimum HPA BAL, gain tinggi (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Skenario, memori volume, mode line out, serta perubahan input atau output dengan memori volume dapat memulihkan level yang jauh di atas level saat ini, misalnya -12,5 dB, bukan -90 dB. Dengan pilihan “dalam batas volume”, perangkat dibisukan selama perubahan dan tetap dibisukan jika level baru di atas maksimum Anda. Tanpa perlindungan, level baru langsung terdengar."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Masukkan nilai dari -99 hingga 0 dB dengan langkah 0,5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Koneksi baru setiap kali",
+                "persistent": "Koneksi persisten"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 detik",
+                "30_seconds": "30 detik",
+                "60_seconds": "60 detik"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Hanya saat dibisukan",
+                "limits": "Kapan saja, dalam batas volume",
+                "any": "Kapan saja, tanpa perlindungan"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Atur pilihan yang diaktifkan",
+            "description": "Mengatur input, output, filter PCM, slot PEQ, atau prasetel crossfeed mana yang ditawarkan DX5 II. Targetkan salah satu sensor pilihan yang diaktifkan. Memerlukan kontrol perangkat, dan pilihan yang sedang digunakan harus tetap diaktifkan.",
+            "fields": {
+                "choices": {
+                    "name": "Pilihan",
+                    "description": "Semua pilihan yang ingin diaktifkan. Semua pilihan lain dari sensor yang ditargetkan akan dinonaktifkan. Gunakan hanya pilihan dari sensor tersebut, yang tercantum dalam atribut choices sensor itu."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Kontrol pembisuan"},
+            "power_control": {"name": "Kontrol daya"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Remote control"},
+            "input_options_control": {"name": "Input {choice} diaktifkan"},
+            "output_options_control": {"name": "Output {choice} diaktifkan"},
+            "pcm_options_control": {"name": "Filter PCM {choice} diaktifkan"},
+            "peq_options_control": {"name": "Slot PEQ {choice} diaktifkan"},
+            "crossfeed_options_control": {"name": "Prasetel crossfeed {choice} diaktifkan"}
+        },
+        "number": {
+            "volume_control": {"name": "Kontrol volume"},
+            "balance_control": {"name": "Keseimbangan"}
+        },
+        "select": {
+            "input_control": {"name": "Kontrol input"},
+            "output_control": {"name": "Kontrol output"},
+            "brightness_type_control": {
+                "name": "Kecerahan layar",
+                "state": {
+                    "low": "Rendah",
+                    "medium": "Sedang",
+                    "high": "Tinggi"
+                }
+            },
+            "filter_control": {
+                "name": "Filter PCM",
+                "state": {
+                    "f_1": "F-1: Fase minimum (baku)",
+                    "f_2": "F-2: Fase linear, roll-off cepat, apodizing",
+                    "f_3": "F-3: Fase linear, roll-off cepat",
+                    "f_4": "F-4: Fase linear, roll-off cepat, riak rendah",
+                    "f_5": "F-5: Fase linear, roll-off lambat",
+                    "f_6": "F-6: Fase minimum, roll-off cepat",
+                    "f_7": "F-7: Fase minimum, roll-off lambat",
+                    "f_8": "F-8: Fase minimum, roll-off lambat, dispersi rendah"
+                }
+            },
+            "display_mode_control": {
+                "name": "Mode layar",
+                "state": {
+                    "normal": "Normal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Tema layar",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Jingga",
+                    "peru": "Peru",
+                    "pea_green": "Hijau kacang polong",
+                    "dark_khaki": "Khaki tua",
+                    "rosy_brown": "Cokelat mawar",
+                    "blue": "Biru",
+                    "purple_magic": "Sihir ungu",
+                    "white": "Putih"
+                }
+            },
+            "polarity_control": {
+                "name": "Polaritas",
+                "state": {
+                    "normal": "Normal",
+                    "inverted": "Terbalik"
+                }
+            },
+            "vu_meter_level_control": {"name": "Level referensi VU meter"},
+            "vu_display_mode_control": {
+                "name": "Tampilan VU meter",
+                "state": {
+                    "all_on": "Semua nyala",
+                    "normal_page": "Halaman normal",
+                    "fft_page": "Halaman FFT",
+                    "all_off": "Semua mati"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Jeda peredupan layar",
+                "state": {
+                    "never": "Tak pernah",
+                    "10_seconds": "10 detik",
+                    "30_seconds": "30 detik",
+                    "60_seconds": "60 detik"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Gaya peredupan layar",
+                "state": {
+                    "show_input_only": "Hanya tampilkan input",
+                    "completely_off": "Mati sepenuhnya"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Gain headphone",
+                "state": {
+                    "low": "Rendah",
+                    "high": "Tinggi"
+                }
+            },
+            "step_control": {"name": "Kontrol langkah volume"},
+            "peq_index_control": {"name": "Slot PEQ"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Mati",
+                    "c_presets": "Prasetel C",
+                    "s_presets": "Prasetel S"
+                }
+            },
+            "convolution_control": {
+                "name": "Prasetel C crossfeed",
+                "state": {
+                    "c1": "C1: Ruangan kecil",
+                    "c2": "C2: Studio"
+                }
+            },
+            "simple_control": {
+                "name": "Prasetel S crossfeed",
+                "state": {
+                    "s1": "S1: Ditingkatkan",
+                    "s2": "S2: bs2b baku",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Audio Bluetooth",
+                "state": {
+                    "off": "Mati",
+                    "on": "Nyala",
+                    "bluetooth_input_only": "Hanya input Bluetooth"
+                }
+            },
+            "usb_mode_control": {"name": "Mode USB"},
+            "power_trigger_control": {
+                "name": "Pemicu daya",
+                "state": {
+                    "signal": "Sinyal",
+                    "12v": "12V",
+                    "off": "Mati"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Output pemicu",
+                "state": {
+                    "follow_power": "Ikuti status daya",
+                    "follow_line_out": "Ikuti line out"
+                }
+            },
+            "language_control": {
+                "name": "Bahasa layar",
+                "state": {
+                    "english": "Inggris",
+                    "simplified_chinese": "Tionghoa Sederhana",
+                    "japanese": "Jepang",
+                    "traditional_chinese": "Tionghoa Tradisional"
+                }
+            },
+            "input_option_control": {
+                "name": "Pergantian input",
+                "state": {
+                    "auto_detect": "Deteksi otomatis",
+                    "manual_selection": "Pemilihan manual"
+                }
+            },
+            "spdif_select_control": {"name": "Input S/PDIF"},
+            "remote_mute_control": {
+                "name": "Pembisuan lewat remote",
+                "state": {
+                    "device_mute": "Bisukan perangkat",
+                    "input_based": "Per input"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Fungsi tekan kenop",
+                "state": {
+                    "input_select": "Pilih input",
+                    "output_select": "Pilih output",
+                    "home": "Halaman utama",
+                    "brightness": "Kecerahan",
+                    "dim_screen": "Redupkan layar",
+                    "mute": "Bisukan",
+                    "peq": "PEQ",
+                    "power_trigger": "Pemicu daya",
+                    "pcm_filter": "Filter PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Putar/jeda",
+                    "previous_track": "Trek sebelumnya"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Fungsi tekan ganda kenop",
+                "state": {
+                    "input_select": "Pilih input",
+                    "output_select": "Pilih output",
+                    "home": "Halaman utama",
+                    "brightness": "Kecerahan",
+                    "dim_screen": "Redupkan layar",
+                    "mute": "Bisukan",
+                    "peq": "PEQ",
+                    "power_trigger": "Pemicu daya",
+                    "pcm_filter": "Filter PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Putar/jeda",
+                    "previous_track": "Trek sebelumnya"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Fungsi tombol A di remote",
+                "state": {
+                    "input_select": "Pilih input",
+                    "output_select": "Pilih output",
+                    "home": "Halaman utama",
+                    "brightness": "Kecerahan",
+                    "dim_screen": "Redupkan layar",
+                    "mute": "Bisukan",
+                    "peq": "PEQ",
+                    "power_trigger": "Pemicu daya",
+                    "pcm_filter": "Filter PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Putar/jeda",
+                    "previous_track": "Trek sebelumnya"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Fungsi tombol B di remote",
+                "state": {
+                    "input_select": "Pilih input",
+                    "output_select": "Pilih output",
+                    "home": "Halaman utama",
+                    "brightness": "Kecerahan",
+                    "dim_screen": "Redupkan layar",
+                    "mute": "Bisukan",
+                    "peq": "PEQ",
+                    "power_trigger": "Pemicu daya",
+                    "pcm_filter": "Filter PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Putar/jeda",
+                    "previous_track": "Trek sebelumnya"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Kontrol memori volume",
+                "state": {
+                    "follow_input": "Ikuti input",
+                    "follow_output": "Ikuti output",
+                    "disabled": "Nonaktif"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "Memori PEQ",
+                "state": {
+                    "follow_input": "Ikuti input",
+                    "follow_output": "Ikuti output",
+                    "disabled": "Nonaktif"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Memori crossfeed",
+                "state": {
+                    "follow_input": "Ikuti input",
+                    "follow_output": "Ikuti output",
+                    "disabled": "Nonaktif"
+                }
+            },
+            "mode_control": {
+                "name": "Mode line out",
+                "state": {
+                    "preamp": "Preamp",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Ambil status"},
+            "reconnect": {"name": "Hubungkan kembali"},
+            "scene_c1": {"name": "Pulihkan skenario C1"},
+            "scene_c2": {"name": "Pulihkan skenario C2"},
+            "button_a": {"name": "Tekan tombol A di remote"},
+            "button_b": {"name": "Tekan tombol B di remote"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Daya"},
+            "mute": {"name": "Pembisuan"}
+        },
+        "sensor": {
+            "volume": {"name": "Volume"},
+            "headphone_gain": {
+                "name": "Gain headphone",
+                "state": {
+                    "low": "Rendah",
+                    "high": "Tinggi"
+                }
+            },
+            "volume_raw": {"name": "Volume (mentah)"},
+            "input": {"name": "Input"},
+            "input_code_raw": {"name": "Kode input (mentah)"},
+            "output": {"name": "Output"},
+            "output_code_raw": {"name": "Kode output (mentah)"},
+            "headphone_gain_code_raw": {"name": "Kode gain headphone (mentah)"},
+            "volume_step": {"name": "Langkah volume"},
+            "volume_memory": {
+                "name": "Memori volume",
+                "state": {
+                    "follow_input": "Ikuti input",
+                    "follow_output": "Ikuti output",
+                    "disabled": "Nonaktif"
+                }
+            },
+            "output_mode": {
+                "name": "Mode output",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Input yang diaktifkan",
+                "state": {
+                    "none": "Tidak ada"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Output yang diaktifkan",
+                "state": {
+                    "none": "Tidak ada"
+                }
+            },
+            "enabled_filters": {
+                "name": "Filter PCM yang diaktifkan",
+                "state": {
+                    "none": "Tidak ada"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Slot PEQ yang diaktifkan",
+                "state": {
+                    "none": "Tidak ada"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Prasetel crossfeed yang diaktifkan",
+                "state": {
+                    "none": "Tidak ada"
+                }
+            },
+            "sampling_rate": {"name": "Laju sampel"},
+            "peq_boost": {"name": "Penguatan maksimum PEQ"},
+            "control_state": {
+                "name": "Status kontrol",
+                "state": {
+                    "available": "Tersedia",
+                    "disabled": "Dimatikan di opsi",
+                    "no_connection": "Tidak ada koneksi",
+                    "confirming": "Menunggu konfirmasi",
+                    "standby": "Siaga",
+                    "unsupported_firmware": "Firmware belum diuji",
+                    "unsupported_setting": "Pengaturan tidak didukung"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "Pengaktifan aptX",
+                "state": {
+                    "off": "Mati",
+                    "on": "Nyala"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Pengaktifan audio Bluetooth",
+                "state": {
+                    "off": "Mati",
+                    "on": "Nyala",
+                    "bluetooth_input_only": "Hanya input Bluetooth"
+                }
+            },
+            "balance_raw": {"name": "Keseimbangan (mentah)"},
+            "brightness_type_raw": {
+                "name": "Jenis kecerahan",
+                "state": {
+                    "low": "Rendah",
+                    "medium": "Sedang",
+                    "high": "Tinggi"
+                }
+            },
+            "bt_version_raw": {"name": "Versi BT (mentah)"},
+            "convolution_raw": {
+                "name": "Konvolusi",
+                "state": {
+                    "c1": "C1: Ruangan kecil",
+                    "c2": "C2: Studio"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Mode memori crossfeed",
+                "state": {
+                    "follow_input": "Ikuti input",
+                    "follow_output": "Ikuti output",
+                    "disabled": "Nonaktif"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Opsi crossfeed (mentah)"},
+            "crossfeed_type_raw": {
+                "name": "Jenis crossfeed",
+                "state": {
+                    "off": "Mati",
+                    "c_presets": "Prasetel C",
+                    "s_presets": "Prasetel S"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Sensitivitas deteksi DC (mentah)"},
+            "dim_screen_timeout_raw": {
+                "name": "Batas waktu peredupan layar",
+                "state": {
+                    "never": "Tak pernah",
+                    "10_seconds": "10 detik",
+                    "30_seconds": "30 detik",
+                    "60_seconds": "60 detik"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Jenis peredupan layar",
+                "state": {
+                    "show_input_only": "Hanya tampilkan input",
+                    "completely_off": "Mati sepenuhnya"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Mode layar",
+                "state": {
+                    "normal": "Normal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Filter",
+                "state": {
+                    "f_1": "F-1: Fase minimum (baku)",
+                    "f_2": "F-2: Fase linear, roll-off cepat, apodizing",
+                    "f_3": "F-3: Fase linear, roll-off cepat",
+                    "f_4": "F-4: Fase linear, roll-off cepat, riak rendah",
+                    "f_5": "F-5: Fase linear, roll-off lambat",
+                    "f_6": "F-6: Fase minimum, roll-off cepat",
+                    "f_7": "F-7: Fase minimum, roll-off lambat",
+                    "f_8": "F-8: Fase minimum, roll-off lambat, dispersi rendah"
+                }
+            },
+            "input_option_raw": {
+                "name": "Opsi input",
+                "state": {
+                    "auto_detect": "Deteksi otomatis",
+                    "manual_selection": "Pemilihan manual"
+                }
+            },
+            "input_options_raw": {"name": "Opsi input (mentah)"},
+            "language_raw": {
+                "name": "Bahasa",
+                "state": {
+                    "english": "Inggris",
+                    "simplified_chinese": "Tionghoa Sederhana",
+                    "japanese": "Jepang",
+                    "traditional_chinese": "Tionghoa Tradisional"
+                }
+            },
+            "mcu_version_raw": {"name": "Versi MCU (mentah)"},
+            "mode_raw": {"name": "Mode (mentah)"},
+            "multifunction_double_key_raw": {
+                "name": "Tekan ganda tombol multifungsi",
+                "state": {
+                    "input_select": "Pilih input",
+                    "output_select": "Pilih output",
+                    "home": "Halaman utama",
+                    "brightness": "Kecerahan",
+                    "dim_screen": "Redupkan layar",
+                    "mute": "Bisukan",
+                    "peq": "PEQ",
+                    "power_trigger": "Pemicu daya",
+                    "pcm_filter": "Filter PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Putar/jeda",
+                    "previous_track": "Trek sebelumnya"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Tombol multifungsi",
+                "state": {
+                    "input_select": "Pilih input",
+                    "output_select": "Pilih output",
+                    "home": "Halaman utama",
+                    "brightness": "Kecerahan",
+                    "dim_screen": "Redupkan layar",
+                    "mute": "Bisukan",
+                    "peq": "PEQ",
+                    "power_trigger": "Pemicu daya",
+                    "pcm_filter": "Filter PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Putar/jeda",
+                    "previous_track": "Trek sebelumnya"
+                }
+            },
+            "output_options_raw": {"name": "Opsi output (mentah)"},
+            "pcm_options_raw": {"name": "Opsi PCM (mentah)"},
+            "peq_memory_mode_raw": {
+                "name": "Mode memori PEQ",
+                "state": {
+                    "follow_input": "Ikuti input",
+                    "follow_output": "Ikuti output",
+                    "disabled": "Nonaktif"
+                }
+            },
+            "peq_options_raw": {"name": "Opsi PEQ (mentah)"},
+            "polarity_raw": {
+                "name": "Polaritas",
+                "state": {
+                    "normal": "Normal",
+                    "inverted": "Terbalik"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Pemicu daya",
+                "state": {
+                    "signal": "Sinyal",
+                    "12v": "12V",
+                    "off": "Mati"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Fungsi tombol remote A",
+                "state": {
+                    "input_select": "Pilih input",
+                    "output_select": "Pilih output",
+                    "home": "Halaman utama",
+                    "brightness": "Kecerahan",
+                    "dim_screen": "Redupkan layar",
+                    "mute": "Bisukan",
+                    "peq": "PEQ",
+                    "power_trigger": "Pemicu daya",
+                    "pcm_filter": "Filter PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Putar/jeda",
+                    "previous_track": "Trek sebelumnya"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Fungsi tombol remote B",
+                "state": {
+                    "input_select": "Pilih input",
+                    "output_select": "Pilih output",
+                    "home": "Halaman utama",
+                    "brightness": "Kecerahan",
+                    "dim_screen": "Redupkan layar",
+                    "mute": "Bisukan",
+                    "peq": "PEQ",
+                    "power_trigger": "Pemicu daya",
+                    "pcm_filter": "Filter PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Putar/jeda",
+                    "previous_track": "Trek sebelumnya"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Pengaktifan remote control",
+                "state": {
+                    "off": "Mati",
+                    "on": "Nyala"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Pembisuan lewat remote",
+                "state": {
+                    "device_mute": "Bisukan perangkat",
+                    "input_based": "Per input"
+                }
+            },
+            "sampling_raw": {"name": "Sampling (mentah)"},
+            "simple_raw": {
+                "name": "Sederhana",
+                "state": {
+                    "s1": "S1: Ditingkatkan",
+                    "s2": "S2: bs2b baku",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "Pemilihan S/PDIF"},
+            "step_raw": {"name": "Langkah (mentah)"},
+            "theme_raw": {
+                "name": "Tema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Jingga",
+                    "peru": "Peru",
+                    "pea_green": "Hijau kacang polong",
+                    "dark_khaki": "Khaki tua",
+                    "rosy_brown": "Cokelat mawar",
+                    "blue": "Biru",
+                    "purple_magic": "Sihir ungu",
+                    "white": "Putih"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Mode output pemicu",
+                "state": {
+                    "follow_power": "Ikuti status daya",
+                    "follow_line_out": "Ikuti line out"
+                }
+            },
+            "usb_mode_raw": {"name": "Mode USB"},
+            "volume_memory_mode_raw": {"name": "Mode memori volume (mentah)"},
+            "vu_display_mode_raw": {
+                "name": "Mode tampilan VU",
+                "state": {
+                    "all_on": "Semua nyala",
+                    "normal_page": "Halaman normal",
+                    "fft_page": "Halaman FFT",
+                    "all_off": "Semua mati"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Level VU meter"},
+            "xmos_version_raw": {"name": "Versi XMOS (mentah)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Kontrol lain sedang aktif ({code})"},
+        "active_request": {"message": "Permintaan status lain sedang aktif ({code})"},
+        "active_route_disabled": {"message": "Jalur audio yang aktif dinonaktifkan: {field}"},
+        "active_transaction": {"message": "Transaksi lain sedang aktif ({code})"},
+        "also_cleanup_failed": {"message": "{error}; penutupan koneksi gagal (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Karakteristik kontrol tidak ada atau ambigu ({code})"},
+        "authorisation_ended": {"message": "Otorisasi kontrol berakhir ({code})"},
+        "balance_step": {"message": "Gunakan nilai kelipatan setengah desibel dari -9,5 hingga 9,5"},
+        "button_changed": {"message": "Fungsi tombol ini telah berubah"},
+        "c_presets_inactive": {"message": "Prasetel C tidak aktif"},
+        "characteristic_properties": {"message": "Properti karakteristik tidak didukung ({code})"},
+        "choice_in_use": {"message": "Pilihan yang sedang digunakan tidak dapat dinonaktifkan; ganti dahulu"},
+        "choice_in_use_unknown": {"message": "Pilihan yang sedang digunakan tidak diketahui, jadi tidak ada yang dapat dinonaktifkan"},
+        "cleanup_failed": {"message": "Penutupan koneksi gagal ({code})"},
+        "configure_both_limits": {"message": "Atur batas volume kedua output"},
+        "configure_high_gain_limit": {"message": "Atur batas volume gain tinggi untuk output yang aktif"},
+        "configure_limit": {"message": "Atur batas volume untuk output yang aktif"},
+        "configure_output_limit": {"message": "Atur batas volume untuk {output}"},
+        "control_busy": {"message": "Kontrol perangkat tidak tersedia atau sedang sibuk"},
+        "control_cancelled": {"message": "Permintaan kontrol dibatalkan"},
+        "control_expired": {"message": "Permintaan kontrol perangkat kedaluwarsa"},
+        "control_in_progress": {"message": "Permintaan lain untuk kontrol perangkat sedang berlangsung"},
+        "control_unavailable": {"message": "Kontrol perangkat tidak tersedia"},
+        "dac_action": {"message": "Tindakan ini belum diverifikasi aman dalam mode DAC bervolume tetap"},
+        "dac_configuration": {"message": "Konfigurasi kontrol tidak didukung untuk mode DAC bervolume tetap"},
+        "dac_input_change": {"message": "Perubahan input ini belum diverifikasi aman dalam mode DAC"},
+        "dac_limits": {"message": "Mode DAC memerlukan batas 0 dB pada output line dan keseimbangan di tengah"},
+        "dac_output": {"message": "Output tidak didukung dalam mode DAC bervolume tetap"},
+        "dac_output_change": {"message": "Perubahan output ini belum diverifikasi aman dalam mode DAC"},
+        "dac_requirements": {"message": "Mode DAC memerlukan input USB atau OPT, output line balanced, gain rendah, langkah 0,5 dB, dan memori volume yang dinonaktifkan"},
+        "dac_setting": {"message": "Mengubah pengaturan ini belum diverifikasi aman dalam mode DAC bervolume tetap"},
+        "dac_volume": {"message": "Output DAC bervolume tetap tidak memiliki kontrol volume"},
+        "device_changed": {"message": "Perangkat telah berubah sejak permintaan dibuat"},
+        "device_disconnected": {"message": "Perangkat terputus ({code})"},
+        "device_unavailable": {"message": "Perangkat tidak tersedia ({code})"},
+        "dropped": {"message": "Tidak dikirim karena perubahan sebelumnya gagal"},
+        "enabled_choices_unknown": {"message": "Pilihan yang diaktifkan tidak diketahui"},
+        "entry_stopping": {"message": "Entri perangkat sedang dihentikan"},
+        "expired_before_sending": {"message": "Permintaan kedaluwarsa sebelum dikirim karena koneksi terlalu lama. Tidak ada yang diubah"},
+        "high_gain_routing": {"message": "Perpindahan jalur audio dengan gain tinggi dan memori volume belum diverifikasi aman"},
+        "inconsistent_identity": {"message": "Identitas perangkat yang dikonfigurasi tidak konsisten"},
+        "input_after_dac": {"message": "Setelah mode DAC, perubahan input otomatis dapat memulihkan volume yang lebih keras"},
+        "input_volume_memory": {"message": "Memori volume mengikuti input sementara perangkat berganti input secara otomatis, dan ini dapat memulihkan volume yang lebih keras"},
+        "invalid_response": {"message": "Respons perangkat tidak valid ({code})"},
+        "invalid_volume": {"message": "Volume tidak valid"},
+        "keeps_mute": {"message": "Pembisuan diminta"},
+        "last_choice": {"message": "Setidaknya satu pilihan {entity_id} harus tetap diaktifkan"},
+        "limit_exceeded": {"message": "Volume yang diminta melebihi maksimum yang dikonfigurasi"},
+        "loud_change": {"message": "Perubahan ini dapat memulihkan level yang lebih keras: bisukan perangkat dahulu, atau ubah kapan perubahan seperti ini diizinkan di opsi integrasi"},
+        "maybe_still_muted": {"message": "Perangkat mungkin masih dibisukan: {error}"},
+        "missing_address": {"message": "Alamat perangkat yang dikonfigurasi tidak ada"},
+        "missing_service": {"message": "Layanan kontrol tidak ada ({code})"},
+        "monitoring_failed": {"message": "Pemantauan dengan koneksi persisten gagal ({code})"},
+        "mute_blocks_volume": {"message": "Pembisuan diminta, jadi volume tidak dapat diubah"},
+        "mute_or_standby_requested": {"message": "Pembisuan atau siaga diminta ({code})"},
+        "mute_requested": {"message": "Pembisuan diminta, jadi perubahan ini tidak dikirim"},
+        "muted_routing": {"message": "Perpindahan jalur audio saat dibisukan belum diverifikasi aman untuk konfigurasi ini"},
+        "muted_wake": {"message": "Menyalakan perangkat dari siaga saat dibisukan belum diverifikasi aman untuk konfigurasi ini"},
+        "no_choices": {"message": "{entity_id} tidak memiliki pilihan untuk diaktifkan; pilih salah satu sensor untuk input, output, filter PCM, slot PEQ, atau prasetel crossfeed yang diaktifkan"},
+        "no_session": {"message": "Tidak ada sesi yang siap ({code})"},
+        "operation_cancelled": {"message": "Operasi Bluetooth dibatalkan ({code})"},
+        "previous_cleanup_failed": {"message": "Penutupan koneksi sebelumnya gagal ({code})"},
+        "reconciliation_pending": {"message": "Rekonsiliasi status belum selesai ({code})"},
+        "response_timeout": {"message": "Waktu tunggu respons perangkat habis ({code})"},
+        "retrieval_active": {"message": "Pengambilan status masih aktif ({code})"},
+        "route_disabled": {"message": "Jalur audio yang diminta dinonaktifkan"},
+        "route_volume_memory": {"message": "Volume atau gain tujuan mungkin dipulihkan dari memori"},
+        "s_presets_inactive": {"message": "Prasetel S tidak aktif"},
+        "safety_status_expired": {"message": "Status keamanan untuk kontrol kedaluwarsa ({code})"},
+        "session_changed": {"message": "Sesi berubah ({code})"},
+        "session_ended": {"message": "Sesi Bluetooth berakhir ({code})"},
+        "session_lost": {"message": "Sesi awal terputus ({code})"},
+        "setting_under_mute": {"message": "Mengubah pengaturan ini saat dibisukan belum diverifikasi aman"},
+        "standby_requested": {"message": "Tidak dikirim karena siaga diminta"},
+        "status_deadline": {"message": "Batas waktu status awal terlampaui ({code})"},
+        "status_retrieval_active": {"message": "Pengambilan status masih aktif"},
+        "stays_muted": {"message": "Perangkat tetap dibisukan: {error}"},
+        "too_many_waiting": {"message": "Terlalu banyak perubahan yang menunggu"},
+        "transaction_failed": {"message": "Transaksi Bluetooth gagal ({code})"},
+        "transition_not_confirmed": {"message": "Perubahan daya tidak dikonfirmasi ({code})"},
+        "unexpected_model": {"message": "Model perangkat tidak terduga ({code})"},
+        "unexpected_setting": {"message": "Pengaturan kontrol tidak terduga: {field} (diharapkan {expected}, dilaporkan {reported})"},
+        "unknown_button_function": {"message": "Fungsi tombol ini tidak diketahui"},
+        "unknown_choice": {"message": "{entity_id} tidak memiliki pilihan {unknown}; gunakan {choices}"},
+        "unknown_level": {"message": "Level yang dihasilkan tidak diketahui"},
+        "unknown_option": {"message": "{entity_id} tidak memiliki opsi {option}"},
+        "unknown_routes": {"message": "Opsi jalur audio yang diaktifkan tidak diketahui"},
+        "unknown_setting": {"message": "Pengaturan saat ini tidak diketahui"},
+        "unknown_volume": {"message": "Volume atau langkah volume tidak diketahui"},
+        "unknown_volume_step": {"message": "Langkah volume tidak diketahui"},
+        "unsupported_request": {"message": "Perintah atau nilai tidak didukung"},
+        "unsupported_setting": {"message": "Pengaturan kontrol tidak didukung: {field}"},
+        "verification_failed": {"message": "Verifikasi kontrol gagal ({code})"},
+        "volume_between_steps": {"message": "Volume saat ini berada di antara dua langkah 1 dB; sesuaikan dahulu"},
+        "volume_expired": {"message": "Permintaan volume kedaluwarsa"},
+        "volume_invalidated": {"message": "Permintaan volume tidak berlaku lagi"},
+        "volume_not_numeric": {"message": "Volume harus berupa angka"},
+        "volume_outside_step": {"message": "Volume di luar rentang 1 dB"},
+        "volume_range": {"message": "Gunakan nilai kelipatan setengah desibel dari -99 hingga 0"},
+        "volume_step_mismatch": {"message": "Target tidak sesuai dengan langkah volume perangkat"},
+        "volume_under_mute": {"message": "Menyesuaikan volume saat dibisukan dapat membunyikan kembali perangkat"},
+        "volume_unmeasured": {"message": "Volume di luar rentang yang telah diukur"},
+        "write_capacity": {"message": "Kapasitas tulis tidak mencukupi ({code})"},
+        "wrong_device": {"message": "Perangkat yang terhubung tidak cocok dengan yang dipilih ({code})"}
+    }
+}

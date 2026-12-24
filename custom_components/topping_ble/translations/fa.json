@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "تأیید TOPPING DX5 II",
+                "description": "دستگاه DX5 II با نشانی Bluetooth {address} اضافه شود؟ ابتدا برنامه TOPPING را ببندید. تا وقتی کنترل دستگاه را در تنظیمات فعال نکنید، Home Assistant فقط وضعیت دستگاه را می‌خواند."
+            },
+            "user": {
+                "title": "یک TOPPING DX5 II انتخاب کنید",
+                "description": "ابتدا برنامه TOPPING را ببندید. تا وقتی کنترل دستگاه را در تنظیمات فعال نکنید، Home Assistant فقط وضعیت دستگاه را می‌خواند.",
+                "data": {
+                    "address": "دستگاه"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "دستگاه هم‌اکنون در حال بررسی است. کمی صبر کنید و دوباره امتحان کنید.",
+            "device_unavailable": "دستگاه در دسترس نیست. بررسی کنید که روشن و در محدوده یک پروکسی یا آداپتور Bluetooth باشد.",
+            "incompatible_device": "این دستگاه مانند DX5 II پاسخ نمی‌دهد، یا اتصال Bluetooth از پیام‌های لازم پشتیبانی نمی‌کند. جزئیات در گزارش اشکال‌زدایی آمده است.",
+            "cannot_connect": "اتصال برقرار نشد یا قطع شد. بررسی کنید که دستگاه روشن و در محدوده باشد، برنامه TOPPING بسته باشد و پروکسی Bluetooth شما یک اتصال آزاد داشته باشد. سپس دوباره امتحان کنید.",
+            "response_timeout": "دستگاه به‌موقع پاسخ نداد. اگر برق دستگاه قطع شده بود، یک بار با برنامه TOPPING به آن متصل شوید. سپس برنامه را ببندید، بررسی کنید که دستگاه در محدوده باشد و دوباره امتحان کنید.",
+            "unsupported_fragmentation": "دستگاه پاسخی فرستاد که این ادغام آن را نمی‌فهمد. اگر دوباره پیش آمد، آن را همراه با گزارش اشکال‌زدایی اطلاع دهید.",
+            "invalid_response": "دستگاه وضعیت نامعتبری فرستاد. دوباره امتحان کنید. اگر دوباره پیش آمد، آن را همراه با گزارش اشکال‌زدایی اطلاع دهید.",
+            "cleanup_failed": "اتصال Bluetooth بسته نشد. یک دقیقه صبر کنید و دوباره امتحان کنید. اگر کمکی نکرد، پروکسی Bluetooth را دوباره راه‌اندازی کنید."
+        },
+        "abort": {
+            "no_adapters": "هیچ آداپتور Bluetooth با قابلیت اتصال فعال در دسترس نیست.",
+            "no_devices": "هیچ DX5 II پیدا نشد. بررسی کنید که روشن و در محدوده باشد و برنامه TOPPING بسته باشد.",
+            "already_configured": "این دستگاه از قبل پیکربندی شده است.",
+            "incompatible_device": "این دستگاه DX5 II نیست.",
+            "no_connectable_path": "هیچ پروکسی یا آداپتور Bluetooth در محدوده نمی‌تواند به این دستگاه متصل شود."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "تنظیمات",
+                "description": "محدودیت‌های بلندی صدا فقط برای تغییراتی اعمال می‌شوند که از Home Assistant انجام شوند.",
+                "data": {
+                    "monitoring_enabled": "پایش فعال",
+                    "connection_mode": "حالت اتصال",
+                    "polling_mode": "فاصله زمانی بررسی وضعیت",
+                    "control_enabled": "کنترل دستگاه",
+                    "loud_changes": "اجازه تغییراتی که می‌توانند سطح صدای بلندتری را فراخوانی کنند",
+                    "max_volume_hpa_se": "حداکثر HPA SE (dB)",
+                    "max_volume_hpa_bal": "حداکثر HPA BAL (dB)",
+                    "max_volume_lo_se": "حداکثر LO SE (dB)",
+                    "max_volume_lo_bal": "حداکثر LO BAL (dB)",
+                    "max_volume_hpa_se_high": "حداکثر HPA SE، گین بالا (dB)",
+                    "max_volume_hpa_bal_high": "حداکثر HPA BAL، گین بالا (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "صحنه‌ها، حافظه بلندی صدا، حالت خروجی لاین، و تغییر ورودی یا خروجی همراه با حافظه بلندی صدا می‌توانند سطح صدایی بسیار بلندتر از سطح فعلی را فراخوانی کنند، برای مثال ‎-12.5 dB به جای ‎-90 dB. در چارچوب محدودیت‌ها، دستگاه هنگام تغییر بی‌صدا می‌شود و اگر سطح جدید از حداکثر تعیین‌شده شما بالاتر باشد، بی‌صدا می‌ماند. بدون محافظت، سطح جدید بلافاصله شنیده می‌شود."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "مقداری از ‎-99 تا 0 dB با گام‌های 0.5 وارد کنید."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "هر بار اتصال جدید",
+                "persistent": "اتصال پایدار"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 ثانیه",
+                "30_seconds": "30 ثانیه",
+                "60_seconds": "60 ثانیه"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "فقط هنگام بی‌صدا بودن",
+                "limits": "هر زمان، در چارچوب محدودیت‌های بلندی صدا",
+                "any": "هر زمان، بدون محافظت"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "تعیین گزینه‌های فعال",
+            "description": "تعیین می‌کند که DX5 II کدام ورودی‌ها، خروجی‌ها، فیلترهای PCM، اسلات‌های PEQ یا پیش‌تنظیم‌های Crossfeed را ارائه دهد. یکی از حسگرهای گزینه‌های فعال آن را به عنوان هدف انتخاب کنید. به کنترل دستگاه نیاز دارد و گزینه در حال استفاده باید فعال بماند.",
+            "fields": {
+                "choices": {
+                    "name": "گزینه‌ها",
+                    "description": "همه گزینه‌هایی که باید فعال باشند. همه گزینه‌های دیگر حسگر هدف غیرفعال می‌شوند. فقط از گزینه‌های همان حسگر استفاده کنید که در ویژگی choices آن فهرست شده‌اند."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "کنترل بی‌صدا"},
+            "power_control": {"name": "کنترل روشن/خاموش"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "ریموت کنترل"},
+            "input_options_control": {"name": "ورودی فعال {choice}"},
+            "output_options_control": {"name": "خروجی فعال {choice}"},
+            "pcm_options_control": {"name": "فیلتر PCM فعال {choice}"},
+            "peq_options_control": {"name": "اسلات PEQ فعال {choice}"},
+            "crossfeed_options_control": {"name": "پیش‌تنظیم Crossfeed فعال {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "کنترل بلندی صدا"},
+            "balance_control": {"name": "بالانس"}
+        },
+        "select": {
+            "input_control": {"name": "کنترل ورودی"},
+            "output_control": {"name": "کنترل خروجی"},
+            "brightness_type_control": {
+                "name": "روشنایی نمایشگر",
+                "state": {
+                    "low": "کم",
+                    "medium": "متوسط",
+                    "high": "زیاد"
+                }
+            },
+            "filter_control": {
+                "name": "فیلتر PCM",
+                "state": {
+                    "f_1": "F-1: فاز کمینه (پیش‌فرض)",
+                    "f_2": "F-2: فاز خطی، افت سریع، Apodizing",
+                    "f_3": "F-3: فاز خطی، افت سریع",
+                    "f_4": "F-4: فاز خطی، افت سریع، ریپل کم",
+                    "f_5": "F-5: فاز خطی، افت کند",
+                    "f_6": "F-6: فاز کمینه، افت سریع",
+                    "f_7": "F-7: فاز کمینه، افت کند",
+                    "f_8": "F-8: فاز کمینه، افت کند، پاشندگی کم"
+                }
+            },
+            "display_mode_control": {
+                "name": "حالت نمایشگر",
+                "state": {
+                    "normal": "عادی",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "تم نمایشگر",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "نارنجی",
+                    "peru": "Peru",
+                    "pea_green": "سبز نخودی",
+                    "dark_khaki": "خاکی تیره",
+                    "rosy_brown": "قهوه‌ای گلگون",
+                    "blue": "آبی",
+                    "purple_magic": "جادوی بنفش",
+                    "white": "سفید"
+                }
+            },
+            "polarity_control": {
+                "name": "پلاریته",
+                "state": {
+                    "normal": "عادی",
+                    "inverted": "معکوس"
+                }
+            },
+            "vu_meter_level_control": {"name": "سطح مرجع VU متر"},
+            "vu_display_mode_control": {
+                "name": "نمایش VU متر",
+                "state": {
+                    "all_on": "همه روشن",
+                    "normal_page": "صفحه عادی",
+                    "fft_page": "صفحه FFT",
+                    "all_off": "همه خاموش"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "تأخیر کم‌نور شدن نمایشگر",
+                "state": {
+                    "never": "هرگز",
+                    "10_seconds": "10 ثانیه",
+                    "30_seconds": "30 ثانیه",
+                    "60_seconds": "60 ثانیه"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "شیوه کم‌نور شدن نمایشگر",
+                "state": {
+                    "show_input_only": "فقط نمایش ورودی",
+                    "completely_off": "کاملاً خاموش"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "گین هدفون",
+                "state": {
+                    "low": "پایین",
+                    "high": "بالا"
+                }
+            },
+            "step_control": {"name": "کنترل گام بلندی صدا"},
+            "peq_index_control": {"name": "اسلات PEQ"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "خاموش",
+                    "c_presets": "پیش‌تنظیم‌های C",
+                    "s_presets": "پیش‌تنظیم‌های S"
+                }
+            },
+            "convolution_control": {
+                "name": "پیش‌تنظیم C برای Crossfeed",
+                "state": {
+                    "c1": "C1: اتاق کوچک",
+                    "c2": "C2: استودیو"
+                }
+            },
+            "simple_control": {
+                "name": "پیش‌تنظیم S برای Crossfeed",
+                "state": {
+                    "s1": "S1: بهبودیافته",
+                    "s2": "S2: bs2b پیش‌فرض",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "صدای Bluetooth",
+                "state": {
+                    "off": "خاموش",
+                    "on": "روشن",
+                    "bluetooth_input_only": "فقط ورودی Bluetooth"
+                }
+            },
+            "usb_mode_control": {"name": "حالت USB"},
+            "power_trigger_control": {
+                "name": "تریگر روشن شدن",
+                "state": {
+                    "signal": "سیگنال",
+                    "12v": "12V",
+                    "off": "خاموش"
+                }
+            },
+            "trigger_out_control": {
+                "name": "خروجی تریگر",
+                "state": {
+                    "follow_power": "پیروی از روشن/خاموش بودن",
+                    "follow_line_out": "پیروی از خروجی لاین"
+                }
+            },
+            "language_control": {
+                "name": "زبان نمایشگر",
+                "state": {
+                    "english": "انگلیسی",
+                    "simplified_chinese": "چینی ساده‌شده",
+                    "japanese": "ژاپنی",
+                    "traditional_chinese": "چینی سنتی"
+                }
+            },
+            "input_option_control": {
+                "name": "تعویض ورودی",
+                "state": {
+                    "auto_detect": "تشخیص خودکار",
+                    "manual_selection": "انتخاب دستی"
+                }
+            },
+            "spdif_select_control": {"name": "ورودی S/PDIF"},
+            "remote_mute_control": {
+                "name": "بی‌صدا کردن با ریموت کنترل",
+                "state": {
+                    "device_mute": "بی‌صدا کردن دستگاه",
+                    "input_based": "بر اساس ورودی"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "عملکرد فشار دکمه چرخان",
+                "state": {
+                    "input_select": "انتخاب ورودی",
+                    "output_select": "انتخاب خروجی",
+                    "home": "صفحه اصلی",
+                    "brightness": "روشنایی",
+                    "dim_screen": "کم‌نور کردن نمایشگر",
+                    "mute": "بی‌صدا",
+                    "peq": "PEQ",
+                    "power_trigger": "تریگر روشن شدن",
+                    "pcm_filter": "فیلتر PCM",
+                    "gain": "گین",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "پخش/توقف موقت",
+                    "previous_track": "قطعه قبلی"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "عملکرد دو بار فشار دکمه چرخان",
+                "state": {
+                    "input_select": "انتخاب ورودی",
+                    "output_select": "انتخاب خروجی",
+                    "home": "صفحه اصلی",
+                    "brightness": "روشنایی",
+                    "dim_screen": "کم‌نور کردن نمایشگر",
+                    "mute": "بی‌صدا",
+                    "peq": "PEQ",
+                    "power_trigger": "تریگر روشن شدن",
+                    "pcm_filter": "فیلتر PCM",
+                    "gain": "گین",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "پخش/توقف موقت",
+                    "previous_track": "قطعه قبلی"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "عملکرد دکمه A ریموت کنترل",
+                "state": {
+                    "input_select": "انتخاب ورودی",
+                    "output_select": "انتخاب خروجی",
+                    "home": "صفحه اصلی",
+                    "brightness": "روشنایی",
+                    "dim_screen": "کم‌نور کردن نمایشگر",
+                    "mute": "بی‌صدا",
+                    "peq": "PEQ",
+                    "power_trigger": "تریگر روشن شدن",
+                    "pcm_filter": "فیلتر PCM",
+                    "gain": "گین",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "پخش/توقف موقت",
+                    "previous_track": "قطعه قبلی"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "عملکرد دکمه B ریموت کنترل",
+                "state": {
+                    "input_select": "انتخاب ورودی",
+                    "output_select": "انتخاب خروجی",
+                    "home": "صفحه اصلی",
+                    "brightness": "روشنایی",
+                    "dim_screen": "کم‌نور کردن نمایشگر",
+                    "mute": "بی‌صدا",
+                    "peq": "PEQ",
+                    "power_trigger": "تریگر روشن شدن",
+                    "pcm_filter": "فیلتر PCM",
+                    "gain": "گین",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "پخش/توقف موقت",
+                    "previous_track": "قطعه قبلی"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "کنترل حافظه بلندی صدا",
+                "state": {
+                    "follow_input": "پیروی از ورودی",
+                    "follow_output": "پیروی از خروجی",
+                    "disabled": "غیرفعال"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "حافظه PEQ",
+                "state": {
+                    "follow_input": "پیروی از ورودی",
+                    "follow_output": "پیروی از خروجی",
+                    "disabled": "غیرفعال"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "حافظه Crossfeed",
+                "state": {
+                    "follow_input": "پیروی از ورودی",
+                    "follow_output": "پیروی از خروجی",
+                    "disabled": "غیرفعال"
+                }
+            },
+            "mode_control": {
+                "name": "حالت خروجی لاین",
+                "state": {
+                    "preamp": "پری‌امپ",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "دریافت وضعیت"},
+            "reconnect": {"name": "اتصال مجدد"},
+            "scene_c1": {"name": "فراخوانی صحنه C1"},
+            "scene_c2": {"name": "فراخوانی صحنه C2"},
+            "button_a": {"name": "فشردن دکمه A ریموت کنترل"},
+            "button_b": {"name": "فشردن دکمه B ریموت کنترل"}
+        },
+        "binary_sensor": {
+            "power": {"name": "روشن/خاموش"},
+            "mute": {"name": "بی‌صدا"}
+        },
+        "sensor": {
+            "volume": {"name": "بلندی صدا"},
+            "headphone_gain": {
+                "name": "گین هدفون",
+                "state": {
+                    "low": "پایین",
+                    "high": "بالا"
+                }
+            },
+            "volume_raw": {"name": "بلندی صدا (خام)"},
+            "input": {"name": "ورودی"},
+            "input_code_raw": {"name": "کد ورودی (خام)"},
+            "output": {"name": "خروجی"},
+            "output_code_raw": {"name": "کد خروجی (خام)"},
+            "headphone_gain_code_raw": {"name": "کد گین هدفون (خام)"},
+            "volume_step": {"name": "گام بلندی صدا"},
+            "volume_memory": {
+                "name": "حافظه بلندی صدا",
+                "state": {
+                    "follow_input": "پیروی از ورودی",
+                    "follow_output": "پیروی از خروجی",
+                    "disabled": "غیرفعال"
+                }
+            },
+            "output_mode": {
+                "name": "حالت خروجی",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "ورودی‌های فعال",
+                "state": {
+                    "none": "هیچ‌کدام"
+                }
+            },
+            "enabled_outputs": {
+                "name": "خروجی‌های فعال",
+                "state": {
+                    "none": "هیچ‌کدام"
+                }
+            },
+            "enabled_filters": {
+                "name": "فیلترهای PCM فعال",
+                "state": {
+                    "none": "هیچ‌کدام"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "اسلات‌های PEQ فعال",
+                "state": {
+                    "none": "هیچ‌کدام"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "پیش‌تنظیم‌های Crossfeed فعال",
+                "state": {
+                    "none": "هیچ‌کدام"
+                }
+            },
+            "sampling_rate": {"name": "نرخ نمونه‌برداری"},
+            "peq_boost": {"name": "حداکثر تقویت PEQ"},
+            "control_state": {
+                "name": "وضعیت کنترل",
+                "state": {
+                    "available": "در دسترس",
+                    "disabled": "خاموش‌شده در تنظیمات",
+                    "no_connection": "بدون اتصال",
+                    "confirming": "در انتظار تأیید",
+                    "standby": "آماده‌به‌کار",
+                    "unsupported_firmware": "فریم‌ور آزمایش‌نشده",
+                    "unsupported_setting": "تنظیم پشتیبانی‌نشده"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "فعال‌سازی aptX",
+                "state": {
+                    "off": "خاموش",
+                    "on": "روشن"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "فعال‌سازی صدای Bluetooth",
+                "state": {
+                    "off": "خاموش",
+                    "on": "روشن",
+                    "bluetooth_input_only": "فقط ورودی Bluetooth"
+                }
+            },
+            "balance_raw": {"name": "بالانس (خام)"},
+            "brightness_type_raw": {
+                "name": "نوع روشنایی",
+                "state": {
+                    "low": "کم",
+                    "medium": "متوسط",
+                    "high": "زیاد"
+                }
+            },
+            "bt_version_raw": {"name": "نسخه BT (خام)"},
+            "convolution_raw": {
+                "name": "کانولوشن",
+                "state": {
+                    "c1": "C1: اتاق کوچک",
+                    "c2": "C2: استودیو"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "حالت حافظه Crossfeed",
+                "state": {
+                    "follow_input": "پیروی از ورودی",
+                    "follow_output": "پیروی از خروجی",
+                    "disabled": "غیرفعال"
+                }
+            },
+            "crossfeed_options_raw": {"name": "گزینه‌های Crossfeed (خام)"},
+            "crossfeed_type_raw": {
+                "name": "نوع Crossfeed",
+                "state": {
+                    "off": "خاموش",
+                    "c_presets": "پیش‌تنظیم‌های C",
+                    "s_presets": "پیش‌تنظیم‌های S"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "حساسیت تشخیص DC (خام)"},
+            "dim_screen_timeout_raw": {
+                "name": "مهلت کم‌نور شدن نمایشگر",
+                "state": {
+                    "never": "هرگز",
+                    "10_seconds": "10 ثانیه",
+                    "30_seconds": "30 ثانیه",
+                    "60_seconds": "60 ثانیه"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "نوع کم‌نور شدن نمایشگر",
+                "state": {
+                    "show_input_only": "فقط نمایش ورودی",
+                    "completely_off": "کاملاً خاموش"
+                }
+            },
+            "display_mode_raw": {
+                "name": "حالت نمایشگر",
+                "state": {
+                    "normal": "عادی",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "فیلتر",
+                "state": {
+                    "f_1": "F-1: فاز کمینه (پیش‌فرض)",
+                    "f_2": "F-2: فاز خطی، افت سریع، Apodizing",
+                    "f_3": "F-3: فاز خطی، افت سریع",
+                    "f_4": "F-4: فاز خطی، افت سریع، ریپل کم",
+                    "f_5": "F-5: فاز خطی، افت کند",
+                    "f_6": "F-6: فاز کمینه، افت سریع",
+                    "f_7": "F-7: فاز کمینه، افت کند",
+                    "f_8": "F-8: فاز کمینه، افت کند، پاشندگی کم"
+                }
+            },
+            "input_option_raw": {
+                "name": "گزینه ورودی",
+                "state": {
+                    "auto_detect": "تشخیص خودکار",
+                    "manual_selection": "انتخاب دستی"
+                }
+            },
+            "input_options_raw": {"name": "گزینه‌های ورودی (خام)"},
+            "language_raw": {
+                "name": "زبان",
+                "state": {
+                    "english": "انگلیسی",
+                    "simplified_chinese": "چینی ساده‌شده",
+                    "japanese": "ژاپنی",
+                    "traditional_chinese": "چینی سنتی"
+                }
+            },
+            "mcu_version_raw": {"name": "نسخه MCU (خام)"},
+            "mode_raw": {"name": "حالت (خام)"},
+            "multifunction_double_key_raw": {
+                "name": "دو بار فشار کلید چندکاره",
+                "state": {
+                    "input_select": "انتخاب ورودی",
+                    "output_select": "انتخاب خروجی",
+                    "home": "صفحه اصلی",
+                    "brightness": "روشنایی",
+                    "dim_screen": "کم‌نور کردن نمایشگر",
+                    "mute": "بی‌صدا",
+                    "peq": "PEQ",
+                    "power_trigger": "تریگر روشن شدن",
+                    "pcm_filter": "فیلتر PCM",
+                    "gain": "گین",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "پخش/توقف موقت",
+                    "previous_track": "قطعه قبلی"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "کلید چندکاره",
+                "state": {
+                    "input_select": "انتخاب ورودی",
+                    "output_select": "انتخاب خروجی",
+                    "home": "صفحه اصلی",
+                    "brightness": "روشنایی",
+                    "dim_screen": "کم‌نور کردن نمایشگر",
+                    "mute": "بی‌صدا",
+                    "peq": "PEQ",
+                    "power_trigger": "تریگر روشن شدن",
+                    "pcm_filter": "فیلتر PCM",
+                    "gain": "گین",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "پخش/توقف موقت",
+                    "previous_track": "قطعه قبلی"
+                }
+            },
+            "output_options_raw": {"name": "گزینه‌های خروجی (خام)"},
+            "pcm_options_raw": {"name": "گزینه‌های PCM (خام)"},
+            "peq_memory_mode_raw": {
+                "name": "حالت حافظه PEQ",
+                "state": {
+                    "follow_input": "پیروی از ورودی",
+                    "follow_output": "پیروی از خروجی",
+                    "disabled": "غیرفعال"
+                }
+            },
+            "peq_options_raw": {"name": "گزینه‌های PEQ (خام)"},
+            "polarity_raw": {
+                "name": "پلاریته",
+                "state": {
+                    "normal": "عادی",
+                    "inverted": "معکوس"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "تریگر روشن شدن",
+                "state": {
+                    "signal": "سیگنال",
+                    "12v": "12V",
+                    "off": "خاموش"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "عملکرد کلید A ریموت کنترل",
+                "state": {
+                    "input_select": "انتخاب ورودی",
+                    "output_select": "انتخاب خروجی",
+                    "home": "صفحه اصلی",
+                    "brightness": "روشنایی",
+                    "dim_screen": "کم‌نور کردن نمایشگر",
+                    "mute": "بی‌صدا",
+                    "peq": "PEQ",
+                    "power_trigger": "تریگر روشن شدن",
+                    "pcm_filter": "فیلتر PCM",
+                    "gain": "گین",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "پخش/توقف موقت",
+                    "previous_track": "قطعه قبلی"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "عملکرد کلید B ریموت کنترل",
+                "state": {
+                    "input_select": "انتخاب ورودی",
+                    "output_select": "انتخاب خروجی",
+                    "home": "صفحه اصلی",
+                    "brightness": "روشنایی",
+                    "dim_screen": "کم‌نور کردن نمایشگر",
+                    "mute": "بی‌صدا",
+                    "peq": "PEQ",
+                    "power_trigger": "تریگر روشن شدن",
+                    "pcm_filter": "فیلتر PCM",
+                    "gain": "گین",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "پخش/توقف موقت",
+                    "previous_track": "قطعه قبلی"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "فعال‌سازی ریموت کنترل",
+                "state": {
+                    "off": "خاموش",
+                    "on": "روشن"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "بی‌صدا کردن با ریموت کنترل",
+                "state": {
+                    "device_mute": "بی‌صدا کردن دستگاه",
+                    "input_based": "بر اساس ورودی"
+                }
+            },
+            "sampling_raw": {"name": "نمونه‌برداری (خام)"},
+            "simple_raw": {
+                "name": "ساده",
+                "state": {
+                    "s1": "S1: بهبودیافته",
+                    "s2": "S2: bs2b پیش‌فرض",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "انتخاب S/PDIF"},
+            "step_raw": {"name": "گام (خام)"},
+            "theme_raw": {
+                "name": "تم",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "نارنجی",
+                    "peru": "Peru",
+                    "pea_green": "سبز نخودی",
+                    "dark_khaki": "خاکی تیره",
+                    "rosy_brown": "قهوه‌ای گلگون",
+                    "blue": "آبی",
+                    "purple_magic": "جادوی بنفش",
+                    "white": "سفید"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "تنظیم خروجی تریگر",
+                "state": {
+                    "follow_power": "پیروی از روشن/خاموش بودن",
+                    "follow_line_out": "پیروی از خروجی لاین"
+                }
+            },
+            "usb_mode_raw": {"name": "حالت USB"},
+            "volume_memory_mode_raw": {"name": "حالت حافظه بلندی صدا (خام)"},
+            "vu_display_mode_raw": {
+                "name": "حالت نمایش VU",
+                "state": {
+                    "all_on": "همه روشن",
+                    "normal_page": "صفحه عادی",
+                    "fft_page": "صفحه FFT",
+                    "all_off": "همه خاموش"
+                }
+            },
+            "vu_meter_level_raw": {"name": "سطح VU متر"},
+            "xmos_version_raw": {"name": "نسخه XMOS (خام)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "یک عملیات کنترل دیگر فعال است ({code})"},
+        "active_request": {"message": "یک درخواست وضعیت دیگر فعال است ({code})"},
+        "active_route_disabled": {"message": "مسیر در حال استفاده غیرفعال است: {field}"},
+        "active_transaction": {"message": "یک تراکنش دیگر فعال است ({code})"},
+        "also_cleanup_failed": {"message": "{error}؛ پاک‌سازی اتصال ناموفق بود (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "مشخصه‌های کنترل (characteristics) موجود نیستند یا مبهم‌اند ({code})"},
+        "authorisation_ended": {"message": "مجوز کنترل پایان یافت ({code})"},
+        "balance_step": {"message": "از مقادیر با گام نیم دسی‌بل، از ‎-9.5 تا 9.5 استفاده کنید"},
+        "button_changed": {"message": "عملکرد این دکمه تغییر کرده است"},
+        "c_presets_inactive": {"message": "پیش‌تنظیم‌های C در حال استفاده نیستند"},
+        "characteristic_properties": {"message": "ویژگی‌های مشخصه (characteristic) پشتیبانی نمی‌شوند ({code})"},
+        "choice_in_use": {"message": "گزینه در حال استفاده را نمی‌توان غیرفعال کرد؛ ابتدا آن را عوض کنید"},
+        "choice_in_use_unknown": {"message": "گزینه در حال استفاده نامشخص است، بنابراین هیچ گزینه‌ای را نمی‌توان غیرفعال کرد"},
+        "cleanup_failed": {"message": "پاک‌سازی اتصال ناموفق بود ({code})"},
+        "configure_both_limits": {"message": "محدودیت بلندی صدای هر دو خروجی را تعیین کنید"},
+        "configure_high_gain_limit": {"message": "محدودیت بلندی صدا در گین بالا را برای خروجی در حال استفاده تعیین کنید"},
+        "configure_limit": {"message": "محدودیت بلندی صدا را برای خروجی در حال استفاده تعیین کنید"},
+        "configure_output_limit": {"message": "محدودیت بلندی صدا را برای {output} تعیین کنید"},
+        "control_busy": {"message": "کنترل دستگاه در دسترس نیست یا مشغول است"},
+        "control_cancelled": {"message": "درخواست کنترل لغو شد"},
+        "control_expired": {"message": "درخواست کنترل دستگاه منقضی شد"},
+        "control_in_progress": {"message": "یک درخواست دیگر برای کنترل دستگاه در حال انجام است"},
+        "control_unavailable": {"message": "کنترل دستگاه در دسترس نیست"},
+        "dac_action": {"message": "ایمن بودن این عمل در حالت DAC ثابت بررسی نشده است"},
+        "dac_configuration": {"message": "پیکربندی کنترل در حالت DAC ثابت پشتیبانی نمی‌شود"},
+        "dac_input_change": {"message": "ایمن بودن این تغییر ورودی در حالت DAC بررسی نشده است"},
+        "dac_limits": {"message": "حالت DAC به محدودیت 0 dB برای خروجی‌های لاین و بالانس در مرکز نیاز دارد"},
+        "dac_output": {"message": "این خروجی در حالت DAC ثابت پشتیبانی نمی‌شود"},
+        "dac_output_change": {"message": "ایمن بودن این تغییر خروجی در حالت DAC بررسی نشده است"},
+        "dac_requirements": {"message": "حالت DAC به ورودی USB یا OPT، خروجی لاین بالانس، گین پایین، گام‌های 0.5 dB و حافظه بلندی صدای غیرفعال نیاز دارد"},
+        "dac_setting": {"message": "ایمن بودن تغییر این تنظیم در حالت DAC ثابت بررسی نشده است"},
+        "dac_volume": {"message": "خروجی DAC ثابت کنترل بلندی صدا ندارد"},
+        "device_changed": {"message": "دستگاه از زمان درخواست تغییر کرده است"},
+        "device_disconnected": {"message": "اتصال دستگاه قطع شد ({code})"},
+        "device_unavailable": {"message": "دستگاه در دسترس نیست ({code})"},
+        "dropped": {"message": "ارسال نشد، چون تغییر قبل از آن ناموفق بود"},
+        "enabled_choices_unknown": {"message": "گزینه‌های فعال نامشخص‌اند"},
+        "entry_stopping": {"message": "مدخل پیکربندی دستگاه در حال توقف است"},
+        "expired_before_sending": {"message": "درخواست پیش از ارسال منقضی شد، چون اتصال بیش از حد طول کشید. هیچ چیزی تغییر نکرد"},
+        "high_gain_routing": {"message": "ایمن بودن تغییر مسیر با گین بالا و حافظه بلندی صدا بررسی نشده است"},
+        "inconsistent_identity": {"message": "هویت دستگاه پیکربندی‌شده ناسازگار است"},
+        "input_after_dac": {"message": "پس از حالت DAC، تغییر خودکار ورودی ممکن است بلندی صدای بیشتری را بازیابی کند"},
+        "input_volume_memory": {"message": "حافظه بلندی صدا از ورودی پیروی می‌کند، در حالی که دستگاه ورودی‌ها را خودکار عوض می‌کند؛ این ممکن است بلندی صدای بیشتری را بازیابی کند"},
+        "invalid_response": {"message": "پاسخ دستگاه نامعتبر است ({code})"},
+        "invalid_volume": {"message": "بلندی صدا نامعتبر است"},
+        "keeps_mute": {"message": "بی‌صدا کردن درخواست شده است"},
+        "last_choice": {"message": "دست‌کم یک گزینه از {entity_id} باید فعال بماند"},
+        "limit_exceeded": {"message": "بلندی صدای درخواستی از حداکثر تعیین‌شده بیشتر است"},
+        "loud_change": {"message": "این تغییر می‌تواند سطح صدای بلندتری را فراخوانی کند: ابتدا دستگاه را بی‌صدا کنید، یا در تنظیمات ادغام تعیین کنید تغییراتی که صدا را بلندتر می‌کنند چه زمانی مجاز باشند"},
+        "maybe_still_muted": {"message": "دستگاه ممکن است هنوز بی‌صدا باشد: {error}"},
+        "missing_address": {"message": "نشانی دستگاه پیکربندی‌شده موجود نیست"},
+        "missing_service": {"message": "سرویس کنترل موجود نیست ({code})"},
+        "monitoring_failed": {"message": "پایش پایدار ناموفق بود ({code})"},
+        "mute_blocks_volume": {"message": "بی‌صدا کردن درخواست شده است، بنابراین بلندی صدا نمی‌تواند تغییر کند"},
+        "mute_or_standby_requested": {"message": "بی‌صدا کردن یا آماده‌به‌کار درخواست شده است ({code})"},
+        "mute_requested": {"message": "بی‌صدا کردن درخواست شده است، بنابراین این تغییر ارسال نشد"},
+        "muted_routing": {"message": "ایمن بودن تغییر مسیر هنگام بی‌صدا بودن برای این پیکربندی بررسی نشده است"},
+        "muted_wake": {"message": "ایمن بودن روشن کردن از حالت آماده‌به‌کار هنگام بی‌صدا بودن برای این پیکربندی بررسی نشده است"},
+        "no_choices": {"message": "{entity_id} گزینه‌ای برای فعال کردن ندارد؛ یکی از حسگرهای ورودی‌ها، خروجی‌ها، فیلترهای PCM، اسلات‌های PEQ یا پیش‌تنظیم‌های Crossfeed فعال را انتخاب کنید"},
+        "no_session": {"message": "هیچ نشست آماده‌ای وجود ندارد ({code})"},
+        "operation_cancelled": {"message": "عملیات Bluetooth لغو شد ({code})"},
+        "previous_cleanup_failed": {"message": "پاک‌سازی اتصال قبلی ناموفق بود ({code})"},
+        "reconciliation_pending": {"message": "تطبیق وضعیت در انتظار است ({code})"},
+        "response_timeout": {"message": "مهلت پاسخ دستگاه تمام شد ({code})"},
+        "retrieval_active": {"message": "دریافت وضعیت هنوز در حال انجام است ({code})"},
+        "route_disabled": {"message": "مسیر درخواستی غیرفعال است"},
+        "route_volume_memory": {"message": "بلندی صدا یا گین مقصد ممکن است از حافظه بازیابی شود"},
+        "s_presets_inactive": {"message": "پیش‌تنظیم‌های S در حال استفاده نیستند"},
+        "safety_status_expired": {"message": "وضعیت ایمنی کنترل منقضی شد ({code})"},
+        "session_changed": {"message": "نشست تغییر کرد ({code})"},
+        "session_ended": {"message": "نشست Bluetooth پایان یافت ({code})"},
+        "session_lost": {"message": "نشست اولیه از دست رفت ({code})"},
+        "setting_under_mute": {"message": "ایمن بودن تغییر این تنظیم هنگام بی‌صدا بودن بررسی نشده است"},
+        "standby_requested": {"message": "ارسال نشد، چون آماده‌به‌کار درخواست شده است"},
+        "status_deadline": {"message": "مهلت دریافت وضعیت اولیه تمام شد ({code})"},
+        "status_retrieval_active": {"message": "دریافت وضعیت هنوز در حال انجام است"},
+        "stays_muted": {"message": "دستگاه بی‌صدا می‌ماند: {error}"},
+        "too_many_waiting": {"message": "تعداد تغییرات در انتظار بیش از حد زیاد است"},
+        "transaction_failed": {"message": "تراکنش Bluetooth ناموفق بود ({code})"},
+        "transition_not_confirmed": {"message": "تغییر روشن/خاموش تأیید نشد ({code})"},
+        "unexpected_model": {"message": "مدل دستگاه غیرمنتظره است ({code})"},
+        "unexpected_setting": {"message": "تنظیم کنترل غیرمنتظره: {field} (مورد انتظار {expected}، گزارش‌شده {reported})"},
+        "unknown_button_function": {"message": "عملکرد این دکمه نامشخص است"},
+        "unknown_choice": {"message": "{entity_id} گزینه {unknown} را ندارد؛ از {choices} استفاده کنید"},
+        "unknown_level": {"message": "سطح صدای حاصل نامشخص است"},
+        "unknown_option": {"message": "{entity_id} گزینه {option} را ندارد"},
+        "unknown_routes": {"message": "گزینه‌های مسیر که فعال‌اند نامشخص هستند"},
+        "unknown_setting": {"message": "تنظیم فعلی نامشخص است"},
+        "unknown_volume": {"message": "بلندی صدا یا گام آن نامشخص است"},
+        "unknown_volume_step": {"message": "گام بلندی صدا نامشخص است"},
+        "unsupported_request": {"message": "فرمان یا مقدار پشتیبانی نمی‌شود"},
+        "unsupported_setting": {"message": "تنظیم کنترل پشتیبانی نمی‌شود: {field}"},
+        "verification_failed": {"message": "راستی‌آزمایی کنترل ناموفق بود ({code})"},
+        "volume_between_steps": {"message": "بلندی صدای فعلی بین دو گام 1 dB است؛ ابتدا آن را تنظیم کنید"},
+        "volume_expired": {"message": "درخواست بلندی صدا منقضی شد"},
+        "volume_invalidated": {"message": "درخواست بلندی صدا باطل شد"},
+        "volume_not_numeric": {"message": "بلندی صدا باید عدد باشد"},
+        "volume_outside_step": {"message": "بلندی صدا خارج از محدوده گام‌های 1 dB است"},
+        "volume_range": {"message": "از مقادیر با گام نیم دسی‌بل، از ‎-99 تا 0 استفاده کنید"},
+        "volume_step_mismatch": {"message": "مقدار هدف با گام بلندی صدای دستگاه مطابقت ندارد"},
+        "volume_under_mute": {"message": "تنظیم بلندی صدا هنگام بی‌صدا بودن می‌تواند دستگاه را از حالت بی‌صدا خارج کند"},
+        "volume_unmeasured": {"message": "بلندی صدا خارج از محدوده اندازه‌گیری‌شده است"},
+        "write_capacity": {"message": "ظرفیت نوشتن کافی نیست ({code})"},
+        "wrong_device": {"message": "دستگاه متصل با دستگاه انتخاب‌شده مطابقت ندارد ({code})"}
+    }
+}

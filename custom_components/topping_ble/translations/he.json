@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "אישור TOPPING DX5 II",
+                "description": "להוסיף את ה-DX5 II עם כתובת ה-Bluetooth {address}? יש לסגור קודם את אפליקציית TOPPING. Home Assistant רק קורא את מצב המכשיר, עד להפעלת השליטה במכשיר באפשרויות."
+            },
+            "user": {
+                "title": "בחירת TOPPING DX5 II",
+                "description": "יש לסגור קודם את אפליקציית TOPPING. Home Assistant רק קורא את מצב המכשיר, עד להפעלת השליטה במכשיר באפשרויות.",
+                "data": {
+                    "address": "מכשיר"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "המכשיר כבר נמצא בבדיקה. יש להמתין רגע ולנסות שוב.",
+            "device_unavailable": "המכשיר לא זמין. יש לוודא שהוא מופעל ובטווח של פרוקסי או מתאם Bluetooth.",
+            "incompatible_device": "המכשיר הזה לא עונה כמו DX5 II, או שחיבור ה-Bluetooth לא תומך בהודעות הדרושות לו. הפרטים נמצאים ביומן ניפוי הבאגים.",
+            "cannot_connect": "ההתחברות נכשלה, או שהחיבור אבד. יש לוודא שהמכשיר מופעל ובטווח, שאפליקציית TOPPING סגורה ושלפרוקסי ה-Bluetooth יש חיבור פנוי. לאחר מכן יש לנסות שוב.",
+            "response_timeout": "המכשיר לא ענה בזמן. אם הוא היה מנותק מהחשמל, יש להתחבר אליו פעם אחת עם אפליקציית TOPPING. לאחר מכן יש לסגור את האפליקציה, לוודא שהמכשיר בטווח ולנסות שוב.",
+            "unsupported_fragmentation": "המכשיר שלח תשובה שהשילוב הזה לא מבין. אם זה קורה שוב, יש לדווח על כך בצירוף יומן ניפוי הבאגים.",
+            "invalid_response": "המכשיר שלח מצב לא חוקי. יש לנסות שוב. אם זה קורה שוב, יש לדווח על כך בצירוף יומן ניפוי הבאגים.",
+            "cleanup_failed": "לא ניתן היה לסגור את חיבור ה-Bluetooth. יש להמתין דקה ולנסות שוב. אם זה לא עוזר, יש להפעיל מחדש את פרוקסי ה-Bluetooth."
+        },
+        "abort": {
+            "no_adapters": "אין מתאם Bluetooth זמין שמסוגל ליצור חיבורים פעילים.",
+            "no_devices": "לא נמצא DX5 II. יש לוודא שהוא מופעל ובטווח, ושאפליקציית TOPPING סגורה.",
+            "already_configured": "המכשיר הזה כבר מוגדר.",
+            "incompatible_device": "המכשיר אינו DX5 II.",
+            "no_connectable_path": "אין בטווח פרוקסי או מתאם Bluetooth שיכול להתחבר למכשיר הזה."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "הגדרות",
+                "description": "מגבלות עוצמת הקול חלות רק על שינויים שנעשים מ-Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "ניטור מופעל",
+                    "connection_mode": "סוג חיבור",
+                    "polling_mode": "מרווח בין בדיקות מצב",
+                    "control_enabled": "שליטה במכשיר",
+                    "loud_changes": "לאפשר שינויים שעלולים לטעון עוצמה גבוהה יותר",
+                    "max_volume_hpa_se": "מקסימום HPA SE (dB)",
+                    "max_volume_hpa_bal": "מקסימום HPA BAL (dB)",
+                    "max_volume_lo_se": "מקסימום LO SE (dB)",
+                    "max_volume_lo_bal": "מקסימום LO BAL (dB)",
+                    "max_volume_hpa_se_high": "מקסימום HPA SE, הגברה גבוהה (dB)",
+                    "max_volume_hpa_bal_high": "מקסימום HPA BAL, הגברה גבוהה (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "סצנות, זיכרון עוצמת הקול, מצב יציאת הקו, וגם שינויי כניסה או יציאה עם זיכרון עוצמת הקול, עלולים לטעון עוצמה גבוהה בהרבה מהנוכחית, למשל ‎-12.5 dB במקום ‎-90 dB. במסגרת המגבלות, המכשיר מושתק בזמן השינוי ונשאר מושתק אם העוצמה החדשה גבוהה מהמקסימום שהוגדר. ללא הגנה, העוצמה החדשה נשמעת מיד."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "יש להזין ערך בין ‎-99 לבין 0 dB, בצעדים של 0.5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "חיבור חדש בכל פעם",
+                "persistent": "חיבור קבוע"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 שניות",
+                "30_seconds": "30 שניות",
+                "60_seconds": "60 שניות"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "רק כשהמכשיר מושתק",
+                "limits": "בכל זמן, במסגרת מגבלות עוצמת הקול",
+                "any": "בכל זמן, ללא הגנה"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "הגדרת הבחירות המופעלות",
+            "description": "קובע אילו כניסות, יציאות, מסנני PCM, משבצות PEQ או פריסטים של Crossfeed יוצעו ב-DX5 II. יש לבחור כיעד את אחד מחיישני הבחירות המופעלות שלו. נדרשת שליטה במכשיר, והבחירה שבשימוש חייבת להישאר מופעלת.",
+            "fields": {
+                "choices": {
+                    "name": "בחירות",
+                    "description": "כל הבחירות שיש להפעיל. כל בחירה אחרת של חיישן היעד תושבת. יש להשתמש רק בבחירות של אותו חיישן, המפורטות במאפיין choices שלו."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "שליטה בהשתקה"},
+            "power_control": {"name": "שליטה בהפעלה"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "שלט רחוק"},
+            "input_options_control": {"name": "כניסה מופעלת {choice}"},
+            "output_options_control": {"name": "יציאה מופעלת {choice}"},
+            "pcm_options_control": {"name": "מסנן PCM מופעל {choice}"},
+            "peq_options_control": {"name": "משבצת PEQ מופעלת {choice}"},
+            "crossfeed_options_control": {"name": "פריסט Crossfeed מופעל {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "שליטה בעוצמת הקול"},
+            "balance_control": {"name": "איזון"}
+        },
+        "select": {
+            "input_control": {"name": "שליטה בכניסה"},
+            "output_control": {"name": "שליטה ביציאה"},
+            "brightness_type_control": {
+                "name": "בהירות התצוגה",
+                "state": {
+                    "low": "נמוכה",
+                    "medium": "בינונית",
+                    "high": "גבוהה"
+                }
+            },
+            "filter_control": {
+                "name": "מסנן PCM",
+                "state": {
+                    "f_1": "F-1: פאזה מינימלית (ברירת מחדל)",
+                    "f_2": "F-2: פאזה לינארית, דעיכה מהירה, Apodizing",
+                    "f_3": "F-3: פאזה לינארית, דעיכה מהירה",
+                    "f_4": "F-4: פאזה לינארית, דעיכה מהירה, אדווה נמוכה",
+                    "f_5": "F-5: פאזה לינארית, דעיכה איטית",
+                    "f_6": "F-6: פאזה מינימלית, דעיכה מהירה",
+                    "f_7": "F-7: פאזה מינימלית, דעיכה איטית",
+                    "f_8": "F-8: פאזה מינימלית, דעיכה איטית, דיספרסיה נמוכה"
+                }
+            },
+            "display_mode_control": {
+                "name": "מצב תצוגה",
+                "state": {
+                    "normal": "רגיל",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "ערכת הנושא של התצוגה",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "כתום",
+                    "peru": "Peru",
+                    "pea_green": "ירוק אפונה",
+                    "dark_khaki": "חאקי כהה",
+                    "rosy_brown": "חום ורדרד",
+                    "blue": "כחול",
+                    "purple_magic": "קסם סגול",
+                    "white": "לבן"
+                }
+            },
+            "polarity_control": {
+                "name": "קוטביות",
+                "state": {
+                    "normal": "רגילה",
+                    "inverted": "הפוכה"
+                }
+            },
+            "vu_meter_level_control": {"name": "רמת הייחוס של מד VU"},
+            "vu_display_mode_control": {
+                "name": "הצגת מד VU",
+                "state": {
+                    "all_on": "הכול מופעל",
+                    "normal_page": "עמוד רגיל",
+                    "fft_page": "עמוד FFT",
+                    "all_off": "הכול כבוי"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "השהיית עמעום המסך",
+                "state": {
+                    "never": "לעולם לא",
+                    "10_seconds": "10 שניות",
+                    "30_seconds": "30 שניות",
+                    "60_seconds": "60 שניות"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "סגנון עמעום המסך",
+                "state": {
+                    "show_input_only": "הצגת הכניסה בלבד",
+                    "completely_off": "כבוי לגמרי"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "הגברת אוזניות",
+                "state": {
+                    "low": "נמוכה",
+                    "high": "גבוהה"
+                }
+            },
+            "step_control": {"name": "שליטה בצעד עוצמת הקול"},
+            "peq_index_control": {"name": "משבצת PEQ"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "כבוי",
+                    "c_presets": "פריסטי C",
+                    "s_presets": "פריסטי S"
+                }
+            },
+            "convolution_control": {
+                "name": "פריסט C של Crossfeed",
+                "state": {
+                    "c1": "C1: חדר קטן",
+                    "c2": "C2: אולפן"
+                }
+            },
+            "simple_control": {
+                "name": "פריסט S של Crossfeed",
+                "state": {
+                    "s1": "S1: משופר",
+                    "s2": "S2: bs2b ברירת מחדל",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "שמע Bluetooth",
+                "state": {
+                    "off": "כבוי",
+                    "on": "מופעל",
+                    "bluetooth_input_only": "כניסת Bluetooth בלבד"
+                }
+            },
+            "usb_mode_control": {"name": "מצב USB"},
+            "power_trigger_control": {
+                "name": "טריגר הפעלה",
+                "state": {
+                    "signal": "אות",
+                    "12v": "12V",
+                    "off": "כבוי"
+                }
+            },
+            "trigger_out_control": {
+                "name": "יציאת טריגר",
+                "state": {
+                    "follow_power": "לפי מצב ההפעלה",
+                    "follow_line_out": "לפי יציאת הקו"
+                }
+            },
+            "language_control": {
+                "name": "שפת התצוגה",
+                "state": {
+                    "english": "אנגלית",
+                    "simplified_chinese": "סינית מפושטת",
+                    "japanese": "יפנית",
+                    "traditional_chinese": "סינית מסורתית"
+                }
+            },
+            "input_option_control": {
+                "name": "החלפת כניסה",
+                "state": {
+                    "auto_detect": "זיהוי אוטומטי",
+                    "manual_selection": "בחירה ידנית"
+                }
+            },
+            "spdif_select_control": {"name": "כניסת S/PDIF"},
+            "remote_mute_control": {
+                "name": "השתקה מהשלט הרחוק",
+                "state": {
+                    "device_mute": "השתקת המכשיר",
+                    "input_based": "לפי הכניסה"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "פעולת לחיצה על הכפתור הסיבובי",
+                "state": {
+                    "input_select": "בחירת כניסה",
+                    "output_select": "בחירת יציאה",
+                    "home": "דף הבית",
+                    "brightness": "בהירות",
+                    "dim_screen": "עמעום המסך",
+                    "mute": "השתקה",
+                    "peq": "PEQ",
+                    "power_trigger": "טריגר הפעלה",
+                    "pcm_filter": "מסנן PCM",
+                    "gain": "הגברה",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "הפעל/השהה",
+                    "previous_track": "רצועה קודמת"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "פעולת לחיצה כפולה על הכפתור הסיבובי",
+                "state": {
+                    "input_select": "בחירת כניסה",
+                    "output_select": "בחירת יציאה",
+                    "home": "דף הבית",
+                    "brightness": "בהירות",
+                    "dim_screen": "עמעום המסך",
+                    "mute": "השתקה",
+                    "peq": "PEQ",
+                    "power_trigger": "טריגר הפעלה",
+                    "pcm_filter": "מסנן PCM",
+                    "gain": "הגברה",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "הפעל/השהה",
+                    "previous_track": "רצועה קודמת"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "פעולת לחצן A בשלט הרחוק",
+                "state": {
+                    "input_select": "בחירת כניסה",
+                    "output_select": "בחירת יציאה",
+                    "home": "דף הבית",
+                    "brightness": "בהירות",
+                    "dim_screen": "עמעום המסך",
+                    "mute": "השתקה",
+                    "peq": "PEQ",
+                    "power_trigger": "טריגר הפעלה",
+                    "pcm_filter": "מסנן PCM",
+                    "gain": "הגברה",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "הפעל/השהה",
+                    "previous_track": "רצועה קודמת"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "פעולת לחצן B בשלט הרחוק",
+                "state": {
+                    "input_select": "בחירת כניסה",
+                    "output_select": "בחירת יציאה",
+                    "home": "דף הבית",
+                    "brightness": "בהירות",
+                    "dim_screen": "עמעום המסך",
+                    "mute": "השתקה",
+                    "peq": "PEQ",
+                    "power_trigger": "טריגר הפעלה",
+                    "pcm_filter": "מסנן PCM",
+                    "gain": "הגברה",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "הפעל/השהה",
+                    "previous_track": "רצועה קודמת"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "שליטה בזיכרון עוצמת הקול",
+                "state": {
+                    "follow_input": "לפי הכניסה",
+                    "follow_output": "לפי היציאה",
+                    "disabled": "מושבת"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "זיכרון PEQ",
+                "state": {
+                    "follow_input": "לפי הכניסה",
+                    "follow_output": "לפי היציאה",
+                    "disabled": "מושבת"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "זיכרון Crossfeed",
+                "state": {
+                    "follow_input": "לפי הכניסה",
+                    "follow_output": "לפי היציאה",
+                    "disabled": "מושבת"
+                }
+            },
+            "mode_control": {
+                "name": "מצב יציאת הקו",
+                "state": {
+                    "preamp": "קדם-מגבר",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "קריאת המצב"},
+            "reconnect": {"name": "התחברות מחדש"},
+            "scene_c1": {"name": "טעינת סצנה C1"},
+            "scene_c2": {"name": "טעינת סצנה C2"},
+            "button_a": {"name": "לחיצה על לחצן A בשלט הרחוק"},
+            "button_b": {"name": "לחיצה על לחצן B בשלט הרחוק"}
+        },
+        "binary_sensor": {
+            "power": {"name": "הפעלה"},
+            "mute": {"name": "השתקה"}
+        },
+        "sensor": {
+            "volume": {"name": "עוצמת הקול"},
+            "headphone_gain": {
+                "name": "הגברת אוזניות",
+                "state": {
+                    "low": "נמוכה",
+                    "high": "גבוהה"
+                }
+            },
+            "volume_raw": {"name": "עוצמת הקול (ערך גולמי)"},
+            "input": {"name": "כניסה"},
+            "input_code_raw": {"name": "קוד כניסה (ערך גולמי)"},
+            "output": {"name": "יציאה"},
+            "output_code_raw": {"name": "קוד יציאה (ערך גולמי)"},
+            "headphone_gain_code_raw": {"name": "קוד הגברת אוזניות (ערך גולמי)"},
+            "volume_step": {"name": "צעד עוצמת הקול"},
+            "volume_memory": {
+                "name": "זיכרון עוצמת הקול",
+                "state": {
+                    "follow_input": "לפי הכניסה",
+                    "follow_output": "לפי היציאה",
+                    "disabled": "מושבת"
+                }
+            },
+            "output_mode": {
+                "name": "מצב יציאה",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "כניסות מופעלות",
+                "state": {
+                    "none": "ללא"
+                }
+            },
+            "enabled_outputs": {
+                "name": "יציאות מופעלות",
+                "state": {
+                    "none": "ללא"
+                }
+            },
+            "enabled_filters": {
+                "name": "מסנני PCM מופעלים",
+                "state": {
+                    "none": "ללא"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "משבצות PEQ מופעלות",
+                "state": {
+                    "none": "ללא"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "פריסטים מופעלים של Crossfeed",
+                "state": {
+                    "none": "ללא"
+                }
+            },
+            "sampling_rate": {"name": "קצב דגימה"},
+            "peq_boost": {"name": "חיזוק מרבי של PEQ"},
+            "control_state": {
+                "name": "מצב השליטה",
+                "state": {
+                    "available": "זמינה",
+                    "disabled": "כבויה באפשרויות",
+                    "no_connection": "אין חיבור",
+                    "confirming": "ממתין לאישור",
+                    "standby": "המכשיר בהמתנה",
+                    "unsupported_firmware": "קושחה שלא נבדקה",
+                    "unsupported_setting": "הגדרה לא נתמכת"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "הפעלת aptX",
+                "state": {
+                    "off": "כבוי",
+                    "on": "מופעל"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "הפעלת שמע Bluetooth",
+                "state": {
+                    "off": "כבוי",
+                    "on": "מופעל",
+                    "bluetooth_input_only": "כניסת Bluetooth בלבד"
+                }
+            },
+            "balance_raw": {"name": "איזון (ערך גולמי)"},
+            "brightness_type_raw": {
+                "name": "סוג הבהירות",
+                "state": {
+                    "low": "נמוכה",
+                    "medium": "בינונית",
+                    "high": "גבוהה"
+                }
+            },
+            "bt_version_raw": {"name": "גרסת BT (ערך גולמי)"},
+            "convolution_raw": {
+                "name": "קונבולוציה",
+                "state": {
+                    "c1": "C1: חדר קטן",
+                    "c2": "C2: אולפן"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "מצב זיכרון Crossfeed",
+                "state": {
+                    "follow_input": "לפי הכניסה",
+                    "follow_output": "לפי היציאה",
+                    "disabled": "מושבת"
+                }
+            },
+            "crossfeed_options_raw": {"name": "אפשרויות Crossfeed (ערך גולמי)"},
+            "crossfeed_type_raw": {
+                "name": "סוג Crossfeed",
+                "state": {
+                    "off": "כבוי",
+                    "c_presets": "פריסטי C",
+                    "s_presets": "פריסטי S"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "רגישות זיהוי DC (ערך גולמי)"},
+            "dim_screen_timeout_raw": {
+                "name": "זמן עד עמעום המסך",
+                "state": {
+                    "never": "לעולם לא",
+                    "10_seconds": "10 שניות",
+                    "30_seconds": "30 שניות",
+                    "60_seconds": "60 שניות"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "סוג עמעום המסך",
+                "state": {
+                    "show_input_only": "הצגת הכניסה בלבד",
+                    "completely_off": "כבוי לגמרי"
+                }
+            },
+            "display_mode_raw": {
+                "name": "מצב תצוגה",
+                "state": {
+                    "normal": "רגיל",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "מסנן",
+                "state": {
+                    "f_1": "F-1: פאזה מינימלית (ברירת מחדל)",
+                    "f_2": "F-2: פאזה לינארית, דעיכה מהירה, Apodizing",
+                    "f_3": "F-3: פאזה לינארית, דעיכה מהירה",
+                    "f_4": "F-4: פאזה לינארית, דעיכה מהירה, אדווה נמוכה",
+                    "f_5": "F-5: פאזה לינארית, דעיכה איטית",
+                    "f_6": "F-6: פאזה מינימלית, דעיכה מהירה",
+                    "f_7": "F-7: פאזה מינימלית, דעיכה איטית",
+                    "f_8": "F-8: פאזה מינימלית, דעיכה איטית, דיספרסיה נמוכה"
+                }
+            },
+            "input_option_raw": {
+                "name": "אפשרות כניסה",
+                "state": {
+                    "auto_detect": "זיהוי אוטומטי",
+                    "manual_selection": "בחירה ידנית"
+                }
+            },
+            "input_options_raw": {"name": "אפשרויות כניסה (ערך גולמי)"},
+            "language_raw": {
+                "name": "שפה",
+                "state": {
+                    "english": "אנגלית",
+                    "simplified_chinese": "סינית מפושטת",
+                    "japanese": "יפנית",
+                    "traditional_chinese": "סינית מסורתית"
+                }
+            },
+            "mcu_version_raw": {"name": "גרסת MCU (ערך גולמי)"},
+            "mode_raw": {"name": "מצב (ערך גולמי)"},
+            "multifunction_double_key_raw": {
+                "name": "לחיצה כפולה על המקש הרב-תכליתי",
+                "state": {
+                    "input_select": "בחירת כניסה",
+                    "output_select": "בחירת יציאה",
+                    "home": "דף הבית",
+                    "brightness": "בהירות",
+                    "dim_screen": "עמעום המסך",
+                    "mute": "השתקה",
+                    "peq": "PEQ",
+                    "power_trigger": "טריגר הפעלה",
+                    "pcm_filter": "מסנן PCM",
+                    "gain": "הגברה",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "הפעל/השהה",
+                    "previous_track": "רצועה קודמת"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "מקש רב-תכליתי",
+                "state": {
+                    "input_select": "בחירת כניסה",
+                    "output_select": "בחירת יציאה",
+                    "home": "דף הבית",
+                    "brightness": "בהירות",
+                    "dim_screen": "עמעום המסך",
+                    "mute": "השתקה",
+                    "peq": "PEQ",
+                    "power_trigger": "טריגר הפעלה",
+                    "pcm_filter": "מסנן PCM",
+                    "gain": "הגברה",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "הפעל/השהה",
+                    "previous_track": "רצועה קודמת"
+                }
+            },
+            "output_options_raw": {"name": "אפשרויות יציאה (ערך גולמי)"},
+            "pcm_options_raw": {"name": "אפשרויות PCM (ערך גולמי)"},
+            "peq_memory_mode_raw": {
+                "name": "מצב זיכרון PEQ",
+                "state": {
+                    "follow_input": "לפי הכניסה",
+                    "follow_output": "לפי היציאה",
+                    "disabled": "מושבת"
+                }
+            },
+            "peq_options_raw": {"name": "אפשרויות PEQ (ערך גולמי)"},
+            "polarity_raw": {
+                "name": "קוטביות",
+                "state": {
+                    "normal": "רגילה",
+                    "inverted": "הפוכה"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "טריגר הפעלה",
+                "state": {
+                    "signal": "אות",
+                    "12v": "12V",
+                    "off": "כבוי"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "פעולת מקש A בשלט הרחוק",
+                "state": {
+                    "input_select": "בחירת כניסה",
+                    "output_select": "בחירת יציאה",
+                    "home": "דף הבית",
+                    "brightness": "בהירות",
+                    "dim_screen": "עמעום המסך",
+                    "mute": "השתקה",
+                    "peq": "PEQ",
+                    "power_trigger": "טריגר הפעלה",
+                    "pcm_filter": "מסנן PCM",
+                    "gain": "הגברה",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "הפעל/השהה",
+                    "previous_track": "רצועה קודמת"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "פעולת מקש B בשלט הרחוק",
+                "state": {
+                    "input_select": "בחירת כניסה",
+                    "output_select": "בחירת יציאה",
+                    "home": "דף הבית",
+                    "brightness": "בהירות",
+                    "dim_screen": "עמעום המסך",
+                    "mute": "השתקה",
+                    "peq": "PEQ",
+                    "power_trigger": "טריגר הפעלה",
+                    "pcm_filter": "מסנן PCM",
+                    "gain": "הגברה",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "הפעל/השהה",
+                    "previous_track": "רצועה קודמת"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "הפעלת השלט הרחוק",
+                "state": {
+                    "off": "כבוי",
+                    "on": "מופעל"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "השתקה מהשלט הרחוק",
+                "state": {
+                    "device_mute": "השתקת המכשיר",
+                    "input_based": "לפי הכניסה"
+                }
+            },
+            "sampling_raw": {"name": "דגימה (ערך גולמי)"},
+            "simple_raw": {
+                "name": "פשוט",
+                "state": {
+                    "s1": "S1: משופר",
+                    "s2": "S2: bs2b ברירת מחדל",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "בחירת S/PDIF"},
+            "step_raw": {"name": "צעד (ערך גולמי)"},
+            "theme_raw": {
+                "name": "ערכת נושא",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "כתום",
+                    "peru": "Peru",
+                    "pea_green": "ירוק אפונה",
+                    "dark_khaki": "חאקי כהה",
+                    "rosy_brown": "חום ורדרד",
+                    "blue": "כחול",
+                    "purple_magic": "קסם סגול",
+                    "white": "לבן"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "הגדרת יציאת הטריגר",
+                "state": {
+                    "follow_power": "לפי מצב ההפעלה",
+                    "follow_line_out": "לפי יציאת הקו"
+                }
+            },
+            "usb_mode_raw": {"name": "מצב USB"},
+            "volume_memory_mode_raw": {"name": "מצב זיכרון עוצמת הקול (ערך גולמי)"},
+            "vu_display_mode_raw": {
+                "name": "מצב הצגת VU",
+                "state": {
+                    "all_on": "הכול מופעל",
+                    "normal_page": "עמוד רגיל",
+                    "fft_page": "עמוד FFT",
+                    "all_off": "הכול כבוי"
+                }
+            },
+            "vu_meter_level_raw": {"name": "רמת מד VU"},
+            "xmos_version_raw": {"name": "גרסת XMOS (ערך גולמי)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "פעולת שליטה אחרת פעילה ({code})"},
+        "active_request": {"message": "בקשת מצב אחרת פעילה ({code})"},
+        "active_route_disabled": {"message": "הניתוב הפעיל מושבת: {field}"},
+        "active_transaction": {"message": "טרנזקציה אחרת פעילה ({code})"},
+        "also_cleanup_failed": {"message": "{error}; ניקוי החיבור נכשל (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "מאפייני שליטה (characteristics) חסרים או לא חד-משמעיים ({code})"},
+        "authorisation_ended": {"message": "הרשאת השליטה הסתיימה ({code})"},
+        "balance_step": {"message": "יש להשתמש בערכים בצעדים של חצי דציבל, בין ‎-9.5 לבין 9.5"},
+        "button_changed": {"message": "הפעולה של הלחצן הזה השתנתה"},
+        "c_presets_inactive": {"message": "פריסטי C אינם פעילים"},
+        "characteristic_properties": {"message": "תכונות לא נתמכות של מאפיין (characteristic) ({code})"},
+        "choice_in_use": {"message": "לא ניתן להשבית את הבחירה שבשימוש; יש לשנות אותה קודם"},
+        "choice_in_use_unknown": {"message": "הבחירה שבשימוש לא ידועה, ולכן לא ניתן להשבית אף בחירה"},
+        "cleanup_failed": {"message": "ניקוי החיבור נכשל ({code})"},
+        "configure_both_limits": {"message": "יש להגדיר את מגבלות עוצמת הקול של שתי היציאות"},
+        "configure_high_gain_limit": {"message": "יש להגדיר את מגבלת עוצמת הקול בהגברה גבוהה עבור היציאה הפעילה"},
+        "configure_limit": {"message": "יש להגדיר את מגבלת עוצמת הקול עבור היציאה הפעילה"},
+        "configure_output_limit": {"message": "יש להגדיר את מגבלת עוצמת הקול של {output}"},
+        "control_busy": {"message": "השליטה במכשיר לא זמינה או תפוסה"},
+        "control_cancelled": {"message": "בקשת השליטה בוטלה"},
+        "control_expired": {"message": "פג תוקף הבקשה לשליטה במכשיר"},
+        "control_in_progress": {"message": "בקשה אחרת לשליטה במכשיר נמצאת בביצוע"},
+        "control_unavailable": {"message": "השליטה במכשיר לא זמינה"},
+        "dac_action": {"message": "לא אומת שהפעולה הזו בטוחה במצב DAC קבוע"},
+        "dac_configuration": {"message": "תצורת השליטה במצב DAC קבוע לא נתמכת"},
+        "dac_input_change": {"message": "לא אומת שמעבר הכניסה הזה בטוח במצב DAC"},
+        "dac_limits": {"message": "מצב DAC דורש מגבלה של 0 dB ביציאות הקו ואיזון במרכז"},
+        "dac_output": {"message": "היציאה לא נתמכת במצב DAC קבוע"},
+        "dac_output_change": {"message": "לא אומת שמעבר היציאה הזה בטוח במצב DAC"},
+        "dac_requirements": {"message": "מצב DAC דורש כניסת USB או OPT, יציאת קו מאוזנת, הגברה נמוכה, צעדים של 0.5 dB וזיכרון עוצמת קול מושבת"},
+        "dac_setting": {"message": "לא אומת שבטוח לשנות את ההגדרה הזו במצב DAC קבוע"},
+        "dac_volume": {"message": "ליציאת DAC קבועה אין שליטה בעוצמת הקול"},
+        "device_changed": {"message": "המכשיר השתנה מאז הבקשה"},
+        "device_disconnected": {"message": "המכשיר התנתק ({code})"},
+        "device_unavailable": {"message": "המכשיר לא זמין ({code})"},
+        "dropped": {"message": "לא נשלח, כי השינוי שלפניו נכשל"},
+        "enabled_choices_unknown": {"message": "הבחירות המופעלות לא ידועות"},
+        "entry_stopping": {"message": "רשומת המכשיר נמצאת בתהליך עצירה"},
+        "expired_before_sending": {"message": "פג תוקף הבקשה לפני שנשלחה, כי ההתחברות נמשכה זמן רב מדי. שום דבר לא השתנה"},
+        "high_gain_routing": {"message": "לא אומת שבטוח לשנות ניתוב בהגברה גבוהה עם זיכרון עוצמת הקול"},
+        "inconsistent_identity": {"message": "הזהות של המכשיר המוגדר אינה עקבית"},
+        "input_after_dac": {"message": "אחרי מצב DAC, שינוי כניסה אוטומטי עלול לשחזר עוצמת קול גבוהה יותר"},
+        "input_volume_memory": {"message": "זיכרון עוצמת הקול פועל לפי הכניסה בזמן שהמכשיר מחליף כניסות אוטומטית, וזה עלול לשחזר עוצמת קול גבוהה יותר"},
+        "invalid_response": {"message": "תשובה לא חוקית מהמכשיר ({code})"},
+        "invalid_volume": {"message": "עוצמת קול לא חוקית"},
+        "keeps_mute": {"message": "התבקשה השתקה"},
+        "last_choice": {"message": "לפחות בחירה אחת של {entity_id} חייבת להישאר מופעלת"},
+        "limit_exceeded": {"message": "עוצמת הקול המבוקשת חורגת מהמקסימום שהוגדר"},
+        "loud_change": {"message": "השינוי הזה עלול לטעון עוצמה גבוהה יותר: יש להשתיק קודם את המכשיר, או לשנות באפשרויות השילוב מתי מותרים שינויים שמגבירים את העוצמה"},
+        "maybe_still_muted": {"message": "ייתכן שהמכשיר עדיין מושתק: {error}"},
+        "missing_address": {"message": "חסרה הכתובת של המכשיר המוגדר"},
+        "missing_service": {"message": "שירות השליטה חסר ({code})"},
+        "monitoring_failed": {"message": "הניטור הקבוע נכשל ({code})"},
+        "mute_blocks_volume": {"message": "התבקשה השתקה, ולכן לא ניתן לשנות את עוצמת הקול"},
+        "mute_or_standby_requested": {"message": "התבקשה השתקה או מעבר למצב המתנה ({code})"},
+        "mute_requested": {"message": "התבקשה השתקה, ולכן השינוי הזה לא נשלח"},
+        "muted_routing": {"message": "לא אומת שבטוח לשנות ניתוב כשהמכשיר מושתק בתצורה הזו"},
+        "muted_wake": {"message": "לא אומת שבטוח להפעיל ממצב המתנה כשהמכשיר מושתק בתצורה הזו"},
+        "no_choices": {"message": "אין ל-{entity_id} בחירות להפעלה; יש לבחור אחד מחיישני הבחירות המופעלות: כניסות, יציאות, מסנני PCM, משבצות PEQ או פריסטים של Crossfeed"},
+        "no_session": {"message": "אין session מוכן ({code})"},
+        "operation_cancelled": {"message": "פעולת ה-Bluetooth בוטלה ({code})"},
+        "previous_cleanup_failed": {"message": "ניקוי החיבור הקודם נכשל ({code})"},
+        "reconciliation_pending": {"message": "התאמת המצב ממתינה לביצוע ({code})"},
+        "response_timeout": {"message": "תם הזמן לתשובת המכשיר ({code})"},
+        "retrieval_active": {"message": "קריאת המצב עדיין פעילה ({code})"},
+        "route_disabled": {"message": "הניתוב המבוקש מושבת"},
+        "route_volume_memory": {"message": "עוצמת הקול או ההגברה של היעד עלולות להיות משוחזרות מהזיכרון"},
+        "s_presets_inactive": {"message": "פריסטי S אינם פעילים"},
+        "safety_status_expired": {"message": "פג תוקף מצב הבטיחות של השליטה ({code})"},
+        "session_changed": {"message": "ה-session השתנה ({code})"},
+        "session_ended": {"message": "ה-session של Bluetooth הסתיים ({code})"},
+        "session_lost": {"message": "ה-session הראשוני אבד ({code})"},
+        "setting_under_mute": {"message": "לא אומת שבטוח לשנות את ההגדרה הזו כשהמכשיר מושתק"},
+        "standby_requested": {"message": "לא נשלח, כי התבקש מעבר למצב המתנה"},
+        "status_deadline": {"message": "חלף המועד האחרון לקבלת המצב הראשוני ({code})"},
+        "status_retrieval_active": {"message": "קריאת המצב עדיין פעילה"},
+        "stays_muted": {"message": "המכשיר נשאר מושתק: {error}"},
+        "too_many_waiting": {"message": "יותר מדי שינויים ממתינים"},
+        "transaction_failed": {"message": "טרנזקציית ה-Bluetooth נכשלה ({code})"},
+        "transition_not_confirmed": {"message": "שינוי מצב ההפעלה לא אושר ({code})"},
+        "unexpected_model": {"message": "דגם מכשיר לא צפוי ({code})"},
+        "unexpected_setting": {"message": "הגדרת שליטה לא צפויה: {field} (צפוי {expected}, דווח {reported})"},
+        "unknown_button_function": {"message": "הפעולה של הלחצן הזה לא ידועה"},
+        "unknown_choice": {"message": "אין ל-{entity_id} בחירה {unknown}; יש להשתמש ב-{choices}"},
+        "unknown_level": {"message": "העוצמה שתתקבל לא ידועה"},
+        "unknown_option": {"message": "אין ל-{entity_id} אפשרות {option}"},
+        "unknown_routes": {"message": "אפשרויות הניתוב המופעלות לא ידועות"},
+        "unknown_setting": {"message": "ההגדרה הנוכחית לא ידועה"},
+        "unknown_volume": {"message": "עוצמת הקול או הצעד שלה לא ידועים"},
+        "unknown_volume_step": {"message": "צעד עוצמת הקול לא ידוע"},
+        "unsupported_request": {"message": "פקודה או ערך לא נתמכים"},
+        "unsupported_setting": {"message": "הגדרת שליטה לא נתמכת: {field}"},
+        "verification_failed": {"message": "אימות השליטה נכשל ({code})"},
+        "volume_between_steps": {"message": "עוצמת הקול הנוכחית נמצאת בין שני צעדים של 1 dB; יש לכוונן אותה קודם"},
+        "volume_expired": {"message": "פג תוקף הבקשה לעוצמת הקול"},
+        "volume_invalidated": {"message": "הבקשה לעוצמת הקול אינה תקפה עוד"},
+        "volume_not_numeric": {"message": "עוצמת הקול חייבת להיות מספר"},
+        "volume_outside_step": {"message": "עוצמת הקול מחוץ לטווח הצעדים של 1 dB"},
+        "volume_range": {"message": "יש להשתמש בערכים בצעדים של חצי דציבל, בין ‎-99 לבין 0"},
+        "volume_step_mismatch": {"message": "ערך היעד לא מתאים לצעד עוצמת הקול של המכשיר"},
+        "volume_under_mute": {"message": "כוונון עוצמת הקול כשהמכשיר מושתק עלול לבטל את ההשתקה"},
+        "volume_unmeasured": {"message": "עוצמת הקול מחוץ לטווח שנמדד"},
+        "write_capacity": {"message": "קיבולת הכתיבה לא מספיקה ({code})"},
+        "wrong_device": {"message": "המכשיר המחובר לא תואם למכשיר שנבחר ({code})"}
+    }
+}

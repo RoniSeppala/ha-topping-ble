@@ -1,0 +1,105 @@
+{
+    "unknown": "לא ידוע",
+    "unconfirmed": "ממתין לאישור",
+    "power": "הפעלה",
+    "powerOff": "בהמתנה",
+    "volume": "עוצמת הקול",
+    "volumeUp": "הגברת עוצמת הקול",
+    "volumeDown": "הנמכת עוצמת הקול",
+    "mute": "השתקה",
+    "muted": "מושתק",
+    "muteUnknown": "השתקה: לא ידוע",
+    "input": "כניסה",
+    "output": "יציאה",
+    "card": {
+        "name": "TOPPING BLE",
+        "description": "שולט ב-TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING BLE קומפקטי",
+        "description": "הפעלה, עוצמת הקול, כניסה ויציאה במעט מקום."
+    },
+    "mediumCard": {
+        "name": "TOPPING BLE בינוני",
+        "description": "מוסיף את ה-PEQ עם העקומה שלו, הגברה גבוהה ו-Crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING BLE מורחב",
+        "description": "לוח שליטה מלא עם חוגת עוצמת קול והגדרות צליל ותצוגה."
+    },
+    "dialCard": {
+        "name": "TOPPING BLE חוגה",
+        "description": "חוגת עוצמת קול גדולה עם הפעלה והשתקה."
+    },
+    "remoteCard": {
+        "name": "TOPPING BLE שלט רחוק",
+        "description": "פועל כמו שלט רחוק, עם הלחצנים A, B, C1 ו-C2."
+    },
+    "offline": "לא מחובר",
+    "unavailable": "לא זמין",
+    "tuning": "כוונון שמע",
+    "sound": "צליל ו-DSP",
+    "peq": "PEQ",
+    "peqProfile": "פרופיל PEQ",
+    "preset": "פריסט",
+    "on": "מופעל",
+    "off": "כבוי",
+    "curve": "עקומת PEQ מחושבת",
+    "curveOf": "עקומת PEQ מחושבת, בין {lowest} לבין {highest}",
+    "left": "שמאל",
+    "right": "ימין",
+    "gain": "הגברה",
+    "highGain": "הגברה גבוהה",
+    "crossfeed": "Crossfeed",
+    "filter": "מסנן PCM",
+    "display": "תצוגה",
+    "theme": "ערכת נושא: {name}",
+    "brightness": "בהירות התצוגה",
+    "peqName": "{name} ({slot})",
+    "peqNames": "שמות משבצות ה-PEQ",
+    "actions": {
+        "title": "לחצני השלט הרחוק",
+        "scene": "סצנה",
+        "hint": "סצנה נמשכת כחמש שניות. ייתכן שלחיצה תידחה, כי היא עלולה לטעון עוצמה גבוהה יותר.",
+        "pressing": "ממתינים שהמכשיר יבצע את פעולת הלחצן.",
+        "recalling": "המכשיר טוען את הסצנה. זה נמשך חמש שניות או יותר. עד אז רק ההשתקה פועלת.",
+        "dacMode": "לא ניתן להשתמש בלחצנים האלה כל עוד מצב יציאת הקו הוא DAC.",
+        "unknownFunction": "לא ניתן להשתמש בלחצן כל עוד הפעולה שלו לא ידועה."
+    },
+    "choices": "בחירות במכשיר",
+    "choicesHint": "רק הבחירות המסומנות מוצעות בכרטיס הזה, בכפתור הסיבובי ובשלט הרחוק.",
+    "choiceInUse": "הבחירה הזו בשימוש, ולכן לא ניתן לכבות אותה",
+    "choiceGroups": {
+        "enabledInputs": "כניסות",
+        "enabledOutputs": "יציאות",
+        "enabledPeqSlots": "משבצות PEQ",
+        "enabledFilters": "מסנני PCM",
+        "enabledCrossfeed": "פריסטים של Crossfeed"
+    },
+    "form": {
+        "device_id": "מכשיר",
+        "name": "שם"
+    },
+    "hint": {
+        "noDevice": "יש לבחור מכשיר TOPPING בהגדרות הכרטיס הזה.",
+        "notFound": "המכשיר שנבחר לא נמצא, או שאין לו ישויות של TOPPING BLE."
+    },
+    "notice": {
+        "disconnected": "אין חיבור ל-Home Assistant. ייתכן שהערכים לא מעודכנים.",
+        "unreachable": "הניטור כבוי, או שלא ניתן להגיע למכשיר.",
+        "muted": "לא ניתן לשנות את עוצמת הקול כל עוד המכשיר מושתק.",
+        "fixedVolume": "עוצמת הקול קבועה, כי מצב יציאת הקו הוא DAC.",
+        "noLimit": "ניתן רק להנמיך את עוצמת הקול, עד להגדרת עוצמת קול מרבית באפשרויות של TOPPING BLE.",
+        "unavailable": "חלק מהפקדים לא זמינים כרגע.",
+        "unknownState": "לא ניתן לשלוט במכשיר כרגע."
+    },
+    "controlState": {
+        "disabled": "כדי לשלוט במכשיר, יש להפעיל את ״שליטה במכשיר״ באפשרויות של TOPPING BLE.",
+        "no_connection": "אין חיבור למכשיר.",
+        "confirming": "ממתינים שהמכשיר יאשר שינוי.",
+        "standby": "המכשיר בהמתנה. יש להפעיל אותו כדי להשתמש בפקדים האחרים.",
+        "unsupported_firmware": "השליטה לא נבדקה עם הקושחה של המכשיר הזה, ולכן היא נשארת כבויה.",
+        "unsupported_setting": "השליטה לא נתמכת עם ההגדרות הנוכחיות של המכשיר."
+    },
+    "unsupportedSetting": "השליטה לא נתמכת עם ההגדרות הנוכחיות של המכשיר: {detail}"
+}

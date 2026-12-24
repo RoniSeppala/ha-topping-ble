@@ -1,0 +1,105 @@
+{
+    "unknown": "未知",
+    "unconfirmed": "正在等待確認",
+    "power": "電源",
+    "powerOff": "待命",
+    "volume": "音量",
+    "volumeUp": "調高音量",
+    "volumeDown": "調低音量",
+    "mute": "靜音",
+    "muted": "已靜音",
+    "muteUnknown": "靜音：未知",
+    "input": "輸入",
+    "output": "輸出",
+    "card": {
+        "name": "TOPPING BLE",
+        "description": "控制 TOPPING DX5 II。"
+    },
+    "compactCard": {
+        "name": "TOPPING BLE 精簡型",
+        "description": "以極小的空間提供電源、音量、輸入和輸出。"
+    },
+    "mediumCard": {
+        "name": "TOPPING BLE 中型",
+        "description": "增加 PEQ 及其曲線、高增益和交叉饋送。"
+    },
+    "expandedCard": {
+        "name": "TOPPING BLE 擴充型",
+        "description": "完整的控制介面，包含音量轉盤、聲音和螢幕設定。"
+    },
+    "dialCard": {
+        "name": "TOPPING BLE 轉盤",
+        "description": "大型音量轉盤，附電源和靜音。"
+    },
+    "remoteCard": {
+        "name": "TOPPING BLE 遙控器",
+        "description": "使用方式如同遙控器，具有按鈕 A、B、C1 和 C2。"
+    },
+    "offline": "未連線",
+    "unavailable": "不可用",
+    "tuning": "音訊調校",
+    "sound": "聲音與 DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ 設定檔",
+    "preset": "預置",
+    "on": "開啟",
+    "off": "關閉",
+    "curve": "計算得出的 PEQ 曲線",
+    "curveOf": "計算得出的 PEQ 曲線，介於 {lowest} 和 {highest} 之間",
+    "left": "左",
+    "right": "右",
+    "gain": "增益",
+    "highGain": "高增益",
+    "crossfeed": "交叉饋送",
+    "filter": "PCM 濾波器",
+    "display": "螢幕",
+    "theme": "主題：{name}",
+    "brightness": "螢幕亮度",
+    "peqName": "{name}（{slot}）",
+    "peqNames": "PEQ 儲位名稱",
+    "actions": {
+        "title": "遙控器按鈕",
+        "scene": "場景",
+        "hint": "場景大約需要五秒。按鈕操作可能會遭到拒絕，因為它可能恢復更大的音量。",
+        "pressing": "正在等待裝置執行按鈕的功能。",
+        "recalling": "裝置正在載入場景。這需要五秒或更久。在此之前，只有靜音可以使用。",
+        "dacMode": "線路輸出模式為 DAC 時，無法使用這些按鈕。",
+        "unknownFunction": "按鈕功能未知時，無法使用該按鈕。"
+    },
+    "choices": "裝置上的可選項目",
+    "choicesHint": "此面板、旋鈕和遙控器僅提供已標記的可選項目。",
+    "choiceInUse": "此可選項目正在使用中，因此無法關閉",
+    "choiceGroups": {
+        "enabledInputs": "輸入",
+        "enabledOutputs": "輸出",
+        "enabledPeqSlots": "PEQ 儲位",
+        "enabledFilters": "PCM 濾波器",
+        "enabledCrossfeed": "交叉饋送預置"
+    },
+    "form": {
+        "device_id": "裝置",
+        "name": "名稱"
+    },
+    "hint": {
+        "noDevice": "請在此面板的設定中選擇一台 TOPPING 裝置。",
+        "notFound": "找不到所選的裝置，或該裝置沒有 TOPPING BLE 實體。"
+    },
+    "notice": {
+        "disconnected": "未連線至 Home Assistant。這些數值可能已過時。",
+        "unreachable": "監測已關閉，或無法連線至裝置。",
+        "muted": "裝置靜音時無法變更音量。",
+        "fixedVolume": "音量固定，因為線路輸出模式為 DAC。",
+        "noLimit": "在 TOPPING BLE 的選項中設定最大音量之前，音量只能調低。",
+        "unavailable": "部分控制功能目前不可用。",
+        "unknownState": "目前無法控制裝置。"
+    },
+    "controlState": {
+        "disabled": "若要控制裝置，請在 TOPPING BLE 的選項中開啟「裝置控制」。",
+        "no_connection": "未連線至裝置。",
+        "confirming": "正在等待裝置確認變更。",
+        "standby": "裝置處於待命狀態。請開啟裝置以使用其他控制功能。",
+        "unsupported_firmware": "控制功能尚未以此裝置的韌體進行測試，因此保持關閉。",
+        "unsupported_setting": "裝置目前的設定不支援控制。"
+    },
+    "unsupportedSetting": "裝置目前的設定不支援控制：{detail}"
+}

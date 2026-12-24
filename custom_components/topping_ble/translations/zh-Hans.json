@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "确认 TOPPING DX5 II",
+                "description": "要添加蓝牙地址为 {address} 的 DX5 II 吗？请先关闭 TOPPING 应用。在您于选项中启用设备控制之前，Home Assistant 只会读取设备的状态。"
+            },
+            "user": {
+                "title": "选择 TOPPING DX5 II",
+                "description": "请先关闭 TOPPING 应用。在您于选项中启用设备控制之前，Home Assistant 只会读取设备的状态。",
+                "data": {
+                    "address": "设备"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "正在检查该设备。请稍等片刻，然后重试。",
+            "device_unavailable": "设备不可用。请检查设备是否已开机，并且在蓝牙代理或适配器的范围内。",
+            "incompatible_device": "此设备的响应与 DX5 II 不符，或者蓝牙连接不支持所需的消息。详细信息请参阅调试日志。",
+            "cannot_connect": "无法连接，或连接已断开。请检查设备是否已开机并在范围内、TOPPING 应用是否已关闭，以及蓝牙代理是否有空闲连接。然后重试。",
+            "response_timeout": "设备未及时响应。如果设备曾经断电，请先用 TOPPING 应用连接一次。然后关闭该应用，检查设备是否在范围内，再重试。",
+            "unsupported_fragmentation": "设备发送了此集成无法理解的响应。如果再次发生，请附上调试日志进行报告。",
+            "invalid_response": "设备发送了无效的状态。请重试。如果再次发生，请附上调试日志进行报告。",
+            "cleanup_failed": "无法关闭蓝牙连接。请等待一分钟，然后重试。如果仍然无效，请重启蓝牙代理。"
+        },
+        "abort": {
+            "no_adapters": "没有支持主动连接的蓝牙适配器可用。",
+            "no_devices": "未找到 DX5 II。请检查设备是否已开机并在范围内，以及 TOPPING 应用是否已关闭。",
+            "already_configured": "此设备已配置。",
+            "incompatible_device": "该设备不是 DX5 II。",
+            "no_connectable_path": "范围内没有可以连接到此设备的蓝牙代理或适配器。"
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "设置",
+                "description": "音量限制仅适用于从 Home Assistant 进行的更改。",
+                "data": {
+                    "monitoring_enabled": "启用监测",
+                    "connection_mode": "连接模式",
+                    "polling_mode": "轮询间隔",
+                    "control_enabled": "设备控制",
+                    "loud_changes": "允许可能恢复更大音量的更改",
+                    "max_volume_hpa_se": "HPA SE 最大音量（dB）",
+                    "max_volume_hpa_bal": "HPA BAL 最大音量（dB）",
+                    "max_volume_lo_se": "LO SE 最大音量（dB）",
+                    "max_volume_lo_bal": "LO BAL 最大音量（dB）",
+                    "max_volume_hpa_se_high": "HPA SE 最大音量，高增益（dB）",
+                    "max_volume_hpa_bal_high": "HPA BAL 最大音量，高增益（dB）"
+                },
+                "data_description": {
+                    "loud_changes": "场景、音量记忆、线路输出模式，以及启用音量记忆时的输入或输出更改，都可能恢复远高于当前的音量，例如 -12.5 dB 而不是 -90 dB。选择“随时，在音量限制内”时，设备会在更改期间静音；如果新音量高于您设置的最大音量，设备会保持静音。选择“随时，无保护”时，会立即以新音量发声。"
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "请输入 -99 到 0 dB 之间的值，步长为 0.5。"}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "每次新建连接",
+                "persistent": "持久连接"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 秒",
+                "30_seconds": "30 秒",
+                "60_seconds": "60 秒"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "仅在静音时",
+                "limits": "随时，在音量限制内",
+                "any": "随时，无保护"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "设置已启用的可选项",
+            "description": "设置 DX5 II 提供哪些输入、输出、PCM 滤波器、PEQ 槽位或交叉馈送预设。请将该设备的某个已启用可选项传感器作为目标。需要开启设备控制，并且正在使用的可选项必须保持启用。",
+            "fields": {
+                "choices": {
+                    "name": "可选项",
+                    "description": "所有要启用的可选项。目标传感器的其他可选项都会被禁用。请仅使用该传感器的可选项，它们列在其 choices 属性中。"
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "静音控制"},
+            "power_control": {"name": "电源控制"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "遥控器"},
+            "input_options_control": {"name": "启用输入 {choice}"},
+            "output_options_control": {"name": "启用输出 {choice}"},
+            "pcm_options_control": {"name": "PCM 滤波器可选范围 {choice}"},
+            "peq_options_control": {"name": "PEQ 可选范围 {choice}"},
+            "crossfeed_options_control": {"name": "交叉馈送可选范围 {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "音量控制"},
+            "balance_control": {"name": "左右平衡"}
+        },
+        "select": {
+            "input_control": {"name": "输入控制"},
+            "output_control": {"name": "输出控制"},
+            "brightness_type_control": {
+                "name": "屏幕亮度",
+                "state": {
+                    "low": "低",
+                    "medium": "中",
+                    "high": "高"
+                }
+            },
+            "filter_control": {
+                "name": "PCM 滤波器",
+                "state": {
+                    "f_1": "F-1：最小相位（默认）",
+                    "f_2": "F-2：线性相位快速滚降切趾",
+                    "f_3": "F-3：线性相位快速滚降",
+                    "f_4": "F-4：线性相位快速滚降低纹波",
+                    "f_5": "F-5：线性相位慢速滚降",
+                    "f_6": "F-6：最小相位快速滚降",
+                    "f_7": "F-7：最小相位慢速滚降",
+                    "f_8": "F-8：最小相位慢速滚降低色散"
+                }
+            },
+            "display_mode_control": {
+                "name": "显示模式",
+                "state": {
+                    "normal": "常规",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "屏幕主题",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "橙色",
+                    "peru": "Peru",
+                    "pea_green": "豆绿色",
+                    "dark_khaki": "深卡其色",
+                    "rosy_brown": "玫瑰棕色",
+                    "blue": "蓝色",
+                    "purple_magic": "紫色魔法",
+                    "white": "白色"
+                }
+            },
+            "polarity_control": {
+                "name": "极性",
+                "state": {
+                    "normal": "正常",
+                    "inverted": "反相"
+                }
+            },
+            "vu_meter_level_control": {"name": "VU 表参考电平"},
+            "vu_display_mode_control": {
+                "name": "VU 表显示",
+                "state": {
+                    "all_on": "全部开启",
+                    "normal_page": "常规页面",
+                    "fft_page": "FFT 页面",
+                    "all_off": "全部关闭"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "屏幕变暗延迟",
+                "state": {
+                    "never": "从不",
+                    "10_seconds": "10 秒",
+                    "30_seconds": "30 秒",
+                    "60_seconds": "60 秒"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "屏幕变暗方式",
+                "state": {
+                    "show_input_only": "仅显示输入",
+                    "completely_off": "完全关闭"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "耳机增益",
+                "state": {
+                    "low": "低",
+                    "high": "高"
+                }
+            },
+            "step_control": {"name": "音量步长控制"},
+            "peq_index_control": {"name": "PEQ 槽位"},
+            "crossfeed_type_control": {
+                "name": "交叉馈送",
+                "state": {
+                    "off": "关闭",
+                    "c_presets": "C 预设",
+                    "s_presets": "S 预设"
+                }
+            },
+            "convolution_control": {
+                "name": "交叉馈送 C 预设",
+                "state": {
+                    "c1": "C1：小房间",
+                    "c2": "C2：录音室"
+                }
+            },
+            "simple_control": {
+                "name": "交叉馈送 S 预设",
+                "state": {
+                    "s1": "S1：改进型",
+                    "s2": "S2：bs2b-默认",
+                    "s3": "S3：bs2b-ChuMoy",
+                    "s4": "S4：bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "蓝牙音频",
+                "state": {
+                    "off": "关闭",
+                    "on": "开启",
+                    "bluetooth_input_only": "仅蓝牙输入"
+                }
+            },
+            "usb_mode_control": {"name": "USB 模式"},
+            "power_trigger_control": {
+                "name": "开机触发",
+                "state": {
+                    "signal": "信号",
+                    "12v": "12V",
+                    "off": "关闭"
+                }
+            },
+            "trigger_out_control": {
+                "name": "触发输出",
+                "state": {
+                    "follow_power": "跟随电源",
+                    "follow_line_out": "跟随线路输出"
+                }
+            },
+            "language_control": {
+                "name": "屏幕语言",
+                "state": {
+                    "english": "英语",
+                    "simplified_chinese": "简体中文",
+                    "japanese": "日语",
+                    "traditional_chinese": "繁体中文"
+                }
+            },
+            "input_option_control": {
+                "name": "输入切换",
+                "state": {
+                    "auto_detect": "自动检测",
+                    "manual_selection": "手动选择"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF 输入"},
+            "remote_mute_control": {
+                "name": "遥控器静音",
+                "state": {
+                    "device_mute": "设备静音",
+                    "input_based": "按输入区分"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "旋钮按下功能",
+                "state": {
+                    "input_select": "输入选择",
+                    "output_select": "输出选择",
+                    "home": "主页",
+                    "brightness": "亮度",
+                    "dim_screen": "屏幕变暗",
+                    "mute": "静音",
+                    "peq": "PEQ",
+                    "power_trigger": "开机触发",
+                    "pcm_filter": "PCM 滤波器",
+                    "gain": "增益",
+                    "crossfeed": "交叉馈送",
+                    "play_pause": "播放/暂停",
+                    "previous_track": "上一曲"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "旋钮双击功能",
+                "state": {
+                    "input_select": "输入选择",
+                    "output_select": "输出选择",
+                    "home": "主页",
+                    "brightness": "亮度",
+                    "dim_screen": "屏幕变暗",
+                    "mute": "静音",
+                    "peq": "PEQ",
+                    "power_trigger": "开机触发",
+                    "pcm_filter": "PCM 滤波器",
+                    "gain": "增益",
+                    "crossfeed": "交叉馈送",
+                    "play_pause": "播放/暂停",
+                    "previous_track": "上一曲"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "遥控器按钮 A 功能",
+                "state": {
+                    "input_select": "输入选择",
+                    "output_select": "输出选择",
+                    "home": "主页",
+                    "brightness": "亮度",
+                    "dim_screen": "屏幕变暗",
+                    "mute": "静音",
+                    "peq": "PEQ",
+                    "power_trigger": "开机触发",
+                    "pcm_filter": "PCM 滤波器",
+                    "gain": "增益",
+                    "crossfeed": "交叉馈送",
+                    "play_pause": "播放/暂停",
+                    "previous_track": "上一曲"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "遥控器按钮 B 功能",
+                "state": {
+                    "input_select": "输入选择",
+                    "output_select": "输出选择",
+                    "home": "主页",
+                    "brightness": "亮度",
+                    "dim_screen": "屏幕变暗",
+                    "mute": "静音",
+                    "peq": "PEQ",
+                    "power_trigger": "开机触发",
+                    "pcm_filter": "PCM 滤波器",
+                    "gain": "增益",
+                    "crossfeed": "交叉馈送",
+                    "play_pause": "播放/暂停",
+                    "previous_track": "上一曲"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "音量记忆控制",
+                "state": {
+                    "follow_input": "跟随输入",
+                    "follow_output": "跟随输出",
+                    "disabled": "已禁用"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ 记忆",
+                "state": {
+                    "follow_input": "跟随输入",
+                    "follow_output": "跟随输出",
+                    "disabled": "已禁用"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "交叉馈送记忆",
+                "state": {
+                    "follow_input": "跟随输入",
+                    "follow_output": "跟随输出",
+                    "disabled": "已禁用"
+                }
+            },
+            "mode_control": {
+                "name": "线路输出模式",
+                "state": {
+                    "preamp": "前级",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "获取状态"},
+            "reconnect": {"name": "重新连接"},
+            "scene_c1": {"name": "调用场景 C1"},
+            "scene_c2": {"name": "调用场景 C2"},
+            "button_a": {"name": "按下遥控器按钮 A"},
+            "button_b": {"name": "按下遥控器按钮 B"}
+        },
+        "binary_sensor": {
+            "power": {"name": "电源"},
+            "mute": {"name": "静音"}
+        },
+        "sensor": {
+            "volume": {"name": "音量"},
+            "headphone_gain": {
+                "name": "耳机增益",
+                "state": {
+                    "low": "低",
+                    "high": "高"
+                }
+            },
+            "volume_raw": {"name": "音量（原始值）"},
+            "input": {"name": "输入"},
+            "input_code_raw": {"name": "输入代码（原始值）"},
+            "output": {"name": "输出"},
+            "output_code_raw": {"name": "输出代码（原始值）"},
+            "headphone_gain_code_raw": {"name": "耳机增益代码（原始值）"},
+            "volume_step": {"name": "音量步长"},
+            "volume_memory": {
+                "name": "音量记忆",
+                "state": {
+                    "follow_input": "跟随输入",
+                    "follow_output": "跟随输出",
+                    "disabled": "已禁用"
+                }
+            },
+            "output_mode": {
+                "name": "输出模式",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "已启用的输入",
+                "state": {
+                    "none": "无"
+                }
+            },
+            "enabled_outputs": {
+                "name": "已启用的输出",
+                "state": {
+                    "none": "无"
+                }
+            },
+            "enabled_filters": {
+                "name": "已启用的 PCM 滤波器",
+                "state": {
+                    "none": "无"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "已启用的 PEQ 槽位",
+                "state": {
+                    "none": "无"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "已启用的交叉馈送预设",
+                "state": {
+                    "none": "无"
+                }
+            },
+            "sampling_rate": {"name": "采样率"},
+            "peq_boost": {"name": "PEQ 最大提升"},
+            "control_state": {
+                "name": "控制状态",
+                "state": {
+                    "available": "可用",
+                    "disabled": "已在选项中关闭",
+                    "no_connection": "无连接",
+                    "confirming": "正在等待确认",
+                    "standby": "待机",
+                    "unsupported_firmware": "未经测试的固件",
+                    "unsupported_setting": "不支持的设置"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX 启用状态",
+                "state": {
+                    "off": "关闭",
+                    "on": "开启"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "蓝牙音频启用状态",
+                "state": {
+                    "off": "关闭",
+                    "on": "开启",
+                    "bluetooth_input_only": "仅蓝牙输入"
+                }
+            },
+            "balance_raw": {"name": "左右平衡（原始值）"},
+            "brightness_type_raw": {
+                "name": "亮度类型",
+                "state": {
+                    "low": "低",
+                    "medium": "中",
+                    "high": "高"
+                }
+            },
+            "bt_version_raw": {"name": "BT 版本（原始值）"},
+            "convolution_raw": {
+                "name": "卷积",
+                "state": {
+                    "c1": "C1：小房间",
+                    "c2": "C2：录音室"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "交叉馈送记忆模式",
+                "state": {
+                    "follow_input": "跟随输入",
+                    "follow_output": "跟随输出",
+                    "disabled": "已禁用"
+                }
+            },
+            "crossfeed_options_raw": {"name": "交叉馈送可选项（原始值）"},
+            "crossfeed_type_raw": {
+                "name": "交叉馈送类型",
+                "state": {
+                    "off": "关闭",
+                    "c_presets": "C 预设",
+                    "s_presets": "S 预设"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "直流检测灵敏度（原始值）"},
+            "dim_screen_timeout_raw": {
+                "name": "屏幕变暗超时",
+                "state": {
+                    "never": "从不",
+                    "10_seconds": "10 秒",
+                    "30_seconds": "30 秒",
+                    "60_seconds": "60 秒"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "屏幕变暗类型",
+                "state": {
+                    "show_input_only": "仅显示输入",
+                    "completely_off": "完全关闭"
+                }
+            },
+            "display_mode_raw": {
+                "name": "显示模式",
+                "state": {
+                    "normal": "常规",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "滤波器",
+                "state": {
+                    "f_1": "F-1：最小相位（默认）",
+                    "f_2": "F-2：线性相位快速滚降切趾",
+                    "f_3": "F-3：线性相位快速滚降",
+                    "f_4": "F-4：线性相位快速滚降低纹波",
+                    "f_5": "F-5：线性相位慢速滚降",
+                    "f_6": "F-6：最小相位快速滚降",
+                    "f_7": "F-7：最小相位慢速滚降",
+                    "f_8": "F-8：最小相位慢速滚降低色散"
+                }
+            },
+            "input_option_raw": {
+                "name": "输入切换选项",
+                "state": {
+                    "auto_detect": "自动检测",
+                    "manual_selection": "手动选择"
+                }
+            },
+            "input_options_raw": {"name": "输入可选项（原始值）"},
+            "language_raw": {
+                "name": "语言",
+                "state": {
+                    "english": "英语",
+                    "simplified_chinese": "简体中文",
+                    "japanese": "日语",
+                    "traditional_chinese": "繁体中文"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU 版本（原始值）"},
+            "mode_raw": {"name": "模式（原始值）"},
+            "multifunction_double_key_raw": {
+                "name": "多功能键双击",
+                "state": {
+                    "input_select": "输入选择",
+                    "output_select": "输出选择",
+                    "home": "主页",
+                    "brightness": "亮度",
+                    "dim_screen": "屏幕变暗",
+                    "mute": "静音",
+                    "peq": "PEQ",
+                    "power_trigger": "开机触发",
+                    "pcm_filter": "PCM 滤波器",
+                    "gain": "增益",
+                    "crossfeed": "交叉馈送",
+                    "play_pause": "播放/暂停",
+                    "previous_track": "上一曲"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "多功能键",
+                "state": {
+                    "input_select": "输入选择",
+                    "output_select": "输出选择",
+                    "home": "主页",
+                    "brightness": "亮度",
+                    "dim_screen": "屏幕变暗",
+                    "mute": "静音",
+                    "peq": "PEQ",
+                    "power_trigger": "开机触发",
+                    "pcm_filter": "PCM 滤波器",
+                    "gain": "增益",
+                    "crossfeed": "交叉馈送",
+                    "play_pause": "播放/暂停",
+                    "previous_track": "上一曲"
+                }
+            },
+            "output_options_raw": {"name": "输出可选项（原始值）"},
+            "pcm_options_raw": {"name": "PCM 可选项（原始值）"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ 记忆模式",
+                "state": {
+                    "follow_input": "跟随输入",
+                    "follow_output": "跟随输出",
+                    "disabled": "已禁用"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ 可选项（原始值）"},
+            "polarity_raw": {
+                "name": "极性",
+                "state": {
+                    "normal": "正常",
+                    "inverted": "反相"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "开机触发",
+                "state": {
+                    "signal": "信号",
+                    "12v": "12V",
+                    "off": "关闭"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "遥控器 A 键功能",
+                "state": {
+                    "input_select": "输入选择",
+                    "output_select": "输出选择",
+                    "home": "主页",
+                    "brightness": "亮度",
+                    "dim_screen": "屏幕变暗",
+                    "mute": "静音",
+                    "peq": "PEQ",
+                    "power_trigger": "开机触发",
+                    "pcm_filter": "PCM 滤波器",
+                    "gain": "增益",
+                    "crossfeed": "交叉馈送",
+                    "play_pause": "播放/暂停",
+                    "previous_track": "上一曲"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "遥控器 B 键功能",
+                "state": {
+                    "input_select": "输入选择",
+                    "output_select": "输出选择",
+                    "home": "主页",
+                    "brightness": "亮度",
+                    "dim_screen": "屏幕变暗",
+                    "mute": "静音",
+                    "peq": "PEQ",
+                    "power_trigger": "开机触发",
+                    "pcm_filter": "PCM 滤波器",
+                    "gain": "增益",
+                    "crossfeed": "交叉馈送",
+                    "play_pause": "播放/暂停",
+                    "previous_track": "上一曲"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "遥控器启用状态",
+                "state": {
+                    "off": "关闭",
+                    "on": "开启"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "遥控器静音",
+                "state": {
+                    "device_mute": "设备静音",
+                    "input_based": "按输入区分"
+                }
+            },
+            "sampling_raw": {"name": "采样（原始值）"},
+            "simple_raw": {
+                "name": "简易",
+                "state": {
+                    "s1": "S1：改进型",
+                    "s2": "S2：bs2b-默认",
+                    "s3": "S3：bs2b-ChuMoy",
+                    "s4": "S4：bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF 选择"},
+            "step_raw": {"name": "步长（原始值）"},
+            "theme_raw": {
+                "name": "主题",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "橙色",
+                    "peru": "Peru",
+                    "pea_green": "豆绿色",
+                    "dark_khaki": "深卡其色",
+                    "rosy_brown": "玫瑰棕色",
+                    "blue": "蓝色",
+                    "purple_magic": "紫色魔法",
+                    "white": "白色"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "触发信号输出",
+                "state": {
+                    "follow_power": "跟随电源",
+                    "follow_line_out": "跟随线路输出"
+                }
+            },
+            "usb_mode_raw": {"name": "USB 模式"},
+            "volume_memory_mode_raw": {"name": "音量记忆模式（原始值）"},
+            "vu_display_mode_raw": {
+                "name": "VU 显示模式",
+                "state": {
+                    "all_on": "全部开启",
+                    "normal_page": "常规页面",
+                    "fft_page": "FFT 页面",
+                    "all_off": "全部关闭"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VU 表电平"},
+            "xmos_version_raw": {"name": "XMOS 版本（原始值）"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "另一项控制正在进行（{code}）"},
+        "active_request": {"message": "另一个状态请求正在进行（{code}）"},
+        "active_route_disabled": {"message": "当前使用的输入或输出已禁用：{field}"},
+        "active_transaction": {"message": "另一个事务正在进行（{code}）"},
+        "also_cleanup_failed": {"message": "{error}；清理失败（resolved={resolved}）"},
+        "ambiguous_characteristics": {"message": "缺少控制特征，或控制特征不明确（{code}）"},
+        "authorisation_ended": {"message": "控制授权已结束（{code}）"},
+        "balance_step": {"message": "请使用 -9.5 到 9.5 之间以 0.5 dB 为步长的值"},
+        "button_changed": {"message": "此按钮的功能已更改"},
+        "c_presets_inactive": {"message": "当前未使用 C 预设"},
+        "characteristic_properties": {"message": "不支持的特征属性（{code}）"},
+        "choice_in_use": {"message": "无法禁用正在使用的可选项；请先切换到其他可选项"},
+        "choice_in_use_unknown": {"message": "正在使用的可选项未知，因此无法禁用任何可选项"},
+        "cleanup_failed": {"message": "连接清理失败（{code}）"},
+        "configure_both_limits": {"message": "请设置两个输出的音量限制"},
+        "configure_high_gain_limit": {"message": "请设置当前输出的高增益音量限制"},
+        "configure_limit": {"message": "请设置当前输出的音量限制"},
+        "configure_output_limit": {"message": "请设置 {output} 的音量限制"},
+        "control_busy": {"message": "设备控制不可用或正忙"},
+        "control_cancelled": {"message": "控制请求已取消"},
+        "control_expired": {"message": "设备控制请求已过期"},
+        "control_in_progress": {"message": "另一个设备控制请求正在进行"},
+        "control_unavailable": {"message": "设备控制不可用"},
+        "dac_action": {"message": "此操作在固定音量 DAC 模式下未经验证"},
+        "dac_configuration": {"message": "不支持的固定音量 DAC 控制配置"},
+        "dac_input_change": {"message": "未经验证的 DAC 输入切换"},
+        "dac_limits": {"message": "DAC 模式要求线路输出的音量限制为 0 dB，并且左右平衡居中"},
+        "dac_output": {"message": "固定音量 DAC 模式不支持此输出"},
+        "dac_output_change": {"message": "未经验证的 DAC 输出切换"},
+        "dac_requirements": {"message": "DAC 模式需要 USB 或 OPT 输入、平衡线路输出、低增益、0.5 dB 步长，并且禁用音量记忆"},
+        "dac_setting": {"message": "在固定音量 DAC 模式下更改此设置未经验证"},
+        "dac_volume": {"message": "固定音量的 DAC 输出没有音量控制"},
+        "device_changed": {"message": "自请求发出后，设备已发生变化"},
+        "device_disconnected": {"message": "设备已断开连接（{code}）"},
+        "device_unavailable": {"message": "设备不可用（{code}）"},
+        "dropped": {"message": "未发送，因为前一项更改失败"},
+        "enabled_choices_unknown": {"message": "已启用的可选项未知"},
+        "entry_stopping": {"message": "设备条目正在停止"},
+        "expired_before_sending": {"message": "由于连接耗时过长，请求在发送前已过期。未进行任何更改"},
+        "high_gain_routing": {"message": "启用音量记忆时，在高增益下切换输入或输出未经验证"},
+        "inconsistent_identity": {"message": "已配置的设备身份信息不一致"},
+        "input_after_dac": {"message": "退出 DAC 模式后，自动切换输入可能会恢复更大的音量"},
+        "input_volume_memory": {"message": "音量记忆跟随输入，而设备会自动切换输入，这可能会恢复更大的音量"},
+        "invalid_response": {"message": "无效的设备响应（{code}）"},
+        "invalid_volume": {"message": "无效的音量"},
+        "keeps_mute": {"message": "已请求静音"},
+        "last_choice": {"message": "{entity_id} 必须至少保持启用一个可选项"},
+        "limit_exceeded": {"message": "请求的音量超过了所设的最大音量"},
+        "loud_change": {"message": "此更改可能恢复更大的音量：请先将设备静音，或在集成选项中修改何时允许此类更改"},
+        "maybe_still_muted": {"message": "设备可能仍处于静音状态：{error}"},
+        "missing_address": {"message": "缺少已配置的设备地址"},
+        "missing_service": {"message": "缺少控制服务（{code}）"},
+        "monitoring_failed": {"message": "持久监测失败（{code}）"},
+        "mute_blocks_volume": {"message": "已请求静音，因此无法更改音量"},
+        "mute_or_standby_requested": {"message": "已请求静音或待机（{code}）"},
+        "mute_requested": {"message": "已请求静音，因此未发送此更改"},
+        "muted_routing": {"message": "在此配置下，静音时切换输入或输出未经验证"},
+        "muted_wake": {"message": "在此配置下，静音时唤醒设备未经验证"},
+        "no_choices": {"message": "{entity_id} 没有可启用的可选项；请选择已启用的输入、输出、PCM 滤波器、PEQ 槽位或交叉馈送预设的传感器之一"},
+        "no_session": {"message": "没有就绪的会话（{code}）"},
+        "operation_cancelled": {"message": "蓝牙操作已取消（{code}）"},
+        "previous_cleanup_failed": {"message": "先前的连接清理失败（{code}）"},
+        "reconciliation_pending": {"message": "状态核对尚未完成（{code}）"},
+        "response_timeout": {"message": "设备响应超时（{code}）"},
+        "retrieval_active": {"message": "仍在获取状态（{code}）"},
+        "route_disabled": {"message": "请求的输入或输出已禁用"},
+        "route_volume_memory": {"message": "目标输入或输出的音量或增益可能会从记忆中恢复"},
+        "s_presets_inactive": {"message": "当前未使用 S 预设"},
+        "safety_status_expired": {"message": "控制所需的安全状态已过期（{code}）"},
+        "session_changed": {"message": "会话已更改（{code}）"},
+        "session_ended": {"message": "蓝牙会话已结束（{code}）"},
+        "session_lost": {"message": "初始会话已丢失（{code}）"},
+        "setting_under_mute": {"message": "静音时更改此设置未经验证"},
+        "standby_requested": {"message": "未发送，因为已请求待机"},
+        "status_deadline": {"message": "获取初始状态超过时限（{code}）"},
+        "status_retrieval_active": {"message": "仍在获取状态"},
+        "stays_muted": {"message": "设备保持静音：{error}"},
+        "too_many_waiting": {"message": "等待中的更改过多"},
+        "transaction_failed": {"message": "蓝牙事务失败（{code}）"},
+        "transition_not_confirmed": {"message": "电源状态切换未得到确认（{code}）"},
+        "unexpected_model": {"message": "意外的设备型号（{code}）"},
+        "unexpected_setting": {"message": "意外的控制设置：{field}（预期为 {expected}，报告为 {reported}）"},
+        "unknown_button_function": {"message": "此按钮的功能未知"},
+        "unknown_choice": {"message": "{entity_id} 没有可选项 {unknown}；请使用 {choices}"},
+        "unknown_level": {"message": "更改后的音量未知"},
+        "unknown_option": {"message": "{entity_id} 没有选项 {option}"},
+        "unknown_routes": {"message": "已启用的输入和输出未知"},
+        "unknown_setting": {"message": "当前设置未知"},
+        "unknown_volume": {"message": "音量或音量步长未知"},
+        "unknown_volume_step": {"message": "音量步长未知"},
+        "unsupported_request": {"message": "不支持的命令或值"},
+        "unsupported_setting": {"message": "不支持的控制设置：{field}"},
+        "verification_failed": {"message": "控制验证失败（{code}）"},
+        "volume_between_steps": {"message": "当前音量介于两个 1 dB 步长之间；请先调整音量"},
+        "volume_expired": {"message": "音量请求已过期"},
+        "volume_invalidated": {"message": "音量请求已失效"},
+        "volume_not_numeric": {"message": "音量必须是数字"},
+        "volume_outside_step": {"message": "音量超出 1 dB 步长的范围"},
+        "volume_range": {"message": "请使用 -99 到 0 之间以 0.5 dB 为步长的值"},
+        "volume_step_mismatch": {"message": "目标值与设备的音量步长不符"},
+        "volume_under_mute": {"message": "静音时调整音量可能会取消设备静音"},
+        "volume_unmeasured": {"message": "音量超出已测量的范围"},
+        "write_capacity": {"message": "写入容量不足（{code}）"},
+        "wrong_device": {"message": "已连接的设备与所选设备不符（{code}）"}
+    }
+}

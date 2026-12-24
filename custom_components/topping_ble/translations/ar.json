@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "تأكيد TOPPING DX5 II",
+                "description": "هل تريد إضافة DX5 II بعنوان بلوتوث {address}؟ أغلق تطبيق TOPPING أولًا. يقرأ Home Assistant حالة الجهاز فقط، إلى أن تفعّل التحكم بالجهاز في الخيارات."
+            },
+            "user": {
+                "title": "اختر جهاز TOPPING DX5 II",
+                "description": "أغلق تطبيق TOPPING أولًا. يقرأ Home Assistant حالة الجهاز فقط، إلى أن تفعّل التحكم بالجهاز في الخيارات.",
+                "data": {
+                    "address": "الجهاز"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "يجري التحقق من الجهاز بالفعل. انتظر لحظة ثم حاول مرة أخرى.",
+            "device_unavailable": "الجهاز غير متوفر. تأكد من أنه مشغّل وضمن نطاق وكيل أو محوّل بلوتوث.",
+            "incompatible_device": "لا يستجيب هذا الجهاز مثل DX5 II، أو أن اتصال بلوتوث لا يدعم الرسائل التي يحتاج إليها. تجد التفاصيل في سجل تصحيح الأخطاء.",
+            "cannot_connect": "تعذّر الاتصال، أو انقطع الاتصال. تأكد من أن الجهاز مشغّل وضمن النطاق، وأن تطبيق TOPPING مغلق، وأن لدى وكيل بلوتوث اتصالًا شاغرًا. ثم حاول مرة أخرى.",
+            "response_timeout": "لم يستجب الجهاز في الوقت المحدد. إذا كان قد انقطع عنه التيار الكهربائي، فاتصل به مرة واحدة بتطبيق TOPPING. ثم أغلق التطبيق، وتأكد من أن الجهاز ضمن النطاق، وحاول مرة أخرى.",
+            "unsupported_fragmentation": "أرسل الجهاز استجابة لا يفهمها هذا التكامل. إذا تكرر ذلك، فأبلغ عنه مع إرفاق سجل تصحيح الأخطاء.",
+            "invalid_response": "أرسل الجهاز حالة غير صالحة. حاول مرة أخرى. إذا تكرر ذلك، فأبلغ عنه مع إرفاق سجل تصحيح الأخطاء.",
+            "cleanup_failed": "تعذّر إغلاق اتصال بلوتوث. انتظر دقيقة ثم حاول مرة أخرى. إذا لم ينجح ذلك، فأعد تشغيل وكيل بلوتوث."
+        },
+        "abort": {
+            "no_adapters": "لا يتوفر محوّل بلوتوث قادر على إنشاء اتصالات نشطة.",
+            "no_devices": "لم يُعثر على أي DX5 II. تأكد من أنه مشغّل وضمن النطاق، وأن تطبيق TOPPING مغلق.",
+            "already_configured": "هذا الجهاز مهيأ بالفعل.",
+            "incompatible_device": "الجهاز ليس DX5 II.",
+            "no_connectable_path": "لا يوجد ضمن النطاق وكيل أو محوّل بلوتوث يمكنه الاتصال بهذا الجهاز."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "الإعدادات",
+                "description": "تنطبق حدود مستوى الصوت فقط على التغييرات التي تُجرى من Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "المراقبة مفعّلة",
+                    "connection_mode": "وضع الاتصال",
+                    "polling_mode": "الفاصل الزمني للاستعلام",
+                    "control_enabled": "التحكم بالجهاز",
+                    "loud_changes": "السماح بالتغييرات التي يمكن أن تستدعي مستوى صوت أعلى",
+                    "max_volume_hpa_se": "الحد الأقصى لـ HPA SE (dB)",
+                    "max_volume_hpa_bal": "الحد الأقصى لـ HPA BAL (dB)",
+                    "max_volume_lo_se": "الحد الأقصى لـ LO SE (dB)",
+                    "max_volume_lo_bal": "الحد الأقصى لـ LO BAL (dB)",
+                    "max_volume_hpa_se_high": "الحد الأقصى لـ HPA SE، كسب مرتفع (dB)",
+                    "max_volume_hpa_bal_high": "الحد الأقصى لـ HPA BAL، كسب مرتفع (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "المشاهد وذاكرة مستوى الصوت ووضع مخرج الخط، وكذلك تغيير المدخل أو المخرج مع ذاكرة مستوى الصوت، يمكن أن تستدعي مستوى صوت أعلى بكثير من المستوى الحالي، مثلًا ‎-12.5 dB بدلًا من ‎-90 dB. ضمن الحدود، يُكتم صوت الجهاز أثناء التغيير، ويبقى مكتومًا إذا كان المستوى الجديد أعلى من الحد الأقصى الذي عيّنته. بدون حماية، يُسمع المستوى الجديد فورًا."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "أدخل قيمة من ‎-99 إلى 0 dB بخطوات من 0.5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "اتصال جديد كل مرة",
+                "persistent": "اتصال دائم"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 ثانية",
+                "30_seconds": "30 ثانية",
+                "60_seconds": "60 ثانية"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "أثناء كتم الصوت فقط",
+                "limits": "في أي وقت، ضمن حدود مستوى الصوت",
+                "any": "في أي وقت، بدون حماية"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "تعيين الاختيارات المفعّلة",
+            "description": "يعيّن المدخلات أو المخرجات أو مرشحات PCM أو خانات PEQ أو إعدادات Crossfeed المسبقة التي يعرضها DX5 II. حدّد أحد مستشعرات الاختيارات المفعّلة الخاصة به هدفًا. يتطلب ذلك التحكم بالجهاز، ويجب أن يبقى الاختيار المستخدم مفعّلًا.",
+            "fields": {
+                "choices": {
+                    "name": "الاختيارات",
+                    "description": "جميع الاختيارات المطلوب تفعيلها. يُعطَّل كل اختيار آخر للمستشعر المستهدف. استخدم فقط اختيارات ذلك المستشعر، وهي مدرجة في سمة choices الخاصة به."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "التحكم بكتم الصوت"},
+            "power_control": {"name": "التحكم بالتشغيل"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "جهاز التحكم عن بُعد"},
+            "input_options_control": {"name": "المدخل المفعّل {choice}"},
+            "output_options_control": {"name": "المخرج المفعّل {choice}"},
+            "pcm_options_control": {"name": "مرشح PCM المفعّل {choice}"},
+            "peq_options_control": {"name": "خانة PEQ المفعّلة {choice}"},
+            "crossfeed_options_control": {"name": "إعداد Crossfeed المسبق المفعّل {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "التحكم بمستوى الصوت"},
+            "balance_control": {"name": "التوازن"}
+        },
+        "select": {
+            "input_control": {"name": "التحكم بالمدخل"},
+            "output_control": {"name": "التحكم بالمخرج"},
+            "brightness_type_control": {
+                "name": "سطوع الشاشة",
+                "state": {
+                    "low": "منخفض",
+                    "medium": "متوسط",
+                    "high": "مرتفع"
+                }
+            },
+            "filter_control": {
+                "name": "مرشح PCM",
+                "state": {
+                    "f_1": "F-1: طور أدنى (افتراضي)",
+                    "f_2": "F-2: طور خطي، انحدار سريع، Apodizing",
+                    "f_3": "F-3: طور خطي، انحدار سريع",
+                    "f_4": "F-4: طور خطي، انحدار سريع، تموّج منخفض",
+                    "f_5": "F-5: طور خطي، انحدار بطيء",
+                    "f_6": "F-6: طور أدنى، انحدار سريع",
+                    "f_7": "F-7: طور أدنى، انحدار بطيء",
+                    "f_8": "F-8: طور أدنى، انحدار بطيء، تشتت منخفض"
+                }
+            },
+            "display_mode_control": {
+                "name": "وضع العرض",
+                "state": {
+                    "normal": "عادي",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "سمة الشاشة",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "برتقالي",
+                    "peru": "Peru",
+                    "pea_green": "أخضر بازلائي",
+                    "dark_khaki": "كاكي داكن",
+                    "rosy_brown": "بني وردي",
+                    "blue": "أزرق",
+                    "purple_magic": "سحر أرجواني",
+                    "white": "أبيض"
+                }
+            },
+            "polarity_control": {
+                "name": "القطبية",
+                "state": {
+                    "normal": "عادية",
+                    "inverted": "معكوسة"
+                }
+            },
+            "vu_meter_level_control": {"name": "المستوى المرجعي لمقياس VU"},
+            "vu_display_mode_control": {
+                "name": "عرض مقياس VU",
+                "state": {
+                    "all_on": "تشغيل الكل",
+                    "normal_page": "الصفحة العادية",
+                    "fft_page": "صفحة FFT",
+                    "all_off": "إيقاف الكل"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "تأخير تعتيم الشاشة",
+                "state": {
+                    "never": "أبدًا",
+                    "10_seconds": "10 ثوانٍ",
+                    "30_seconds": "30 ثانية",
+                    "60_seconds": "60 ثانية"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "نمط تعتيم الشاشة",
+                "state": {
+                    "show_input_only": "إظهار المدخل فقط",
+                    "completely_off": "إطفاء كامل"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "كسب سماعة الرأس",
+                "state": {
+                    "low": "منخفض",
+                    "high": "مرتفع"
+                }
+            },
+            "step_control": {"name": "التحكم بخطوة مستوى الصوت"},
+            "peq_index_control": {"name": "خانة PEQ"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "إيقاف",
+                    "c_presets": "إعدادات C المسبقة",
+                    "s_presets": "إعدادات S المسبقة"
+                }
+            },
+            "convolution_control": {
+                "name": "إعداد Crossfeed C المسبق",
+                "state": {
+                    "c1": "C1: غرفة صغيرة",
+                    "c2": "C2: استوديو"
+                }
+            },
+            "simple_control": {
+                "name": "إعداد Crossfeed S المسبق",
+                "state": {
+                    "s1": "S1: محسّن",
+                    "s2": "S2: bs2b افتراضي",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "صوت بلوتوث",
+                "state": {
+                    "off": "إيقاف",
+                    "on": "تشغيل",
+                    "bluetooth_input_only": "مدخل بلوتوث فقط"
+                }
+            },
+            "usb_mode_control": {"name": "وضع USB"},
+            "power_trigger_control": {
+                "name": "محفّز التشغيل",
+                "state": {
+                    "signal": "إشارة",
+                    "12v": "12V",
+                    "off": "إيقاف"
+                }
+            },
+            "trigger_out_control": {
+                "name": "مخرج المحفّز",
+                "state": {
+                    "follow_power": "حسب حالة التشغيل",
+                    "follow_line_out": "حسب مخرج الخط"
+                }
+            },
+            "language_control": {
+                "name": "لغة الشاشة",
+                "state": {
+                    "english": "الإنجليزية",
+                    "simplified_chinese": "الصينية المبسّطة",
+                    "japanese": "اليابانية",
+                    "traditional_chinese": "الصينية التقليدية"
+                }
+            },
+            "input_option_control": {
+                "name": "تبديل المدخل",
+                "state": {
+                    "auto_detect": "كشف تلقائي",
+                    "manual_selection": "اختيار يدوي"
+                }
+            },
+            "spdif_select_control": {"name": "مدخل S/PDIF"},
+            "remote_mute_control": {
+                "name": "كتم الصوت من جهاز التحكم عن بُعد",
+                "state": {
+                    "device_mute": "كتم صوت الجهاز",
+                    "input_based": "حسب المدخل"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "وظيفة ضغط المقبض",
+                "state": {
+                    "input_select": "اختيار المدخل",
+                    "output_select": "اختيار المخرج",
+                    "home": "الصفحة الرئيسية",
+                    "brightness": "السطوع",
+                    "dim_screen": "تعتيم الشاشة",
+                    "mute": "كتم الصوت",
+                    "peq": "PEQ",
+                    "power_trigger": "محفّز التشغيل",
+                    "pcm_filter": "مرشح PCM",
+                    "gain": "الكسب",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "تشغيل/إيقاف مؤقت",
+                    "previous_track": "المقطع السابق"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "وظيفة الضغط المزدوج على المقبض",
+                "state": {
+                    "input_select": "اختيار المدخل",
+                    "output_select": "اختيار المخرج",
+                    "home": "الصفحة الرئيسية",
+                    "brightness": "السطوع",
+                    "dim_screen": "تعتيم الشاشة",
+                    "mute": "كتم الصوت",
+                    "peq": "PEQ",
+                    "power_trigger": "محفّز التشغيل",
+                    "pcm_filter": "مرشح PCM",
+                    "gain": "الكسب",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "تشغيل/إيقاف مؤقت",
+                    "previous_track": "المقطع السابق"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "وظيفة الزر A في جهاز التحكم عن بُعد",
+                "state": {
+                    "input_select": "اختيار المدخل",
+                    "output_select": "اختيار المخرج",
+                    "home": "الصفحة الرئيسية",
+                    "brightness": "السطوع",
+                    "dim_screen": "تعتيم الشاشة",
+                    "mute": "كتم الصوت",
+                    "peq": "PEQ",
+                    "power_trigger": "محفّز التشغيل",
+                    "pcm_filter": "مرشح PCM",
+                    "gain": "الكسب",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "تشغيل/إيقاف مؤقت",
+                    "previous_track": "المقطع السابق"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "وظيفة الزر B في جهاز التحكم عن بُعد",
+                "state": {
+                    "input_select": "اختيار المدخل",
+                    "output_select": "اختيار المخرج",
+                    "home": "الصفحة الرئيسية",
+                    "brightness": "السطوع",
+                    "dim_screen": "تعتيم الشاشة",
+                    "mute": "كتم الصوت",
+                    "peq": "PEQ",
+                    "power_trigger": "محفّز التشغيل",
+                    "pcm_filter": "مرشح PCM",
+                    "gain": "الكسب",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "تشغيل/إيقاف مؤقت",
+                    "previous_track": "المقطع السابق"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "التحكم بذاكرة مستوى الصوت",
+                "state": {
+                    "follow_input": "حسب المدخل",
+                    "follow_output": "حسب المخرج",
+                    "disabled": "معطّلة"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "ذاكرة PEQ",
+                "state": {
+                    "follow_input": "حسب المدخل",
+                    "follow_output": "حسب المخرج",
+                    "disabled": "معطّلة"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "ذاكرة Crossfeed",
+                "state": {
+                    "follow_input": "حسب المدخل",
+                    "follow_output": "حسب المخرج",
+                    "disabled": "معطّلة"
+                }
+            },
+            "mode_control": {
+                "name": "وضع مخرج الخط",
+                "state": {
+                    "preamp": "مضخم أولي",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "جلب الحالة"},
+            "reconnect": {"name": "إعادة الاتصال"},
+            "scene_c1": {"name": "استدعاء المشهد C1"},
+            "scene_c2": {"name": "استدعاء المشهد C2"},
+            "button_a": {"name": "ضغط الزر A في جهاز التحكم عن بُعد"},
+            "button_b": {"name": "ضغط الزر B في جهاز التحكم عن بُعد"}
+        },
+        "binary_sensor": {
+            "power": {"name": "التشغيل"},
+            "mute": {"name": "كتم الصوت"}
+        },
+        "sensor": {
+            "volume": {"name": "مستوى الصوت"},
+            "headphone_gain": {
+                "name": "كسب سماعة الرأس",
+                "state": {
+                    "low": "منخفض",
+                    "high": "مرتفع"
+                }
+            },
+            "volume_raw": {"name": "مستوى الصوت (خام)"},
+            "input": {"name": "المدخل"},
+            "input_code_raw": {"name": "رمز المدخل (خام)"},
+            "output": {"name": "المخرج"},
+            "output_code_raw": {"name": "رمز المخرج (خام)"},
+            "headphone_gain_code_raw": {"name": "رمز كسب سماعة الرأس (خام)"},
+            "volume_step": {"name": "خطوة مستوى الصوت"},
+            "volume_memory": {
+                "name": "ذاكرة مستوى الصوت",
+                "state": {
+                    "follow_input": "حسب المدخل",
+                    "follow_output": "حسب المخرج",
+                    "disabled": "معطّلة"
+                }
+            },
+            "output_mode": {
+                "name": "وضع المخرج",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "المدخلات المفعّلة",
+                "state": {
+                    "none": "لا يوجد"
+                }
+            },
+            "enabled_outputs": {
+                "name": "المخرجات المفعّلة",
+                "state": {
+                    "none": "لا يوجد"
+                }
+            },
+            "enabled_filters": {
+                "name": "مرشحات PCM المفعّلة",
+                "state": {
+                    "none": "لا يوجد"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "خانات PEQ المفعّلة",
+                "state": {
+                    "none": "لا يوجد"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "إعدادات Crossfeed المسبقة المفعّلة",
+                "state": {
+                    "none": "لا يوجد"
+                }
+            },
+            "sampling_rate": {"name": "معدل أخذ العينات"},
+            "peq_boost": {"name": "أقصى تعزيز لـ PEQ"},
+            "control_state": {
+                "name": "حالة التحكم",
+                "state": {
+                    "available": "متوفر",
+                    "disabled": "أُوقف في الخيارات",
+                    "no_connection": "لا يوجد اتصال",
+                    "confirming": "في انتظار التأكيد",
+                    "standby": "وضع الاستعداد",
+                    "unsupported_firmware": "برنامج ثابت غير مختبر",
+                    "unsupported_setting": "إعداد غير مدعوم"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "تفعيل aptX",
+                "state": {
+                    "off": "إيقاف",
+                    "on": "تشغيل"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "تفعيل صوت بلوتوث",
+                "state": {
+                    "off": "إيقاف",
+                    "on": "تشغيل",
+                    "bluetooth_input_only": "مدخل بلوتوث فقط"
+                }
+            },
+            "balance_raw": {"name": "التوازن (خام)"},
+            "brightness_type_raw": {
+                "name": "نوع السطوع",
+                "state": {
+                    "low": "منخفض",
+                    "medium": "متوسط",
+                    "high": "مرتفع"
+                }
+            },
+            "bt_version_raw": {"name": "إصدار BT (خام)"},
+            "convolution_raw": {
+                "name": "Convolution",
+                "state": {
+                    "c1": "C1: غرفة صغيرة",
+                    "c2": "C2: استوديو"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "وضع ذاكرة Crossfeed",
+                "state": {
+                    "follow_input": "حسب المدخل",
+                    "follow_output": "حسب المخرج",
+                    "disabled": "معطّلة"
+                }
+            },
+            "crossfeed_options_raw": {"name": "خيارات Crossfeed (خام)"},
+            "crossfeed_type_raw": {
+                "name": "نوع Crossfeed",
+                "state": {
+                    "off": "إيقاف",
+                    "c_presets": "إعدادات C المسبقة",
+                    "s_presets": "إعدادات S المسبقة"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "حساسية كشف DC (خام)"},
+            "dim_screen_timeout_raw": {
+                "name": "مهلة تعتيم الشاشة",
+                "state": {
+                    "never": "أبدًا",
+                    "10_seconds": "10 ثوانٍ",
+                    "30_seconds": "30 ثانية",
+                    "60_seconds": "60 ثانية"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "نوع تعتيم الشاشة",
+                "state": {
+                    "show_input_only": "إظهار المدخل فقط",
+                    "completely_off": "إطفاء كامل"
+                }
+            },
+            "display_mode_raw": {
+                "name": "وضع العرض",
+                "state": {
+                    "normal": "عادي",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "المرشح",
+                "state": {
+                    "f_1": "F-1: طور أدنى (افتراضي)",
+                    "f_2": "F-2: طور خطي، انحدار سريع، Apodizing",
+                    "f_3": "F-3: طور خطي، انحدار سريع",
+                    "f_4": "F-4: طور خطي، انحدار سريع، تموّج منخفض",
+                    "f_5": "F-5: طور خطي، انحدار بطيء",
+                    "f_6": "F-6: طور أدنى، انحدار سريع",
+                    "f_7": "F-7: طور أدنى، انحدار بطيء",
+                    "f_8": "F-8: طور أدنى، انحدار بطيء، تشتت منخفض"
+                }
+            },
+            "input_option_raw": {
+                "name": "خيار المدخل",
+                "state": {
+                    "auto_detect": "كشف تلقائي",
+                    "manual_selection": "اختيار يدوي"
+                }
+            },
+            "input_options_raw": {"name": "خيارات المدخل (خام)"},
+            "language_raw": {
+                "name": "اللغة",
+                "state": {
+                    "english": "الإنجليزية",
+                    "simplified_chinese": "الصينية المبسّطة",
+                    "japanese": "اليابانية",
+                    "traditional_chinese": "الصينية التقليدية"
+                }
+            },
+            "mcu_version_raw": {"name": "إصدار MCU (خام)"},
+            "mode_raw": {"name": "الوضع (خام)"},
+            "multifunction_double_key_raw": {
+                "name": "الضغط المزدوج على المفتاح متعدد الوظائف",
+                "state": {
+                    "input_select": "اختيار المدخل",
+                    "output_select": "اختيار المخرج",
+                    "home": "الصفحة الرئيسية",
+                    "brightness": "السطوع",
+                    "dim_screen": "تعتيم الشاشة",
+                    "mute": "كتم الصوت",
+                    "peq": "PEQ",
+                    "power_trigger": "محفّز التشغيل",
+                    "pcm_filter": "مرشح PCM",
+                    "gain": "الكسب",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "تشغيل/إيقاف مؤقت",
+                    "previous_track": "المقطع السابق"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "المفتاح متعدد الوظائف",
+                "state": {
+                    "input_select": "اختيار المدخل",
+                    "output_select": "اختيار المخرج",
+                    "home": "الصفحة الرئيسية",
+                    "brightness": "السطوع",
+                    "dim_screen": "تعتيم الشاشة",
+                    "mute": "كتم الصوت",
+                    "peq": "PEQ",
+                    "power_trigger": "محفّز التشغيل",
+                    "pcm_filter": "مرشح PCM",
+                    "gain": "الكسب",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "تشغيل/إيقاف مؤقت",
+                    "previous_track": "المقطع السابق"
+                }
+            },
+            "output_options_raw": {"name": "خيارات المخرج (خام)"},
+            "pcm_options_raw": {"name": "خيارات PCM (خام)"},
+            "peq_memory_mode_raw": {
+                "name": "وضع ذاكرة PEQ",
+                "state": {
+                    "follow_input": "حسب المدخل",
+                    "follow_output": "حسب المخرج",
+                    "disabled": "معطّلة"
+                }
+            },
+            "peq_options_raw": {"name": "خيارات PEQ (خام)"},
+            "polarity_raw": {
+                "name": "القطبية",
+                "state": {
+                    "normal": "عادية",
+                    "inverted": "معكوسة"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "محفّز التشغيل",
+                "state": {
+                    "signal": "إشارة",
+                    "12v": "12V",
+                    "off": "إيقاف"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "وظيفة المفتاح A في جهاز التحكم عن بُعد",
+                "state": {
+                    "input_select": "اختيار المدخل",
+                    "output_select": "اختيار المخرج",
+                    "home": "الصفحة الرئيسية",
+                    "brightness": "السطوع",
+                    "dim_screen": "تعتيم الشاشة",
+                    "mute": "كتم الصوت",
+                    "peq": "PEQ",
+                    "power_trigger": "محفّز التشغيل",
+                    "pcm_filter": "مرشح PCM",
+                    "gain": "الكسب",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "تشغيل/إيقاف مؤقت",
+                    "previous_track": "المقطع السابق"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "وظيفة المفتاح B في جهاز التحكم عن بُعد",
+                "state": {
+                    "input_select": "اختيار المدخل",
+                    "output_select": "اختيار المخرج",
+                    "home": "الصفحة الرئيسية",
+                    "brightness": "السطوع",
+                    "dim_screen": "تعتيم الشاشة",
+                    "mute": "كتم الصوت",
+                    "peq": "PEQ",
+                    "power_trigger": "محفّز التشغيل",
+                    "pcm_filter": "مرشح PCM",
+                    "gain": "الكسب",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "تشغيل/إيقاف مؤقت",
+                    "previous_track": "المقطع السابق"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "تفعيل جهاز التحكم عن بُعد",
+                "state": {
+                    "off": "إيقاف",
+                    "on": "تشغيل"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "كتم الصوت من جهاز التحكم عن بُعد",
+                "state": {
+                    "device_mute": "كتم صوت الجهاز",
+                    "input_based": "حسب المدخل"
+                }
+            },
+            "sampling_raw": {"name": "أخذ العينات (خام)"},
+            "simple_raw": {
+                "name": "بسيط",
+                "state": {
+                    "s1": "S1: محسّن",
+                    "s2": "S2: bs2b افتراضي",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "اختيار S/PDIF"},
+            "step_raw": {"name": "الخطوة (خام)"},
+            "theme_raw": {
+                "name": "السمة",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "برتقالي",
+                    "peru": "Peru",
+                    "pea_green": "أخضر بازلائي",
+                    "dark_khaki": "كاكي داكن",
+                    "rosy_brown": "بني وردي",
+                    "blue": "أزرق",
+                    "purple_magic": "سحر أرجواني",
+                    "white": "أبيض"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "إعداد مخرج المحفّز",
+                "state": {
+                    "follow_power": "حسب حالة التشغيل",
+                    "follow_line_out": "حسب مخرج الخط"
+                }
+            },
+            "usb_mode_raw": {"name": "وضع USB"},
+            "volume_memory_mode_raw": {"name": "وضع ذاكرة مستوى الصوت (خام)"},
+            "vu_display_mode_raw": {
+                "name": "وضع عرض VU",
+                "state": {
+                    "all_on": "تشغيل الكل",
+                    "normal_page": "الصفحة العادية",
+                    "fft_page": "صفحة FFT",
+                    "all_off": "إيقاف الكل"
+                }
+            },
+            "vu_meter_level_raw": {"name": "مستوى مقياس VU"},
+            "xmos_version_raw": {"name": "إصدار XMOS (خام)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "هناك عملية تحكم أخرى نشطة ({code})"},
+        "active_request": {"message": "هناك طلب حالة آخر نشط ({code})"},
+        "active_route_disabled": {"message": "المسار النشط معطّل: {field}"},
+        "active_transaction": {"message": "هناك معاملة أخرى نشطة ({code})"},
+        "also_cleanup_failed": {"message": "{error}؛ فشل إنهاء الاتصال (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "خصائص التحكم (characteristics) مفقودة أو ملتبسة ({code})"},
+        "authorisation_ended": {"message": "انتهى تصريح التحكم ({code})"},
+        "balance_step": {"message": "استخدم قيمًا بخطوات من نصف ديسيبل، من ‎-9.5 إلى 9.5"},
+        "button_changed": {"message": "تغيّرت وظيفة هذا الزر"},
+        "c_presets_inactive": {"message": "إعدادات C المسبقة غير نشطة"},
+        "characteristic_properties": {"message": "ميزات غير مدعومة لخاصية characteristic ({code})"},
+        "choice_in_use": {"message": "لا يمكن تعطيل الاختيار المستخدم؛ غيّره أولًا"},
+        "choice_in_use_unknown": {"message": "الاختيار المستخدم غير معروف، لذلك لا يمكن تعطيل أي اختيار"},
+        "cleanup_failed": {"message": "فشل إنهاء الاتصال ({code})"},
+        "configure_both_limits": {"message": "عيّن حدّي مستوى الصوت لكلا المخرجين"},
+        "configure_high_gain_limit": {"message": "عيّن حد مستوى الصوت للكسب المرتفع للمخرج النشط"},
+        "configure_limit": {"message": "عيّن حد مستوى الصوت للمخرج النشط"},
+        "configure_output_limit": {"message": "عيّن حد مستوى الصوت لـ {output}"},
+        "control_busy": {"message": "التحكم بالجهاز غير متوفر أو مشغول"},
+        "control_cancelled": {"message": "أُلغي طلب التحكم"},
+        "control_expired": {"message": "انتهت صلاحية طلب التحكم بالجهاز"},
+        "control_in_progress": {"message": "هناك طلب آخر للتحكم بالجهاز قيد التنفيذ"},
+        "control_unavailable": {"message": "التحكم بالجهاز غير متوفر"},
+        "dac_action": {"message": "لم يُتحقق من أمان هذا الإجراء في وضع DAC الثابت"},
+        "dac_configuration": {"message": "تهيئة التحكم في وضع DAC الثابت غير مدعومة"},
+        "dac_input_change": {"message": "لم يُتحقق من أمان تغيير المدخل هذا في وضع DAC"},
+        "dac_limits": {"message": "يتطلب وضع DAC حدًا قدره 0 dB لمخارج الخط وتوازنًا في المنتصف"},
+        "dac_output": {"message": "المخرج غير مدعوم في وضع DAC الثابت"},
+        "dac_output_change": {"message": "لم يُتحقق من أمان تغيير المخرج هذا في وضع DAC"},
+        "dac_requirements": {"message": "يتطلب وضع DAC مدخل USB أو OPT، ومخرج خط متوازنًا، وكسبًا منخفضًا، وخطوات من 0.5 dB، وذاكرة مستوى صوت معطّلة"},
+        "dac_setting": {"message": "لم يُتحقق من أمان تغيير هذا الإعداد في وضع DAC الثابت"},
+        "dac_volume": {"message": "لا يمكن التحكم بمستوى الصوت في مخرج DAC الثابت"},
+        "device_changed": {"message": "تغيّر الجهاز منذ تقديم الطلب"},
+        "device_disconnected": {"message": "انقطع الاتصال بالجهاز ({code})"},
+        "device_unavailable": {"message": "الجهاز غير متوفر ({code})"},
+        "dropped": {"message": "لم يُرسل، لأن التغيير الذي قبله فشل"},
+        "enabled_choices_unknown": {"message": "الاختيارات المفعّلة غير معروفة"},
+        "entry_stopping": {"message": "يجري إيقاف إدخال تكوين الجهاز"},
+        "expired_before_sending": {"message": "انتهت صلاحية الطلب قبل إرساله، لأن الاتصال استغرق وقتًا أطول من اللازم. لم يتغيّر أي شيء"},
+        "high_gain_routing": {"message": "لم يُتحقق من أمان تغيير المسار بكسب مرتفع مع ذاكرة مستوى الصوت"},
+        "inconsistent_identity": {"message": "هوية الجهاز المهيأ غير متسقة"},
+        "input_after_dac": {"message": "بعد وضع DAC، قد يستعيد تغيير تلقائي للمدخل مستوى صوت أعلى"},
+        "input_volume_memory": {"message": "ذاكرة مستوى الصوت مضبوطة حسب المدخل بينما يبدّل الجهاز المدخلات تلقائيًا، وقد يستعيد ذلك مستوى صوت أعلى"},
+        "invalid_response": {"message": "استجابة غير صالحة من الجهاز ({code})"},
+        "invalid_volume": {"message": "مستوى صوت غير صالح"},
+        "keeps_mute": {"message": "طُلب كتم الصوت"},
+        "last_choice": {"message": "يجب أن يبقى اختيار واحد على الأقل من {entity_id} مفعّلًا"},
+        "limit_exceeded": {"message": "مستوى الصوت المطلوب يتجاوز الحد الأقصى المعيّن"},
+        "loud_change": {"message": "يمكن أن يستدعي هذا التغيير مستوى صوت أعلى: اكتم صوت الجهاز أولًا، أو غيّر في خيارات التكامل متى يُسمح بالتغييرات التي ترفع الصوت"},
+        "maybe_still_muted": {"message": "ربما لا يزال صوت الجهاز مكتومًا: {error}"},
+        "missing_address": {"message": "عنوان الجهاز المهيأ مفقود"},
+        "missing_service": {"message": "خدمة التحكم مفقودة ({code})"},
+        "monitoring_failed": {"message": "فشلت المراقبة الدائمة ({code})"},
+        "mute_blocks_volume": {"message": "طُلب كتم الصوت، لذلك لا يمكن تغيير مستوى الصوت"},
+        "mute_or_standby_requested": {"message": "طُلب كتم الصوت أو وضع الاستعداد ({code})"},
+        "mute_requested": {"message": "طُلب كتم الصوت، لذلك لم يُرسل هذا التغيير"},
+        "muted_routing": {"message": "لم يُتحقق من أمان تغيير المسار أثناء كتم الصوت لهذه التهيئة"},
+        "muted_wake": {"message": "لم يُتحقق من أمان التشغيل من وضع الاستعداد أثناء كتم الصوت لهذه التهيئة"},
+        "no_choices": {"message": "ليس لدى {entity_id} اختيارات يمكن تفعيلها؛ حدّد أحد مستشعرات المدخلات أو المخرجات أو مرشحات PCM أو خانات PEQ أو إعدادات Crossfeed المسبقة المفعّلة"},
+        "no_session": {"message": "لا توجد جلسة جاهزة ({code})"},
+        "operation_cancelled": {"message": "أُلغيت عملية بلوتوث ({code})"},
+        "previous_cleanup_failed": {"message": "فشل إنهاء الاتصال السابق ({code})"},
+        "reconciliation_pending": {"message": "مطابقة الحالة معلّقة ({code})"},
+        "response_timeout": {"message": "انتهت مهلة استجابة الجهاز ({code})"},
+        "retrieval_active": {"message": "لا يزال جلب الحالة نشطًا ({code})"},
+        "route_disabled": {"message": "المسار المطلوب معطّل"},
+        "route_volume_memory": {"message": "قد يُستعاد مستوى الصوت أو الكسب للوجهة من الذاكرة"},
+        "s_presets_inactive": {"message": "إعدادات S المسبقة غير نشطة"},
+        "safety_status_expired": {"message": "انتهت صلاحية حالة أمان التحكم ({code})"},
+        "session_changed": {"message": "تغيّرت الجلسة ({code})"},
+        "session_ended": {"message": "انتهت جلسة بلوتوث ({code})"},
+        "session_lost": {"message": "فُقدت الجلسة الأولية ({code})"},
+        "setting_under_mute": {"message": "لم يُتحقق من أمان تغيير هذا الإعداد أثناء كتم الصوت"},
+        "standby_requested": {"message": "لم يُرسل، لأنه طُلب وضع الاستعداد"},
+        "status_deadline": {"message": "انقضت مهلة الحالة الأولية ({code})"},
+        "status_retrieval_active": {"message": "لا يزال جلب الحالة نشطًا"},
+        "stays_muted": {"message": "يبقى صوت الجهاز مكتومًا: {error}"},
+        "too_many_waiting": {"message": "عدد التغييرات المنتظرة كبير جدًا"},
+        "transaction_failed": {"message": "فشلت معاملة بلوتوث ({code})"},
+        "transition_not_confirmed": {"message": "لم يتأكد تغيير حالة التشغيل ({code})"},
+        "unexpected_model": {"message": "طراز جهاز غير متوقع ({code})"},
+        "unexpected_setting": {"message": "إعداد تحكم غير متوقع: {field} (المتوقع {expected}، المُبلّغ عنه {reported})"},
+        "unknown_button_function": {"message": "وظيفة هذا الزر غير معروفة"},
+        "unknown_choice": {"message": "ليس لدى {entity_id} الاختيار {unknown}؛ استخدم {choices}"},
+        "unknown_level": {"message": "المستوى الناتج غير معروف"},
+        "unknown_option": {"message": "ليس لدى {entity_id} الخيار {option}"},
+        "unknown_routes": {"message": "خيارات المسار المفعّلة غير معروفة"},
+        "unknown_setting": {"message": "الإعداد الحالي غير معروف"},
+        "unknown_volume": {"message": "مستوى الصوت أو خطوته غير معروف"},
+        "unknown_volume_step": {"message": "خطوة مستوى الصوت غير معروفة"},
+        "unsupported_request": {"message": "أمر أو قيمة غير مدعومة"},
+        "unsupported_setting": {"message": "إعداد تحكم غير مدعوم: {field}"},
+        "verification_failed": {"message": "فشل التحقق من التحكم ({code})"},
+        "volume_between_steps": {"message": "مستوى الصوت الحالي بين خطوتين من 1 dB؛ اضبطه أولًا"},
+        "volume_expired": {"message": "انتهت صلاحية طلب مستوى الصوت"},
+        "volume_invalidated": {"message": "أُبطل طلب مستوى الصوت"},
+        "volume_not_numeric": {"message": "يجب أن يكون مستوى الصوت رقمًا"},
+        "volume_outside_step": {"message": "مستوى الصوت خارج نطاق خطوات 1 dB"},
+        "volume_range": {"message": "استخدم قيمًا بخطوات من نصف ديسيبل، من ‎-99 إلى 0"},
+        "volume_step_mismatch": {"message": "القيمة المستهدفة لا تطابق خطوة مستوى الصوت في الجهاز"},
+        "volume_under_mute": {"message": "يمكن أن يؤدي ضبط مستوى الصوت أثناء كتم الصوت إلى إلغاء الكتم"},
+        "volume_unmeasured": {"message": "مستوى الصوت خارج النطاق المَقيس"},
+        "write_capacity": {"message": "سعة الكتابة غير كافية ({code})"},
+        "wrong_device": {"message": "الجهاز المتصل لا يطابق الجهاز المحدد ({code})"}
+    }
+}

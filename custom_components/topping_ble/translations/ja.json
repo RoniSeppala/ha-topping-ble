@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "TOPPING DX5 IIの確認",
+                "description": "Bluetoothアドレスが{address}のDX5 IIを追加しますか？先にTOPPINGアプリを閉じてください。オプションでデバイス制御を有効にするまで、Home Assistantはデバイスの状態を読み取るだけです。"
+            },
+            "user": {
+                "title": "TOPPING DX5 IIを選択",
+                "description": "先にTOPPINGアプリを閉じてください。オプションでデバイス制御を有効にするまで、Home Assistantはデバイスの状態を読み取るだけです。",
+                "data": {
+                    "address": "デバイス"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "このデバイスはすでに確認中です。しばらく待ってから、もう一度お試しください。",
+            "device_unavailable": "デバイスを利用できません。電源がオンで、BluetoothプロキシまたはBluetoothアダプターの通信範囲内にあることを確認してください。",
+            "incompatible_device": "このデバイスの応答がDX5 IIと異なるか、必要なメッセージにBluetooth接続が対応していません。詳細はデバッグログにあります。",
+            "cannot_connect": "接続できなかったか、接続が切れました。デバイスがオンで通信範囲内にあること、TOPPINGアプリが閉じていること、Bluetoothプロキシの接続に空きがあることを確認してください。その後、もう一度お試しください。",
+            "response_timeout": "デバイスが時間内に応答しませんでした。デバイスの電源供給が切れていた場合は、TOPPINGアプリで一度接続してください。その後アプリを閉じ、デバイスが通信範囲内にあることを確認して、もう一度お試しください。",
+            "unsupported_fragmentation": "この統合が理解できない応答がデバイスから送信されました。再び発生する場合は、デバッグログを添えて報告してください。",
+            "invalid_response": "デバイスから無効な状態が送信されました。もう一度お試しください。再び発生する場合は、デバッグログを添えて報告してください。",
+            "cleanup_failed": "Bluetooth接続を閉じることができませんでした。1分待ってから、もう一度お試しください。それでも解決しない場合は、Bluetoothプロキシを再起動してください。"
+        },
+        "abort": {
+            "no_adapters": "アクティブ接続に対応したBluetoothアダプターがありません。",
+            "no_devices": "DX5 IIが見つかりませんでした。電源がオンで通信範囲内にあること、TOPPINGアプリが閉じていることを確認してください。",
+            "already_configured": "このデバイスはすでに設定されています。",
+            "incompatible_device": "このデバイスはDX5 IIではありません。",
+            "no_connectable_path": "このデバイスに接続できるBluetoothプロキシまたはBluetoothアダプターが通信範囲内にありません。"
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "設定",
+                "description": "音量制限は、Home Assistantから行う変更にのみ適用されます。",
+                "data": {
+                    "monitoring_enabled": "モニタリングを有効化",
+                    "connection_mode": "接続モード",
+                    "polling_mode": "ポーリング間隔",
+                    "control_enabled": "デバイス制御",
+                    "loud_changes": "より大きい音量レベルを呼び出す可能性のある変更を許可",
+                    "max_volume_hpa_se": "HPA SEの最大音量（dB）",
+                    "max_volume_hpa_bal": "HPA BALの最大音量（dB）",
+                    "max_volume_lo_se": "LO SEの最大音量（dB）",
+                    "max_volume_lo_bal": "LO BALの最大音量（dB）",
+                    "max_volume_hpa_se_high": "HPA SEの最大音量、高ゲイン時（dB）",
+                    "max_volume_hpa_bal_high": "HPA BALの最大音量、高ゲイン時（dB）"
+                },
+                "data_description": {
+                    "loud_changes": "シーン、音量メモリー、ライン出力モード、および音量メモリー使用時の入力または出力の変更により、現在よりはるかに大きい音量レベルが呼び出される可能性があります（例: -90 dBではなく-12.5 dB）。音量制限の範囲内で許可する場合、変更中はデバイスがミュートされ、新しいレベルが設定した最大音量を超えるときはミュートのままになります。保護なしの場合、新しいレベルの音がすぐに出ます。"
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "-99～0 dBの値を0.5刻みで入力してください。"}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "毎回新しく接続",
+                "persistent": "常時接続"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15秒",
+                "30_seconds": "30秒",
+                "60_seconds": "60秒"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "ミュート中のみ",
+                "limits": "いつでも（音量制限の範囲内）",
+                "any": "いつでも（保護なし）"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "有効な選択肢を設定",
+            "description": "DX5 IIで選べる入力、出力、PCMフィルター、PEQスロット、またはクロスフィードプリセットを設定します。有効な選択肢を示すセンサーのいずれかをターゲットに指定してください。デバイス制御が必要です。また、使用中の選択肢は有効のままにする必要があります。",
+            "fields": {
+                "choices": {
+                    "name": "選択肢",
+                    "description": "有効にするすべての選択肢。ターゲットのセンサーのその他の選択肢は、すべて無効になります。そのセンサーのchoices属性に記載されている選択肢だけを使用してください。"
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "ミュート制御"},
+            "power_control": {"name": "電源制御"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "リモコン"},
+            "input_options_control": {"name": "有効な入力 {choice}"},
+            "output_options_control": {"name": "有効な出力 {choice}"},
+            "pcm_options_control": {"name": "PCMフィルターの選択範囲 {choice}"},
+            "peq_options_control": {"name": "PEQの選択範囲 {choice}"},
+            "crossfeed_options_control": {"name": "クロスフィードの選択範囲 {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "音量制御"},
+            "balance_control": {"name": "バランス"}
+        },
+        "select": {
+            "input_control": {"name": "入力制御"},
+            "output_control": {"name": "出力制御"},
+            "brightness_type_control": {
+                "name": "ディスプレイの明るさ",
+                "state": {
+                    "low": "低",
+                    "medium": "中",
+                    "high": "高"
+                }
+            },
+            "filter_control": {
+                "name": "PCMフィルター",
+                "state": {
+                    "f_1": "F-1: ミニマムフェーズ（デフォルト）",
+                    "f_2": "F-2: リニアフェーズ、ファストロールオフ、アポダイジング",
+                    "f_3": "F-3: リニアフェーズ、ファストロールオフ",
+                    "f_4": "F-4: リニアフェーズ、ファストロールオフ、低リップル",
+                    "f_5": "F-5: リニアフェーズ、スローロールオフ",
+                    "f_6": "F-6: ミニマムフェーズ、ファストロールオフ",
+                    "f_7": "F-7: ミニマムフェーズ、スローロールオフ",
+                    "f_8": "F-8: ミニマムフェーズ、スローロールオフ、低分散"
+                }
+            },
+            "display_mode_control": {
+                "name": "ディスプレイモード",
+                "state": {
+                    "normal": "ノーマル",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "ディスプレイのテーマ",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "オレンジ",
+                    "peru": "Peru",
+                    "pea_green": "ピーグリーン",
+                    "dark_khaki": "ダークカーキ",
+                    "rosy_brown": "ロージーブラウン",
+                    "blue": "ブルー",
+                    "purple_magic": "パープルマジック",
+                    "white": "ホワイト"
+                }
+            },
+            "polarity_control": {
+                "name": "極性",
+                "state": {
+                    "normal": "ノーマル",
+                    "inverted": "反転"
+                }
+            },
+            "vu_meter_level_control": {"name": "VUメーターの基準レベル"},
+            "vu_display_mode_control": {
+                "name": "VUメーターの表示",
+                "state": {
+                    "all_on": "すべてオン",
+                    "normal_page": "ノーマルページ",
+                    "fft_page": "FFTページ",
+                    "all_off": "すべてオフ"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "画面減光までの時間",
+                "state": {
+                    "never": "しない",
+                    "10_seconds": "10秒",
+                    "30_seconds": "30秒",
+                    "60_seconds": "60秒"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "画面減光のスタイル",
+                "state": {
+                    "show_input_only": "入力のみ表示",
+                    "completely_off": "完全に消灯"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "ヘッドフォンゲイン",
+                "state": {
+                    "low": "低",
+                    "high": "高"
+                }
+            },
+            "step_control": {"name": "音量ステップ制御"},
+            "peq_index_control": {"name": "PEQスロット"},
+            "crossfeed_type_control": {
+                "name": "クロスフィード",
+                "state": {
+                    "off": "オフ",
+                    "c_presets": "Cプリセット",
+                    "s_presets": "Sプリセット"
+                }
+            },
+            "convolution_control": {
+                "name": "クロスフィードのCプリセット",
+                "state": {
+                    "c1": "C1: 小さな部屋",
+                    "c2": "C2: スタジオ"
+                }
+            },
+            "simple_control": {
+                "name": "クロスフィードのSプリセット",
+                "state": {
+                    "s1": "S1: 改良版",
+                    "s2": "S2: bs2b-デフォルト",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetoothオーディオ",
+                "state": {
+                    "off": "オフ",
+                    "on": "オン",
+                    "bluetooth_input_only": "Bluetooth入力時のみ"
+                }
+            },
+            "usb_mode_control": {"name": "USBモード"},
+            "power_trigger_control": {
+                "name": "電源トリガー",
+                "state": {
+                    "signal": "信号",
+                    "12v": "12V",
+                    "off": "オフ"
+                }
+            },
+            "trigger_out_control": {
+                "name": "トリガー出力",
+                "state": {
+                    "follow_power": "電源に連動",
+                    "follow_line_out": "ライン出力に連動"
+                }
+            },
+            "language_control": {
+                "name": "ディスプレイの言語",
+                "state": {
+                    "english": "英語",
+                    "simplified_chinese": "簡体字中国語",
+                    "japanese": "日本語",
+                    "traditional_chinese": "繁体字中国語"
+                }
+            },
+            "input_option_control": {
+                "name": "入力の切り替え",
+                "state": {
+                    "auto_detect": "自動検出",
+                    "manual_selection": "手動選択"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF入力"},
+            "remote_mute_control": {
+                "name": "リモコンのミュート",
+                "state": {
+                    "device_mute": "デバイス全体",
+                    "input_based": "入力ごと"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "ノブを押したときの機能",
+                "state": {
+                    "input_select": "入力選択",
+                    "output_select": "出力選択",
+                    "home": "ホーム",
+                    "brightness": "明るさ",
+                    "dim_screen": "画面減光",
+                    "mute": "ミュート",
+                    "peq": "PEQ",
+                    "power_trigger": "電源トリガー",
+                    "pcm_filter": "PCMフィルター",
+                    "gain": "ゲイン",
+                    "crossfeed": "クロスフィード",
+                    "play_pause": "再生/一時停止",
+                    "previous_track": "前の曲"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "ノブを2回押したときの機能",
+                "state": {
+                    "input_select": "入力選択",
+                    "output_select": "出力選択",
+                    "home": "ホーム",
+                    "brightness": "明るさ",
+                    "dim_screen": "画面減光",
+                    "mute": "ミュート",
+                    "peq": "PEQ",
+                    "power_trigger": "電源トリガー",
+                    "pcm_filter": "PCMフィルター",
+                    "gain": "ゲイン",
+                    "crossfeed": "クロスフィード",
+                    "play_pause": "再生/一時停止",
+                    "previous_track": "前の曲"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "リモコンのボタンAの機能",
+                "state": {
+                    "input_select": "入力選択",
+                    "output_select": "出力選択",
+                    "home": "ホーム",
+                    "brightness": "明るさ",
+                    "dim_screen": "画面減光",
+                    "mute": "ミュート",
+                    "peq": "PEQ",
+                    "power_trigger": "電源トリガー",
+                    "pcm_filter": "PCMフィルター",
+                    "gain": "ゲイン",
+                    "crossfeed": "クロスフィード",
+                    "play_pause": "再生/一時停止",
+                    "previous_track": "前の曲"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "リモコンのボタンBの機能",
+                "state": {
+                    "input_select": "入力選択",
+                    "output_select": "出力選択",
+                    "home": "ホーム",
+                    "brightness": "明るさ",
+                    "dim_screen": "画面減光",
+                    "mute": "ミュート",
+                    "peq": "PEQ",
+                    "power_trigger": "電源トリガー",
+                    "pcm_filter": "PCMフィルター",
+                    "gain": "ゲイン",
+                    "crossfeed": "クロスフィード",
+                    "play_pause": "再生/一時停止",
+                    "previous_track": "前の曲"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "音量メモリー制御",
+                "state": {
+                    "follow_input": "入力に連動",
+                    "follow_output": "出力に連動",
+                    "disabled": "無効"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQメモリー",
+                "state": {
+                    "follow_input": "入力に連動",
+                    "follow_output": "出力に連動",
+                    "disabled": "無効"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "クロスフィードメモリー",
+                "state": {
+                    "follow_input": "入力に連動",
+                    "follow_output": "出力に連動",
+                    "disabled": "無効"
+                }
+            },
+            "mode_control": {
+                "name": "ライン出力モード",
+                "state": {
+                    "preamp": "プリアンプ",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "状態を取得"},
+            "reconnect": {"name": "再接続"},
+            "scene_c1": {"name": "シーンC1を呼び出す"},
+            "scene_c2": {"name": "シーンC2を呼び出す"},
+            "button_a": {"name": "リモコンのボタンAを押す"},
+            "button_b": {"name": "リモコンのボタンBを押す"}
+        },
+        "binary_sensor": {
+            "power": {"name": "電源"},
+            "mute": {"name": "ミュート"}
+        },
+        "sensor": {
+            "volume": {"name": "音量"},
+            "headphone_gain": {
+                "name": "ヘッドフォンゲイン",
+                "state": {
+                    "low": "低",
+                    "high": "高"
+                }
+            },
+            "volume_raw": {"name": "音量（生の値）"},
+            "input": {"name": "入力"},
+            "input_code_raw": {"name": "入力コード（生の値）"},
+            "output": {"name": "出力"},
+            "output_code_raw": {"name": "出力コード（生の値）"},
+            "headphone_gain_code_raw": {"name": "ヘッドフォンゲインコード（生の値）"},
+            "volume_step": {"name": "音量ステップ"},
+            "volume_memory": {
+                "name": "音量メモリー",
+                "state": {
+                    "follow_input": "入力に連動",
+                    "follow_output": "出力に連動",
+                    "disabled": "無効"
+                }
+            },
+            "output_mode": {
+                "name": "出力モード",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "有効な入力",
+                "state": {
+                    "none": "なし"
+                }
+            },
+            "enabled_outputs": {
+                "name": "有効な出力",
+                "state": {
+                    "none": "なし"
+                }
+            },
+            "enabled_filters": {
+                "name": "有効なPCMフィルター",
+                "state": {
+                    "none": "なし"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "有効なPEQスロット",
+                "state": {
+                    "none": "なし"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "有効なクロスフィードプリセット",
+                "state": {
+                    "none": "なし"
+                }
+            },
+            "sampling_rate": {"name": "サンプリングレート"},
+            "peq_boost": {"name": "PEQの最大ブースト"},
+            "control_state": {
+                "name": "制御の状態",
+                "state": {
+                    "available": "利用可能",
+                    "disabled": "オプションでオフ",
+                    "no_connection": "接続なし",
+                    "confirming": "確認待ち",
+                    "standby": "スタンバイ",
+                    "unsupported_firmware": "未テストのファームウェア",
+                    "unsupported_setting": "サポートされていない設定"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptXの有効化",
+                "state": {
+                    "off": "オフ",
+                    "on": "オン"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetoothオーディオの有効化",
+                "state": {
+                    "off": "オフ",
+                    "on": "オン",
+                    "bluetooth_input_only": "Bluetooth入力時のみ"
+                }
+            },
+            "balance_raw": {"name": "バランス（生の値）"},
+            "brightness_type_raw": {
+                "name": "明るさのタイプ",
+                "state": {
+                    "low": "低",
+                    "medium": "中",
+                    "high": "高"
+                }
+            },
+            "bt_version_raw": {"name": "BTバージョン（生の値）"},
+            "convolution_raw": {
+                "name": "コンボリューション",
+                "state": {
+                    "c1": "C1: 小さな部屋",
+                    "c2": "C2: スタジオ"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "クロスフィードメモリーモード",
+                "state": {
+                    "follow_input": "入力に連動",
+                    "follow_output": "出力に連動",
+                    "disabled": "無効"
+                }
+            },
+            "crossfeed_options_raw": {"name": "クロスフィードオプション（生の値）"},
+            "crossfeed_type_raw": {
+                "name": "クロスフィードのタイプ",
+                "state": {
+                    "off": "オフ",
+                    "c_presets": "Cプリセット",
+                    "s_presets": "Sプリセット"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "DC検出感度（生の値）"},
+            "dim_screen_timeout_raw": {
+                "name": "画面減光のタイムアウト",
+                "state": {
+                    "never": "しない",
+                    "10_seconds": "10秒",
+                    "30_seconds": "30秒",
+                    "60_seconds": "60秒"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "画面減光のタイプ",
+                "state": {
+                    "show_input_only": "入力のみ表示",
+                    "completely_off": "完全に消灯"
+                }
+            },
+            "display_mode_raw": {
+                "name": "ディスプレイモード",
+                "state": {
+                    "normal": "ノーマル",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "フィルター",
+                "state": {
+                    "f_1": "F-1: ミニマムフェーズ（デフォルト）",
+                    "f_2": "F-2: リニアフェーズ、ファストロールオフ、アポダイジング",
+                    "f_3": "F-3: リニアフェーズ、ファストロールオフ",
+                    "f_4": "F-4: リニアフェーズ、ファストロールオフ、低リップル",
+                    "f_5": "F-5: リニアフェーズ、スローロールオフ",
+                    "f_6": "F-6: ミニマムフェーズ、ファストロールオフ",
+                    "f_7": "F-7: ミニマムフェーズ、スローロールオフ",
+                    "f_8": "F-8: ミニマムフェーズ、スローロールオフ、低分散"
+                }
+            },
+            "input_option_raw": {
+                "name": "入力オプション",
+                "state": {
+                    "auto_detect": "自動検出",
+                    "manual_selection": "手動選択"
+                }
+            },
+            "input_options_raw": {"name": "入力オプション（生の値）"},
+            "language_raw": {
+                "name": "言語",
+                "state": {
+                    "english": "英語",
+                    "simplified_chinese": "簡体字中国語",
+                    "japanese": "日本語",
+                    "traditional_chinese": "繁体字中国語"
+                }
+            },
+            "mcu_version_raw": {"name": "MCUバージョン（生の値）"},
+            "mode_raw": {"name": "モード（生の値）"},
+            "multifunction_double_key_raw": {
+                "name": "多機能キー（2回押し）",
+                "state": {
+                    "input_select": "入力選択",
+                    "output_select": "出力選択",
+                    "home": "ホーム",
+                    "brightness": "明るさ",
+                    "dim_screen": "画面減光",
+                    "mute": "ミュート",
+                    "peq": "PEQ",
+                    "power_trigger": "電源トリガー",
+                    "pcm_filter": "PCMフィルター",
+                    "gain": "ゲイン",
+                    "crossfeed": "クロスフィード",
+                    "play_pause": "再生/一時停止",
+                    "previous_track": "前の曲"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "多機能キー",
+                "state": {
+                    "input_select": "入力選択",
+                    "output_select": "出力選択",
+                    "home": "ホーム",
+                    "brightness": "明るさ",
+                    "dim_screen": "画面減光",
+                    "mute": "ミュート",
+                    "peq": "PEQ",
+                    "power_trigger": "電源トリガー",
+                    "pcm_filter": "PCMフィルター",
+                    "gain": "ゲイン",
+                    "crossfeed": "クロスフィード",
+                    "play_pause": "再生/一時停止",
+                    "previous_track": "前の曲"
+                }
+            },
+            "output_options_raw": {"name": "出力オプション（生の値）"},
+            "pcm_options_raw": {"name": "PCMオプション（生の値）"},
+            "peq_memory_mode_raw": {
+                "name": "PEQメモリーモード",
+                "state": {
+                    "follow_input": "入力に連動",
+                    "follow_output": "出力に連動",
+                    "disabled": "無効"
+                }
+            },
+            "peq_options_raw": {"name": "PEQオプション（生の値）"},
+            "polarity_raw": {
+                "name": "極性",
+                "state": {
+                    "normal": "ノーマル",
+                    "inverted": "反転"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "電源トリガー",
+                "state": {
+                    "signal": "信号",
+                    "12v": "12V",
+                    "off": "オフ"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "リモコンのAキーの機能",
+                "state": {
+                    "input_select": "入力選択",
+                    "output_select": "出力選択",
+                    "home": "ホーム",
+                    "brightness": "明るさ",
+                    "dim_screen": "画面減光",
+                    "mute": "ミュート",
+                    "peq": "PEQ",
+                    "power_trigger": "電源トリガー",
+                    "pcm_filter": "PCMフィルター",
+                    "gain": "ゲイン",
+                    "crossfeed": "クロスフィード",
+                    "play_pause": "再生/一時停止",
+                    "previous_track": "前の曲"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "リモコンのBキーの機能",
+                "state": {
+                    "input_select": "入力選択",
+                    "output_select": "出力選択",
+                    "home": "ホーム",
+                    "brightness": "明るさ",
+                    "dim_screen": "画面減光",
+                    "mute": "ミュート",
+                    "peq": "PEQ",
+                    "power_trigger": "電源トリガー",
+                    "pcm_filter": "PCMフィルター",
+                    "gain": "ゲイン",
+                    "crossfeed": "クロスフィード",
+                    "play_pause": "再生/一時停止",
+                    "previous_track": "前の曲"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "リモコンの有効化",
+                "state": {
+                    "off": "オフ",
+                    "on": "オン"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "リモコンのミュート",
+                "state": {
+                    "device_mute": "デバイス全体",
+                    "input_based": "入力ごと"
+                }
+            },
+            "sampling_raw": {"name": "サンプリング（生の値）"},
+            "simple_raw": {
+                "name": "シンプル",
+                "state": {
+                    "s1": "S1: 改良版",
+                    "s2": "S2: bs2b-デフォルト",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF選択"},
+            "step_raw": {"name": "ステップ（生の値）"},
+            "theme_raw": {
+                "name": "テーマ",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "オレンジ",
+                    "peru": "Peru",
+                    "pea_green": "ピーグリーン",
+                    "dark_khaki": "ダークカーキ",
+                    "rosy_brown": "ロージーブラウン",
+                    "blue": "ブルー",
+                    "purple_magic": "パープルマジック",
+                    "white": "ホワイト"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "トリガーアウト",
+                "state": {
+                    "follow_power": "電源に連動",
+                    "follow_line_out": "ライン出力に連動"
+                }
+            },
+            "usb_mode_raw": {"name": "USBモード"},
+            "volume_memory_mode_raw": {"name": "音量メモリーモード（生の値）"},
+            "vu_display_mode_raw": {
+                "name": "VU表示モード",
+                "state": {
+                    "all_on": "すべてオン",
+                    "normal_page": "ノーマルページ",
+                    "fft_page": "FFTページ",
+                    "all_off": "すべてオフ"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VUメーターのレベル"},
+            "xmos_version_raw": {"name": "XMOSバージョン（生の値）"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "別の制御が実行中です（{code}）"},
+        "active_request": {"message": "別の状態リクエストが実行中です（{code}）"},
+        "active_route_disabled": {"message": "現在の入出力経路が無効になっています: {field}"},
+        "active_transaction": {"message": "別のトランザクションが実行中です（{code}）"},
+        "also_cleanup_failed": {"message": "{error}; 接続の終了処理に失敗しました（resolved={resolved}）"},
+        "ambiguous_characteristics": {"message": "制御用のキャラクタリスティックがないか、特定できません（{code}）"},
+        "authorisation_ended": {"message": "制御の許可が終了しました（{code}）"},
+        "balance_step": {"message": "-9.5～9.5の値を0.5 dB刻みで指定してください"},
+        "button_changed": {"message": "このボタンの機能が変更されました"},
+        "c_presets_inactive": {"message": "Cプリセットは使用されていません"},
+        "characteristic_properties": {"message": "サポートされていないキャラクタリスティックのプロパティです（{code}）"},
+        "choice_in_use": {"message": "使用中の選択肢は無効にできません。先に別の選択肢に変更してください"},
+        "choice_in_use_unknown": {"message": "使用中の選択肢が不明なため、どの選択肢も無効にできません"},
+        "cleanup_failed": {"message": "接続の終了処理に失敗しました（{code}）"},
+        "configure_both_limits": {"message": "両方の出力の音量制限を設定してください"},
+        "configure_high_gain_limit": {"message": "使用中の出力の高ゲイン時の音量制限を設定してください"},
+        "configure_limit": {"message": "使用中の出力の音量制限を設定してください"},
+        "configure_output_limit": {"message": "{output}の音量制限を設定してください"},
+        "control_busy": {"message": "デバイス制御が利用できないか、処理中です"},
+        "control_cancelled": {"message": "制御リクエストがキャンセルされました"},
+        "control_expired": {"message": "デバイス制御リクエストの有効期限が切れました"},
+        "control_in_progress": {"message": "別のデバイス制御リクエストが処理中です"},
+        "control_unavailable": {"message": "デバイス制御を利用できません"},
+        "dac_action": {"message": "音量固定のDACモードでのこの操作は未検証です"},
+        "dac_configuration": {"message": "音量固定のDACモードでの制御では、この構成はサポートされていません"},
+        "dac_input_change": {"message": "DACモードでのこの入力の変更は未検証です"},
+        "dac_limits": {"message": "DACモードでは、ライン出力の音量制限が0 dBで、バランスが中央である必要があります"},
+        "dac_output": {"message": "音量固定のDACモードでは、この出力はサポートされていません"},
+        "dac_output_change": {"message": "DACモードでのこの出力の変更は未検証です"},
+        "dac_requirements": {"message": "DACモードには、USBまたはOPT入力、バランス接続のライン出力、低ゲイン、0.5 dBの音量ステップが必要です。また、音量メモリーを無効にする必要があります"},
+        "dac_setting": {"message": "音量固定のDACモードでのこの設定の変更は未検証です"},
+        "dac_volume": {"message": "音量固定のDAC出力では音量を制御できません"},
+        "device_changed": {"message": "リクエスト後にデバイスの状態が変わりました"},
+        "device_disconnected": {"message": "デバイスが切断されました（{code}）"},
+        "device_unavailable": {"message": "デバイスを利用できません（{code}）"},
+        "dropped": {"message": "前の変更が失敗したため、送信されませんでした"},
+        "enabled_choices_unknown": {"message": "有効な選択肢が不明です"},
+        "entry_stopping": {"message": "デバイスのエントリを停止しています"},
+        "expired_before_sending": {"message": "接続に時間がかかりすぎたため、送信前にリクエストの有効期限が切れました。何も変更されていません"},
+        "high_gain_routing": {"message": "音量メモリー使用時の高ゲインでの入出力の切り替えは未検証です"},
+        "inconsistent_identity": {"message": "設定されたデバイスの識別情報が一致しません"},
+        "input_after_dac": {"message": "DACモードの後に入力が自動的に変更されると、より大きい音量が復元される可能性があります"},
+        "input_volume_memory": {"message": "デバイスが入力を自動的に切り替える間、音量メモリーは入力に連動するため、より大きい音量が復元される可能性があります"},
+        "invalid_response": {"message": "デバイスの応答が無効です（{code}）"},
+        "invalid_volume": {"message": "音量が無効です"},
+        "keeps_mute": {"message": "ミュートがリクエストされました"},
+        "last_choice": {"message": "{entity_id}の選択肢は、少なくとも1つ有効のままにする必要があります"},
+        "limit_exceeded": {"message": "リクエストされた音量が、設定された最大音量を超えています"},
+        "loud_change": {"message": "この変更により、より大きい音量レベルが呼び出される可能性があります。先にデバイスをミュートするか、統合のオプションで、音量が大きくなる変更をいつ許可するかを変更してください"},
+        "maybe_still_muted": {"message": "デバイスはまだミュートされている可能性があります: {error}"},
+        "missing_address": {"message": "設定されたデバイスのアドレスがありません"},
+        "missing_service": {"message": "制御用のサービスがありません（{code}）"},
+        "monitoring_failed": {"message": "常時接続でのモニタリングに失敗しました（{code}）"},
+        "mute_blocks_volume": {"message": "ミュートがリクエストされたため、音量を変更できません"},
+        "mute_or_standby_requested": {"message": "ミュートまたはスタンバイがリクエストされました（{code}）"},
+        "mute_requested": {"message": "ミュートがリクエストされたため、この変更は送信されませんでした"},
+        "muted_routing": {"message": "この構成では、ミュート中の入出力の切り替えは未検証です"},
+        "muted_wake": {"message": "この構成では、ミュートしたままのスタンバイからの起動は未検証です"},
+        "no_choices": {"message": "{entity_id}には有効にできる選択肢がありません。有効な入力、出力、PCMフィルター、PEQスロット、またはクロスフィードプリセットのセンサーのいずれかを選択してください"},
+        "no_session": {"message": "準備ができたセッションがありません（{code}）"},
+        "operation_cancelled": {"message": "Bluetooth操作がキャンセルされました（{code}）"},
+        "previous_cleanup_failed": {"message": "前回の接続の終了処理に失敗しました（{code}）"},
+        "reconciliation_pending": {"message": "状態の照合が完了していません（{code}）"},
+        "response_timeout": {"message": "デバイスの応答がタイムアウトしました（{code}）"},
+        "retrieval_active": {"message": "状態の取得がまだ実行中です（{code}）"},
+        "route_disabled": {"message": "リクエストされた入出力経路は無効になっています"},
+        "route_volume_memory": {"message": "切り替え先の音量またはゲインがメモリーから復元される可能性があります"},
+        "s_presets_inactive": {"message": "Sプリセットは使用されていません"},
+        "safety_status_expired": {"message": "制御の安全確認に使う状態の有効期限が切れました（{code}）"},
+        "session_changed": {"message": "セッションが変わりました（{code}）"},
+        "session_ended": {"message": "Bluetoothセッションが終了しました（{code}）"},
+        "session_lost": {"message": "最初のセッションが失われました（{code}）"},
+        "setting_under_mute": {"message": "ミュート中のこの設定の変更は未検証です"},
+        "standby_requested": {"message": "スタンバイがリクエストされたため、送信されませんでした"},
+        "status_deadline": {"message": "最初の状態取得の制限時間を超えました（{code}）"},
+        "status_retrieval_active": {"message": "状態の取得がまだ実行中です"},
+        "stays_muted": {"message": "デバイスはミュートのままです: {error}"},
+        "too_many_waiting": {"message": "待機中の変更が多すぎます"},
+        "transaction_failed": {"message": "Bluetoothトランザクションに失敗しました（{code}）"},
+        "transition_not_confirmed": {"message": "電源の切り替えが確認されませんでした（{code}）"},
+        "unexpected_model": {"message": "予期しないデバイスのモデルです（{code}）"},
+        "unexpected_setting": {"message": "予期しない制御設定です: {field}（想定値: {expected}、報告値: {reported}）"},
+        "unknown_button_function": {"message": "このボタンの機能は不明です"},
+        "unknown_choice": {"message": "{entity_id}に選択肢{unknown}はありません。使用できる選択肢: {choices}"},
+        "unknown_level": {"message": "変更後の音量レベルが不明です"},
+        "unknown_option": {"message": "{entity_id}にオプション{option}はありません"},
+        "unknown_routes": {"message": "有効な入出力の選択肢が不明です"},
+        "unknown_setting": {"message": "現在の設定が不明です"},
+        "unknown_volume": {"message": "音量または音量ステップが不明です"},
+        "unknown_volume_step": {"message": "音量ステップが不明です"},
+        "unsupported_request": {"message": "サポートされていないコマンドまたは値です"},
+        "unsupported_setting": {"message": "サポートされていない制御設定です: {field}"},
+        "verification_failed": {"message": "制御の検証に失敗しました（{code}）"},
+        "volume_between_steps": {"message": "現在の音量が1 dBステップの中間にあります。先に音量を調整してください"},
+        "volume_expired": {"message": "音量リクエストの有効期限が切れました"},
+        "volume_invalidated": {"message": "音量リクエストが無効になりました"},
+        "volume_not_numeric": {"message": "音量は数値で指定してください"},
+        "volume_outside_step": {"message": "音量が1 dBステップの範囲外です"},
+        "volume_range": {"message": "-99～0の値を0.5 dB刻みで指定してください"},
+        "volume_step_mismatch": {"message": "指定した値がデバイスの音量ステップと一致しません"},
+        "volume_under_mute": {"message": "ミュート中に音量を調整すると、デバイスのミュートが解除される可能性があります"},
+        "volume_unmeasured": {"message": "音量が測定済みの範囲外です"},
+        "write_capacity": {"message": "書き込み容量が不足しています（{code}）"},
+        "wrong_device": {"message": "接続されたデバイスが選択したデバイスと一致しません（{code}）"}
+    }
+}
