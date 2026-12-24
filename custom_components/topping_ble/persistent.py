@@ -14,6 +14,7 @@ from .protocol import (
     CMD_INPUT,
     CMD_MUTE,
     CMD_OUTPUT,
+    CMD_PEQ_SLOT,
     CMD_STATUS,
     CMD_VOLUME,
     CONTROL_ARGUMENTS,
@@ -344,7 +345,7 @@ class PersistentMonitor:
         if session is None or not self._ready:
             raise CommunicationError("no_session", "control", "not_ready")
         try:
-            with self.coordinator.peq.let_pass(not depends_on_peq(command)):
+            with self.coordinator.peq.let_pass(not depends_on_peq(command, value)):
                 async with asyncio.timeout_at(
                     min(deadline, self._loop.time() + CONTROL_WAIT_TIMEOUT)
                 ):
@@ -367,14 +368,16 @@ class PersistentMonitor:
                 )
                 or (command == CMD_MUTE and not self._baseline_fresh())
                 or (
-                    depends_on_peq(command)
+                    depends_on_peq(command, value)
                     and self.coordinator.peq.stale
                     and queries_peq(self.coordinator.peq, self.coordinator.data)
                 )
             ):
                 self._control_reconciling = True
                 # Mute and standby must not wait for something they do not need.
-                await self._retrieve_locked(session, read_peq=depends_on_peq(command))
+                await self._retrieve_locked(
+                    session, read_peq=depends_on_peq(command, value)
+                )
                 reconciled = True
                 if self._stopping or self._session is not session or not self._ready:
                     raise CommunicationError("session_changed", "control", "not_ready")
@@ -400,6 +403,13 @@ class PersistentMonitor:
             if edit is not None and not session.peq_recent:
                 # The filters are read first, and the status must be newer.
                 baseline = None
+            counts_slots = (
+                command == CMD_PEQ_SLOT
+                and depends_on_peq(command, value)
+                and not session.peq_recent
+            )
+            if counts_slots:
+                baseline = None
             baseline_verified = reconciled or self._pending_control_baseline is None
 
             def authorised_at_submission() -> bool:
@@ -407,7 +417,12 @@ class PersistentMonitor:
                     reconciled
                     or baseline is None
                     or (reuse_clean and self._baseline_fresh())
-                    or (reuse_previous and self._loop.time() < reuse_until)
+                    # Only for the first of several writes. After it, the age of the
+                    # status and the events are checked.
+                    or (
+                        reuse_previous
+                        and (was_submitted or self._loop.time() < reuse_until)
+                    )
                 )
 
             self._controlling = True
@@ -456,6 +471,7 @@ class PersistentMonitor:
                     mark_submitted,
                     baseline=baseline,
                     baseline_verified=baseline_verified,
+                    read_peq=counts_slots,
                 )
             if command in PEQ_COMMANDS:
                 self.coordinator.peq.report(CONTROL_ARGUMENTS[command][0], value)

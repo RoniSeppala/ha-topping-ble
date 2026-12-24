@@ -94,6 +94,8 @@ class EditDevice(PeqDevice):
         self.outdated = 0
         self.old: dict[str, Any] | None = None
         self.paused_at: int | None = None
+        # How many seconds the device takes for a command.
+        self.delays: dict[int, float] = {}
 
     @property
     def active(self) -> dict[str, Any]:
@@ -163,6 +165,7 @@ class EditDevice(PeqDevice):
             if command == self.paused_at:
                 self.reached_step.set()
                 await self.release.wait()
+            await asyncio.sleep(self.delays.get(command, 0))
             if command == 334 and self.old is not None and self.outdated:
                 self.outdated -= 1
                 old = self.old
@@ -992,6 +995,50 @@ async def test_a_cancelled_call_ends_the_merged_one_with_an_error(
     assert len(device.log) == 1
 
 
+@MODES
+async def test_cancelling_the_older_call_drops_the_merged_edit(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = EditDevice()
+    _, sensor = await setup(hass, setup_control, device, mode)
+    first = await pause(device, 326, set_filter(hass, sensor, filter=1, gain=-9))
+    older, newer, newest, behind = await later(
+        set_filter(hass, sensor, gain=-5),
+        set_filter(hass, sensor, frequency=1000),
+        set_filter(hass, sensor, q=0.6),
+        set_preamp(hass, sensor, gain=-9),
+    )
+    await settle()
+    older.cancel()
+    await settle()
+    device.release.set()
+    await first
+    results = await asyncio.gather(newer, newest, behind, return_exceptions=True)
+    assert failures(results) == [str(coordinator.DROPPED)] * 3
+    # Nothing of the cancelled call is written.
+    assert len(device.log) == 1
+
+
+@MODES
+async def test_a_slow_channel_change_does_not_end_a_waiting_edit(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = EditDevice()
+    device.delays[342] = 0.4
+    _, sensor = await setup(hass, setup_control, device, mode)
+    with patch.object(coordinator, "BASELINE_REUSE", 0.2):
+        first = await pause(
+            device, 326, set_filter(hass, sensor, filter=1, gain=-9, channel="left")
+        )
+        others = await later(
+            set_filter(hass, sensor, filter=5, gain=-9, channel="left")
+        )
+        device.release.set()
+        await asyncio.gather(first, *others)
+    # Only the first write relies on the status after the previous edit.
+    assert [command for command, _ in device.log] == [342, 326, 342, 326]
+
+
 async def test_the_recent_filters_are_not_read_again(
     hass: HomeAssistant, setup_control: SetupControl
 ) -> None:
@@ -1049,6 +1096,30 @@ async def test_the_slots_that_exist_are_offered(
         await select(hass, control, every[-1])
         assert device.log == [(330, {"peq_index": slots})]
         assert hass.states.is_state(control, every[-1])
+
+
+@MODES
+async def test_a_slot_deleted_unnoticed_is_not_selected(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = EditDevice(9)
+    entry, _ = await setup(hass, setup_control, device, mode)
+    control = entity_ids(hass, entry)["peq_index_control"]
+    assert attributes(hass, control)["options"][-1] == "EQ9"
+    del device.slots[8], device.names[8]
+    if mode == "persistent":
+        # Older than what still counts as read just now.
+        session = entry.runtime_data._persistent_monitor._session
+        session._peq_read_at -= transport.CONTROL_STATUS_MAX_AGE + 1
+    with pytest.raises(HomeAssistantError) as error:
+        await select(hass, control, "EQ9")
+    assert error.value.translation_key == "peq_slot_missing"
+    assert device.log == []
+    # The new number was read, and the others can still be selected.
+    await hass.async_block_till_done()
+    assert attributes(hass, control)["options"][-1] == "EQ8"
+    await select(hass, control, "EQ8")
+    assert device.log == [(330, {"peq_index": 8})]
 
 
 async def test_a_slot_deleted_in_the_app(

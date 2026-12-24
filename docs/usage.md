@@ -259,7 +259,7 @@ data:
 - **The device stores each change at once**, also without power. There is no undo, so note the old values first.
 - **The option Maximum PEQ boost (dB) limits each channel.** With the default of 0 dB you can lower filters, and raise one only as far as the preamp lowers the level. The boost counts as described [above](#peq-slot-and-filters), rounded to 0.1 dB. A change that does not raise the boost of a channel is always accepted, also above the limit. The option does not limit which slot you can select, and does not affect the TOPPING app.
 - The action ends when the whole slot has been read back, which takes a few seconds. If the slot is not as expected, you get an error, and Home Assistant shows what it read. Nothing is repeated.
-- Several changes of the same filter that wait behind another change are sent as one. If one of the values is refused, all of them are.
+- Several changes of the same filter that wait behind another change are sent as one. If one of the values is refused, all of them are. If one of the calls is cancelled, none of them is sent.
 - The same [rules](#rules-for-single-controls) apply as for the other PEQ controls.
 
 ### Control state

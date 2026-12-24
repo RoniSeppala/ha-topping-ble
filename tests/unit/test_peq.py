@@ -439,9 +439,9 @@ LIMIT = {**dict.fromkeys(LIMIT_KEYS, 140)}
 
 
 def test_only_the_peq_range_needs_the_slot() -> None:
-    assert depends_on_peq(409)
+    assert depends_on_peq(409, 0)
     for command in (256, 258, 260, 262, 264, 302, 330, 336, 354, 358, 364, 370, 378):
-        assert not depends_on_peq(command)
+        assert not depends_on_peq(command, 1)
 
 
 def test_commands_that_recall_a_slot() -> None:

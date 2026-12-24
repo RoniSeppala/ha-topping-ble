@@ -500,10 +500,29 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         except HomeAssistantError as raised:
             error = raised
             raise
+        except asyncio.CancelledError:
+            self._drop_successor(waiting)
+            raise
         finally:
             outcome.set_result(error)
             if not self._stopping:
                 self.async_update_listeners()
+
+    def _drop_successor(self, cancelled: WaitingRequest) -> None:
+        """Drop the edit that holds the values of a cancelled one, and what follows.
+
+        This is the same as for a waiting change that was not merged.
+        """
+        last = cancelled
+        while last.successor is not None:
+            last = last.successor
+        if last is cancelled or last not in self._waiting:
+            return
+        first = self._waiting.index(last)
+        for item in self._waiting[first:]:
+            item.error = translated(HomeAssistantError, DROPPED)
+        del self._waiting[first:]
+        self._wake_waiting()
 
     def reported(self, field: str) -> object:
         """Return the last reported setting, or None while it is unknown."""
@@ -1266,7 +1285,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 )
             else:
                 try:
-                    with self.peq.let_pass(not depends_on_peq(request.command)):
+                    with self.peq.let_pass(
+                        not depends_on_peq(request.command, request.value)
+                    ):
                         async with asyncio.timeout_at(request.deadline):
                             await self._operation.acquire()
                     acquired = True
@@ -1300,7 +1321,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     ),
                     recall=recall,
                     peq=self.peq,
-                    read_peq=depends_on_peq(request.command)
+                    read_peq=depends_on_peq(request.command, request.value)
                     and queries_peq(self.peq, request.context),
                     edit=plan,
                 )

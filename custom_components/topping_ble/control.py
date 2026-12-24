@@ -233,9 +233,12 @@ def _is_loud(status: DeviceStatus, command: int) -> bool:
     ) or button_function(status, command) in (KEY_INPUT, KEY_OUTPUT)
 
 
-def depends_on_peq(command: int) -> bool:
-    """Whether the checks of a command need the present PEQ slot or filters."""
-    return command in (CMD_PEQ_RANGE, *PEQ_EDIT_COMMANDS)
+def depends_on_peq(command: int, value: int) -> bool:
+    """Whether the checks of a command need the present PEQ slot, number or filters."""
+    return command in (CMD_PEQ_RANGE, *PEQ_EDIT_COMMANDS) or (
+        # An added slot may have been deleted since the last reading.
+        command == CMD_PEQ_SLOT and value > DEFAULT_SLOTS
+    )
 
 
 def recalls_peq(status: DeviceStatus, command: int) -> bool:

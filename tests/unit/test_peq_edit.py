@@ -610,8 +610,14 @@ def test_merging_means_the_same_as_both_edits() -> None:
 
 
 def test_edits_need_the_filters() -> None:
-    assert all(map(depends_on_peq, (326, 328, 409)))
-    assert not depends_on_peq(330)
+    assert all(depends_on_peq(command, 0) for command in (326, 328, 409))
+    # Only a slot that was added can have been deleted.
+    assert [depends_on_peq(330, slot) for slot in (1, 7, 8, 10)] == [
+        False,
+        False,
+        True,
+        True,
+    ]
 
 
 def test_a_silent_preamp_is_kept() -> None:
