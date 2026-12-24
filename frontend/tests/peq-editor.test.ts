@@ -180,12 +180,14 @@ describe("the PEQ card", () => {
         expect(textOf(card, ".editor-status")).toBe("");
     });
 
-    it("has a form, and checks its options", async () => {
+    it("has a form with the level, and checks its options", async () => {
         const type = customElements.get(PEQ) as unknown as { getConfigForm(): ConfigForm };
         const names = type.getConfigForm().schema.map((field) => field.name);
-        expect(names.slice(0, 2)).toEqual(["device_id", "name"]);
+        expect(names.slice(0, 3)).toEqual(["device_id", "name", "level"]);
         const card = document.createElement(PEQ) as BaseCard;
         const config = { type: `custom:${PEQ}`, device_id: DEVICE };
+        expect(() => card.setConfig({ ...config, level: false })).not.toThrow();
+        expect(() => card.setConfig({ ...config, level: "no" })).toThrow("level");
         const wrong = { ...config, peq_names: "x" } as unknown as CardConfig;
         expect(() => card.setConfig(wrong)).toThrow();
     });

@@ -1,12 +1,13 @@
 import { type TemplateResult, html, nothing } from "lit";
 
 import type { EntityRole } from "./entities";
+import { InputLevel } from "./input-level";
 import type { PeqEditor } from "./peq-editor";
 import { THEMED_ROLES, ThemedCard, checkPeqNames, withPeqNames } from "./themed-card";
 import { text } from "./text";
 import type { CardConfig, ConfigForm, GridOptions } from "./types";
 
-/** Shows and edits the active PEQ slot. */
+/** Shows and edits the active PEQ slot, and shows the level at the input. */
 export class ToppingBlePeqCard extends ThemedCard {
     // Without the volume, mute and output, which would only bring their explanations along.
     protected override readonly roles: readonly EntityRole[] = [
@@ -18,12 +19,29 @@ export class ToppingBlePeqCard extends ThemedCard {
     ];
 
     private readonly _editor: PeqEditor = this._createEditor();
+    private readonly _level = new InputLevel(this, () => {
+        const connection = this.hass?.connection;
+        const entityId = this._ids.input;
+        return connection && entityId && this._isLive() && this._config?.["level"] !== false
+            ? { connection, entityId, locale: this.hass?.locale }
+            : undefined;
+    });
+
     static override getConfigForm(): ConfigForm {
-        return withPeqNames(super.getConfigForm());
+        const form = withPeqNames(super.getConfigForm());
+        const [device, name, ...rest] = form.schema;
+        const level = { name: "level", default: true, selector: { boolean: {} } };
+        return {
+            ...form,
+            schema: [device, name, level, ...rest].filter((field) => field !== undefined),
+        };
     }
 
     protected override checkConfig(config: CardConfig): void {
         checkPeqNames(config);
+        if (config["level"] !== undefined && typeof config["level"] !== "boolean") {
+            throw new Error("The card option level must be true or false");
+        }
     }
 
     getCardSize(): number {
@@ -57,6 +75,6 @@ export class ToppingBlePeqCard extends ThemedCard {
                       ${list ? this._renderPeqList(text.peqProfile) : nothing}
                   </div>`
                 : nothing}
-            ${this._editor.render(false)}`;
+            ${this._editor.render(false)} ${this._level.render()}`;
     }
 }
