@@ -22,11 +22,12 @@ export class ToppingBlePeqCard extends ThemedCard {
     private readonly _level = new InputLevel(this, () => {
         const connection = this.hass?.connection;
         const entityId = this._ids.input;
+        const input = this._entity("input")?.state;
         return connection && entityId && this._isLive() && this._config?.["level"] !== false
             ? {
                   connection,
                   entityId,
-                  isAvailable: this._entity("input")?.state !== "unavailable",
+                  isAvailable: input !== undefined && input !== "unavailable",
                   locale: this.hass?.locale,
               }
             : undefined;

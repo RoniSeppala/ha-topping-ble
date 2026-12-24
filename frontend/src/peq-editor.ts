@@ -66,40 +66,52 @@ export interface EditorHost {
     ): TemplateResult;
 }
 
-/** A slider that is held, or a number that is being typed, and not sent yet. */
-interface Hold {
-    field: Field;
-    /** Whether it is the number and not the slider. */
-    typing: boolean;
+/** What the user changes, as it was at the first touch. */
+interface Aim {
     /** The channels that the user changes. */
     channel: ChannelChoice;
-    /** What the slider shows, once it was moved. */
-    value?: number | undefined;
-    /** What was typed. */
-    draft?: string;
-    /** Whether the typed number cannot be used. */
-    invalid?: boolean;
-    /** What the device reported at the start. Anything else ends the hold. */
+    /** What the device reported at the start. Anything else ends it. */
     base: PeqSlot;
     limits: string;
     /** The edits of this card that the device can still show. They are no surprise. */
     own: Edit[];
     /** After it let go, ignore the rest of the gesture. */
     over: boolean;
-    pointer?: number | undefined;
-    pressed?: boolean;
+}
+
+/** A slider that is held, or a number that is being typed, and not sent yet. */
+interface Hold extends Aim {
+    field: Field;
+    /** Whether it is the number and not the slider. */
+    typing: boolean;
+    /** What the slider shows, once it was moved. */
+    value?: number | undefined;
+    /** What was typed. */
+    draft?: string;
+    /** Whether the typed number cannot be used. */
+    invalid?: boolean;
     key?: string;
+}
+
+/** A pointer that is down on a slider. It stays known when the slider let go of the value. */
+interface Press {
+    pointer: number;
+    /** What it moves. If the editor holds anything else by now, the pointer moves nothing. */
+    hold: Hold | undefined;
+    /** Whether the browser reported the change before the release. */
+    changed: boolean;
 }
 
 export class PeqEditor {
     private _channel: ChannelChoice | undefined;
     private _number = 1;
     private _hold: Hold | undefined;
+    private _press: Press | undefined;
     /** The edits whose calls have not ended yet, oldest first. */
     private _pending: Edit[] = [];
     private _message: string | undefined;
     /** What the switch or the list of types was about when the user took it. */
-    private _aim: string | undefined;
+    private _aim: Aim | undefined;
     private _timer: ReturnType<typeof setTimeout> | undefined;
     private readonly _host: EditorHost;
 
@@ -110,7 +122,10 @@ export class PeqEditor {
     /** Forget everything, for another device. */
     reset(): void {
         this._drop();
-        this._aim = undefined;
+        if (this._aim) {
+            // A list can still be open.
+            this._aim.over = true;
+        }
         this._channel = undefined;
         this._number = 1;
         this._pending = [];
@@ -120,12 +135,21 @@ export class PeqEditor {
     /** End a gesture or an input without sending it. The rest of the gesture is ignored. */
     letGo(): void {
         clearTimeout(this._timer);
-        window.removeEventListener("pointerup", this._liftPointer);
         if (this._hold) {
             this._hold.over = true;
-            this._hold.pressed = false;
         }
         this._host.requestUpdate();
+    }
+
+    /** The browser took the pointer, for example to scroll the page. */
+    private _losePointer(): void {
+        this._forgetPress();
+        this.letGo();
+    }
+
+    private _forgetPress(): void {
+        window.removeEventListener("pointerup", this._liftPointer);
+        this._press = undefined;
     }
 
     /**
@@ -134,7 +158,7 @@ export class PeqEditor {
      */
     private _drop(): void {
         const hold = this._hold;
-        if (hold && (hold.pressed || (hold.typing && !hold.invalid))) {
+        if (hold && (this._press?.hold === hold || (hold.typing && !hold.invalid))) {
             this._lose(hold);
         } else {
             this._hold = undefined;
@@ -221,18 +245,22 @@ export class PeqEditor {
 
     /** Let go if the device reports something that this card has not asked for. */
     check(): void {
-        const hold = this._hold;
-        if (!hold || hold.over) {
-            return;
+        const { _hold: hold, _aim: aim } = this;
+        if (aim && !aim.over && !this._isCurrent(aim)) {
+            aim.over = true;
         }
-        const reported = this._reported;
-        if (this.reason() !== undefined || !reported || !this._isExpected(hold, reported)) {
+        if (hold && !hold.over && !this._isCurrent(hold)) {
             this._lose(hold);
             this._host.requestUpdate();
         }
     }
 
-    private _isExpected(hold: Hold, reported: PeqSlot): boolean {
+    private _isCurrent(aim: Aim): boolean {
+        const reported = this._reported;
+        return this.reason() === undefined && !!reported && this._isExpected(aim, reported);
+    }
+
+    private _isExpected(hold: Aim, reported: PeqSlot): boolean {
         if (hold.base.slot !== reported.slot || hold.limits !== JSON.stringify(this._limits)) {
             return false;
         }
@@ -264,23 +292,28 @@ export class PeqEditor {
 
     private _take(field: Field, more: Partial<Hold> = {}): Hold | undefined {
         clearTimeout(this._timer);
-        const base = this._reported;
-        if (!base || this.reason() !== undefined) {
+        const aim = this._takeNow();
+        if (!aim) {
             this._hold = undefined;
             return undefined;
         }
         this._message = undefined;
-        this._hold = {
-            field,
-            typing: false,
+        this._hold = { ...aim, field, typing: false, ...more };
+        return this._hold;
+    }
+
+    private _takeNow(): Aim | undefined {
+        const base = this._reported;
+        if (!base || this.reason() !== undefined) {
+            return undefined;
+        }
+        return {
             channel: this._chosenChannel(base),
             base,
             limits: JSON.stringify(this._limits),
             own: [...this._pending],
             over: false,
-            ...more,
         };
-        return this._hold;
     }
 
     /** Send a change of the chosen filter, unless it changes nothing or is not permitted. */
@@ -306,6 +339,7 @@ export class PeqEditor {
         const pending = this._pending;
         pending.push(edit);
         this._hold?.own.push(edit);
+        this._aim?.own.push(edit);
         const { slot, channel, number } = edit;
         try {
             await hass.callService(
@@ -320,6 +354,7 @@ export class PeqEditor {
                 this._message = messageOf(error) ?? text.peqEditor.failed;
             }
             remove(this._hold?.own, edit);
+            remove(this._aim?.own, edit);
         } finally {
             remove(pending, edit);
             this._host.requestUpdate();
@@ -362,12 +397,18 @@ export class PeqEditor {
     // Sliders
 
     private _pressPointer(field: Field, event: PointerEvent): void {
+        if (event.button > 0) {
+            // Only the main button moves the slider, and a menu can hide the release.
+            return;
+        }
+        this._message = undefined;
         if (this._hold?.typing) {
             // This press leaves the number, but the browser reports that only afterwards.
             this._confirm(this._hold.field);
         }
         const refused = this._hold?.invalid ? this._invalid(this._hold.field) : this._message;
-        this._take(field, { pointer: event.pointerId, pressed: true });
+        const hold = this._take(field);
+        this._press = { pointer: event.pointerId, hold, changed: false };
         // Why the number was not sent.
         this._message = refused;
         // The pointer can be released outside the slider.
@@ -375,10 +416,17 @@ export class PeqEditor {
     }
 
     private _liftPointer = (event: PointerEvent): void => {
-        const hold = this._hold;
-        if (hold?.pressed && hold.pointer === event.pointerId) {
-            window.removeEventListener("pointerup", this._liftPointer);
-            hold.pressed = false;
+        const press = this._press;
+        if (press?.pointer !== event.pointerId) {
+            return;
+        }
+        this._forgetPress();
+        const { hold, changed } = press;
+        if (hold && hold === this._hold) {
+            if (changed) {
+                this._releaseSlider(hold.field);
+                return;
+            }
             // Browsers can leave out the change event when nothing changed.
             this._timer = setTimeout(() => this._forget(hold), RELEASE_MS);
         }
@@ -393,6 +441,11 @@ export class PeqEditor {
 
     private _moveSlider(field: Field, event: Event): void {
         this.check();
+        if (this._press && this._press.hold !== this._hold) {
+            // The rest of a gesture after another control was used.
+            this._host.requestUpdate();
+            return;
+        }
         const range = this._limits?.[field];
         // Without a pointer or key, for example by assistive technology.
         const hold = this._hold ?? this._take(field);
@@ -416,12 +469,15 @@ export class PeqEditor {
             this._host.requestUpdate();
             return;
         }
-        const value = hold.over ? undefined : hold.value;
-        hold.value = undefined;
-        if (!hold.pressed) {
-            clearTimeout(this._timer);
-            this._hold = undefined;
+        if (this._press) {
+            // The browser also reports a change when a held slider loses the focus. So it
+            // waits for the release, and leaving the slider drops it.
+            this._press.changed ||= this._press.hold === hold && hold.field === field;
+            return;
         }
+        const value = hold.over ? undefined : hold.value;
+        clearTimeout(this._timer);
+        this._hold = undefined;
         this._host.requestUpdate();
         if (value !== undefined && hold.field === field) {
             void this._send({ [field]: value });
@@ -446,7 +502,7 @@ export class PeqEditor {
         event.preventDefault();
         this.check();
         const old = this._hold;
-        if (old?.pressed || (event.repeat && (!old || old.over))) {
+        if (this._press || (event.repeat && (!old || old.over))) {
             // The pointer has it, or it let go, or the key was pressed somewhere else.
             return;
         }
@@ -467,7 +523,7 @@ export class PeqEditor {
     }
 
     private _liftKey(field: Field, event: KeyboardEvent): void {
-        if (this._hold?.key === event.key && !this._hold.pressed) {
+        if (this._hold?.key === event.key && !this._press) {
             this._releaseSlider(field);
         }
     }
@@ -516,7 +572,10 @@ export class PeqEditor {
             // A field that is removed loses the focus first. Only afterwards it is known why.
             queueMicrotask(() => {
                 const isShown = input.isConnected && input.closest("dialog")?.open !== false;
-                if (this._hold === hold && !hold.over && isShown) {
+                if (hold.over) {
+                    // The next number is a new one.
+                    this._forget(hold);
+                } else if (this._hold === hold && isShown) {
                     this._confirm(field);
                 }
             });
@@ -550,6 +609,7 @@ export class PeqEditor {
     private _chooseFilter(number: number): void {
         if (number !== this._number) {
             this._drop();
+            this._aim = undefined;
             this._message = undefined;
             this._number = number;
         }
@@ -557,29 +617,28 @@ export class PeqEditor {
 
     private _chooseChannel(channel: ChannelChoice): void {
         this._drop();
+        this._aim = undefined;
         this._message = undefined;
         this._channel = channel;
     }
 
-    /** What the switch and the list of types change now. */
-    private _target(): string {
-        const slot = this._requested();
-        return JSON.stringify([slot?.slot, this._channel, this._number, this._filterOf(slot)]);
-    }
-
-    /** Remember it from the first touch, because a list can stay open for a long time. */
+    /** Remember what a choice is about from the first touch, because a list can stay open for a long time. */
     private _takeAim = (event: Event): void => {
         const control = event.currentTarget as HTMLElement;
-        if (!isOpen(control)) {
-            this._aim = this._target();
+        // Where the browser cannot tell, a key can be one for the open list.
+        const isKeyInList =
+            event.type === "keydown" && !!this._aim && control.querySelector("select") !== null;
+        if (!(isOpen(control) ?? isKeyInList)) {
+            this._aim = this._takeNow();
         }
     };
 
     /** Send a choice, unless the filter became another one since the first touch. */
     private _sendChoice(changes: Filter): void {
+        this.check();
         const aim = this._aim;
         this._aim = undefined;
-        if (aim === undefined || aim === this._target()) {
+        if (!aim?.over) {
             void this._send(changes);
         } else {
             this._host.requestUpdate();
@@ -862,8 +921,8 @@ export class PeqEditor {
                     @blur=${() => this._leaveSlider(field)}
                     @input=${(event: Event) => this._moveSlider(field, event)}
                     @change=${() => this._releaseSlider(field)}
-                    @pointercancel=${this.letGo.bind(this)}
-                    @touchcancel=${this.letGo.bind(this)}
+                    @pointercancel=${this._losePointer.bind(this)}
+                    @touchcancel=${this._losePointer.bind(this)}
                 />
             </div>
             ${hold?.invalid
@@ -896,13 +955,13 @@ export class PeqEditor {
     }
 }
 
-/** Whether the control has a list that is open at the moment. */
-function isOpen(control: HTMLElement): boolean {
+/** Whether the control has a list that is open at the moment, if the browser can tell. */
+function isOpen(control: HTMLElement): boolean | undefined {
     try {
         return control.querySelector("select:open") !== null;
     } catch {
         // An older browser does not know the selector.
-        return false;
+        return undefined;
     }
 }
 

@@ -45,6 +45,8 @@ interface Gesture {
 /** The pointer or the key that holds a slider. */
 interface Press {
     pointer?: number;
+    /** Whether the browser reported the change before the release. */
+    changed?: boolean;
     key?: string;
 }
 
@@ -384,6 +386,10 @@ export abstract class BaseCard extends LitElement {
     }
 
     private _pressPointer(event: PointerEvent): void {
+        if (event.button > 0) {
+            // Only the main button moves the slider, and a menu can hide the release.
+            return;
+        }
         clearTimeout(this._releaseTimer);
         this._held = { pointer: event.pointerId };
         this._drag = undefined;
@@ -409,7 +415,11 @@ export abstract class BaseCard extends LitElement {
 
     private _liftPointer = (event: PointerEvent): void => {
         if (this._held && "pointer" in this._held && this._held.pointer === event.pointerId) {
+            const { changed } = this._held;
             this._forgetPress();
+            if (changed) {
+                this._releaseVolume();
+            }
             this._endGesture();
         }
     };
@@ -460,6 +470,18 @@ export abstract class BaseCard extends LitElement {
         this._drag = this._drag
             ? { ...this._drag, value }
             : { value, top: Number(slider.max), range };
+    }
+
+    /**
+     * The browser reports a change when the slider is released, but also when it loses the focus
+     * while it is still held. So it waits for the pointer, and leaving the slider drops it.
+     */
+    private _changeSlider(): void {
+        if (this._held && "pointer" in this._held) {
+            this._held.changed = true;
+        } else {
+            this._releaseVolume();
+        }
     }
 
     protected _releaseVolume(): void {
@@ -556,7 +578,7 @@ export abstract class BaseCard extends LitElement {
             @keyup=${this._liftKey}
             @blur=${this._leaveSlider}
             @input=${this._dragVolume}
-            @change=${this._releaseVolume}
+            @change=${this._changeSlider}
             @pointercancel=${this._losePointer}
             @touchcancel=${this._losePointer}
         />`;

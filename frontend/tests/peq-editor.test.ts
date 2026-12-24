@@ -540,6 +540,74 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
             },
         );
 
+        it("when a held slider loses the focus", async () => {
+            const [card, hass] = await start(slot(BOTH));
+            await press(card, "gain");
+            await move(card, "gain", 300);
+            const slider = track(card, "gain");
+            // Chrome reports the change first.
+            slider.dispatchEvent(new Event("change", { bubbles: true }));
+            await settle(card);
+            expect(hass.callService).not.toHaveBeenCalled();
+            slider.dispatchEvent(new Event("blur"));
+            filterButton(card, 0).click();
+            await card.updateComplete;
+            await move(card, "gain", 900);
+            await release(card, "gain");
+            expect(hass.callService).not.toHaveBeenCalled();
+        });
+
+        it("when a number is typed while a slider is held", async () => {
+            const [card, hass] = await start(slot(BOTH));
+            await press(card, "gain");
+            await move(card, "gain", 300);
+            await confirm(card, "gain", "-7");
+            await move(card, "gain", 100);
+            await release(card, "gain");
+            expect(sent(hass)).toEqual([edit({ gain: -7 })]);
+        });
+
+        it("but sends a change that the browser reports before the release", async () => {
+            const [card, hass] = await start(slot(BOTH));
+            await press(card, "gain");
+            await move(card, "gain", 250);
+            track(card, "gain").dispatchEvent(new Event("change", { bubbles: true }));
+            await release(card, "gain");
+            expect(sent(hass)).toEqual([edit({ gain: -6 })]);
+        });
+
+        it("and takes the next number after a change elsewhere", async () => {
+            const [card, hass] = await start();
+            await write(card, "gain", "-5");
+            await update(card, slot(channel({ 1: { ...FIRST, gain_db: -9 } })));
+            await write(card, "gain", "-55");
+            exact(card, "gain").dispatchEvent(new Event("blur"));
+            await settle(card);
+            expect(hass.callService).not.toHaveBeenCalled();
+            await confirm(card, "gain", "-6");
+            expect(sent(hass)).toEqual([edit({ gain: -6 })]);
+        });
+
+        it("and takes the switch right after a number", async () => {
+            const [card, hass] = await start();
+            await write(card, "gain", "-5");
+            const button = find(card, ".filter-switch");
+            button.dispatchEvent(pointer("pointerdown"));
+            exact(card, "gain").dispatchEvent(new Event("blur"));
+            await settle(card);
+            await click(card, ".filter-switch");
+            expect(sent(hass)).toEqual([edit({ gain: -5 }), edit({ enabled: false })]);
+        });
+
+        it("and forgets a press of the switch when another filter is chosen", async () => {
+            const [card, hass] = await start(slot(BOTH));
+            find(card, ".filter-switch").dispatchEvent(pointer("pointerdown"));
+            filterButton(card, 3).click();
+            await card.updateComplete;
+            await click(card, ".filter-switch");
+            expect(sent(hass)).toEqual([edit({ enabled: false }, { filter: 3 })]);
+        });
+
         it("when the device belongs to another card", async () => {
             const hass = createFullHass(slot(BOTH), slot(BOTH));
             const card = await open(hass, type);

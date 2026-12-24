@@ -305,3 +305,58 @@ for (const type of [PEQ, EXPANDED]) {
         expect(fake.calls).toEqual([]);
     });
 }
+
+for (const [type, part] of [
+    [PEQ, ".gain .track"],
+    ["topping-ble-medium-card", "input"],
+] as const) {
+    test(`sends nothing when a held slider loses the focus: ${type}`, async ({ page }) => {
+        const fake = await fakeEditor(page);
+        const seen = watch(page);
+        const card = await openCard(page, type);
+        const slider = card.locator(part).first();
+        await slider.scrollIntoViewIfNeeded();
+        const [from, to, end] = [
+            await placeOf(slider, 0.7),
+            await placeOf(slider, 0.3),
+            await placeOf(slider, 0.9),
+        ];
+        await page.mouse.move(from.x, from.y);
+        await page.mouse.down();
+        await page.mouse.move(to.x, to.y, { steps: 4 });
+        const next = card.locator(type === PEQ ? ".filters .preamp" : "button").first();
+        await next.focus();
+        if (type === PEQ) {
+            await page.keyboard.press("Enter");
+            await expect(card.locator(".filter-name")).toHaveText("Preamp");
+        }
+        await page.mouse.move(end.x, end.y, { steps: 4 });
+        await page.mouse.up();
+        await page.waitForTimeout(300);
+        expect(fake.calls).toEqual([]);
+        expect(seen.calls).toEqual([]);
+        expect(seen.errors).toEqual([]);
+    });
+
+    test(`sends once when a finger leaves a slider: ${type}`, async ({ page, browserName }) => {
+        test.skip(browserName !== "chromium", "Only Chromium offers a finger that moves");
+        const fake = await fakeEditor(page);
+        const seen = watch(page);
+        const slider = (await openCard(page, type)).locator(part).first();
+        await slider.scrollIntoViewIfNeeded();
+        const [from, to] = [await placeOf(slider, 0.7), await placeOf(slider, 0.3)];
+        const client = await page.context().newCDPSession(page);
+        const touch = (kind: string, touchPoints: object[]) =>
+            client.send("Input.dispatchTouchEvent", { type: kind, touchPoints } as never);
+        await client.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+        await touch("touchStart", [from]);
+        for (let i = 1; i <= 5; i++) {
+            await touch("touchMove", [{ ...from, x: from.x + ((to.x - from.x) * i) / 5 }]);
+        }
+        expect([...fake.calls, ...seen.calls]).toEqual([]);
+        await touch("touchEnd", []);
+        await expect.poll(() => fake.calls.length + seen.calls.length).toBe(1);
+        await page.waitForTimeout(300);
+        expect(fake.calls.length + seen.calls.length).toBe(1);
+    });
+}

@@ -664,9 +664,46 @@ describe("the volume slider", () => {
         await drag(card, -45.5);
         expect(textOf(card, ".level")).toBe("−45.5 dB");
         expect(hass.callService).not.toHaveBeenCalled();
+        window.dispatchEvent(new Event("pointerup"));
         await fire(card, "input", "change");
         await fire(card, "input", "change");
         expect(sentLevels(hass)).toEqual([-45.5]);
+    });
+
+    it("waits for the release if the browser reports the change before it", async () => {
+        const hass = createHass();
+        const card = await mount(hass);
+        await fire(card, "input", "pointerdown");
+        await drag(card, -45.5);
+        await fire(card, "input", "change");
+        expect(hass.callService).not.toHaveBeenCalled();
+        window.dispatchEvent(new Event("pointerup"));
+        await fire(card, "input", "change");
+        expect(sentLevels(hass)).toEqual([-45.5]);
+    });
+
+    it("sends nothing when a held slider loses the focus", async () => {
+        const hass = createHass();
+        const card = await mount(hass);
+        await fire(card, "input", "pointerdown");
+        await drag(card, -20);
+        // Chrome reports the change first.
+        await fire(card, "input", "change");
+        await fire(card, "input", "blur");
+        expect(sliderValue(card)).toBe("-35.5");
+        await drag(card, -15);
+        window.dispatchEvent(new Event("pointerup"));
+        await fire(card, "input", "change");
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("is not held by another button of the mouse", async () => {
+        const hass = createHass();
+        const card = await mount(hass);
+        find(card, "input").dispatchEvent(new PointerEvent("pointerdown", { button: 2 }));
+        await drag(card, -45);
+        await fire(card, "input", "change");
+        expect(sentLevels(hass)).toEqual([-45]);
     });
 
     it("keeps the thumb in place when the maximum rises during a drag", async () => {
@@ -757,6 +794,7 @@ describe("the volume slider", () => {
         await settle(card);
         await update(card, volume("-36"));
         await drag(card, -46);
+        window.dispatchEvent(new Event("pointerup"));
         await fire(card, "input", "change");
         expect(sentLevels(hass)).toEqual([-36, -46]);
     });
@@ -883,6 +921,7 @@ describe("the volume slider", () => {
 
         await fire(card, "input", "pointerdown");
         await drag(card, -30);
+        window.dispatchEvent(new Event("pointerup"));
         await fire(card, "input", "change");
         expect(sentLevels(hass)).toEqual([-30]);
     });

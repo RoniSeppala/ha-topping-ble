@@ -145,6 +145,20 @@ describe("the input level", () => {
         expect(subscribeMessage).toHaveBeenCalledTimes(2);
     });
 
+    it("tries again when the sensor had no state at first", async () => {
+        const { card, hass, subscribeMessage, open } = await start();
+        const states = { ...hass.states };
+        delete states[entityId("sensor.input")];
+        card.hass = { ...hass, states };
+        await show(card);
+        open[0]?.settle({ code: "unknown_command" });
+        await settle(card);
+        expect(subscribeMessage).toHaveBeenCalledTimes(1);
+        card.hass = { ...hass, states: { ...hass.states } };
+        await settle(card);
+        expect(subscribeMessage).toHaveBeenCalledTimes(2);
+    });
+
     it("starts again after the connection was lost", async () => {
         const { card, hass, subscribeMessage, open } = await start();
         await show(card);
