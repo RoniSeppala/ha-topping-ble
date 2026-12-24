@@ -456,7 +456,7 @@ The device only sends this level while a card that shows it is visible. It can t
 
 ### Choices on the device
 
-The expanded card has a menu with this name. It sets which inputs, outputs, PEQ slots, PCM filters and crossfeed presets are enabled on the device. The knob and the remote control then switch only between these, and the cards offer only these. The choice in use cannot be turned off. The device also has the slots EQ8 to EQ10, but Home Assistant cannot select them.
+The expanded card has a menu with this name. It sets which inputs, outputs, PEQ slots, PCM filters and crossfeed presets are enabled on the device. The knob and the remote control then switch only between these, and the cards offer only these. The choice in use cannot be turned off. The list of the PEQ slots always has EQ1 to EQ10, but only the slots that exist on the device can be selected.
 
 ### If a card is missing
 

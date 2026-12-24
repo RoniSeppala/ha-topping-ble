@@ -798,6 +798,24 @@ describe.each([MEDIUM, EXPANDED])("PEQ of %s", (type) => {
         expect(labels(card, "#peqSlotControl option")).toEqual(["EQ1", "HD 650 (EQ2)"]);
     });
 
+    it("offers the slots above EQ7, with their names", async () => {
+        const slots = ["EQ1", "EQ8", "EQ9", "EQ10"];
+        const hass = createFullHass({
+            "select.peq_index_control": { state: "EQ10", attributes: { options: slots } },
+            "sensor.enabled_peq_slots": { attributes: { enabled: slots, choices: slots } },
+            "sensor.peq_boost": { attributes: { names: { EQ8: "Bright" } } },
+        });
+        const card = await open(hass, type, { peq_names: { EQ10: "HD 650" } });
+        expect(labels(card, "#peqSlotControl option")).toEqual([
+            "EQ1",
+            "Bright (EQ8)",
+            "EQ9",
+            "HD 650 (EQ10)",
+        ]);
+        await choose(card, "peqSlotControl", "EQ8");
+        expect(calls(hass)).toEqual([selected("select.peq_index_control", "EQ8")]);
+    });
+
     it("shows a name from the device only as text", async () => {
         const name = "<img src=x onerror=alert(1)>";
         const card = await open(
@@ -831,7 +849,8 @@ describe.each([MEDIUM, EXPANDED])("PEQ of %s", (type) => {
         ["text", "must list names"],
         [["HD 650"], "must list names"],
         [null, "must list names"],
-        [{ EQ8: "Other" }, "unknown slot EQ8"],
+        [{ EQ0: "Other" }, "unknown slot EQ0"],
+        [{ EQ11: "Other" }, "unknown slot EQ11"],
         [{ EQ1: 5 }, "The name of EQ1"],
     ])("rejects the names %j", (own, message) => {
         const card = document.createElement(type) as BaseCard;
@@ -854,7 +873,7 @@ describe.each([MEDIUM, EXPANDED])("PEQ of %s", (type) => {
         const section = form.schema[2] as { title: string; schema: { name: string }[] };
         expect(section.title).toBe("Names of the PEQ slots");
         expect(section.schema.map((field) => form.computeLabel(field))).toEqual(
-            ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7"],
+            ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7", "EQ8", "EQ9", "EQ10"],
         );
     });
 });

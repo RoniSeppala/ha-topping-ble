@@ -50,7 +50,7 @@ export interface CardConfig {
     type: string;
     device_id?: string;
     name?: string;
-    /** Own names of the PEQ slots, by EQ1 to EQ7. */
+    /** Own names of the PEQ slots, by EQ1 to EQ10. */
     peq_names?: Record<string, string>;
     [key: string]: unknown;
 }

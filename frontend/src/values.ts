@@ -41,8 +41,8 @@ export function choiceName(option: string): string {
     );
 }
 
-/** The slots that can be selected. Their names are the same in every language. */
-export const PEQ_SLOTS = ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7"];
+/** The slots that the device can have. Their names are the same in every language. */
+export const PEQ_SLOTS = Array.from({ length: 10 }, (_, index) => `EQ${index + 1}`);
 
 const INPUT_ICONS: Record<string, string> = {
     USB: "mdi:usb",

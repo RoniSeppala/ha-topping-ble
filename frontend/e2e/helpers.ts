@@ -194,6 +194,8 @@ export interface FakeEditor {
     open: Set<number>;
     /** Whether an action is answered with an error. */
     refuse: boolean;
+    /** Whether the integration is too old to know the command for the input level. */
+    isOld: boolean;
 }
 
 /**
@@ -201,7 +203,7 @@ export interface FakeEditor {
  * everything else to Home Assistant. Call it before the page opens.
  */
 export async function fakeEditor(page: Page): Promise<FakeEditor> {
-    const fake: FakeEditor = { calls: [], open: new Set(), refuse: false };
+    const fake: FakeEditor = { calls: [], open: new Set(), refuse: false, isOld: false };
     await page.routeWebSocket(/\/api\/websocket/, (socket) => {
         const server = socket.connectToServer();
         const reply = (message: object) => socket.send(JSON.stringify(message));
@@ -209,6 +211,11 @@ export async function fakeEditor(page: Page): Promise<FakeEditor> {
             const messages = [JSON.parse(String(data))].flat();
             const others = messages.filter((message) => {
                 const { id, type, service, service_data, subscription } = message;
+                if (type === "topping_ble/subscribe_input_level" && fake.isOld) {
+                    const error = { code: "unknown_command", message: "Unknown command." };
+                    reply({ id, type: "result", success: false, error });
+                    return false;
+                }
                 if (type === "topping_ble/subscribe_input_level") {
                     fake.open.add(id);
                     reply({ id, type: "result", success: true, result: null });

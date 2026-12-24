@@ -246,6 +246,8 @@ test("follows the input level only while the card is visible", async ({ page }) 
 });
 
 test("works with an older integration", async ({ page }) => {
+    const fake = await fakeEditor(page);
+    fake.isOld = true;
     const seen = watch(page);
     const card = await openCard(page, PEQ);
     const { limits: _limits, channels: _channels, ...old } = ATTRIBUTES;
@@ -255,6 +257,7 @@ test("works with an older integration", async ({ page }) => {
     await expect(card.locator(".panel.filter")).toHaveCount(0);
     await expect(card.locator(".input-level")).toHaveCount(0);
     expect(seen).toEqual({ errors: [], calls: [] });
+    expect(fake.calls).toEqual([]);
 });
 
 test("mirrors the page from right to left, but not the axes", async ({ page }) => {
