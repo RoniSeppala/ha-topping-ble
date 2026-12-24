@@ -530,7 +530,13 @@ def frontend(hass: HomeAssistant) -> None:
 def peq_queries(request: pytest.FixtureRequest) -> Iterator[None]:
     """Query the PEQ only where the simulated device answers; others count requests."""
     module = request.module.__name__.rpartition(".")[2]
-    answering = ("test_peq", "test_peq_edit", "test_recall", "test_requests")
+    answering = (
+        "test_interrupted",
+        "test_peq",
+        "test_peq_edit",
+        "test_recall",
+        "test_requests",
+    )
     attempts = 3 if module in answering else 0
     with patch.object(transport, "PEQ_ATTEMPTS", attempts):
         yield

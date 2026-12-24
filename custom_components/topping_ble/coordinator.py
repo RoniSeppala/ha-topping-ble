@@ -157,6 +157,10 @@ class ControlIntent:
     # setter was written: the newer request reports the outcome instead.
     superseded: bool = False
     submitted: bool = False
+    # Cancelled by the end of the entry, and not by its caller.
+    interrupted: bool = False
+    # Sent while the device was muted for this request, which may not have ended.
+    temporary_mute: bool = False
     # The device has the requested values already, so nothing is sent.
     unchanged: bool = False
     # The bit of a range which this request changes; the value is the whole mask.
@@ -1166,7 +1170,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     async def _execute(self, request: ControlIntent) -> None:
         """Run one control, reporting failure through the request that owns it."""
         try:
-            await self._execute_control(request)
+            await self._execute_until_shutdown(request)
         except HomeAssistantError as error:
             request.error = error
             if not request.adopted:
@@ -1179,6 +1183,30 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             raise
         finally:
             self._settle_waiting(request)
+
+    async def _execute_until_shutdown(self, request: ControlIntent) -> None:
+        """Tell the caller about a shutdown, which cancels the task of the caller.
+
+        Home Assistant answers a call over the WebSocket only if it returns or raises
+        an error. A cancellation that comes from the caller itself is passed on.
+        """
+        task = asyncio.current_task()
+        assert task is not None
+        earlier = task.cancelling()
+        try:
+            await self._execute_control(request)
+        except asyncio.CancelledError:
+            if not request.interrupted or task.cancelling() > earlier + 1:
+                raise
+            stopping = ErrorText("entry_stopping")
+            if request.temporary_mute:
+                stopping = ErrorText(
+                    "maybe_still_muted", {"error": self._localised(stopping)}
+                )
+            raise translated(HomeAssistantError, stopping) from None
+        finally:
+            if request.interrupted:
+                task.uncancel()
 
     async def _execute_control(self, request: ControlIntent) -> None:
         """Serialise explicit control with entry-owned monitoring."""
@@ -1277,6 +1305,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
         def submitted(before: DeviceStatus) -> None:
             request.submitted = True
+            request.temporary_mute = muting
             if edit is not None:
                 self.peq.stale = True
             if recalls_peq(before, request.command):
@@ -1524,7 +1553,10 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if (
                 control := self._control_task
             ) is not None and control is not asyncio.current_task():
-                control.cancel()
+                assert self._intent is not None
+                if not self._intent.interrupted:
+                    self._intent.interrupted = True
+                    control.cancel()
                 await self._control_finished.wait()
             if self._persistent_monitor is not None:
                 await self._persistent_monitor.stop()

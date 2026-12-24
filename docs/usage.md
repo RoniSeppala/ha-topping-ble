@@ -286,6 +286,7 @@ data:
 - **Mute** goes before every waiting change, and cancels waiting changes that would end it: volume, unmute and wake. **Standby** cancels all other waiting changes.
 - If a change fails, the ones behind it are not sent, because they may rely on it. Home Assistant shows an error for each of them.
 - **Scenes and remote buttons** do not wait. While another change is running they are refused, and while they run every other change except mute is refused. Try again a moment later.
+- A change that is running while the entry reloads or stops fails with “Device entry is stopping”. It may already have been sent, so check the value afterwards. Nothing is repeated.
 - A request that has not been sent within 10 seconds expires. In fresh mode it has 30 seconds, because connecting takes longer. One that waits for another change is dropped after 30 seconds, or 40 seconds for mute, and 20 seconds later in fresh mode. Nothing is sent afterwards. Mute also cancels an unmute or wake that has not been sent yet. Changes that can recall a louder level have 30 seconds in total, and can leave the device muted if they do not finish.
 - Changes can also be made on the device at the same time. If something relevant changed there, a request that could make the sound louder is refused, and you can repeat it after checking the new status.
 
