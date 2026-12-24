@@ -127,17 +127,20 @@ One TypeScript and Lit source and one committed bundle, served by the integratio
 
 These apply to every change of a card, because a card must never make the sound louder by itself:
 
-- The card calls only the standard services of the existing entities (switch, number, select, button) and the action for the [enabled choices](usage.md#enabled-choices), and relies only on the [documented keys and attributes](usage.md#what-dashboards-can-rely-on). Checks of firmware, limits, volume step and outdated values stay in the integration.
+- The card calls only the standard services of the existing entities (switch, number, select, button) and three actions of the integration: `set_enabled_choices` for the [enabled choices](usage.md#enabled-choices), and `set_peq_filter` and `set_peq_preamp` for the [filters](usage.md#edit-the-peq-filters). It relies only on the [documented keys and attributes](usage.md#what-dashboards-can-rely-on). Checks of firmware, limits, volume step and outdated values stay in the integration.
 - Controls follow the state of their entity, and show a requested value as unconfirmed while the attribute `pending` is true. An unavailable or unknown entity is shown as such and offers no action, with the reason from **Control state**.
 - The volume range, step and maximum come from `min`, `max`, `step` and `effective_maximum_db` of the entity, never from the settings of the card.
-- Volume is sent on release or an explicit step press, not while dragging.
+- Volume is sent on release or an explicit step press, not while dragging. The same applies to the values of a filter, and a typed number is sent only when it is confirmed.
+- A held slider or dial lets go without sending as soon as its value changes elsewhere. The rest of the gesture is ignored.
+- The ranges, steps, types and permitted boost of the filters come from the attribute `limits`. The card calculates the boost only to explain a refusal before sending. The integration decides.
+- The card subscribes to the input level only while it is visible, and draws it without rendering the card for each event.
 - A card is set up by its device, with [no entity overrides](roadmap.md#settled-decisions).
 
 ### Browser test
 
 `frontend/e2e/run.sh` starts the Home Assistant container of the targeted version with the integration, an invented device address and paused monitoring, so it needs no Bluetooth. Playwright then adds and operates the committed card in Chromium, Firefox and WebKit. Build the card first.
 
-In Chromium, it also shows every card, the setup and the options in all languages. The test fails if a text is missing, or if a text on a card is cut off or covers something else. It cannot tell whether a translation is good.
+In Chromium, it also shows every card, the editor of the filters, the setup and the options in all languages. For this editor, the tests answer the two actions and the subscription to the input level themselves. The test fails if a text is missing, or if a text on a card is cut off or covers something else. It cannot tell whether a translation is good.
 
 ```shell
 frontend/e2e/run.sh

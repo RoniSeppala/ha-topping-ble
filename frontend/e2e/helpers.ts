@@ -26,9 +26,16 @@ const FILTERS = [
     { enabled: true, type: "Peaking", type_code: 1, gain_db: -3.8, frequency_hz: 230, q: 0.9 },
     { enabled: true, type: "Peaking", type_code: 1, gain_db: -4.5, frequency_hz: 3200, q: 2.2 },
     { enabled: true, type: "High shelf", type_code: 5, gain_db: 3, frequency_hz: 9000, q: 0.7 },
-    { enabled: false, type: null, type_code: 9, gain_db: 0, frequency_hz: 1000, q: 1 },
+    ...Array.from({ length: 6 }, () => ({
+        enabled: false,
+        type: "Peaking",
+        type_code: 1,
+        gain_db: 0,
+        frequency_hz: 1000,
+        q: 1,
+    })),
 ];
-const CHANNEL = { gain_enabled: true, gain_db: -4, filters: FILTERS };
+export const CHANNEL = { gain_enabled: true, gain_db: -4, filters: FILTERS };
 const FILTER_OPTIONS = ["f_1", "f_2", "f_3", "f_4"];
 const FUNCTIONS = ["input_select", "output_select", "mute", "previous_track"];
 const SLOTS = ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7"];
@@ -38,8 +45,21 @@ export const SOUND: typeof AWAKE = {
     "sensor.sampling_rate": ["96"],
     "sensor.headphone_gain": ["low"],
     "sensor.peq_boost": [
-        "1.5",
-        { slot: 2, left: CHANNEL, right: CHANNEL, names: { EQ1: "Timeless II", EQ2: "Bright" } },
+        "4.5",
+        {
+            slot: 2,
+            left: CHANNEL,
+            right: CHANNEL,
+            names: { EQ1: "Timeless II", EQ2: "Bright" },
+            channels: "together",
+            limits: {
+                gain: { min: -12, max: 12, step: 0.1 },
+                frequency: { min: 20, max: 20000, step: 1 },
+                q: { min: 0.1, max: 15, step: 0.01 },
+                types: ["peaking", "low_pass", "high_pass", "low_shelf", "high_shelf"],
+                maximum_boost: 6,
+            },
+        },
     ],
     "switch.peq_control": ["on"],
     "select.peq_index_control": ["EQ2", { options: SLOTS }],
@@ -156,6 +176,70 @@ export async function setStates(page: Page, states: typeof AWAKE): Promise<void>
     }, states);
 }
 
+const FREQUENCIES = Array.from({ length: 30 }, (_, i) => Math.round(39 * 1.24 ** i));
+/** An invented signal. */
+const LEVEL = {
+    state: "running",
+    left: -18,
+    right: -21,
+    bands: FREQUENCIES.map((_, i) => Math.round(-24 - Math.abs(i - 8) * 1.2 - (i % 3) * 3)),
+    frequencies: FREQUENCIES,
+};
+
+/** What the page asked for, when the integration can change filters. */
+export interface FakeEditor {
+    /** The actions of the editor. */
+    calls: { service: string; data: Record<string, unknown> }[];
+    /** How many subscriptions to the input level are open. */
+    open: Set<number>;
+    /** Whether an action is answered with an error. */
+    refuse: boolean;
+}
+
+/**
+ * Answer the two actions of the editor and the subscription to the input level, and leave
+ * everything else to Home Assistant. Call it before the page opens.
+ */
+export async function fakeEditor(page: Page): Promise<FakeEditor> {
+    const fake: FakeEditor = { calls: [], open: new Set(), refuse: false };
+    await page.routeWebSocket(/\/api\/websocket/, (socket) => {
+        const server = socket.connectToServer();
+        const reply = (message: object) => socket.send(JSON.stringify(message));
+        socket.onMessage((data) => {
+            const messages = [JSON.parse(String(data))].flat();
+            const others = messages.filter((message) => {
+                const { id, type, service, service_data, subscription } = message;
+                if (type === "topping_ble/subscribe_input_level") {
+                    fake.open.add(id);
+                    reply({ id, type: "result", success: true, result: null });
+                    reply({ id, type: "event", event: { state: "waiting", reason: null } });
+                    reply({ id, type: "event", event: LEVEL });
+                    return false;
+                }
+                if (type === "unsubscribe_events" && fake.open.delete(subscription)) {
+                    reply({ id, type: "result", success: true, result: null });
+                    return false;
+                }
+                if (type === "call_service" && /^set_peq_(filter|preamp)$/.test(service)) {
+                    fake.calls.push({ service, data: service_data });
+                    const error = { code: "home_assistant_error", message: "Invented refusal" };
+                    reply(
+                        fake.refuse
+                            ? { id, type: "result", success: false, error }
+                            : { id, type: "result", success: true, result: { context: {} } },
+                    );
+                    return false;
+                }
+                return true;
+            });
+            if (others.length > 0) {
+                server.send(JSON.stringify(others.length === 1 ? others[0] : others));
+            }
+        });
+    });
+    return fake;
+}
+
 export async function setVolume(page: Page, level: string): Promise<void> {
     const [, attributes] = AWAKE["number.volume_control"] as [string, Record<string, unknown>];
     await setStates(page, { "number.volume_control": [level, attributes] });
@@ -174,7 +258,9 @@ export async function openCard(
     await page.goto("/card-test/0");
     await waitForHass(page);
     const card = page.locator(type);
-    await expect(card.locator(".level")).toHaveText("−40.0 dB");
+    // The PEQ card shows no volume.
+    await expect(card.locator(".level, .curve.large").first()).toBeVisible();
+    await expect(card.locator(".level:not(:text-is('−40.0 dB'))")).toHaveCount(0);
     // The splash screen of Home Assistant would still catch the pointer.
     await expect(page.locator("#ha-launch-screen")).toHaveCount(0);
     return card;

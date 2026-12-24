@@ -4,7 +4,7 @@ Monitor and control TOPPING audio devices from Home Assistant, locally over Blue
 
 The first supported device is the **DX5 II** DAC and headphone amplifier. The goal is an integration for TOPPING devices in general, so other models can follow.
 
-Six dashboard cards are included, and they follow your theme. **[See each card in a light and a dark theme](docs/cards.md).**
+Seven dashboard cards are included, and they follow your theme. **[See each card in a light and a dark theme](docs/cards.md).**
 
 <table>
 <tr>
@@ -15,7 +15,8 @@ Six dashboard cards are included, and they follow your theme. **[See each card i
 </td>
 <td valign="top">
 <img src="docs/images/card-dark-dial.png" alt="The dial card with a large volume dial, power and mute" width="265"><br><br>
-<img src="docs/images/card-dark-remote.png" alt="The remote card with large volume buttons, inputs, outputs and the buttons A, B, C1 and C2" width="265">
+<img src="docs/images/card-dark-remote.png" alt="The remote card with large volume buttons, inputs, outputs and the buttons A, B, C1 and C2" width="265"><br><br>
+<img src="docs/images/card-dark-peq.png" alt="The PEQ card with a large curve, the filters and the input level" width="265">
 </td>
 <td valign="top">
 <img src="docs/images/card-dark-expanded.png" alt="The expanded card with a volume dial, sound and display settings, and the buttons of the remote control" width="265">
@@ -32,7 +33,7 @@ Six dashboard cards are included, and they follow your theme. **[See each card i
 
 - **See the state of your DAC**: power, volume in dB, mute, input, output, headphone gain, sampling rate and more.
 - **Control it**: power, mute, volume, inputs and outputs, PEQ on/off and slots, crossfeed, headphone gain, balance, PCM filter, display, scenes and most device settings.
-- **Dashboard cards**: six to choose from, from a compact card to a full control panel, set up without YAML.
+- **Dashboard cards**: seven to choose from, from a compact card to a full control panel, set up without YAML.
 - **Volume limits**: a maximum for each output, for changes made from Home Assistant.
 - **Follows the device**: changes made with the knob or the remote appear in Home Assistant, in the persistent connection mode usually at once.
 - **In your language**: the integration and the cards have texts in all 65 languages of Home Assistant. They are machine translated, so please [tell us about mistakes](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=translation.yml).
@@ -118,19 +119,21 @@ The cards come with the integration, so there is nothing else to install. They u
 - **TOPPING BLE expanded**: a full control panel with a volume dial, sound and display settings, and the buttons A, B, C1 and C2 of the remote control.
 - **TOPPING BLE dial**: a large volume dial with power and mute.
 - **TOPPING BLE remote**: works like a remote control, with large volume buttons, power, mute, input and output, and the buttons A, B, C1 and C2.
+- **TOPPING BLE PEQ**: shows and changes the PEQ filters, and shows the level at the input.
 
 **Add a card to a dashboard:**
 
 1. Open the dashboard and select the **pencil** in the top right corner.
 2. Select the **plus** where you want the card.
 3. Open the **By card** tab and search for **TOPPING**. The previews show your DAC with its present values. Select a card.
-4. The next window has the settings of the card. Your DX5 II is already selected. **Name** is optional and changes the title. The medium and expanded cards can also show your own names for the PEQ slots.
+4. The next window has the settings of the card. Your DX5 II is already selected. **Name** is optional and changes the title. The medium, expanded and PEQ cards can also show your own names for the PEQ slots.
 5. Select **Save**, then **Done** in the top right corner.
 
 **Good to know:**
 
 - **While the DAC is muted**, the card shows "Muted" in large text and the volume in small text. Unmute it to change the volume.
 - **Volume** changes when you let go of the slider, not while you drag it. A tap on the slider goes straight to that level, but never above your limit. The dial of the expanded and dial cards turns only by its handle.
+- **A PEQ change** is not sent if it could make the sound louder than your option **Maximum PEQ boost** permits.
 - **A pulsing value** means that the device has not confirmed the change yet.
 - **If something cannot be controlled**, the card says why, for example because the DAC is in standby.
 

@@ -380,16 +380,17 @@ Except for **Power control**, all controls need the device to be awake. If a rul
 
 ## Dashboard card
 
-The cards are part of the integration and load by themselves. The [README](../README.md#dashboard-card) shows how to add one. There are six ([pictures](cards.md)):
+The cards are part of the integration and load by themselves. The [README](../README.md#dashboard-card) shows how to add one. There are seven ([pictures](cards.md)):
 
 | Card | Type | What it shows |
 | --- | --- | --- |
 | TOPPING BLE | `custom:topping-ble-card` | Power, volume with slider and buttons, mute, input and output |
 | TOPPING BLE compact | `custom:topping-ble-compact-card` | The same in less space, with a button for each input and output |
 | TOPPING BLE medium | `custom:topping-ble-medium-card` | Also the PEQ with its curve, high gain and crossfeed |
-| TOPPING BLE expanded | `custom:topping-ble-expanded-card` | A volume dial, the PEQ, gain, crossfeed, PCM filter and display brightness, the buttons A, B, C1 and C2, and the [choices on the device](#choices-on-the-device) |
+| TOPPING BLE expanded | `custom:topping-ble-expanded-card` | A volume dial, the PEQ, gain, crossfeed, PCM filter and display brightness, the [editor](#edit-the-peq-filters) of the PEQ filters, the buttons A, B, C1 and C2, and the [choices on the device](#choices-on-the-device) |
 | TOPPING BLE dial | `custom:topping-ble-dial-card` | A large volume dial with power and mute |
 | TOPPING BLE remote | `custom:topping-ble-remote-card` | Large volume buttons, power, mute, input and output, and the buttons A, B, C1 and C2 of the remote control |
+| TOPPING BLE PEQ | `custom:topping-ble-peq-card` | The PEQ with a large curve, an [editor](#edit-the-peq-filters) for the filters of the active slot, and the [input level](#input-level) |
 
 They have these settings, which the visual editor offers too:
 
@@ -406,7 +407,8 @@ peq_names:
 | --- | --- | --- |
 | `device_id` | Yes | The DX5 II to control. The card finds the entities itself, also if you renamed them |
 | `name` | No | Another title. Without it, the card shows the name of the device |
-| `peq_names` | No | Other names for the PEQ slots EQ1 to EQ7. Only for the medium and expanded cards. Without them, the cards show the names of the profiles on the device. The names stay in the card and are not sent to the device |
+| `peq_names` | No | Other names for the PEQ slots, for example EQ1. Only for the medium, expanded and PEQ cards. Without them, the cards show the names of the profiles on the device. The names stay in the card and are not sent to the device |
+| `level` | No | Only for the PEQ card. `false` hides the [input level](#input-level) and does not ask the device for it |
 
 How the cards behave:
 
@@ -417,6 +419,7 @@ How the cards behave:
 - **While the device is muted**, the card shows "Muted" and the volume in small text.
 - **Unavailable controls** are dimmed, and the card says why. The reason comes from [Control state](#control-state). The input and output in use stay visible. Other controls that you disabled in Home Assistant are left out.
 - **Without a connection to Home Assistant**, the card offers no controls, because the values can be out of date.
+- **Numbers** follow the number format in your Home Assistant profile.
 - **With the keyboard**, arrow keys change the volume on the slider or dial, and open the lists. Nothing is switched until you choose an option.
 
 What the cards show:
@@ -431,6 +434,25 @@ What the cards show:
 - **Buttons C1 and C2:** recall a scene, which takes about five seconds. It takes longer if the integration has to connect first, or mutes the device for the change. Until a press has ended, the card accepts no other one, and Home Assistant refuses every change except mute.
 - **When A, B, C1 or C2 cannot be used,** the card says why, for example in DAC mode. Home Assistant can also refuse a press, because it can [recall a louder level](#changes-that-can-recall-a-louder-level). It then shows the reason.
 - **Display brightness:** the three levels Low, Medium and High, because the device has no finer steps.
+
+### Edit the PEQ filters
+
+The PEQ card has the editor. On the expanded card, **Edit filters** opens the same one in a window. It changes the filters of the active slot on the device.
+
+- **Channel:** L+R changes both channels, L or R only one. While the channels differ, L+R cannot be chosen. This choice sends nothing.
+- **Filters:** choose the preamp or one of the ten filters, with its button or on the curve. A filter that is off is crossed out. PK is peaking, LP low-pass, HP high-pass, LS low shelf and HS high shelf. A low-pass or high-pass has no gain.
+- **Type:** with a new type, the gain becomes 0 dB, as in the TOPPING app.
+- **When a change is sent:** a slider sends its value when you release it. A number is sent when you press Enter or leave the field, and Escape drops it. The switch and the type are sent at once. The value pulses until the device has confirmed it. If that fails, the card shows the reason and the last reported value.
+- **If the filter, the slot or a limit changes elsewhere** while you hold a slider or type a number, the card drops your value, shows the new one and sends nothing.
+- **Possible boost** is how much louder the filters and the preamp can make a frequency. A change is not sent if the boost would be above the permitted one, which is the option **Maximum PEQ boost**. To get more room for a filter, first lower the gain of the preamp. A change that does not raise the boost is always possible.
+- **When nothing can be changed,** for example in standby or DAC mode, the card says why and still shows the curve if it is known.
+- **The curve** is calculated. For the low-pass and high-pass filters, the usual formula is used, and it was not compared with the device.
+
+### Input level
+
+The PEQ card shows the level of the signal at the input, for the left and right channel and for 30 frequencies. It is the signal before PEQ, mute and volume, so it does not say how loud the output is. The lowest value is −60 dB, which also stands for everything below.
+
+The device only sends this level while a card that shows it is visible. It can take about 10 seconds to appear. If your system asks for less motion, it changes about twice per second. With `level: false`, the card leaves it out.
 
 ### Choices on the device
 
