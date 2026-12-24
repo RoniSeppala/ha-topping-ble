@@ -74,7 +74,7 @@ A wrong word here can make somebody's headphones much louder than expected. Comp
 
 Do not translate or transliterate these, whatever the script of your language is:
 
-- **Products and companies:** TOPPING, TOPPING BLE, DX5 II, Home Assistant, Bluetooth, ESPHome, aptX, XMOS.
+- **Products and companies:** TOPPING, TOPPING BLE, DX5 II, Home Assistant, ESPHome, aptX, XMOS.
 - **Inputs and outputs:** USB, OPT, COAX, BT, HPA SE, HPA BAL, HPA ALL, LO SE, LO BAL, LO ALL, ALL, S/PDIF.
 - **Audio terms and units:** PEQ, EQ1 and other slots, PCM, DAC, DSP, UAC, VU, FFT, dB, dBu, 12V.
 - **Labels on the device:** the buttons and scenes A, B, C1 and C2, and the output mode PRE.
@@ -83,6 +83,8 @@ Do not translate or transliterate these, whatever the script of your language is
 - **Themes:** Aurora and Peru. Translate the other themes, which are colours. In *Purple magic*, translate both words.
 
 In languages that are written from right to left, these names stay in Latin script too.
+
+Write *Bluetooth* as Home Assistant does in your language: 蓝牙 in simplified Chinese, 藍牙 in traditional Chinese, 블루투스 in Korean, بلوتوث in Arabic and ബ്ലൂടൂത്ത് in Malayalam. In the other languages it stays *Bluetooth*.
 
 ## Glossary
 
@@ -132,6 +134,7 @@ In languages that are written from right to left, these names stay in Latin scri
 | Preamp | A preamplifier: the line output follows the volume. In the *DAC* mode, its volume is fixed |
 | Preset, profile | Stored settings of the PEQ or the crossfeed |
 | PEQ | Parametric equaliser. The abbreviation stays the same |
+| Range (*PCM filter range*, *PEQ range*, *Crossfeed range*) | The choices that are enabled on the device. These switches turn one choice on or off, exactly like *Enabled input*, so translate them in the same way. Not a frequency range |
 | Raw | The value as the device sends it, without interpretation. Not uncooked or rough |
 | Recall | Load stored settings again. Not remember or call back |
 | Reconnect | Close the connection and open it again |
@@ -194,4 +197,4 @@ Notes:
 - **sr** is written in Cyrillic and **sr-Latn** in Latin script. The words are the same.
 - **zh-Hans** has simplified and **zh-Hant** traditional characters. Use the words of the regions, not only other characters.
 - **gsw** has no official spelling. Follow the Swiss German of Home Assistant, without ß.
-- **ar**, **fa**, **he** and **ur** are written from right to left. The layout changes by itself, so do not add direction marks.
+- **ar**, **fa**, **he** and **ur** are written from right to left. The layout changes by itself, so do not add direction marks, with one exception: put a left-to-right mark (U+200E) directly before the minus sign of a number. Without it, the minus sign appears on the wrong side: `12.5-` instead of `-12.5`.
