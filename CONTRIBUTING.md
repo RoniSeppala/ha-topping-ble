@@ -4,7 +4,7 @@ Thank you for your interest in HA TOPPING BLE. Bug reports, feature requests, do
 
 ## Reporting bugs and requesting features
 
-Open an issue with the [bug report or feature request form](https://github.com/RoniSeppala/ha-topping-ble/issues/new/choose). The forms ask for the versions, connection details and evidence that a report needs.
+Open an issue with the [form that fits](https://github.com/RoniSeppala/ha-topping-ble/issues/new/choose), for example for a bug, a feature request or a mistake in a language. The forms ask for the versions, connection details and evidence that a report needs.
 
 Before sharing logs, Bluetooth captures or other diagnostic material, remove credentials, personal identifiers and any sensitive information about your infrastructure.
 

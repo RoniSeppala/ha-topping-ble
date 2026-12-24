@@ -9,12 +9,12 @@ The integration and its dashboard cards have their texts in every language that 
 
 You know your language better than a machine does, so every correction is welcome. You do not need to know how to program.
 
-- **Tell us:** [open an issue](https://github.com/RoniSeppala/ha-topping-ble/issues/new?title=Translation%3A%20) with the language, the text as it is now and your better text. Say where you saw it, or add a screenshot.
+- **Tell us:** [fill in this short form](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=translation.yml).
 - **Or change it yourself:** open the file of your language in one of the two folders [below](#files) on GitHub, select the pencil and propose your change as a pull request. Change only the text to the right of the colon, and keep everything in curly brackets, such as `{name}`.
 
 The correction of a native speaker counts more than the glossary and the words of Home Assistant.
 
-If the English text itself is unclear, [report that](https://github.com/RoniSeppala/ha-topping-ble/issues/new?title=Text%3A%20) instead. Every language is translated from it.
+If the English text itself is unclear, [report that](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=translation.yml) with the same form. Every language is translated from it.
 
 ## Files
 

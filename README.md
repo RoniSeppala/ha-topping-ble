@@ -35,6 +35,7 @@ Six dashboard cards are included, and they follow your theme. **[See each card i
 - **Dashboard cards**: six to choose from, from a compact card to a full control panel, set up without YAML.
 - **Volume limits**: a maximum for each output, for changes made from Home Assistant.
 - **Follows the device**: changes made with the knob or the remote appear in Home Assistant, in the persistent connection mode usually at once.
+- **In your language**: the integration and the cards have texts in all 65 languages of Home Assistant. They are machine translated, so please [tell us about mistakes](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=translation.yml).
 - **Safe by default**: control is off until you turn it on, and starting or reconnecting never changes a setting.
 
 ## What you need
@@ -193,7 +194,7 @@ Your entity IDs can differ. Nothing happens if a control is unavailable, for exa
 - The device does not tell whether PEQ is on when Home Assistant connects. The PEQ switch is unknown until it changes, and always in fresh connection mode.
 - PEQ filters are shown, but cannot be edited. Scenes can be recalled, but not saved. Use the TOPPING app or the device for that.
 - In fresh connection mode, a slow connection can make a change fail. Nothing is sent then, and you can try again.
-- The integration and the cards support all languages of Home Assistant, but the texts are machine translated and were not checked by native speakers. If you find a mistake, please [tell us or correct it](docs/translations.md#correct-a-text).
+- The integration and the cards support all languages of Home Assistant, but the texts are machine translated and were not checked by native speakers. If you find a mistake, please [fill in this short form](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=translation.yml) or [correct it yourself](docs/translations.md#correct-a-text).
 
 ## Troubleshooting
 
@@ -216,6 +217,7 @@ To remove the integration, delete the TOPPING BLE entry in **Settings > Devices 
 
 - [Report a bug or request a feature](https://github.com/RoniSeppala/ha-topping-ble/issues/new/choose). Please attach the [diagnostics download](docs/usage.md#diagnostics-download).
 - [Tell us how a direct Bluetooth adapter works for you](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=direct-adapter.yml), also if everything is fine.
+- [Report a mistake in a language](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=translation.yml), also in English.
 - To help with code, tests or documentation, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 This is an independent community project. It is not affiliated with or endorsed by TOPPING, Home Assistant or ESPHome. Available under the [MIT License](LICENSE).

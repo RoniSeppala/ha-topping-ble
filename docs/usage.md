@@ -45,7 +45,7 @@ Since v0.8.0 the integration also works with a Bluetooth adapter connected direc
 - **After a restart of the Bluetooth service**, it took almost two minutes until the DAC was connected again.
 - **After a Home Assistant update**, check that the DAC still connects. The integration uses a part of Home Assistant's Bluetooth library that can change without notice. ESPHome proxies are not affected.
 
-**Please [open an issue](https://github.com/RoniSeppala/ha-topping-ble/issues/new?title=Direct%20Bluetooth%20adapter%3A%20) and tell us how it went, also if everything works.** Useful details are the adapter or computer, how Home Assistant is installed, the versions of Home Assistant and the integration, the connection mode, and whether you also have a proxy. If something does not work, attach the [diagnostics download](#diagnostics-download) and the [log](#diagnostic-logging). Issues are public, so remove Bluetooth addresses, network details and credentials first.
+**Please [fill in this short form](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=direct-adapter.yml) and tell us how it went, also if everything works.** If something does not work, attach the [diagnostics download](#diagnostics-download) and the [log](#diagnostic-logging). Issues are public, so remove Bluetooth addresses, network details and credentials first.
 
 ## Entities
 
