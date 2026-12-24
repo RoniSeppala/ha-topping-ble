@@ -31,6 +31,23 @@ interface Drag {
     start?: number;
 }
 
+/**
+ * What the device reported when the user took hold of a slider or dial. As soon as it
+ * reports anything else, the user's hand must not undo that.
+ */
+interface Gesture {
+    level: number;
+    range: VolumeRange;
+    /** The levels that this card has asked for, and which are therefore no surprise. */
+    own: number[];
+}
+
+/** The pointer or the key that holds a slider. */
+interface Press {
+    pointer?: number;
+    key?: string;
+}
+
 /** Volume calls that have not settled yet. */
 interface VolumeRequest {
     /** The level that the entity showed last. */
@@ -65,6 +82,8 @@ export abstract class BaseCard extends LitElement {
     /** The options of calls that have not settled yet. */
     protected _requested: Partial<Record<EntityRole, string>> = {};
     protected _request: VolumeRequest | undefined;
+    private _gesture: Gesture | undefined;
+    private _held: Press | undefined;
     /** After a cancelled drag, ignore the slider until the next gesture. */
     private _ignoreSlider = false;
     private _releaseTimer: ReturnType<typeof setTimeout> | undefined;
@@ -166,6 +185,7 @@ export abstract class BaseCard extends LitElement {
         super.disconnectedCallback();
         this._stopTexts?.();
         this._forgetVolume();
+        this._forgetPress();
     }
 
     protected _findEntities(): void {
@@ -263,21 +283,19 @@ export abstract class BaseCard extends LitElement {
     /** Drop what no longer holds after the entity changed. */
     protected _checkVolume(): void {
         const range = this._volume();
-        const drag = this._drag;
+        const gesture = this._gesture;
         const output = (this._entity("outputControl") ?? this._entity("output"))?.state;
         const moved = output !== this._output;
         this._output = output;
         if (
-            drag &&
+            gesture &&
             (!range ||
                 // The level was meant for the output before.
                 moved ||
-                // Somebody else turned it down, which the dial must not undo.
-                (drag.start !== undefined &&
-                    range.level < Math.min(drag.start, drag.range.level)) ||
-                range.ceiling < drag.range.ceiling ||
-                range.min !== drag.range.min ||
-                range.step !== drag.range.step)
+                !isExpected(gesture, range.level) ||
+                range.ceiling < gesture.range.ceiling ||
+                range.min !== gesture.range.min ||
+                range.step !== gesture.range.step)
         ) {
             this._cancelDrag();
         }
@@ -296,17 +314,17 @@ export abstract class BaseCard extends LitElement {
     }
 
     protected _forgetVolume(): void {
-        if (this._drag) {
+        if (this._drag || this._gesture) {
             this._cancelDrag();
         }
         this._request = undefined;
         this.requestUpdate();
     }
 
+    /** Let go. What the pointer or key still does is ignored until it is released. */
     protected _cancelDrag(): void {
         clearTimeout(this._releaseTimer);
-        window.removeEventListener("pointerup", this._endGesture);
-        this._drag = undefined;
+        this._forgetDrag();
         this._ignoreSlider = true;
         this.requestUpdate();
     }
@@ -314,6 +332,23 @@ export abstract class BaseCard extends LitElement {
     /** Drop a drag that ended without a release. */
     protected _forgetDrag(): void {
         this._drag = undefined;
+        this._gesture = undefined;
+    }
+
+    private _forgetPress(): void {
+        this._held = undefined;
+        window.removeEventListener("pointerup", this._liftPointer);
+    }
+
+    /** Remember what the device reports now, at the start of a gesture. */
+    protected _takeHold(): void {
+        const range = this._volume();
+        this._ignoreSlider = false;
+        this._gesture = range && {
+            level: range.level,
+            range,
+            own: [...(this._request?.targets ?? [])],
+        };
     }
 
     protected async _setVolume(range: VolumeRange, target: number): Promise<void> {
@@ -321,8 +356,16 @@ export abstract class BaseCard extends LitElement {
         request.targets.push(target);
         request.target = target;
         const call = ++request.calls;
+        this._gesture?.own.push(target);
         this.requestUpdate();
         const succeeded = await this._call("volumeControl", "set_value", { value: target });
+        if (!succeeded) {
+            const own = this._gesture?.own ?? [];
+            const refused = own.indexOf(target);
+            if (refused >= 0) {
+                own.splice(refused, 1);
+            }
+        }
         if (this._request === request && (!succeeded || call === request.calls)) {
             this._request = undefined;
             this.requestUpdate();
@@ -340,26 +383,67 @@ export abstract class BaseCard extends LitElement {
         }
     }
 
-    protected _startGesture(event: Event): void {
+    private _pressPointer(event: PointerEvent): void {
         clearTimeout(this._releaseTimer);
-        this._ignoreSlider = false;
-        if (event.type === "pointerdown") {
-            this._drag = undefined;
-            // The pointer can be released outside the slider.
-            window.addEventListener("pointerup", this._endGesture, { once: true });
+        this._held = { pointer: event.pointerId };
+        this._drag = undefined;
+        this._takeHold();
+        // The pointer can be released outside the slider.
+        window.addEventListener("pointerup", this._liftPointer);
+    }
+
+    private _pressKey(event: KeyboardEvent): void {
+        // A pointer keeps its hold, and a key that is held down repeats.
+        if (this._held && ("pointer" in this._held || event.repeat)) {
+            return;
         }
+        if (/^(Shift|Control|Alt|Meta|Tab)$/.test(event.key)) {
+            return;
+        }
+        clearTimeout(this._releaseTimer);
+        this._held = { key: event.key };
+        this._takeHold();
+        // It was pressed somewhere else.
+        this._ignoreSlider = event.repeat;
+    }
+
+    private _liftPointer = (event: PointerEvent): void => {
+        if (this._held && "pointer" in this._held && this._held.pointer === event.pointerId) {
+            this._forgetPress();
+            this._endGesture();
+        }
+    };
+
+    private _liftKey(event: KeyboardEvent): void {
+        if (this._held && "key" in this._held && this._held.key === event.key) {
+            this._held = undefined;
+            this._endGesture();
+        }
+    }
+
+    private _leaveSlider(): void {
+        if (this._held && "pointer" in this._held) {
+            this._cancelDrag();
+        } else {
+            this._held = undefined;
+            this._endGesture();
+        }
+    }
+
+    /** The browser took the pointer, for example to scroll the page. */
+    private _losePointer(): void {
+        this._forgetPress();
+        this._cancelDrag();
     }
 
     /**
      * Browsers can leave out the change event when the thumb is back where it
      * started. A drag that stays open would hide newer levels.
      */
-    protected _endGesture = (): void => {
+    private _endGesture(): void {
         clearTimeout(this._releaseTimer);
-        this._releaseTimer = setTimeout(() => {
-            this._drag = undefined;
-        }, RELEASE_MS);
-    };
+        this._releaseTimer = setTimeout(() => this._forgetDrag(), RELEASE_MS);
+    }
 
     protected _dragVolume(event: Event): void {
         const slider = event.target as HTMLInputElement;
@@ -369,6 +453,10 @@ export abstract class BaseCard extends LitElement {
             this.requestUpdate();
             return;
         }
+        if (!this._gesture) {
+            // Moved without a pointer or key, for example by assistive technology.
+            this._takeHold();
+        }
         this._drag = this._drag
             ? { ...this._drag, value }
             : { value, top: Number(slider.max), range };
@@ -377,7 +465,10 @@ export abstract class BaseCard extends LitElement {
     protected _releaseVolume(): void {
         const drag = this._drag;
         this._drag = undefined;
-        this._ignoreSlider = false;
+        if (!this._held) {
+            this._gesture = undefined;
+            this._ignoreSlider = false;
+        }
         this.requestUpdate();
         const range = this._volume();
         // Without a drag, this is the end of a cancelled one.
@@ -460,16 +551,30 @@ export abstract class BaseCard extends LitElement {
             max=${this._drag?.top ?? Math.max(range.ceiling, shown)}
             step=${range.step}
             .value=${live(String(shown))}
-            @pointerdown=${this._startGesture}
-            @keydown=${this._startGesture}
-            @keyup=${this._endGesture}
-            @blur=${this._endGesture}
+            @pointerdown=${this._pressPointer}
+            @keydown=${this._pressKey}
+            @keyup=${this._liftKey}
+            @blur=${this._leaveSlider}
             @input=${this._dragVolume}
             @change=${this._releaseVolume}
-            @pointercancel=${this._cancelDrag}
-            @touchcancel=${this._cancelDrag}
+            @pointercancel=${this._losePointer}
+            @touchcancel=${this._losePointer}
         />`;
     }
+}
+
+/** Whether the device still reports the level from the start, or one that this card asked for. */
+function isExpected(gesture: Gesture, level: number): boolean {
+    if (level === gesture.level) {
+        return true;
+    }
+    const index = gesture.own.indexOf(level);
+    if (index < 0) {
+        return false;
+    }
+    gesture.level = level;
+    gesture.own.splice(0, index + 1);
+    return true;
 }
 
 export function switchEntity(entity: HassEntity | undefined): HassEntity | undefined {

@@ -669,13 +669,121 @@ describe("the volume slider", () => {
         expect(sentLevels(hass)).toEqual([-45.5]);
     });
 
-    it("keeps the thumb in place when the state changes during a drag", async () => {
+    it("keeps the thumb in place when the maximum rises during a drag", async () => {
         const card = await mount(createHass());
         await drag(card, -45);
-        await update(card, volume("-60", limit(-10)));
+        await update(card, volume("-35.5", limit(-10)));
         expect(sliderValue(card)).toBe("-45");
         expect(find(card, "input").getAttribute("max")).toBe("-20");
         expect(textOf(card, ".level")).toBe("−45.0 dB");
+    });
+
+    it.each([
+        ["lower", "-60"],
+        ["higher", "-30"],
+    ])("lets go when the level becomes %s elsewhere", async (_name, level) => {
+        const hass = createHass();
+        const card = await mount(hass);
+        await fire(card, "input", "pointerdown");
+        await drag(card, -45);
+        await update(card, volume(level));
+        expect(sliderValue(card)).toBe(level);
+        // The pointer is still down.
+        await drag(card, -44);
+        expect(sliderValue(card)).toBe(level);
+        await fire(card, "input", "change");
+        await drag(card, -43);
+        window.dispatchEvent(new Event("pointerup"));
+        await fire(card, "input", "change");
+        expect(hass.callService).not.toHaveBeenCalled();
+
+        await fire(card, "input", "pointerdown");
+        await drag(card, -45);
+        window.dispatchEvent(new Event("pointerup"));
+        await fire(card, "input", "change");
+        expect(sentLevels(hass)).toEqual([-45]);
+    });
+
+    it("lets go when the level changes before the first movement", async () => {
+        const hass = createHass();
+        const card = await mount(hass);
+        await fire(card, "input", "pointerdown");
+        await update(card, volume("-60"));
+        await drag(card, -40);
+        window.dispatchEvent(new Event("pointerup"));
+        await fire(card, "input", "change");
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("ignores a key that is still held after it let go", async () => {
+        const hass = createHass();
+        const card = await mount(hass);
+        const key = (type: string, name: string, repeat = false) =>
+            find(card, "input").dispatchEvent(new KeyboardEvent(type, { key: name, repeat }));
+        const step = async (level: number) => {
+            await drag(card, level);
+            await fire(card, "input", "change");
+        };
+        key("keydown", "ArrowRight");
+        await step(-35);
+        // The own level is no reason to let go.
+        await update(card, volume("-35"));
+        key("keydown", "ArrowRight", true);
+        await step(-34.5);
+        await update(card, volume("-34.5"));
+        expect(sentLevels(hass)).toEqual([-35, -34.5]);
+        await update(card, volume("-60"));
+        key("keydown", "ArrowRight", true);
+        await step(-59.5);
+        key("keydown", "Shift");
+        key("keyup", "Shift");
+        key("keydown", "ArrowRight", true);
+        await step(-59);
+        expect(sentLevels(hass)).toEqual([-35, -34.5]);
+        key("keyup", "ArrowRight");
+        key("keydown", "ArrowRight");
+        await step(-59.5);
+        expect(sentLevels(hass)).toEqual([-35, -34.5, -59.5]);
+    });
+
+    it("keeps its hold while a level that it asked for arrives, also after the answer", async () => {
+        const hass = createHass();
+        const calls = holdCalls(hass);
+        const card = await mount(hass);
+        click(card, ".minus");
+        await fire(card, "input", "pointerdown");
+        await drag(card, -45);
+        calls[0]?.resolve();
+        await settle(card);
+        await update(card, volume("-36"));
+        await drag(card, -46);
+        await fire(card, "input", "change");
+        expect(sentLevels(hass)).toEqual([-36, -46]);
+    });
+
+    it("does not take a refused level for its own", async () => {
+        const hass = createHass();
+        const calls = holdCalls(hass);
+        const card = await mount(hass);
+        click(card, ".minus");
+        await fire(card, "input", "pointerdown");
+        await drag(card, -45);
+        calls[0]?.reject(new Error("refused"));
+        await settle(card);
+        await update(card, volume("-36"));
+        await fire(card, "input", "change");
+        expect(sentLevels(hass)).toEqual([-36]);
+    });
+
+    it("follows only the pointer that holds it", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const card = await mount(createHass());
+        find(card, "input").dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1 }));
+        await drag(card, -45);
+        window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 2 }));
+        vi.runAllTimers();
+        await card.updateComplete;
+        expect(sliderValue(card)).toBe("-45");
     });
 
     it("sends nothing for the present level", async () => {

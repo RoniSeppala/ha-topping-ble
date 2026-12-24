@@ -1111,6 +1111,40 @@ describe.each([EXPANDED, DIAL])("dial of %s", (type) => {
         expect(textOf(card, ".level")).toBe("−80.0 dB");
     });
 
+    it("lets go if the level rises elsewhere, until the handle is taken again", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        pointer(find(card, ".grip"), "pointerdown", at(share(-60)));
+        turn(share(-60), share(-65));
+        await update(card, { [VOLUME]: { state: "-50" } });
+        expect(textOf(card, ".level")).toBe("−50.0 dB");
+        turn(share(-65), share(-70));
+        pointer(window, "pointerup");
+        await settle(card);
+        expect(hass.callService).not.toHaveBeenCalled();
+        pointer(find(card, ".grip"), "pointerdown", at(share(-50)));
+        turn(share(-50), share(-55));
+        pointer(window, "pointerup");
+        expect(sentLevels(hass)).toEqual([-55]);
+    });
+
+    it("ignores a key that is still held after it let go", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        const repeat = () =>
+            find(card, ".slider").dispatchEvent(
+                new KeyboardEvent("keydown", { key: "ArrowUp", repeat: true, bubbles: true }),
+            );
+        await key(card, "keydown", "ArrowUp");
+        repeat();
+        await update(card, { [VOLUME]: { state: "-70" } });
+        repeat();
+        repeat();
+        await key(card, "keyup", "ArrowUp");
+        expect(hass.callService).not.toHaveBeenCalled();
+        expect(textOf(card, ".level")).toBe("−70.0 dB");
+    });
+
     it("does not repeat a refused step when the handle is released", async () => {
         const hass = createFullHass(at60);
         const held = holdCalls(hass);
