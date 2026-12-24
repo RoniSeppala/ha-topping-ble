@@ -254,9 +254,7 @@ class PeqTracker:
     def profile(self, slot: int) -> Profile | None:
         """Return the profile that was last read in a slot, or None if none was."""
         state = self.state
-        if state is None or (state.slots is None and self.shown is None):
-            return None
-        return state.profile(slot)
+        return None if state is None else state.profile(slot)
 
     @contextmanager
     def let_pass(self, control: bool) -> Iterator[None]:
@@ -330,6 +328,15 @@ class PeqTracker:
             if self.state is None or self.state.slot != value:
                 self.stale = True
         self.reported[field] = value
+
+    def notice_slot(self, slot: int) -> None:
+        """Store a slot that the device reports by itself.
+
+        Even the same number can stand for another profile, after one was deleted.
+        """
+        self.report("peq_index", slot)
+        self.stale = True
+        self.counted = False
 
     def forget_slot(self) -> None:
         """Expect another slot, which the device does not report."""

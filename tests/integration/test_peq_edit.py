@@ -617,6 +617,85 @@ async def test_another_profile_with_the_same_number_is_not_changed(
     assert [command for command, _ in device.log] == [326]
 
 
+@pytest.mark.parametrize("action", ["edit", "select"])
+async def test_a_reported_slot_with_the_same_number_is_read_again(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    action: str,
+    setup_control: SetupControl,
+) -> None:
+    device = EditDevice(9)
+    device.peq["peq_index"] = 8
+    entry, sensor = await setup(hass, setup_control, device, "persistent")
+    control = entity_ids(hass, entry)["peq_index_control"]
+    await set_filter(hass, sensor, gain=-5)
+    device.log.clear()
+    # Only the number is reported, right after the filters were read.
+    replace_profile(device)
+    simulation.clients[-1].emit(event_frame(330, peq_index=8))
+    with pytest.raises(HomeAssistantError) as error:
+        if action == "edit":
+            await set_filter(hass, sensor, slot="EQ8", gain=-6)
+        else:
+            await select(hass, control, "EQ9")
+    expected = "peq_slot_changed" if action == "edit" else "peq_slot_missing"
+    assert error.value.translation_key == expected
+    assert device.log == []
+
+
+@MODES
+async def test_a_named_slot_after_unreadable_names(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = EditDevice()
+    entry, sensor = await setup(hass, setup_control, device, mode)
+    # The filters were shown without names, and then the slot became unknown.
+    entry.runtime_data.peq.forget_names()
+    entry.runtime_data.peq.forget_slot()
+    with pytest.raises(HomeAssistantError) as error:
+        await set_filter(hass, sensor, slot="EQ1", gain=-5)
+    assert error.value.translation_key == "peq_slot_changed"
+    assert device.log == []
+    await set_filter(hass, sensor, slot="EQ1", gain=-5)
+    assert [command for command, _ in device.log] == [326]
+
+
+async def test_cancelling_a_call_whose_merged_edit_changed_nothing(
+    hass: HomeAssistant, setup_control: SetupControl
+) -> None:
+    device = EditDevice()
+    _, sensor = await setup(hass, setup_control, device)
+    first = await pause(device, 326, set_filter(hass, sensor, filter=1, gain=-9))
+    # What the third filter has already.
+    older, newer, behind = await later(
+        set_filter(hass, sensor, gain=-0.3),
+        set_filter(hass, sensor, frequency=300),
+        set_preamp(hass, sensor, gain=-9),
+    )
+    await settle()
+    done, release = asyncio.Event(), asyncio.Event()
+    send = transport.async_set_control
+
+    async def slow_end(*args: Any, **options: Any) -> Any:
+        """Take long to end the connection, once the edit is complete."""
+        status = await send(*args, **options)
+        if not newer.done() and first.done() and not done.is_set():
+            done.set()
+            await release.wait()
+        return status
+
+    with patch.object(coordinator, "async_set_control", slow_end):
+        device.release.set()
+        await first
+        await reached(done)
+        older.cancel()
+        await settle()
+        release.set()
+        results = await asyncio.gather(newer, behind, return_exceptions=True)
+    assert failures(results) == [None, None]
+    assert [command for command, _ in device.log] == [326, 328]
+
+
 @MODES
 async def test_a_waiting_edit_follows_the_selection_of_its_slot(
     hass: HomeAssistant, mode: str, setup_control: SetupControl

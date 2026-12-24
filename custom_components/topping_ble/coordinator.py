@@ -157,6 +157,8 @@ class ControlIntent:
     # setter was written: the newer request reports the outcome instead.
     superseded: bool = False
     submitted: bool = False
+    # The device has the requested values already, so nothing is sent.
+    unchanged: bool = False
     # The bit of a range which this request changes; the value is the whole mask.
     choice: int | None = None
     # Mute was requested meanwhile, so a temporary mute must not end.
@@ -524,7 +526,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         last = cancelled
         while last.successor is not None:
             last = last.successor
-        if last is cancelled:
+        if (
+            last is cancelled
+            or (last.outcome is not None and last.outcome.done())
+            or (last.intent is not None and last.intent.unchanged)
+        ):
             return
         if last.intent is not None and self._revoke(last.intent):
             last.error = translated(HomeAssistantError, DROPPED)
@@ -1264,6 +1270,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             ) -> tuple[PeqState, list[Request]]:
                 planned = validate_edit(status, state, edit, self._options)
                 verify_control(request.context, status, CMD_PEQ_ENABLE, 1)
+                request.unchanged = not planned[1]
                 return planned
 
             plan = EditPlan(request.context, edit_policy)

@@ -847,7 +847,7 @@ class PersistentSession(_Transaction):
             for message in messages:
                 if isinstance(message, StatusEvent):
                     if message.field == "peq_index" and self.peq is not None:
-                        self.peq.report(message.field, message.value)
+                        self.peq.notice_slot(message.value)
                     if message.field not in ROUTING_FIELDS:
                         self._on_event(message)
                 elif isinstance(message, UnrecognisedEvent):
