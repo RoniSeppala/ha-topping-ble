@@ -12,6 +12,7 @@ Read only what your task needs. Always start with [AGENTS.md](../AGENTS.md), the
 | [persistent-ble.md](persistent-ble.md) | Polling, reconnection, standby and wake: evidence for persistent connections |
 | [usage.md](usage.md) | Entities, options, volume limits, control rules and user troubleshooting. Written for users, and the reference for this behaviour |
 | [cards.md](cards.md) | Pictures of the dashboard cards in two themes. Written for users |
+| [translations.md](translations.md) | Adding or changing a text, or translating it: rules, glossary, languages, how users correct a text |
 | [bluetooth.md](bluetooth.md) | Discovery, config flow, connection lifecycle, how control requests are checked and sent, debug messages |
 | [verification.md](verification.md) | What has been tested, how and with which revision |
 | [untested.md](untested.md) | What has not been tested in a real Home Assistant, and who allowed its release |
