@@ -764,7 +764,7 @@
         "dropped": {"message": "Nuk u dërgua, sepse ndryshimi para tij dështoi"},
         "enabled_choices_unknown": {"message": "Zgjedhjet e aktivizuara janë të panjohura"},
         "entry_stopping": {"message": "Regjistrimi i pajisjes po ndalet"},
-        "expired_before_sending": {"message": "Kërkesa skadoi para se të dërgohej, sepse lidhja zgjati tepër. Asgjë nuk u ndryshua"},
+        "expired_before_sending": {"message": "Kërkesa skadoi para se të dërgohej, sepse vendosja e lidhjes zgjati tepër. Asgjë nuk u ndryshua"},
         "high_gain_routing": {"message": "Ndryshimi i hyrjes ose i daljes me përforcim të lartë dhe memorie volumi është i paverifikuar"},
         "inconsistent_identity": {"message": "Identiteti i pajisjes së konfiguruar nuk është i njëtrajtshëm"},
         "input_after_dac": {"message": "Pas modalitetit DAC, një ndryshim automatik i hyrjes mund të rikthejë një volum më të lartë"},
