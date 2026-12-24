@@ -27,6 +27,8 @@ interface Drag {
     value: number;
     top: number;
     range: VolumeRange;
+    /** The level that the dial had at first. Ending there is no change. */
+    start?: number;
 }
 
 /** Volume calls that have not settled yet. */
@@ -269,6 +271,9 @@ export abstract class BaseCard extends LitElement {
             (!range ||
                 // The level was meant for the output before.
                 moved ||
+                // Somebody else turned it down, which the dial must not undo.
+                (drag.start !== undefined &&
+                    range.level < Math.min(drag.start, drag.range.level)) ||
                 range.ceiling < drag.range.ceiling ||
                 range.min !== drag.range.min ||
                 range.step !== drag.range.step)
@@ -376,6 +381,10 @@ export abstract class BaseCard extends LitElement {
         const range = this._volume();
         // Without a drag, this is the end of a cancelled one.
         if (!drag || !range) {
+            return;
+        }
+        if (drag.value === drag.start) {
+            // The present level can be another one by now.
             return;
         }
         const present = this._request?.target ?? range.level;
