@@ -1,6 +1,6 @@
 import { type PropertyValues, type TemplateResult, html, nothing, svg } from "lit";
 
-import { CROSSFEED_PRESETS, OFF, shortName } from "./crossfeed";
+import { CROSSFEED_PRESETS } from "./crossfeed";
 import { type EntityRole, isPending } from "./entities";
 import {
     type Choice,
@@ -13,6 +13,7 @@ import {
 } from "./themed-card";
 import { text } from "./text";
 import type { CardConfig, ConfigForm, GridOptions } from "./types";
+import { choiceName, isValue } from "./values";
 import { type VolumeRange, clampLevel, stepTarget } from "./volume";
 
 const CENTRE = 120;
@@ -117,7 +118,11 @@ export class ToppingBleExpandedCard extends ThemedCard {
             return power === "off" ? text.powerOff : text.offline;
         }
         const mode = this._value("outputMode");
-        const name = mode === "PRE" ? text.preamp : mode === "DAC" ? text.dacMode : undefined;
+        const name = isValue(mode, "preamp")
+            ? text.preamp
+            : isValue(mode, "dac")
+              ? text.dacMode
+              : undefined;
         return [text.online, name].filter(Boolean).join(" · ");
     }
 
@@ -380,7 +385,7 @@ export class ToppingBleExpandedCard extends ThemedCard {
                           "segments",
                           text.gain,
                           this._optionChoices("gainControl"),
-                          `gain ${gain === "High" ? "high" : ""}`,
+                          `gain ${isValue(gain, "high") ? "high" : ""}`,
                       )}
                   </div>`
                 : nothing,
@@ -391,7 +396,7 @@ export class ToppingBleExpandedCard extends ThemedCard {
                           ${renderSwitch(
                               "crossfeed",
                               text.crossfeed,
-                              type !== undefined && type !== OFF,
+                              type !== undefined && !isValue(type, "off"),
                               type === undefined ? undefined : this._entity("crossfeedTypeControl"),
                               () => this._toggleCrossfeed(),
                               this._crossfeedPending,
@@ -425,7 +430,7 @@ export class ToppingBleExpandedCard extends ThemedCard {
             <ha-icon icon="mdi:brightness-6" aria-hidden="true"></ha-icon>
             <div class="titles">
                 <div class="panel-label">${text.display}</div>
-                ${theme ? html`<div class="subtitle">${text.theme(theme)}</div>` : nothing}
+                ${theme ? html`<div class="subtitle">${text.theme(this._format("themeControl", theme))}</div>` : nothing}
             </div>
             ${this._renderChoices(
                 "segments",
@@ -493,7 +498,7 @@ export class ToppingBleExpandedCard extends ThemedCard {
             return CROSSFEED_PRESETS.some((preset) => preset.name === name) ? name : undefined;
         }
         const value = this._value(roles[group]);
-        return value === undefined ? undefined : shortName(value);
+        return value === undefined ? undefined : choiceName(value);
     }
 
     /** The device keeps one list for each group, so the whole list is sent. */

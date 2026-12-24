@@ -4,20 +4,13 @@ import { type TemplateResult, html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 
 import { BaseCard, openWithKey, selectOptions, switchEntity } from "./base-card";
-import { CROSSFEED_PRESETS, OFF, shortName } from "./crossfeed";
+import { CROSSFEED_PRESETS, type CrossfeedKind, OFF } from "./crossfeed";
 import { BASIC_ROLES, type EntityRole, isPending, withValue } from "./entities";
 import { text } from "./text";
 import { themedStyles } from "./themed-styles";
 import type { CardConfig, ConfigForm, HassEntity } from "./types";
+import { PEQ_SLOTS, type Value, choiceName, findOption, isValue, routeIcon } from "./values";
 import { parseLevel } from "./volume";
-
-const INPUT_ICONS: Record<string, string> = {
-    USB: "mdi:usb",
-    OPT: "mdi:toslink",
-    COAX: "mdi:audio-input-rca",
-    BT: "mdi:bluetooth",
-};
-const PEQ_SLOTS = ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7"];
 
 /** The entities of the smallest card. */
 export const THEMED_ROLES = [
@@ -41,24 +34,13 @@ export interface Choice {
     choose: () => void;
 }
 
-export function routeIcon(route: Route, name: string): string {
-    if (route === "input") {
-        return INPUT_ICONS[name] ?? "mdi:login-variant";
-    }
-    return name.startsWith("HPA")
-        ? "mdi:headphones"
-        : name.startsWith("LO")
-          ? "mdi:speaker"
-          : "mdi:speaker-multiple";
-}
-
 export abstract class ThemedCard extends BaseCard {
     static override styles = themedStyles;
 
     protected override readonly roles: readonly EntityRole[] = THEMED_ROLES;
 
     /** The kind of crossfeed that was active last, for the switch. */
-    private _crossfeedType = "C presets";
+    private _crossfeedKind: CrossfeedKind = "cPresets";
     /** The crossfeed that a running change asks for. */
     private _wantedCrossfeed: string | undefined;
 
@@ -89,7 +71,7 @@ export abstract class ThemedCard extends BaseCard {
     protected _offered(options: string[], role: EnabledRole, active: string | undefined): string[] {
         const enabled = this._enabled(role);
         return enabled
-            ? options.filter((option) => enabled.includes(shortName(option)) || option === active)
+            ? options.filter((option) => enabled.includes(choiceName(option)) || option === active)
             : options;
     }
 
@@ -100,8 +82,10 @@ export abstract class ThemedCard extends BaseCard {
             return power === "off" ? text.powerOff : text.offline;
         }
         const rate = parseLevel(this._value("samplingRate"));
+        const role = this._value("input") === undefined ? "inputControl" : "input";
+        const input = this._value(role);
         return [
-            this._value("input") ?? this._value("inputControl"),
+            input === undefined ? undefined : this._format(role, input),
             rate === undefined ? undefined : `${this._number(rate)}\u00a0kHz`,
         ]
             .filter(Boolean)
@@ -197,7 +181,7 @@ export abstract class ThemedCard extends BaseCard {
             this._enabled(route === "input" ? "enabledInputs" : "enabledOutputs") ??
             (known ? [active] : []);
         return shown.map((name) => ({
-            label: name,
+            label: this._format(role, name),
             icon: routeIcon(route, name),
             active: name === active,
             pending: name === active && isPending(control),
@@ -209,12 +193,12 @@ export abstract class ThemedCard extends BaseCard {
     /** The choices of a list as buttons, for lists with a few short options. */
     protected _optionChoices(role: EntityRole): Choice[] {
         const control = this._entity(role);
-        return (selectOptions(control) ?? []).map((label) => ({
-            label,
-            active: label === control?.state,
-            pending: label === control?.state && isPending(control),
+        return (selectOptions(control) ?? []).map((option) => ({
+            label: this._format(role, option),
+            active: option === control?.state,
+            pending: option === control?.state && isPending(control),
             usable: true,
-            choose: () => void this._selectOption(role, label),
+            choose: () => void this._selectOption(role, option),
         }));
     }
 
@@ -324,7 +308,7 @@ export abstract class ThemedCard extends BaseCard {
         role: EntityRole,
         label: string,
         enabled: EnabledRole,
-        name: (option: string) => string = (option) => option,
+        name: (option: string) => string = (option) => this._format(role, option),
     ): TemplateResult {
         const control = this._entity(role);
         // A slot can be unknown and still be selected.
@@ -353,7 +337,7 @@ export abstract class ThemedCard extends BaseCard {
         const own = this._config?.peq_names;
         return this._renderEntityList("peqSlotControl", label, "enabledPeqSlots", (slot) => {
             const name = own?.[slot]?.trim();
-            return name ? text.peqName(name, slot) : slot;
+            return name ? text.peqName(name, slot) : this._format("peqSlotControl", slot);
         });
     }
 
@@ -364,15 +348,12 @@ export abstract class ThemedCard extends BaseCard {
     /** Off, the name of the preset, or nothing if it is not known. */
     protected _crossfeed(): string | undefined {
         const type = this._value("crossfeedTypeControl");
-        if (type === OFF) {
+        if (isValue(type, "off")) {
             return OFF;
         }
-        if (type !== undefined) {
-            this._crossfeedType = type;
-        }
-        return CROSSFEED_PRESETS.find(
-            (preset) => preset.type === type && this._value(preset.role) === preset.label,
-        )?.name;
+        const presets = CROSSFEED_PRESETS.filter(({ kind }) => isValue(type, kind));
+        this._crossfeedKind = presets[0]?.kind ?? this._crossfeedKind;
+        return presets.find(({ role, value }) => isValue(this._value(role), value))?.name;
     }
 
     protected get _crossfeedPending(): boolean {
@@ -387,15 +368,21 @@ export abstract class ThemedCard extends BaseCard {
     protected _renderCrossfeedList(): TemplateResult {
         const active = this._wantedCrossfeed ?? this._crossfeed();
         const enabled = this._enabled("enabledCrossfeed");
-        const options = CROSSFEED_PRESETS.filter(
-            ({ name, role }) =>
-                this._has(role) && (!enabled || enabled.includes(name) || name === active),
-        ).map(({ name, label }): [string, string] => [name, label]);
-        const usable = this._value("crossfeedTypeControl") !== undefined;
+        const type = this._entity("crossfeedTypeControl");
+        const usable = withValue(type) !== undefined;
+        const off = findOption(names(type, "options"), "off");
+        const options: [string, string][] =
+            off === undefined ? [] : [[OFF, this._format("crossfeedTypeControl", off)]];
+        for (const { name, role, value } of CROSSFEED_PRESETS) {
+            const option = this._presetOption(role, value);
+            if (option !== undefined && (!enabled || enabled.includes(name) || name === active)) {
+                options.push([name, this._format(role, option)]);
+            }
+        }
         return this._renderList(
             "crossfeed",
             text.crossfeed,
-            usable ? [[OFF, text.off], ...options] : [],
+            usable ? options : [],
             active,
             usable,
             this._crossfeedPending,
@@ -403,29 +390,35 @@ export abstract class ThemedCard extends BaseCard {
         );
     }
 
-    /** Select the kind first, and then the preset, which exists only with its kind. */
+    /** The option of a preset. Its entity lists it also while the other kind is active. */
+    private _presetOption(role: EntityRole, value: Value): string | undefined {
+        return findOption(listOf(this._entity(role), "options"), value);
+    }
+
+    /** Select the kind first, and then the preset, which is available only with its kind. */
     private async _chooseCrossfeed(name: string): Promise<void> {
         const present = this._wantedCrossfeed ?? this._crossfeed();
-        const type = this._value("crossfeedTypeControl");
+        const type = withValue(this._entity("crossfeedTypeControl"));
         const preset = CROSSFEED_PRESETS.find((item) => item.name === name);
-        if (name === present || type === undefined || (!preset && name !== OFF)) {
+        const wantedType = findOption(names(type, "options"), preset?.kind ?? "off");
+        if (name === present || wantedType === undefined || (!preset && name !== OFF)) {
             return;
         }
         const newer = this._wantedCrossfeed !== undefined;
         const ids = this._ids;
         this._wantedCrossfeed = name;
         this.requestUpdate();
-        const wantedType = preset?.type ?? OFF;
         let going = true;
-        if (type !== wantedType || newer) {
+        if (type?.state !== wantedType || newer) {
             going = await this._call("crossfeedTypeControl", "select_option", {
                 option: wantedType,
             });
         }
         // Another choice or another device can have replaced this one in the meantime.
         const current = this._wantedCrossfeed === name && this._ids === ids && this._isLive();
-        if (going && preset && current) {
-            await this._call(preset.role, "select_option", { option: preset.label });
+        const option = preset && this._presetOption(preset.role, preset.value);
+        if (going && preset && option !== undefined && current) {
+            await this._call(preset.role, "select_option", { option });
         }
         if (this._wantedCrossfeed === name) {
             this._wantedCrossfeed = undefined;
@@ -434,14 +427,14 @@ export abstract class ThemedCard extends BaseCard {
     }
 
     /** The kind from before, unless only the other one has an enabled preset. */
-    private _kind(): string {
+    private _kind(): CrossfeedKind {
         const enabled = this._enabled("enabledCrossfeed");
         const kinds = CROSSFEED_PRESETS.filter(({ name }) => enabled?.includes(name)).map(
-            ({ type }) => type as string,
+            ({ kind }) => kind,
         );
-        return kinds.includes(this._crossfeedType)
-            ? this._crossfeedType
-            : (kinds[0] ?? this._crossfeedType);
+        return kinds.includes(this._crossfeedKind)
+            ? this._crossfeedKind
+            : (kinds[0] ?? this._crossfeedKind);
     }
 
     /** Turn the crossfeed on with the preset that the device kept, or off. */
@@ -451,13 +444,14 @@ export abstract class ThemedCard extends BaseCard {
         this._crossfeed();
         // A preset that waits for its kind must not follow this.
         this._wantedCrossfeed = undefined;
-        if (type !== undefined) {
-            void this._selectOption("crossfeedTypeControl", type === OFF ? this._kind() : OFF);
-        }
+        this._selectValue("crossfeedTypeControl", isValue(type, "off") ? this._kind() : "off");
     }
 
     protected _toggleGain(): void {
-        void this._selectOption("gainControl", this._value("gainControl") === "High" ? "Low" : "High");
+        this._selectValue(
+            "gainControl",
+            isValue(this._value("gainControl"), "high") ? "low" : "high",
+        );
     }
 }
 
@@ -487,7 +481,12 @@ export function renderSwitch(
 
 /** A list of names in an attribute, or nothing for anything else. */
 export function names(entity: HassEntity | undefined, attribute: string): string[] | undefined {
-    const value = entity?.state === "unavailable" ? undefined : entity?.attributes[attribute];
+    return entity?.state === "unavailable" ? undefined : listOf(entity, attribute);
+}
+
+/** The same, also for an entity that is not available. */
+function listOf(entity: HassEntity | undefined, attribute: string): string[] | undefined {
+    const value = entity?.attributes[attribute];
     return Array.isArray(value) && value.every((item): item is string => typeof item === "string")
         ? value
         : undefined;

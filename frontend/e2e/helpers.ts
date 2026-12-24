@@ -50,7 +50,7 @@ export const SOUND: typeof AWAKE = {
         "S presets",
         { options: ["Off", "C presets", "S presets"] },
     ],
-    "select.convolution_control": ["unavailable"],
+    "select.convolution_control": ["unavailable", { options: ["C1: Small Room", "C2: Studio"] }],
     "select.simple_control": [
         "S2: bs2b-Default",
         {

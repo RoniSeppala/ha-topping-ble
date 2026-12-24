@@ -26,6 +26,8 @@ export interface HomeAssistant {
     entities: Record<string, RegistryEntity | undefined>;
     devices: Record<string, RegistryDevice | undefined>;
     locale?: { language: string };
+    /** The state of an entity, or another one that it could have, in the user's language. */
+    formatEntityState(entity: HassEntity, state?: string): string;
     callService(
         domain: string,
         service: string,

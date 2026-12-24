@@ -3,6 +3,7 @@
 import { type EntityRole, withValue } from "./entities";
 import { text } from "./text";
 import type { HassEntity } from "./types";
+import { isValue } from "./values";
 import { readVolume } from "./volume";
 
 const CONTROLS = [
@@ -35,7 +36,7 @@ export function describeNotice(
     const volume = readVolume(withValue(entity("volumeControl")));
     if (entity("volumeControl") && !volume) {
         // Unmuting does not help while the volume is fixed, so check that first.
-        if (withValue(entity("outputMode"))?.state === "DAC") {
+        if (isValue(entity("outputMode")?.state, "dac")) {
             return text.notice.fixedVolume;
         }
         if ((withValue(entity("muteControl")) ?? entity("mute"))?.state === "on") {

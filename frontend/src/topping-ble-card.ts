@@ -131,10 +131,12 @@ export class ToppingBleCard extends BaseCard {
         const control = this._entity(controlRole);
         const options = selectOptions(control);
         if (!options) {
-            const value = withValue(this._entity(role))?.state ?? text.unknown;
+            const value = withValue(this._entity(role))?.state;
             return html`<div class=${role}>
                 <div class="secondary">${label}</div>
-                <div class="value">${value}</div>
+                <div class="value">
+                    ${value === undefined ? text.unknown : this._format(role, value)}
+                </div>
             </div>`;
         }
         const pending = isPending(control);
@@ -158,7 +160,7 @@ export class ToppingBleCard extends BaseCard {
                             value=${option}
                             .selected=${live(option === control?.state)}
                         >
-                            ${option}
+                            ${this._format(controlRole, option)}
                         </option>`,
                 )}
             </select>

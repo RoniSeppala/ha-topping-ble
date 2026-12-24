@@ -5,6 +5,7 @@ import { type PeqResponse, readResponse, sameResponse, sample } from "./peq-curv
 import { THEMED_ROLES, ThemedCard, checkPeqNames, withPeqNames } from "./themed-card";
 import { formatDb, text } from "./text";
 import type { CardConfig, ConfigForm, GridOptions } from "./types";
+import { isValue } from "./values";
 
 const WIDTH = 240;
 const HEIGHT = 84;
@@ -128,7 +129,7 @@ export class ToppingBleMediumCard extends ThemedCard {
                   "mdi:lightning-bolt",
                   text.highGain,
                   // The gain stays visible while it cannot be changed.
-                  (gain ?? this._value("gain")) === "High",
+                  isValue(gain ?? this._value("gain"), "high"),
                   gain !== undefined,
                   isPending(this._entity("gainControl")),
                   () => this._toggleGain(),
@@ -143,7 +144,7 @@ export class ToppingBleMediumCard extends ThemedCard {
                   "crossfeed",
                   "mdi:headphones-settings",
                   text.crossfeed,
-                  type !== undefined && type !== "Off",
+                  type !== undefined && !isValue(type, "off"),
                   type !== undefined,
                   this._crossfeedPending,
                   () => this._toggleCrossfeed(),

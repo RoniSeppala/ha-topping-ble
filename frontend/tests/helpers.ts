@@ -71,7 +71,10 @@ addSound("select.crossfeed_type_control", "S presets", {
     options: ["Off", "C presets", "S presets"],
     pending: false,
 });
-addSound("select.convolution_control", "unavailable");
+// Home Assistant keeps the options of a selector that is not available.
+addSound("select.convolution_control", "unavailable", {
+    options: ["C1: Small Room", "C2: Studio"],
+});
 addSound("select.simple_control", "S2: bs2b-Default", {
     options: ["S1: Improved", "S2: bs2b-Default", "S3: bs2b-ChuMoy", "S4: bs2b-JanMeier"],
     pending: false,
@@ -101,6 +104,68 @@ addSound("sensor.enabled_crossfeed_presets", "C1, S2", {
     enabled: ["C1", "S2"],
     choices: ["C1", "C2", "S1", "S2", "S3", "S4"],
 });
+
+/**
+ * The option values since v0.9.0 by the ones before, copied from the table in issue 174.
+ * The English text of a new value equals the old one.
+ */
+const FILTERS = {
+    "F-1: Minimum Phase (Default)": "f_1",
+    "F-2: Linear Phase Fast Roll-Off Apodizing": "f_2",
+    "F-3: Linear Phase Fast Roll-Off": "f_3",
+};
+const NEW_VALUES: Record<string, Record<string, string>> = {
+    "sensor.output_mode": { PRE: "preamp", DAC: "dac" },
+    "sensor.headphone_gain": { Low: "low", High: "high" },
+    "select.headphone_gain_control": { Low: "low", High: "high" },
+    "select.filter_control": FILTERS,
+    "select.crossfeed_type_control": {
+        Off: "off",
+        "C presets": "c_presets",
+        "S presets": "s_presets",
+    },
+    "select.convolution_control": { "C1: Small Room": "c1", "C2: Studio": "c2" },
+    "select.simple_control": {
+        "S1: Improved": "s1",
+        "S2: bs2b-Default": "s2",
+        "S3: bs2b-ChuMoy": "s3",
+        "S4: bs2b-JanMeier": "s4",
+    },
+    "select.brightness_type_control": { Low: "low", Medium: "medium", High: "high" },
+    "select.theme_control": { Aurora: "aurora", Blue: "blue" },
+};
+
+let newValues = false;
+
+/** From now on, the entities use the new option values. The tests keep naming the old ones. */
+export function useNewValues(): void {
+    newValues = true;
+}
+
+/** The value that an entity uses for an option. */
+export function valueOf(key: string, option: string): string {
+    return (newValues && NEW_VALUES[key]?.[option]) || option;
+}
+
+function withValues(key: string, entity: HassEntity): HassEntity {
+    const { options } = entity.attributes;
+    return {
+        ...entity,
+        state: typeof entity.state === "string" ? valueOf(key, entity.state) : entity.state,
+        attributes: Array.isArray(options)
+            ? { ...entity.attributes, options: options.map((option) => valueOf(key, option)) }
+            : entity.attributes,
+    };
+}
+
+/** What Home Assistant shows: the English text of a new value, or else the value itself. */
+function formatEntityState(entity: HassEntity, state = entity.state): string {
+    const key = [...Object.keys(AWAKE), ...Object.keys(SOUND)].find((key) =>
+        [DEVICE, OTHER_DEVICE].some((device) => entityId(key, device) === entity.entity_id),
+    );
+    const texts = Object.entries((newValues && key && NEW_VALUES[key]) || {});
+    return texts.find(([, value]) => value === state)?.[0] ?? state;
+}
 
 export const SOUND_KEYS = Object.keys(SOUND);
 
@@ -143,11 +208,11 @@ function addDevice(
             translation_key: key.split(".")[1] as string,
         };
         hass.entities[id] = registry;
-        hass.states[id] = {
+        hass.states[id] = withValues(key, {
             entity_id: id,
             state: (change?.state ?? entity.state) as string,
             attributes: { ...entity.attributes, ...change?.attributes },
-        };
+        });
     }
 }
 
@@ -168,6 +233,7 @@ export function createHass(changes: Changes = {}, other?: Changes, entities = AW
         },
         devices: { [DEVICE]: { name: "TOPPING DX5 II", name_by_user: null } },
         locale: { language: "en-GB" },
+        formatEntityState,
         callService: vi.fn(() => Promise.resolve()),
     };
     if (other) {
@@ -190,11 +256,11 @@ export async function update(card: BaseCard, changes: Changes): Promise<void> {
     for (const [key, change] of Object.entries(changes)) {
         const id = entityId(key);
         const old = states[id] as HassEntity;
-        states[id] = {
+        states[id] = withValues(key, {
             entity_id: id,
             state: (change?.state ?? old.state) as string,
             attributes: { ...old.attributes, ...change?.attributes },
-        };
+        });
     }
     card.hass = { ...hass, states };
     await card.updateComplete;

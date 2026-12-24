@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import "../src/topping-ble-card";
+import type { HassEntity } from "../src/types";
 import {
     CONTROLS,
     type Changes,
@@ -62,6 +63,14 @@ afterEach(() => {
 });
 
 describe("content", () => {
+    it("shows inputs and outputs with the texts of Home Assistant", async () => {
+        const formatEntityState = (entity: HassEntity, state = entity.state) => `${state}!`;
+        const card = await mount({ ...createHass(), formatEntityState });
+        expect(textOf(card, "#input")).toBe("USB! OPT! COAX!");
+        await update(card, unavailable("select.output_control"));
+        expect(textOf(card, ".output .value")).toBe("HPA BAL!");
+    });
+
     it("shows an awake device with every control", async () => {
         const card = await mount(createHass());
         expect(textOf(card, ".name")).toBe("TOPPING DX5 II");
