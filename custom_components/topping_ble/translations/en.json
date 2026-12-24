@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "LO SE maximum (dB)",
                     "max_volume_lo_bal": "LO BAL maximum (dB)",
                     "max_volume_hpa_se_high": "HPA SE maximum, high gain (dB)",
-                    "max_volume_hpa_bal_high": "HPA BAL maximum, high gain (dB)"
+                    "max_volume_hpa_bal_high": "HPA BAL maximum, high gain (dB)",
+                    "max_peq_boost": "Maximum PEQ boost (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "If this is off, the Bluetooth connection is free, for example for the TOPPING app, and all entities are unavailable.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "The highest volume that Home Assistant may set on this output. If this field is empty, it can only turn the volume down.",
                     "max_volume_lo_bal": "The highest volume that Home Assistant may set on this output. If this field is empty, it can only turn the volume down.",
                     "max_volume_hpa_se_high": "The highest volume that Home Assistant may set on this output while the headphone gain is high. If this field is empty, it can only turn the volume down.",
-                    "max_volume_hpa_bal_high": "The highest volume that Home Assistant may set on this output while the headphone gain is high. If this field is empty, it can only turn the volume down."
+                    "max_volume_hpa_bal_high": "The highest volume that Home Assistant may set on this output while the headphone gain is high. If this field is empty, it can only turn the volume down.",
+                    "max_peq_boost": "The highest boost that a change of a PEQ filter or of the PEQ preamp from Home Assistant may cause. A change that would raise the boost above this value is refused. At 0 dB, no change may cause a boost. This does not limit which PEQ slot can be selected, and it does not affect the TOPPING app."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Any time, within the volume limits",
                 "any": "Any time, without protection"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Both",
+                "left": "Left",
+                "right": "Right"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Peaking",
+                "low_pass": "Low-pass",
+                "high_pass": "High-pass",
+                "low_shelf": "Low shelf",
+                "high_shelf": "High shelf"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Choices",
                     "description": "All choices that are to be enabled. Every other choice of the targeted sensor is disabled. Use only choices of that sensor, which are listed in its choices attribute."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Set PEQ filter",
+            "description": "Changes one filter of the active PEQ slot. Values that are not given stay as they are. Needs device control and a volume limit for the active output. The option “Maximum PEQ boost (dB)” limits the change.",
+            "fields": {
+                "filter": {
+                    "name": "Filter",
+                    "description": "The number of the filter, from 1 to 10."
+                },
+                "slot": {
+                    "name": "Slot",
+                    "description": "The slot that must be active. If another slot is active, nothing is changed."
+                },
+                "channel": {
+                    "name": "Channel",
+                    "description": "Both channels together, or only one of them. Both is refused while the two channels differ."
+                },
+                "enabled": {
+                    "name": "Enabled",
+                    "description": "Whether the filter is on."
+                },
+                "type": {
+                    "name": "Type",
+                    "description": "The shape of the filter. If the type changes and no gain is given, the gain becomes 0 dB."
+                },
+                "frequency": {
+                    "name": "Frequency",
+                    "description": "The centre or corner frequency of the filter."
+                },
+                "gain": {
+                    "name": "Gain",
+                    "description": "How much the filter raises or lowers the level. Low-pass and high-pass filters have no gain."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "The Q factor. A peaking filter with a higher value affects a narrower range of frequencies."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Set PEQ preamp",
+            "description": "Changes the preamp of the active PEQ slot, which raises or lowers all frequencies equally. Values that are not given stay as they are. Needs device control and a volume limit for the active output. The option “Maximum PEQ boost (dB)” limits the change.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "The slot that must be active. If another slot is active, nothing is changed."
+                },
+                "channel": {
+                    "name": "Channel",
+                    "description": "Both channels together, or only one of them. Both is refused while the two channels differ."
+                },
+                "enabled": {
+                    "name": "Enabled",
+                    "description": "Whether the preamp is on."
+                },
+                "gain": {
+                    "name": "Gain",
+                    "description": "How much the preamp raises or lowers the level."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Muted routing is unverified for this configuration"},
         "muted_wake": {"message": "Wake while muted is unverified for this configuration"},
         "no_choices": {"message": "{entity_id} has no choices to enable; select one of the sensors for enabled inputs, outputs, PCM filters, PEQ slots or crossfeed presets"},
+        "no_peq": {"message": "{entity_id} has no PEQ to change; select the sensor “PEQ maximum boost”"},
         "no_session": {"message": "No ready session ({code})"},
         "operation_cancelled": {"message": "Bluetooth operation cancelled ({code})"},
+        "peq_boost_exceeded": {"message": "This change would raise the PEQ boost to {boost} dB. The integration options allow at most {maximum} dB, so nothing was changed"},
+        "peq_boost_unknown": {"message": "The PEQ boost after this change would be unknown, so nothing was changed"},
+        "peq_channels_differ": {"message": "The left and the right channel differ, so change only one of them at a time"},
+        "peq_filter_gain": {"message": "Low-pass and high-pass filters have no gain"},
+        "peq_nothing": {"message": "Give at least one value to change"},
+        "peq_range": {"message": "{field} must be from {minimum} to {maximum}"},
+        "peq_slot_changed": {"message": "Another PEQ slot is active, so nothing was changed"},
+        "peq_slot_missing": {"message": "The device does not have this PEQ slot"},
+        "peq_unknown": {"message": "The present PEQ filters are unknown, so nothing was changed"},
         "previous_cleanup_failed": {"message": "Previous connection cleanup failed ({code})"},
         "reconciliation_pending": {"message": "State reconciliation pending ({code})"},
         "response_timeout": {"message": "Device response timeout ({code})"},

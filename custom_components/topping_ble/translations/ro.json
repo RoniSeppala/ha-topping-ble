@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Maxim LO SE (dB)",
                     "max_volume_lo_bal": "Maxim LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maxim HPA SE, amplificare ridicată (dB)",
-                    "max_volume_hpa_bal_high": "Maxim HPA BAL, amplificare ridicată (dB)"
+                    "max_volume_hpa_bal_high": "Maxim HPA BAL, amplificare ridicată (dB)",
+                    "max_peq_boost": "Accentuare maximă PEQ (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Dacă această opțiune este dezactivată, conexiunea Bluetooth este liberă, de exemplu pentru aplicația TOPPING, și toate entitățile sunt indisponibile.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Cel mai mare volum pe care Home Assistant îl poate seta la această ieșire. Dacă acest câmp este gol, Home Assistant poate doar să reducă volumul.",
                     "max_volume_lo_bal": "Cel mai mare volum pe care Home Assistant îl poate seta la această ieșire. Dacă acest câmp este gol, Home Assistant poate doar să reducă volumul.",
                     "max_volume_hpa_se_high": "Cel mai mare volum pe care Home Assistant îl poate seta la această ieșire cât timp amplificarea căștilor este ridicată. Dacă acest câmp este gol, Home Assistant poate doar să reducă volumul.",
-                    "max_volume_hpa_bal_high": "Cel mai mare volum pe care Home Assistant îl poate seta la această ieșire cât timp amplificarea căștilor este ridicată. Dacă acest câmp este gol, Home Assistant poate doar să reducă volumul."
+                    "max_volume_hpa_bal_high": "Cel mai mare volum pe care Home Assistant îl poate seta la această ieșire cât timp amplificarea căștilor este ridicată. Dacă acest câmp este gol, Home Assistant poate doar să reducă volumul.",
+                    "max_peq_boost": "Cea mai mare accentuare pe care o poate provoca o modificare a unui filtru PEQ sau a preamplificării PEQ din Home Assistant. O modificare care ar ridica accentuarea peste această valoare este refuzată. La 0 dB, nicio modificare nu poate provoca o accentuare. Aceasta nu limitează ce slot PEQ poate fi selectat și nu afectează aplicația TOPPING."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Oricând, în limitele de volum",
                 "any": "Oricând, fără protecție"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Ambele",
+                "left": "Stânga",
+                "right": "Dreapta"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Vârf",
+                "low_pass": "Trece-jos",
+                "high_pass": "Trece-sus",
+                "low_shelf": "Shelving jos",
+                "high_shelf": "Shelving sus"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Variante",
                     "description": "Toate variantele care trebuie să fie activate. Orice altă variantă a senzorului ales este dezactivată. Folosiți numai variante ale acelui senzor, enumerate în atributul său choices."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Setează filtrul PEQ",
+            "description": "Modifică un filtru al slotului PEQ activ. Valorile care nu sunt indicate rămân neschimbate. Necesită controlul dispozitivului și o limită de volum pentru ieșirea activă. Opțiunea „Accentuare maximă PEQ (dB)” limitează modificarea.",
+            "fields": {
+                "filter": {
+                    "name": "Filtru",
+                    "description": "Numărul filtrului, de la 1 la 10."
+                },
+                "slot": {
+                    "name": "Slot",
+                    "description": "Slotul care trebuie să fie activ. Dacă este activ alt slot, nu se modifică nimic."
+                },
+                "channel": {
+                    "name": "Canal",
+                    "description": "Ambele canale împreună sau doar unul dintre ele. „Ambele” este refuzat cât timp cele două canale diferă."
+                },
+                "enabled": {
+                    "name": "Activat",
+                    "description": "Dacă filtrul este activat."
+                },
+                "type": {
+                    "name": "Tip",
+                    "description": "Forma filtrului. Dacă tipul se schimbă și nu este indicată nicio amplificare, amplificarea devine 0 dB."
+                },
+                "frequency": {
+                    "name": "Frecvență",
+                    "description": "Frecvența centrală sau de tăiere a filtrului."
+                },
+                "gain": {
+                    "name": "Amplificare",
+                    "description": "Cu cât filtrul ridică sau coboară nivelul. Filtrele trece-jos și trece-sus nu au amplificare."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Factorul Q. Un filtru de vârf cu o valoare mai mare afectează un interval de frecvențe mai îngust."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Setează preamplificarea PEQ",
+            "description": "Modifică preamplificarea slotului PEQ activ, care ridică sau coboară toate frecvențele în mod egal. Valorile care nu sunt indicate rămân neschimbate. Necesită controlul dispozitivului și o limită de volum pentru ieșirea activă. Opțiunea „Accentuare maximă PEQ (dB)” limitează modificarea.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "Slotul care trebuie să fie activ. Dacă este activ alt slot, nu se modifică nimic."
+                },
+                "channel": {
+                    "name": "Canal",
+                    "description": "Ambele canale împreună sau doar unul dintre ele. „Ambele” este refuzat cât timp cele două canale diferă."
+                },
+                "enabled": {
+                    "name": "Activată",
+                    "description": "Dacă preamplificarea este activată."
+                },
+                "gain": {
+                    "name": "Amplificare",
+                    "description": "Cu cât preamplificarea ridică sau coboară nivelul."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Schimbarea intrării sau a ieșirii cu sunetul dezactivat nu a fost verificată pentru această configurație"},
         "muted_wake": {"message": "Pornirea cu sunetul dezactivat nu a fost verificată pentru această configurație"},
         "no_choices": {"message": "{entity_id} nu are variante de activat; selectați unul dintre senzorii pentru intrări, ieșiri, filtre PCM, sloturi PEQ sau presetări crossfeed activate"},
+        "no_peq": {"message": "{entity_id} nu are niciun PEQ de modificat; selectați senzorul „Accentuare maximă PEQ”"},
         "no_session": {"message": "Nicio sesiune pregătită ({code})"},
         "operation_cancelled": {"message": "Operațiunea Bluetooth a fost anulată ({code})"},
+        "peq_boost_exceeded": {"message": "Această modificare ar ridica accentuarea PEQ la {boost} dB. Opțiunile integrării permit cel mult {maximum} dB, așa că nu s-a modificat nimic"},
+        "peq_boost_unknown": {"message": "Accentuarea PEQ după această modificare ar fi necunoscută, așa că nu s-a modificat nimic"},
+        "peq_channels_differ": {"message": "Canalul stâng și cel drept diferă, așa că modificați doar unul dintre ele o dată"},
+        "peq_filter_gain": {"message": "Filtrele trece-jos și trece-sus nu au amplificare"},
+        "peq_nothing": {"message": "Indicați cel puțin o valoare de modificat"},
+        "peq_range": {"message": "Valoarea pentru „{field}” trebuie să fie între {minimum} și {maximum}"},
+        "peq_slot_changed": {"message": "Este activ alt slot PEQ, așa că nu s-a modificat nimic"},
+        "peq_slot_missing": {"message": "Dispozitivul nu are acest slot PEQ"},
+        "peq_unknown": {"message": "Filtrele PEQ actuale sunt necunoscute, așa că nu s-a modificat nimic"},
         "previous_cleanup_failed": {"message": "Închiderea conexiunii anterioare nu a reușit ({code})"},
         "reconciliation_pending": {"message": "Reconcilierea stării este în așteptare ({code})"},
         "response_timeout": {"message": "Dispozitivul nu a răspuns la timp ({code})"},

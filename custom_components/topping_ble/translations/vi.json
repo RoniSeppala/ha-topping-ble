@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Âm lượng tối đa LO SE (dB)",
                     "max_volume_lo_bal": "Âm lượng tối đa LO BAL (dB)",
                     "max_volume_hpa_se_high": "Âm lượng tối đa HPA SE, gain cao (dB)",
-                    "max_volume_hpa_bal_high": "Âm lượng tối đa HPA BAL, gain cao (dB)"
+                    "max_volume_hpa_bal_high": "Âm lượng tối đa HPA BAL, gain cao (dB)",
+                    "max_peq_boost": "Mức tăng tối đa của PEQ (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Nếu tắt tùy chọn này, kết nối Bluetooth sẽ trống, ví dụ để ứng dụng TOPPING sử dụng, và tất cả thực thể sẽ không khả dụng.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Âm lượng cao nhất mà Home Assistant được phép đặt cho đầu ra này. Nếu trường này trống, Home Assistant chỉ có thể giảm âm lượng.",
                     "max_volume_lo_bal": "Âm lượng cao nhất mà Home Assistant được phép đặt cho đầu ra này. Nếu trường này trống, Home Assistant chỉ có thể giảm âm lượng.",
                     "max_volume_hpa_se_high": "Âm lượng cao nhất mà Home Assistant được phép đặt cho đầu ra này khi gain tai nghe ở mức cao. Nếu trường này trống, Home Assistant chỉ có thể giảm âm lượng.",
-                    "max_volume_hpa_bal_high": "Âm lượng cao nhất mà Home Assistant được phép đặt cho đầu ra này khi gain tai nghe ở mức cao. Nếu trường này trống, Home Assistant chỉ có thể giảm âm lượng."
+                    "max_volume_hpa_bal_high": "Âm lượng cao nhất mà Home Assistant được phép đặt cho đầu ra này khi gain tai nghe ở mức cao. Nếu trường này trống, Home Assistant chỉ có thể giảm âm lượng.",
+                    "max_peq_boost": "Mức tăng cao nhất mà một thay đổi bộ lọc PEQ hoặc preamp PEQ từ Home Assistant được phép gây ra. Thay đổi làm mức tăng vượt quá giá trị này sẽ bị từ chối. Ở 0 dB, không thay đổi nào được phép gây ra mức tăng. Tùy chọn này không giới hạn việc chọn khe PEQ nào, và không ảnh hưởng đến ứng dụng TOPPING."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Bất cứ lúc nào, trong giới hạn âm lượng",
                 "any": "Bất cứ lúc nào, không có bảo vệ"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Cả hai",
+                "left": "Trái",
+                "right": "Phải"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Peaking",
+                "low_pass": "Thông thấp",
+                "high_pass": "Thông cao",
+                "low_shelf": "Low shelf",
+                "high_shelf": "High shelf"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Lựa chọn",
                     "description": "Tất cả các lựa chọn cần bật. Mọi lựa chọn khác của cảm biến mục tiêu sẽ bị tắt. Chỉ dùng các lựa chọn của cảm biến đó, được liệt kê trong thuộc tính choices của nó."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Đặt bộ lọc PEQ",
+            "description": "Thay đổi một bộ lọc của khe PEQ đang dùng. Các giá trị không được cung cấp giữ nguyên. Cần bật điều khiển thiết bị và có giới hạn âm lượng cho đầu ra đang dùng. Tùy chọn “Mức tăng tối đa của PEQ (dB)” giới hạn thay đổi này.",
+            "fields": {
+                "filter": {
+                    "name": "Bộ lọc",
+                    "description": "Số của bộ lọc, từ 1 đến 10."
+                },
+                "slot": {
+                    "name": "Khe",
+                    "description": "Khe phải đang được dùng. Nếu khe khác đang được dùng, không có gì bị thay đổi."
+                },
+                "channel": {
+                    "name": "Kênh",
+                    "description": "Cả hai kênh cùng lúc, hoặc chỉ một kênh. “Cả hai” bị từ chối khi hai kênh khác nhau."
+                },
+                "enabled": {
+                    "name": "Đã bật",
+                    "description": "Bộ lọc có đang bật hay không."
+                },
+                "type": {
+                    "name": "Loại",
+                    "description": "Hình dạng của bộ lọc. Nếu loại thay đổi và không cung cấp gain, gain trở thành 0 dB."
+                },
+                "frequency": {
+                    "name": "Tần số",
+                    "description": "Tần số trung tâm hoặc tần số góc của bộ lọc."
+                },
+                "gain": {
+                    "name": "Gain",
+                    "description": "Mức bộ lọc tăng hoặc giảm tín hiệu. Bộ lọc thông thấp và thông cao không có gain."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Hệ số Q. Bộ lọc peaking có giá trị càng cao thì tác động đến dải tần càng hẹp."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Đặt preamp PEQ",
+            "description": "Thay đổi preamp của khe PEQ đang dùng, tức là tăng hoặc giảm đều mọi tần số. Các giá trị không được cung cấp giữ nguyên. Cần bật điều khiển thiết bị và có giới hạn âm lượng cho đầu ra đang dùng. Tùy chọn “Mức tăng tối đa của PEQ (dB)” giới hạn thay đổi này.",
+            "fields": {
+                "slot": {
+                    "name": "Khe",
+                    "description": "Khe phải đang được dùng. Nếu khe khác đang được dùng, không có gì bị thay đổi."
+                },
+                "channel": {
+                    "name": "Kênh",
+                    "description": "Cả hai kênh cùng lúc, hoặc chỉ một kênh. “Cả hai” bị từ chối khi hai kênh khác nhau."
+                },
+                "enabled": {
+                    "name": "Đã bật",
+                    "description": "Preamp có đang bật hay không."
+                },
+                "gain": {
+                    "name": "Gain",
+                    "description": "Mức preamp tăng hoặc giảm tín hiệu."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Việc chuyển đầu vào/đầu ra khi đang tắt tiếng chưa được kiểm chứng với cấu hình này"},
         "muted_wake": {"message": "Việc bật thiết bị từ chế độ chờ khi đang tắt tiếng chưa được kiểm chứng với cấu hình này"},
         "no_choices": {"message": "{entity_id} không có lựa chọn nào để bật; hãy chọn một trong các cảm biến về đầu vào, đầu ra, bộ lọc PCM, khe PEQ hoặc cài sẵn crossfeed được bật"},
+        "no_peq": {"message": "{entity_id} không có PEQ để thay đổi; hãy chọn cảm biến “Mức tăng tối đa của PEQ”"},
         "no_session": {"message": "Không có phiên nào sẵn sàng ({code})"},
         "operation_cancelled": {"message": "Thao tác Bluetooth đã bị hủy ({code})"},
+        "peq_boost_exceeded": {"message": "Thay đổi này sẽ làm mức tăng của PEQ lên đến {boost} dB. Tùy chọn của tích hợp cho phép tối đa {maximum} dB, nên không có gì bị thay đổi"},
+        "peq_boost_unknown": {"message": "Mức tăng của PEQ sau thay đổi này sẽ không xác định được, nên không có gì bị thay đổi"},
+        "peq_channels_differ": {"message": "Kênh trái và kênh phải khác nhau, nên mỗi lần chỉ thay đổi một kênh"},
+        "peq_filter_gain": {"message": "Bộ lọc thông thấp và thông cao không có gain"},
+        "peq_nothing": {"message": "Cung cấp ít nhất một giá trị cần thay đổi"},
+        "peq_range": {"message": "{field} phải từ {minimum} đến {maximum}"},
+        "peq_slot_changed": {"message": "Một khe PEQ khác đang được dùng, nên không có gì bị thay đổi"},
+        "peq_slot_missing": {"message": "Thiết bị không có khe PEQ này"},
+        "peq_unknown": {"message": "Không xác định được các bộ lọc PEQ hiện tại, nên không có gì bị thay đổi"},
         "previous_cleanup_failed": {"message": "Không thể đóng kết nối trước đó đúng cách ({code})"},
         "reconciliation_pending": {"message": "Việc đối chiếu trạng thái chưa hoàn tất ({code})"},
         "response_timeout": {"message": "Hết thời gian chờ thiết bị phản hồi ({code})"},

@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Maximum für LO SE (dB)",
                     "max_volume_lo_bal": "Maximum für LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maximum für HPA SE, höchi Verstärkig (dB)",
-                    "max_volume_hpa_bal_high": "Maximum für HPA BAL, höchi Verstärkig (dB)"
+                    "max_volume_hpa_bal_high": "Maximum für HPA BAL, höchi Verstärkig (dB)",
+                    "max_peq_boost": "Maximali PEQ-Aahebig (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "We die Option usgschautet isch, isch d Bluetooth-Verbindig frei, zum Bischpiu für d TOPPING-App, und aui Entitäte si nid verfüegbar.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Di höchschti Lutsterchi, wo Home Assistant a däm Usgang darf yystelle. We das Fäud läär isch, cha Home Assistant d Lutsterchi nume verringere.",
                     "max_volume_lo_bal": "Di höchschti Lutsterchi, wo Home Assistant a däm Usgang darf yystelle. We das Fäud läär isch, cha Home Assistant d Lutsterchi nume verringere.",
                     "max_volume_hpa_se_high": "Di höchschti Lutsterchi, wo Home Assistant a däm Usgang darf yystelle, solang d Chopfhörerverstärkig höch isch. We das Fäud läär isch, cha Home Assistant d Lutsterchi nume verringere.",
-                    "max_volume_hpa_bal_high": "Di höchschti Lutsterchi, wo Home Assistant a däm Usgang darf yystelle, solang d Chopfhörerverstärkig höch isch. We das Fäud läär isch, cha Home Assistant d Lutsterchi nume verringere."
+                    "max_volume_hpa_bal_high": "Di höchschti Lutsterchi, wo Home Assistant a däm Usgang darf yystelle, solang d Chopfhörerverstärkig höch isch. We das Fäud läär isch, cha Home Assistant d Lutsterchi nume verringere.",
+                    "max_peq_boost": "Di höchschti Aahebig, wo ne Änderig a me PEQ-Fiuter oder a der PEQ-Vorverstärkig us Home Assistant darf verursache. E Änderig, wo d Aahebig über dä Wärt würd erhöche, wird abglehnt. Bi 0 dB darf kei Änderig e Aahebig verursache. Das schränkt nid y, weli PEQ-Slot cha usgwäut wärde, und würkt sech nid uf d TOPPING-App us."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Jederzyt, innerhaub vo de Lutsterchigränze",
                 "any": "Jederzyt, ohni Schutz"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Beidi",
+                "left": "Links",
+                "right": "Rächts"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Peaking",
+                "low_pass": "Töifpass",
+                "high_pass": "Höchpass",
+                "low_shelf": "Low-Shelf",
+                "high_shelf": "High-Shelf"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Uswaumüglechkeite",
                     "description": "Aui Uswaumüglechkeite, wo söue aktiviert sy. Jedi angeri Uswaumüglechkeit vom Ziusensor wird deaktiviert. Bruuch nume Uswaumüglechkeite vo däm Sensor, wo i sim Attribut «choices» ufglischtet sy."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "PEQ-Fiuter yystelle",
+            "description": "Änderet ei Fiuter vom aktive PEQ-Slot. Wärt, wo nid aaggä si, blybe wie si si. Bruucht d Grätstüürig und e Lutsterchigränze für der aktiv Usgang. D Option «Maximali PEQ-Aahebig (dB)» begränzt d Änderig.",
+            "fields": {
+                "filter": {
+                    "name": "Fiuter",
+                    "description": "D Nummere vom Fiuter, vo 1 bis 10."
+                },
+                "slot": {
+                    "name": "Slot",
+                    "description": "Der Slot, wo mues aktiv sy. We ne andere Slot aktiv isch, wird nüt gänderet."
+                },
+                "channel": {
+                    "name": "Kanau",
+                    "description": "Beidi Kanäu zäme oder nume eine dervo. «Beidi» wird abglehnt, solang sech di zwe Kanäu ungerscheide."
+                },
+                "enabled": {
+                    "name": "Aktiviert",
+                    "description": "Öb der Fiuter ygschautet isch."
+                },
+                "type": {
+                    "name": "Typ",
+                    "description": "D Form vom Fiuter. We sech der Typ änderet und kei Verstärkig aaggä isch, wird d Verstärkig 0 dB."
+                },
+                "frequency": {
+                    "name": "Frequänz",
+                    "description": "D Mittifrequänz oder Eckfrequänz vom Fiuter."
+                },
+                "gain": {
+                    "name": "Verstärkig",
+                    "description": "Wie starch der Fiuter der Pegu aahebt oder absänkt. Töifpass- und Höchpassfiuter hei kei Verstärkig."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Der Q-Faktor. E Peaking-Fiuter mit me höchere Wärt würkt uf ne schmälere Frequänzbereich."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "PEQ-Vorverstärkig yystelle",
+            "description": "Änderet d Vorverstärkig vom aktive PEQ-Slot, wo aui Frequänze glych starch aahebt oder absänkt. Wärt, wo nid aaggä si, blybe wie si si. Bruucht d Grätstüürig und e Lutsterchigränze für der aktiv Usgang. D Option «Maximali PEQ-Aahebig (dB)» begränzt d Änderig.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "Der Slot, wo mues aktiv sy. We ne andere Slot aktiv isch, wird nüt gänderet."
+                },
+                "channel": {
+                    "name": "Kanau",
+                    "description": "Beidi Kanäu zäme oder nume eine dervo. «Beidi» wird abglehnt, solang sech di zwe Kanäu ungerscheide."
+                },
+                "enabled": {
+                    "name": "Aktiviert",
+                    "description": "Öb d Vorverstärkig ygschautet isch."
+                },
+                "gain": {
+                    "name": "Verstärkig",
+                    "description": "Wie starch d Vorverstärkig der Pegu aahebt oder absänkt."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Ds Umschaute vom Signauwäg bi Stummschaltig isch für die Konfiguration nid prüeft"},
         "muted_wake": {"message": "Ds Yyschaute us em Standby bi Stummschaltig isch für die Konfiguration nid prüeft"},
         "no_choices": {"message": "{entity_id} het ke Uswaumüglechkeite, wo me cha aktiviere; wäu eine vo de Sensore für aktivierti Yygäng, Usgäng, PCM-Fiuter, PEQ-Slots oder Crossfeed-Voryystellige"},
+        "no_peq": {"message": "{entity_id} het kei PEQ, wo me cha ändere; wäu der Sensor «Maximali PEQ-Aahebig»"},
         "no_session": {"message": "Ke Sitzig parat ({code})"},
         "operation_cancelled": {"message": "Bluetooth-Vorgang abbroche ({code})"},
+        "peq_boost_exceeded": {"message": "Die Änderig würd d PEQ-Aahebig uf {boost} dB erhöche. D Optione vo der Integration erloube höchschtens {maximum} dB, drum isch nüt gänderet worde"},
+        "peq_boost_unknown": {"message": "D PEQ-Aahebig nach dere Änderig wär unbekannt, drum isch nüt gänderet worde"},
+        "peq_channels_differ": {"message": "Der linggi und der rächti Kanau ungerscheide sech, drum änder immer nume eine dervo"},
+        "peq_filter_gain": {"message": "Töifpass- und Höchpassfiuter hei kei Verstärkig"},
+        "peq_nothing": {"message": "Gib mindischtens ei Wärt aa, wo söu gänderet wärde"},
+        "peq_range": {"message": "Der Wärt für «{field}» mues vo {minimum} bis {maximum} sy"},
+        "peq_slot_changed": {"message": "E andere PEQ-Slot isch aktiv, drum isch nüt gänderet worde"},
+        "peq_slot_missing": {"message": "Ds Grät het dä PEQ-Slot nid"},
+        "peq_unknown": {"message": "Di aktuelle PEQ-Fiuter si unbekannt, drum isch nüt gänderet worde"},
         "previous_cleanup_failed": {"message": "Vorhärige Verbindigsabbou gschytteret ({code})"},
         "reconciliation_pending": {"message": "Zuestandsabglych steit no us ({code})"},
         "response_timeout": {"message": "Zytüberschrytig bi der Antwort vom Grät ({code})"},

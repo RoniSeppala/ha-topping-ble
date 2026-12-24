@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Maksimum LO SE (dB)",
                     "max_volume_lo_bal": "Maksimum LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maksimum HPA SE, wysokie wzmocnienie (dB)",
-                    "max_volume_hpa_bal_high": "Maksimum HPA BAL, wysokie wzmocnienie (dB)"
+                    "max_volume_hpa_bal_high": "Maksimum HPA BAL, wysokie wzmocnienie (dB)",
+                    "max_peq_boost": "Maksymalne podbicie PEQ (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Jeśli ta opcja jest wyłączona, połączenie Bluetooth jest wolne, na przykład dla aplikacji TOPPING, a wszystkie encje są niedostępne.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Najwyższa głośność, jaką Home Assistant może ustawić na tym wyjściu. Jeśli to pole jest puste, Home Assistant może tylko zmniejszać głośność.",
                     "max_volume_lo_bal": "Najwyższa głośność, jaką Home Assistant może ustawić na tym wyjściu. Jeśli to pole jest puste, Home Assistant może tylko zmniejszać głośność.",
                     "max_volume_hpa_se_high": "Najwyższa głośność, jaką Home Assistant może ustawić na tym wyjściu, gdy wzmocnienie słuchawek jest wysokie. Jeśli to pole jest puste, Home Assistant może tylko zmniejszać głośność.",
-                    "max_volume_hpa_bal_high": "Najwyższa głośność, jaką Home Assistant może ustawić na tym wyjściu, gdy wzmocnienie słuchawek jest wysokie. Jeśli to pole jest puste, Home Assistant może tylko zmniejszać głośność."
+                    "max_volume_hpa_bal_high": "Najwyższa głośność, jaką Home Assistant może ustawić na tym wyjściu, gdy wzmocnienie słuchawek jest wysokie. Jeśli to pole jest puste, Home Assistant może tylko zmniejszać głośność.",
+                    "max_peq_boost": "Najwyższe podbicie, jakie może spowodować zmiana filtra PEQ lub przedwzmocnienia PEQ z Home Assistant. Zmiana, która podniosłaby podbicie powyżej tej wartości, jest odrzucana. Przy 0 dB żadna zmiana nie może spowodować podbicia. Nie ogranicza to wyboru slotu PEQ i nie wpływa na aplikację TOPPING."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Zawsze, w granicach limitów głośności",
                 "any": "Zawsze, bez ochrony"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Oba",
+                "left": "Lewy",
+                "right": "Prawy"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Szczytowy",
+                "low_pass": "Dolnoprzepustowy",
+                "high_pass": "Górnoprzepustowy",
+                "low_shelf": "Dolnopółkowy",
+                "high_shelf": "Górnopółkowy"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Pozycje",
                     "description": "Wszystkie pozycje, które mają być włączone. Każda inna pozycja wskazanego sensora zostanie wyłączona. Używaj tylko pozycji tego sensora, które są wymienione w jego atrybucie choices."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Ustaw filtr PEQ",
+            "description": "Zmienia jeden filtr aktywnego slotu PEQ. Niepodane wartości pozostają bez zmian. Wymaga sterowania urządzeniem i limitu głośności dla aktywnego wyjścia. Opcja „Maksymalne podbicie PEQ (dB)” ogranicza zmianę.",
+            "fields": {
+                "filter": {
+                    "name": "Filtr",
+                    "description": "Numer filtra, od 1 do 10."
+                },
+                "slot": {
+                    "name": "Slot",
+                    "description": "Slot, który musi być aktywny. Jeśli aktywny jest inny slot, nic się nie zmienia."
+                },
+                "channel": {
+                    "name": "Kanał",
+                    "description": "Oba kanały razem lub tylko jeden z nich. Wybór „Oba” jest odrzucany, gdy oba kanały się różnią."
+                },
+                "enabled": {
+                    "name": "Włączony",
+                    "description": "Czy filtr jest włączony."
+                },
+                "type": {
+                    "name": "Typ",
+                    "description": "Kształt filtra. Jeśli typ się zmieni, a wzmocnienie nie zostanie podane, wzmocnienie wyniesie 0 dB."
+                },
+                "frequency": {
+                    "name": "Częstotliwość",
+                    "description": "Częstotliwość środkowa lub graniczna filtra."
+                },
+                "gain": {
+                    "name": "Wzmocnienie",
+                    "description": "O ile filtr podnosi lub obniża poziom. Filtry dolnoprzepustowe i górnoprzepustowe nie mają wzmocnienia."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Współczynnik Q. Filtr szczytowy o wyższej wartości wpływa na węższy zakres częstotliwości."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Ustaw przedwzmocnienie PEQ",
+            "description": "Zmienia przedwzmocnienie aktywnego slotu PEQ, które podnosi lub obniża wszystkie częstotliwości jednakowo. Niepodane wartości pozostają bez zmian. Wymaga sterowania urządzeniem i limitu głośności dla aktywnego wyjścia. Opcja „Maksymalne podbicie PEQ (dB)” ogranicza zmianę.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "Slot, który musi być aktywny. Jeśli aktywny jest inny slot, nic się nie zmienia."
+                },
+                "channel": {
+                    "name": "Kanał",
+                    "description": "Oba kanały razem lub tylko jeden z nich. Wybór „Oba” jest odrzucany, gdy oba kanały się różnią."
+                },
+                "enabled": {
+                    "name": "Włączony",
+                    "description": "Czy przedwzmocnienie jest włączone."
+                },
+                "gain": {
+                    "name": "Wzmocnienie",
+                    "description": "O ile przedwzmocnienie podnosi lub obniża poziom."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Zmiana ścieżki sygnału przy wyciszeniu nie została sprawdzona dla tej konfiguracji"},
         "muted_wake": {"message": "Wybudzanie przy wyciszeniu nie zostało sprawdzone dla tej konfiguracji"},
         "no_choices": {"message": "Encja {entity_id} nie ma pozycji do włączenia; wybierz jeden z sensorów włączonych wejść, wyjść, filtrów PCM, slotów PEQ lub presetów crossfeed"},
+        "no_peq": {"message": "{entity_id} nie ma PEQ, który można zmienić; wybierz sensor „Maksymalne podbicie PEQ”"},
         "no_session": {"message": "Brak gotowej sesji ({code})"},
         "operation_cancelled": {"message": "Operacja Bluetooth została anulowana ({code})"},
+        "peq_boost_exceeded": {"message": "Ta zmiana podniosłaby podbicie PEQ do {boost} dB. Opcje integracji pozwalają na najwyżej {maximum} dB, więc nic nie zostało zmienione"},
+        "peq_boost_unknown": {"message": "Podbicie PEQ po tej zmianie byłoby nieznane, więc nic nie zostało zmienione"},
+        "peq_channels_differ": {"message": "Lewy i prawy kanał różnią się, więc zmieniaj tylko jeden z nich naraz"},
+        "peq_filter_gain": {"message": "Filtry dolnoprzepustowe i górnoprzepustowe nie mają wzmocnienia"},
+        "peq_nothing": {"message": "Podaj co najmniej jedną wartość do zmiany"},
+        "peq_range": {"message": "Wartość „{field}” musi być od {minimum} do {maximum}"},
+        "peq_slot_changed": {"message": "Aktywny jest inny slot PEQ, więc nic nie zostało zmienione"},
+        "peq_slot_missing": {"message": "Urządzenie nie ma tego slotu PEQ"},
+        "peq_unknown": {"message": "Obecne filtry PEQ są nieznane, więc nic nie zostało zmienione"},
         "previous_cleanup_failed": {"message": "Zamknięcie poprzedniego połączenia nie powiodło się ({code})"},
         "reconciliation_pending": {"message": "Uzgadnianie stanu jest w toku ({code})"},
         "response_timeout": {"message": "Przekroczono czas oczekiwania na odpowiedź urządzenia ({code})"},

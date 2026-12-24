@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Màxim de LO SE (dB)",
                     "max_volume_lo_bal": "Màxim de LO BAL (dB)",
                     "max_volume_hpa_se_high": "Màxim de HPA SE, guany alt (dB)",
-                    "max_volume_hpa_bal_high": "Màxim de HPA BAL, guany alt (dB)"
+                    "max_volume_hpa_bal_high": "Màxim de HPA BAL, guany alt (dB)",
+                    "max_peq_boost": "Reforç màxim del PEQ (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Si aquesta opció està desactivada, la connexió Bluetooth queda lliure, per exemple per a l’aplicació TOPPING, i totes les entitats passen a estar no disponibles.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "El volum més alt que Home Assistant pot establir en aquesta sortida. Si aquest camp és buit, Home Assistant només pot abaixar el volum.",
                     "max_volume_lo_bal": "El volum més alt que Home Assistant pot establir en aquesta sortida. Si aquest camp és buit, Home Assistant només pot abaixar el volum.",
                     "max_volume_hpa_se_high": "El volum més alt que Home Assistant pot establir en aquesta sortida mentre el guany dels auriculars és alt. Si aquest camp és buit, Home Assistant només pot abaixar el volum.",
-                    "max_volume_hpa_bal_high": "El volum més alt que Home Assistant pot establir en aquesta sortida mentre el guany dels auriculars és alt. Si aquest camp és buit, Home Assistant només pot abaixar el volum."
+                    "max_volume_hpa_bal_high": "El volum més alt que Home Assistant pot establir en aquesta sortida mentre el guany dels auriculars és alt. Si aquest camp és buit, Home Assistant només pot abaixar el volum.",
+                    "max_peq_boost": "El reforç més alt que un canvi d’un filtre del PEQ o de la preamplificació del PEQ des de Home Assistant pot causar. Es rebutja un canvi que apujaria el reforç per damunt d’aquest valor. A 0 dB, cap canvi no pot causar reforç. Això no limita quina ranura de PEQ es pot seleccionar, i no afecta l’aplicació TOPPING."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "En qualsevol moment, dins dels límits de volum",
                 "any": "En qualsevol moment, sense protecció"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Tots dos",
+                "left": "Esquerra",
+                "right": "Dreta"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Pic",
+                "low_pass": "Passabaix",
+                "high_pass": "Passaalt",
+                "low_shelf": "Shelving de greus",
+                "high_shelf": "Shelving d’aguts"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Opcions",
                     "description": "Totes les opcions que han de quedar activades. Les altres opcions del sensor triat es desactiven. Fes servir només opcions d’aquest sensor, que consten al seu atribut «choices»."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Estableix un filtre del PEQ",
+            "description": "Canvia un filtre de la ranura de PEQ activa. Els valors que no s’indiquen es mantenen. Necessita el control del dispositiu i un límit de volum per a la sortida activa. L’opció «Reforç màxim del PEQ (dB)» limita el canvi.",
+            "fields": {
+                "filter": {
+                    "name": "Filtre",
+                    "description": "El número del filtre, de l’1 al 10."
+                },
+                "slot": {
+                    "name": "Ranura",
+                    "description": "La ranura que ha d’estar activa. Si n’hi ha una altra d’activa, no es canvia res."
+                },
+                "channel": {
+                    "name": "Canal",
+                    "description": "Tots dos canals alhora, o només un. «Tots dos» es rebutja mentre els dos canals siguin diferents."
+                },
+                "enabled": {
+                    "name": "Activat",
+                    "description": "Si el filtre està activat."
+                },
+                "type": {
+                    "name": "Tipus",
+                    "description": "La forma del filtre. Si el tipus canvia i no s’indica cap guany, el guany passa a ser de 0 dB."
+                },
+                "frequency": {
+                    "name": "Freqüència",
+                    "description": "La freqüència central o de tall del filtre."
+                },
+                "gain": {
+                    "name": "Guany",
+                    "description": "Quant apuja o abaixa el nivell el filtre. Els filtres passabaix i passaalt no tenen guany."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "El factor Q. Un filtre de pic amb un valor més alt afecta un rang de freqüències més estret."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Estableix la preamplificació del PEQ",
+            "description": "Canvia la preamplificació de la ranura de PEQ activa, que apuja o abaixa totes les freqüències per igual. Els valors que no s’indiquen es mantenen. Necessita el control del dispositiu i un límit de volum per a la sortida activa. L’opció «Reforç màxim del PEQ (dB)» limita el canvi.",
+            "fields": {
+                "slot": {
+                    "name": "Ranura",
+                    "description": "La ranura que ha d’estar activa. Si n’hi ha una altra d’activa, no es canvia res."
+                },
+                "channel": {
+                    "name": "Canal",
+                    "description": "Tots dos canals alhora, o només un. «Tots dos» es rebutja mentre els dos canals siguin diferents."
+                },
+                "enabled": {
+                    "name": "Activada",
+                    "description": "Si la preamplificació està activada."
+                },
+                "gain": {
+                    "name": "Guany",
+                    "description": "Quant apuja o abaixa el nivell la preamplificació."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "El canvi d’entrada o sortida en silenci no està verificat amb aquesta configuració"},
         "muted_wake": {"message": "Encendre el dispositiu en silenci no està verificat amb aquesta configuració"},
         "no_choices": {"message": "{entity_id} no té opcions per activar; selecciona un dels sensors d’entrades, sortides, filtres PCM, ranures de PEQ o preconfiguracions de crossfeed activades"},
+        "no_peq": {"message": "{entity_id} no té cap PEQ per canviar; selecciona el sensor «Reforç màxim del PEQ»"},
         "no_session": {"message": "No hi ha cap sessió a punt ({code})"},
         "operation_cancelled": {"message": "Operació Bluetooth cancel·lada ({code})"},
+        "peq_boost_exceeded": {"message": "Aquest canvi apujaria el reforç del PEQ a {boost} dB. Les opcions de la integració permeten com a màxim {maximum} dB, així que no s’ha canviat res"},
+        "peq_boost_unknown": {"message": "El reforç del PEQ després d’aquest canvi seria desconegut, així que no s’ha canviat res"},
+        "peq_channels_differ": {"message": "El canal esquerre i el dret són diferents, així que canvia’n només un cada vegada"},
+        "peq_filter_gain": {"message": "Els filtres passabaix i passaalt no tenen guany"},
+        "peq_nothing": {"message": "Indica com a mínim un valor per canviar"},
+        "peq_range": {"message": "El valor de «{field}» ha d’estar entre {minimum} i {maximum}"},
+        "peq_slot_changed": {"message": "Hi ha una altra ranura de PEQ activa, així que no s’ha canviat res"},
+        "peq_slot_missing": {"message": "El dispositiu no té aquesta ranura de PEQ"},
+        "peq_unknown": {"message": "Els filtres actuals del PEQ es desconeixen, així que no s’ha canviat res"},
         "previous_cleanup_failed": {"message": "No s’ha pogut tancar correctament la connexió anterior ({code})"},
         "reconciliation_pending": {"message": "Encara s’està comprovant l’estat del dispositiu ({code})"},
         "response_timeout": {"message": "El dispositiu no ha respost a temps ({code})"},

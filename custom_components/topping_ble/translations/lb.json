@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Maximum fir LO SE (dB)",
                     "max_volume_lo_bal": "Maximum fir LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maximum fir HPA SE, héich Verstäerkung (dB)",
-                    "max_volume_hpa_bal_high": "Maximum fir HPA BAL, héich Verstäerkung (dB)"
+                    "max_volume_hpa_bal_high": "Maximum fir HPA BAL, héich Verstäerkung (dB)",
+                    "max_peq_boost": "Maximale PEQ-Boost (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Wann dës Optioun ausgeschalt ass, ass d’Bluetooth-Verbindung fräi, zum Beispill fir d’TOPPING-App, an all Entitéite sinn net erreechbar.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Déi héchst Lautstäerkt, déi den Home Assistant op dëser Sortie astellen däerf. Wann dëst Feld eidel ass, kann den Home Assistant d’Lautstäerkt nëmme reduzéieren.",
                     "max_volume_lo_bal": "Déi héchst Lautstäerkt, déi den Home Assistant op dëser Sortie astellen däerf. Wann dëst Feld eidel ass, kann den Home Assistant d’Lautstäerkt nëmme reduzéieren.",
                     "max_volume_hpa_se_high": "Déi héchst Lautstäerkt, déi den Home Assistant op dëser Sortie astellen däerf, soulaang d’Kopfhörerverstäerkung héich ass. Wann dëst Feld eidel ass, kann den Home Assistant d’Lautstäerkt nëmme reduzéieren.",
-                    "max_volume_hpa_bal_high": "Déi héchst Lautstäerkt, déi den Home Assistant op dëser Sortie astellen däerf, soulaang d’Kopfhörerverstäerkung héich ass. Wann dëst Feld eidel ass, kann den Home Assistant d’Lautstäerkt nëmme reduzéieren."
+                    "max_volume_hpa_bal_high": "Déi héchst Lautstäerkt, déi den Home Assistant op dëser Sortie astellen däerf, soulaang d’Kopfhörerverstäerkung héich ass. Wann dëst Feld eidel ass, kann den Home Assistant d’Lautstäerkt nëmme reduzéieren.",
+                    "max_peq_boost": "Deen héchste Boost, deen eng Ännerung un engem PEQ-Filter oder un der PEQ-Virverstäerkung aus dem Home Assistant verursaachen däerf. Eng Ännerung, déi de Boost iwwer dëse Wäert géif erhéijen, gëtt ofgeleent. Bei 0 dB däerf keng Ännerung e Boost verursaachen. Dat limitéiert net, wéi ee PEQ-Slot ausgewielt ka ginn, an huet keen Afloss op d’TOPPING-App."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Zu all Moment, bannent de Lautstäerktlimitten",
                 "any": "Zu all Moment, ouni Schutz"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Béid",
+                "left": "Lénks",
+                "right": "Riets"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Peaking",
+                "low_pass": "Déifpass",
+                "high_pass": "Héichpass",
+                "low_shelf": "Low-Shelf",
+                "high_shelf": "High-Shelf"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Choixen",
                     "description": "All d’Choixen, déi aktivéiert solle sinn. All anere Choix vum gewielte Sensor gëtt desaktivéiert. Benotz nëmme Choixe vun dësem Sensor, déi a sengem Attribut „choices“ opgelëscht sinn."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "PEQ-Filter astellen",
+            "description": "Ännert ee Filter vum aktive PEQ-Slot. Wäerter, déi net uginn sinn, bleiwe wéi se sinn. Brauch d’Apparatsteierung an eng Lautstäerktlimitt fir déi aktiv Sortie. D’Optioun „Maximale PEQ-Boost (dB)“ limitéiert d’Ännerung.",
+            "fields": {
+                "filter": {
+                    "name": "Filter",
+                    "description": "D’Nummer vum Filter, vun 1 bis 10."
+                },
+                "slot": {
+                    "name": "Slot",
+                    "description": "De Slot, dee muss aktiv sinn. Wann en anere Slot aktiv ass, gëtt näischt geännert."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Béid Kanäl zesummen oder nëmmen ee vun hinnen. „Béid“ gëtt ofgeleent, soulaang déi zwee Kanäl sech ënnerscheeden."
+                },
+                "enabled": {
+                    "name": "Aktivéiert",
+                    "description": "Ob de Filter ageschalt ass."
+                },
+                "type": {
+                    "name": "Typ",
+                    "description": "D’Form vum Filter. Wann den Typ sech ännert a keng Verstäerkung uginn ass, gëtt d’Verstäerkung 0 dB."
+                },
+                "frequency": {
+                    "name": "Frequenz",
+                    "description": "D’Mëttefrequenz oder Eckfrequenz vum Filter."
+                },
+                "gain": {
+                    "name": "Verstäerkung",
+                    "description": "Wéi staark de Filter de Pegel hieft oder senkt. Déifpass- an Héichpassfilteren hu keng Verstäerkung."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "De Q-Faktor. E Peaking-Filter mat engem méi héije Wäert wierkt op e méi schmuele Frequenzberäich."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "PEQ-Virverstäerkung astellen",
+            "description": "Ännert d’Virverstäerkung vum aktive PEQ-Slot, déi all Frequenzen d’selwecht hieft oder senkt. Wäerter, déi net uginn sinn, bleiwe wéi se sinn. Brauch d’Apparatsteierung an eng Lautstäerktlimitt fir déi aktiv Sortie. D’Optioun „Maximale PEQ-Boost (dB)“ limitéiert d’Ännerung.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "De Slot, dee muss aktiv sinn. Wann en anere Slot aktiv ass, gëtt näischt geännert."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Béid Kanäl zesummen oder nëmmen ee vun hinnen. „Béid“ gëtt ofgeleent, soulaang déi zwee Kanäl sech ënnerscheeden."
+                },
+                "enabled": {
+                    "name": "Aktivéiert",
+                    "description": "Ob d’Virverstäerkung ageschalt ass."
+                },
+                "gain": {
+                    "name": "Verstäerkung",
+                    "description": "Wéi staark d’Virverstäerkung de Pegel hieft oder senkt."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "D’Ëmschalte vum Signalwee bei Stommschaltung ass fir dës Konfiguratioun net gepréift"},
         "muted_wake": {"message": "D’Uschalten aus dem Standby bei Stommschaltung ass fir dës Konfiguratioun net gepréift"},
         "no_choices": {"message": "{entity_id} huet keng Choixen, déi aktivéiert kënne ginn; wiel ee vun de Sensore fir aktivéiert Entréeën, Sortien, PCM-Filteren, PEQ-Slots oder Crossfeed-Virastellungen"},
+        "no_peq": {"message": "{entity_id} huet kee PEQ fir z’änneren; wiel de Sensor „Maximale PEQ-Boost“"},
         "no_session": {"message": "Keng Sessioun prett ({code})"},
         "operation_cancelled": {"message": "Bluetooth-Operatioun ofgebrach ({code})"},
+        "peq_boost_exceeded": {"message": "Dës Ännerung géif de PEQ-Boost op {boost} dB erhéijen. D’Optioune vun der Integratioun erlaben héchstens {maximum} dB, dofir gouf näischt geännert"},
+        "peq_boost_unknown": {"message": "De PEQ-Boost no dëser Ännerung wier onbekannt, dofir gouf näischt geännert"},
+        "peq_channels_differ": {"message": "De lénksen an de rietse Kanal ënnerscheede sech, änner dofir ëmmer nëmmen ee vun hinnen"},
+        "peq_filter_gain": {"message": "Déifpass- an Héichpassfilteren hu keng Verstäerkung"},
+        "peq_nothing": {"message": "Gëff op d’mannst ee Wäert un, dee geännert soll ginn"},
+        "peq_range": {"message": "De Wäert fir „{field}“ muss vu {minimum} bis {maximum} sinn"},
+        "peq_slot_changed": {"message": "En anere PEQ-Slot ass aktiv, dofir gouf näischt geännert"},
+        "peq_slot_missing": {"message": "Den Apparat huet dëse PEQ-Slot net"},
+        "peq_unknown": {"message": "Déi aktuell PEQ-Filtere sinn onbekannt, dofir gouf näischt geännert"},
         "previous_cleanup_failed": {"message": "Ofbau vun der viregter Verbindung feelgeschloen ({code})"},
         "reconciliation_pending": {"message": "Ofgläich vum Zoustand steet nach aus ({code})"},
         "response_timeout": {"message": "Zäitiwwerschreidung bei der Äntwert vum Apparat ({code})"},

@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Maksimum LO SE (dB)",
                     "max_volume_lo_bal": "Maksimum LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maksimum HPA SE, gain tinggi (dB)",
-                    "max_volume_hpa_bal_high": "Maksimum HPA BAL, gain tinggi (dB)"
+                    "max_volume_hpa_bal_high": "Maksimum HPA BAL, gain tinggi (dB)",
+                    "max_peq_boost": "Penguatan maksimum PEQ (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Jika ini dinonaktifkan, koneksi Bluetooth bebas, misalnya untuk aplikasi TOPPING, dan semua entitas tidak tersedia.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Volume tertinggi yang boleh diatur Home Assistant pada output ini. Jika kolom ini kosong, Home Assistant hanya dapat menurunkan volume.",
                     "max_volume_lo_bal": "Volume tertinggi yang boleh diatur Home Assistant pada output ini. Jika kolom ini kosong, Home Assistant hanya dapat menurunkan volume.",
                     "max_volume_hpa_se_high": "Volume tertinggi yang boleh diatur Home Assistant pada output ini saat gain headphone tinggi. Jika kolom ini kosong, Home Assistant hanya dapat menurunkan volume.",
-                    "max_volume_hpa_bal_high": "Volume tertinggi yang boleh diatur Home Assistant pada output ini saat gain headphone tinggi. Jika kolom ini kosong, Home Assistant hanya dapat menurunkan volume."
+                    "max_volume_hpa_bal_high": "Volume tertinggi yang boleh diatur Home Assistant pada output ini saat gain headphone tinggi. Jika kolom ini kosong, Home Assistant hanya dapat menurunkan volume.",
+                    "max_peq_boost": "Penguatan tertinggi yang boleh ditimbulkan oleh perubahan filter PEQ atau preamp PEQ dari Home Assistant. Perubahan yang akan menaikkan penguatan di atas nilai ini ditolak. Pada 0 dB, tidak ada perubahan yang boleh menimbulkan penguatan. Ini tidak membatasi slot PEQ mana yang dapat dipilih, dan tidak memengaruhi aplikasi TOPPING."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Kapan saja, dalam batas volume",
                 "any": "Kapan saja, tanpa perlindungan"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Keduanya",
+                "left": "Kiri",
+                "right": "Kanan"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Peaking",
+                "low_pass": "Low-pass",
+                "high_pass": "High-pass",
+                "low_shelf": "Low shelf",
+                "high_shelf": "High shelf"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Pilihan",
                     "description": "Semua pilihan yang ingin diaktifkan. Semua pilihan lain dari sensor yang ditargetkan akan dinonaktifkan. Gunakan hanya pilihan dari sensor tersebut, yang tercantum dalam atribut choices sensor itu."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Atur filter PEQ",
+            "description": "Mengubah satu filter dari slot PEQ yang aktif. Nilai yang tidak diberikan tetap seperti semula. Memerlukan kontrol perangkat dan batas volume untuk output yang aktif. Opsi “Penguatan maksimum PEQ (dB)” membatasi perubahan ini.",
+            "fields": {
+                "filter": {
+                    "name": "Filter",
+                    "description": "Nomor filter, dari 1 hingga 10."
+                },
+                "slot": {
+                    "name": "Slot",
+                    "description": "Slot yang harus aktif. Jika slot lain yang aktif, tidak ada yang diubah."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Kedua kanal sekaligus, atau hanya salah satunya. “Keduanya” ditolak selama kedua kanal berbeda."
+                },
+                "enabled": {
+                    "name": "Diaktifkan",
+                    "description": "Apakah filter aktif."
+                },
+                "type": {
+                    "name": "Jenis",
+                    "description": "Bentuk filter. Jika jenis berubah dan gain tidak diberikan, gain menjadi 0 dB."
+                },
+                "frequency": {
+                    "name": "Frekuensi",
+                    "description": "Frekuensi tengah atau frekuensi sudut filter."
+                },
+                "gain": {
+                    "name": "Gain",
+                    "description": "Seberapa besar filter menaikkan atau menurunkan level. Filter low-pass dan high-pass tidak memiliki gain."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Faktor Q. Filter peaking dengan nilai lebih tinggi memengaruhi rentang frekuensi yang lebih sempit."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Atur preamp PEQ",
+            "description": "Mengubah preamp dari slot PEQ yang aktif, yang menaikkan atau menurunkan semua frekuensi secara sama rata. Nilai yang tidak diberikan tetap seperti semula. Memerlukan kontrol perangkat dan batas volume untuk output yang aktif. Opsi “Penguatan maksimum PEQ (dB)” membatasi perubahan ini.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "Slot yang harus aktif. Jika slot lain yang aktif, tidak ada yang diubah."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Kedua kanal sekaligus, atau hanya salah satunya. “Keduanya” ditolak selama kedua kanal berbeda."
+                },
+                "enabled": {
+                    "name": "Diaktifkan",
+                    "description": "Apakah preamp aktif."
+                },
+                "gain": {
+                    "name": "Gain",
+                    "description": "Seberapa besar preamp menaikkan atau menurunkan level."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Perpindahan jalur audio saat dibisukan belum diverifikasi aman untuk konfigurasi ini"},
         "muted_wake": {"message": "Menyalakan perangkat dari siaga saat dibisukan belum diverifikasi aman untuk konfigurasi ini"},
         "no_choices": {"message": "{entity_id} tidak memiliki pilihan untuk diaktifkan; pilih salah satu sensor untuk input, output, filter PCM, slot PEQ, atau prasetel crossfeed yang diaktifkan"},
+        "no_peq": {"message": "{entity_id} tidak memiliki PEQ untuk diubah; pilih sensor “Penguatan maksimum PEQ”"},
         "no_session": {"message": "Tidak ada sesi yang siap ({code})"},
         "operation_cancelled": {"message": "Operasi Bluetooth dibatalkan ({code})"},
+        "peq_boost_exceeded": {"message": "Perubahan ini akan menaikkan penguatan PEQ menjadi {boost} dB. Opsi integrasi mengizinkan paling banyak {maximum} dB, jadi tidak ada yang diubah"},
+        "peq_boost_unknown": {"message": "Penguatan PEQ setelah perubahan ini tidak akan diketahui, jadi tidak ada yang diubah"},
+        "peq_channels_differ": {"message": "Kanal kiri dan kanan berbeda, jadi ubah salah satunya saja setiap kali"},
+        "peq_filter_gain": {"message": "Filter low-pass dan high-pass tidak memiliki gain"},
+        "peq_nothing": {"message": "Berikan setidaknya satu nilai untuk diubah"},
+        "peq_range": {"message": "{field} harus antara {minimum} dan {maximum}"},
+        "peq_slot_changed": {"message": "Slot PEQ lain sedang aktif, jadi tidak ada yang diubah"},
+        "peq_slot_missing": {"message": "Perangkat tidak memiliki slot PEQ ini"},
+        "peq_unknown": {"message": "Filter PEQ saat ini tidak diketahui, jadi tidak ada yang diubah"},
         "previous_cleanup_failed": {"message": "Penutupan koneksi sebelumnya gagal ({code})"},
         "reconciliation_pending": {"message": "Rekonsiliasi status belum selesai ({code})"},
         "response_timeout": {"message": "Waktu tunggu respons perangkat habis ({code})"},

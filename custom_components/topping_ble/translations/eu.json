@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "LO SE gehienekoa (dB)",
                     "max_volume_lo_bal": "LO BAL gehienekoa (dB)",
                     "max_volume_hpa_se_high": "HPA SE gehienekoa, irabazi altua (dB)",
-                    "max_volume_hpa_bal_high": "HPA BAL gehienekoa, irabazi altua (dB)"
+                    "max_volume_hpa_bal_high": "HPA BAL gehienekoa, irabazi altua (dB)",
+                    "max_peq_boost": "PEQaren gehieneko anplifikazioa (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Aukera hau desgaituta badago, Bluetooth konexioa libre dago, adibidez TOPPING aplikaziorako, eta entitate bat ere ez dago erabilgarri.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Home Assistant-ek irteera honetan ezar dezakeen bolumenik altuena. Eremu hau hutsik badago, Home Assistant-ek bolumena jaitsi baino ezin du egin.",
                     "max_volume_lo_bal": "Home Assistant-ek irteera honetan ezar dezakeen bolumenik altuena. Eremu hau hutsik badago, Home Assistant-ek bolumena jaitsi baino ezin du egin.",
                     "max_volume_hpa_se_high": "Home Assistant-ek irteera honetan ezar dezakeen bolumenik altuena, entzungailuen irabazia altua den bitartean. Eremu hau hutsik badago, Home Assistant-ek bolumena jaitsi baino ezin du egin.",
-                    "max_volume_hpa_bal_high": "Home Assistant-ek irteera honetan ezar dezakeen bolumenik altuena, entzungailuen irabazia altua den bitartean. Eremu hau hutsik badago, Home Assistant-ek bolumena jaitsi baino ezin du egin."
+                    "max_volume_hpa_bal_high": "Home Assistant-ek irteera honetan ezar dezakeen bolumenik altuena, entzungailuen irabazia altua den bitartean. Eremu hau hutsik badago, Home Assistant-ek bolumena jaitsi baino ezin du egin.",
+                    "max_peq_boost": "Home Assistant-etik PEQ iragazki bat edo PEQ aurreanplifikazioa aldatzeak eragin dezakeen anplifikaziorik handiena. Anplifikazioa balio honetatik gora igoko lukeen aldaketa baztertu egiten da. 0 dB-an, aldaketa batek ere ezin du anplifikaziorik eragin. Honek ez du mugatzen zein PEQ zirrikitu hauta daitekeen, eta ez du eraginik TOPPING aplikazioan."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Edozein unetan, bolumen-mugen barruan",
                 "any": "Edozein unetan, babesik gabe"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Biak",
+                "left": "Ezkerra",
+                "right": "Eskuina"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Gailurra",
+                "low_pass": "Behe-paseko",
+                "high_pass": "Goi-paseko",
+                "low_shelf": "Behe-apala",
+                "high_shelf": "Goi-apala"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Aukerak",
                     "description": "Gaituta egon behar duten aukera guztiak. Hautatutako sentsorearen gainerako aukera guztiak desgaitu egiten dira. Erabili sentsore horren aukerak bakarrik; haren «choices» atributuan daude zerrendatuta."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Ezarri PEQ iragazkia",
+            "description": "PEQ zirrikitu aktiboaren iragazki bat aldatzen du. Ematen ez diren balioak bere horretan geratzen dira. Gailuaren kontrola eta irteera aktiboaren bolumen-muga behar ditu. «PEQaren gehieneko anplifikazioa (dB)» aukerak aldaketa mugatzen du.",
+            "fields": {
+                "filter": {
+                    "name": "Iragazkia",
+                    "description": "Iragazkiaren zenbakia, 1etik 10era."
+                },
+                "slot": {
+                    "name": "Zirrikitua",
+                    "description": "Aktibo egon behar duen zirrikitua. Beste zirrikitu bat aktibo badago, ez da ezer aldatzen."
+                },
+                "channel": {
+                    "name": "Kanala",
+                    "description": "Bi kanalak batera, edo haietako bat bakarrik. «Biak» aukera baztertu egiten da bi kanalak desberdinak diren bitartean."
+                },
+                "enabled": {
+                    "name": "Gaituta",
+                    "description": "Iragazkia piztuta dagoen."
+                },
+                "type": {
+                    "name": "Mota",
+                    "description": "Iragazkiaren forma. Mota aldatzen bada eta irabazirik ematen ez bada, irabazia 0 dB bihurtzen da."
+                },
+                "frequency": {
+                    "name": "Maiztasuna",
+                    "description": "Iragazkiaren erdiko edo ebaketa-maiztasuna."
+                },
+                "gain": {
+                    "name": "Irabazia",
+                    "description": "Iragazkiak maila zenbat igotzen edo jaisten duen. Behe-paseko eta goi-paseko iragazkiek ez dute irabazirik."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Q faktorea. Balio handiagoa duen gailur-iragazki batek maiztasun-tarte estuago bati eragiten dio."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Ezarri PEQ aurreanplifikazioa",
+            "description": "PEQ zirrikitu aktiboaren aurreanplifikazioa aldatzen du, eta horrek maiztasun guztiak berdin igo edo jaisten ditu. Ematen ez diren balioak bere horretan geratzen dira. Gailuaren kontrola eta irteera aktiboaren bolumen-muga behar ditu. «PEQaren gehieneko anplifikazioa (dB)» aukerak aldaketa mugatzen du.",
+            "fields": {
+                "slot": {
+                    "name": "Zirrikitua",
+                    "description": "Aktibo egon behar duen zirrikitua. Beste zirrikitu bat aktibo badago, ez da ezer aldatzen."
+                },
+                "channel": {
+                    "name": "Kanala",
+                    "description": "Bi kanalak batera, edo haietako bat bakarrik. «Biak» aukera baztertu egiten da bi kanalak desberdinak diren bitartean."
+                },
+                "enabled": {
+                    "name": "Gaituta",
+                    "description": "Aurreanplifikazioa piztuta dagoen."
+                },
+                "gain": {
+                    "name": "Irabazia",
+                    "description": "Aurreanplifikazioak maila zenbat igotzen edo jaisten duen."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Mutututa dagoela sarrera edo irteera aldatzea ez dago egiaztatuta konfigurazio honetarako"},
         "muted_wake": {"message": "Gailua mutututa piztea ez dago egiaztatuta konfigurazio honetarako"},
         "no_choices": {"message": "{entity_id} entitateak ez du gaitzeko aukerarik; hautatu gaitutako sarreren, irteeren, PCM iragazkien, PEQ zirrikituen edo crossfeed aurrezarpenen sentsoreetako bat"},
+        "no_peq": {"message": "{entity_id}: ez dago aldatzeko PEQrik; hautatu «PEQaren gehieneko anplifikazioa» sentsorea"},
         "no_session": {"message": "Ez dago saiorik prest ({code})"},
         "operation_cancelled": {"message": "Bluetooth eragiketa bertan behera utzi da ({code})"},
+        "peq_boost_exceeded": {"message": "Aldaketa honek PEQaren anplifikazioa {boost} dB-ra igoko luke. Integrazioaren aukerek gehienez {maximum} dB onartzen dituzte, beraz ez da ezer aldatu"},
+        "peq_boost_unknown": {"message": "Aldaketa honen ondorengo PEQaren anplifikazioa ezezaguna litzateke, beraz ez da ezer aldatu"},
+        "peq_channels_differ": {"message": "Ezkerreko eta eskuineko kanalak desberdinak dira, beraz aldatu aldi bakoitzean haietako bat bakarrik"},
+        "peq_filter_gain": {"message": "Behe-paseko eta goi-paseko iragazkiek ez dute irabazirik"},
+        "peq_nothing": {"message": "Eman aldatu beharreko balio bat gutxienez"},
+        "peq_range": {"message": "{field} eremuaren balioak {minimum} eta {maximum} artean egon behar du"},
+        "peq_slot_changed": {"message": "Beste PEQ zirrikitu bat dago aktibo, beraz ez da ezer aldatu"},
+        "peq_slot_missing": {"message": "Gailuak ez du PEQ zirrikitu hau"},
+        "peq_unknown": {"message": "Uneko PEQ iragazkiak ezezagunak dira, beraz ez da ezer aldatu"},
         "previous_cleanup_failed": {"message": "Ezin izan da aurreko konexioa behar bezala itxi ({code})"},
         "reconciliation_pending": {"message": "Gailuaren egoera egiaztatzen ari da oraindik ({code})"},
         "response_timeout": {"message": "Gailuak ez du garaiz erantzun ({code})"},

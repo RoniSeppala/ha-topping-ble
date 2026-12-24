@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Maximum LO SE (dB)",
                     "max_volume_lo_bal": "Maximum LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maximum HPA SE, hoge versterking (dB)",
-                    "max_volume_hpa_bal_high": "Maximum HPA BAL, hoge versterking (dB)"
+                    "max_volume_hpa_bal_high": "Maximum HPA BAL, hoge versterking (dB)",
+                    "max_peq_boost": "Maximale PEQ-boost (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Als deze optie uitstaat, is de Bluetooth-verbinding vrij, bijvoorbeeld voor de TOPPING-app, en zijn alle entiteiten niet beschikbaar.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Het hoogste volume dat Home Assistant op deze uitgang mag instellen. Als dit veld leeg is, kan Home Assistant het volume alleen verlagen.",
                     "max_volume_lo_bal": "Het hoogste volume dat Home Assistant op deze uitgang mag instellen. Als dit veld leeg is, kan Home Assistant het volume alleen verlagen.",
                     "max_volume_hpa_se_high": "Het hoogste volume dat Home Assistant op deze uitgang mag instellen zolang de koptelefoonversterking hoog is. Als dit veld leeg is, kan Home Assistant het volume alleen verlagen.",
-                    "max_volume_hpa_bal_high": "Het hoogste volume dat Home Assistant op deze uitgang mag instellen zolang de koptelefoonversterking hoog is. Als dit veld leeg is, kan Home Assistant het volume alleen verlagen."
+                    "max_volume_hpa_bal_high": "Het hoogste volume dat Home Assistant op deze uitgang mag instellen zolang de koptelefoonversterking hoog is. Als dit veld leeg is, kan Home Assistant het volume alleen verlagen.",
+                    "max_peq_boost": "De hoogste boost die een wijziging van een PEQ-filter of van de PEQ-voorversterking vanuit Home Assistant mag veroorzaken. Een wijziging die de boost boven deze waarde zou verhogen, wordt geweigerd. Bij 0 dB mag geen enkele wijziging een boost veroorzaken. Dit beperkt niet welk PEQ-slot kan worden gekozen, en het heeft geen invloed op de TOPPING-app."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Altijd, binnen de volumelimieten",
                 "any": "Altijd, zonder bescherming"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Beide",
+                "left": "Links",
+                "right": "Rechts"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Piek",
+                "low_pass": "Laagdoorlaat",
+                "high_pass": "Hoogdoorlaat",
+                "low_shelf": "Low-shelf",
+                "high_shelf": "High-shelf"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Keuzes",
                     "description": "Alle keuzes die ingeschakeld moeten zijn. Alle andere keuzes van de gekozen sensor worden uitgeschakeld. Gebruik alleen keuzes van die sensor; ze staan in het attribuut choices."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "PEQ-filter instellen",
+            "description": "Wijzigt één filter van het actieve PEQ-slot. Waarden die niet zijn opgegeven, blijven zoals ze zijn. Hiervoor is apparaatbediening nodig en een volumelimiet voor de actieve uitgang. De optie “Maximale PEQ-boost (dB)” begrenst de wijziging.",
+            "fields": {
+                "filter": {
+                    "name": "Filter",
+                    "description": "Het nummer van het filter, van 1 tot en met 10."
+                },
+                "slot": {
+                    "name": "Slot",
+                    "description": "Het slot dat actief moet zijn. Als een ander slot actief is, wordt er niets gewijzigd."
+                },
+                "channel": {
+                    "name": "Kanaal",
+                    "description": "Beide kanalen samen, of slechts een daarvan. “Beide” wordt geweigerd zolang de twee kanalen verschillen."
+                },
+                "enabled": {
+                    "name": "Ingeschakeld",
+                    "description": "Of het filter aan staat."
+                },
+                "type": {
+                    "name": "Type",
+                    "description": "De vorm van het filter. Als het type verandert en er geen versterking is opgegeven, wordt de versterking 0 dB."
+                },
+                "frequency": {
+                    "name": "Frequentie",
+                    "description": "De centrale frequentie of kantelfrequentie van het filter."
+                },
+                "gain": {
+                    "name": "Versterking",
+                    "description": "Hoeveel het filter het niveau verhoogt of verlaagt. Laagdoorlaat- en hoogdoorlaatfilters hebben geen versterking."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "De Q-factor. Een piekfilter met een hogere waarde werkt op een smaller frequentiebereik."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "PEQ-voorversterking instellen",
+            "description": "Wijzigt de voorversterking van het actieve PEQ-slot, die alle frequenties evenveel verhoogt of verlaagt. Waarden die niet zijn opgegeven, blijven zoals ze zijn. Hiervoor is apparaatbediening nodig en een volumelimiet voor de actieve uitgang. De optie “Maximale PEQ-boost (dB)” begrenst de wijziging.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "Het slot dat actief moet zijn. Als een ander slot actief is, wordt er niets gewijzigd."
+                },
+                "channel": {
+                    "name": "Kanaal",
+                    "description": "Beide kanalen samen, of slechts een daarvan. “Beide” wordt geweigerd zolang de twee kanalen verschillen."
+                },
+                "enabled": {
+                    "name": "Ingeschakeld",
+                    "description": "Of de voorversterking aan staat."
+                },
+                "gain": {
+                    "name": "Versterking",
+                    "description": "Hoeveel de voorversterking het niveau verhoogt of verlaagt."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Routering tijdens dempen is niet geverifieerd voor deze configuratie"},
         "muted_wake": {"message": "Inschakelen vanuit stand-by tijdens dempen is niet geverifieerd voor deze configuratie"},
         "no_choices": {"message": "{entity_id} heeft geen keuzes om in te schakelen; selecteer een van de sensoren voor ingeschakelde ingangen, uitgangen, PCM-filters, PEQ-slots of crossfeedpresets"},
+        "no_peq": {"message": "{entity_id} heeft geen PEQ om te wijzigen; kies de sensor “Maximale PEQ-boost”"},
         "no_session": {"message": "Geen sessie gereed ({code})"},
         "operation_cancelled": {"message": "Bluetooth-bewerking geannuleerd ({code})"},
+        "peq_boost_exceeded": {"message": "Deze wijziging zou de PEQ-boost verhogen tot {boost} dB. De opties van de integratie staan hoogstens {maximum} dB toe, dus er is niets gewijzigd"},
+        "peq_boost_unknown": {"message": "De PEQ-boost na deze wijziging zou onbekend zijn, dus er is niets gewijzigd"},
+        "peq_channels_differ": {"message": "Het linker- en rechterkanaal verschillen, wijzig dus slechts één ervan tegelijk"},
+        "peq_filter_gain": {"message": "Laagdoorlaat- en hoogdoorlaatfilters hebben geen versterking"},
+        "peq_nothing": {"message": "Geef minstens één waarde op om te wijzigen"},
+        "peq_range": {"message": "De waarde voor “{field}” moet van {minimum} tot en met {maximum} zijn"},
+        "peq_slot_changed": {"message": "Een ander PEQ-slot is actief, dus er is niets gewijzigd"},
+        "peq_slot_missing": {"message": "Het apparaat heeft dit PEQ-slot niet"},
+        "peq_unknown": {"message": "De huidige PEQ-filters zijn onbekend, dus er is niets gewijzigd"},
         "previous_cleanup_failed": {"message": "Vorige verbinding afsluiten mislukt ({code})"},
         "reconciliation_pending": {"message": "Afstemming van de status loopt nog ({code})"},
         "response_timeout": {"message": "Time-out bij antwoord van apparaat ({code})"},

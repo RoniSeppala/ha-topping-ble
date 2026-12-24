@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Máximo de LO SE (dB)",
                     "max_volume_lo_bal": "Máximo de LO BAL (dB)",
                     "max_volume_hpa_se_high": "Máximo de HPA SE, ganancia alta (dB)",
-                    "max_volume_hpa_bal_high": "Máximo de HPA BAL, ganancia alta (dB)"
+                    "max_volume_hpa_bal_high": "Máximo de HPA BAL, ganancia alta (dB)",
+                    "max_peq_boost": "Reforzo máximo do PEQ (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Se esta opción está desactivada, a conexión Bluetooth queda libre, por exemplo para a aplicación TOPPING, e todas as entidades están non dispoñibles.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "O volume máis alto que Home Assistant pode establecer nesta saída. Se este campo está baleiro, Home Assistant só pode baixar o volume.",
                     "max_volume_lo_bal": "O volume máis alto que Home Assistant pode establecer nesta saída. Se este campo está baleiro, Home Assistant só pode baixar o volume.",
                     "max_volume_hpa_se_high": "O volume máis alto que Home Assistant pode establecer nesta saída mentres a ganancia dos auriculares é alta. Se este campo está baleiro, Home Assistant só pode baixar o volume.",
-                    "max_volume_hpa_bal_high": "O volume máis alto que Home Assistant pode establecer nesta saída mentres a ganancia dos auriculares é alta. Se este campo está baleiro, Home Assistant só pode baixar o volume."
+                    "max_volume_hpa_bal_high": "O volume máis alto que Home Assistant pode establecer nesta saída mentres a ganancia dos auriculares é alta. Se este campo está baleiro, Home Assistant só pode baixar o volume.",
+                    "max_peq_boost": "O maior reforzo que un cambio dun filtro do PEQ ou da preamplificación do PEQ desde Home Assistant pode causar. Rexéitase un cambio que subiría o reforzo por riba deste valor. Con 0 dB, ningún cambio pode causar reforzo. Isto non limita que rañura de PEQ se pode seleccionar, e non afecta á aplicación TOPPING."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "En calquera momento, dentro dos límites de volume",
                 "any": "En calquera momento, sen protección"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Ambas",
+                "left": "Esquerda",
+                "right": "Dereita"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Pico",
+                "low_pass": "Paso baixo",
+                "high_pass": "Paso alto",
+                "low_shelf": "Shelving de graves",
+                "high_shelf": "Shelving de agudos"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Opcións",
                     "description": "Todas as opcións que deben quedar activadas. As demais opcións do sensor elixido desactívanse. Usa só opcións dese sensor, que figuran no seu atributo «choices»."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Establecer filtro do PEQ",
+            "description": "Cambia un filtro da rañura de PEQ activa. Os valores que non se indican mantéñense. Precisa o control do dispositivo e un límite de volume para a saída activa. A opción «Reforzo máximo do PEQ (dB)» limita o cambio.",
+            "fields": {
+                "filter": {
+                    "name": "Filtro",
+                    "description": "O número do filtro, de 1 a 10."
+                },
+                "slot": {
+                    "name": "Rañura",
+                    "description": "A rañura que debe estar activa. Se hai outra rañura activa, non se cambia nada."
+                },
+                "channel": {
+                    "name": "Canle",
+                    "description": "As dúas canles á vez, ou só unha delas. «Ambas» rexéitase mentres as dúas canles sexan distintas."
+                },
+                "enabled": {
+                    "name": "Activado",
+                    "description": "Se o filtro está activado."
+                },
+                "type": {
+                    "name": "Tipo",
+                    "description": "A forma do filtro. Se cambia o tipo e non se indica ningunha ganancia, a ganancia pasa a ser de 0 dB."
+                },
+                "frequency": {
+                    "name": "Frecuencia",
+                    "description": "A frecuencia central ou de corte do filtro."
+                },
+                "gain": {
+                    "name": "Ganancia",
+                    "description": "Canto sube ou baixa o nivel o filtro. Os filtros de paso baixo e de paso alto non teñen ganancia."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "O factor Q. Un filtro de pico cun valor máis alto afecta a un rango de frecuencias máis estreito."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Establecer preamplificación do PEQ",
+            "description": "Cambia a preamplificación da rañura de PEQ activa, que sube ou baixa todas as frecuencias por igual. Os valores que non se indican mantéñense. Precisa o control do dispositivo e un límite de volume para a saída activa. A opción «Reforzo máximo do PEQ (dB)» limita o cambio.",
+            "fields": {
+                "slot": {
+                    "name": "Rañura",
+                    "description": "A rañura que debe estar activa. Se hai outra rañura activa, non se cambia nada."
+                },
+                "channel": {
+                    "name": "Canle",
+                    "description": "As dúas canles á vez, ou só unha delas. «Ambas» rexéitase mentres as dúas canles sexan distintas."
+                },
+                "enabled": {
+                    "name": "Activada",
+                    "description": "Se a preamplificación está activada."
+                },
+                "gain": {
+                    "name": "Ganancia",
+                    "description": "Canto sube ou baixa o nivel a preamplificación."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "O cambio de entrada ou saída en silencio non está verificado con esta configuración"},
         "muted_wake": {"message": "Acender o dispositivo en silencio non está verificado con esta configuración"},
         "no_choices": {"message": "{entity_id} non ten opcións que activar; selecciona un dos sensores de entradas, saídas, filtros PCM, rañuras de PEQ ou predefinicións de crossfeed activadas"},
+        "no_peq": {"message": "{entity_id} non ten ningún PEQ que cambiar; selecciona o sensor «Reforzo máximo do PEQ»"},
         "no_session": {"message": "Non hai ningunha sesión lista ({code})"},
         "operation_cancelled": {"message": "Operación Bluetooth cancelada ({code})"},
+        "peq_boost_exceeded": {"message": "Este cambio subiría o reforzo do PEQ a {boost} dB. As opcións da integración permiten como máximo {maximum} dB, así que non se cambiou nada"},
+        "peq_boost_unknown": {"message": "O reforzo do PEQ despois deste cambio sería descoñecido, así que non se cambiou nada"},
+        "peq_channels_differ": {"message": "A canle esquerda e a dereita son distintas, así que cambia só unha delas cada vez"},
+        "peq_filter_gain": {"message": "Os filtros de paso baixo e de paso alto non teñen ganancia"},
+        "peq_nothing": {"message": "Indica polo menos un valor que cambiar"},
+        "peq_range": {"message": "O valor de «{field}» debe estar entre {minimum} e {maximum}"},
+        "peq_slot_changed": {"message": "Hai outra rañura de PEQ activa, así que non se cambiou nada"},
+        "peq_slot_missing": {"message": "O dispositivo non ten esta rañura de PEQ"},
+        "peq_unknown": {"message": "Os filtros actuais do PEQ descoñécense, así que non se cambiou nada"},
         "previous_cleanup_failed": {"message": "Non se puido pechar correctamente a conexión anterior ({code})"},
         "reconciliation_pending": {"message": "Aínda se está a comprobar o estado do dispositivo ({code})"},
         "response_timeout": {"message": "O dispositivo non respondeu a tempo ({code})"},

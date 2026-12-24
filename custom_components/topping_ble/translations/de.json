@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Maximum für LO SE (dB)",
                     "max_volume_lo_bal": "Maximum für LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maximum für HPA SE, hohe Verstärkung (dB)",
-                    "max_volume_hpa_bal_high": "Maximum für HPA BAL, hohe Verstärkung (dB)"
+                    "max_volume_hpa_bal_high": "Maximum für HPA BAL, hohe Verstärkung (dB)",
+                    "max_peq_boost": "Maximale PEQ-Anhebung (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Wenn diese Option ausgeschaltet ist, ist die Bluetooth-Verbindung frei, zum Beispiel für die TOPPING-App, und alle Entitäten sind nicht verfügbar.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Die höchste Lautstärke, die Home Assistant an diesem Ausgang einstellen darf. Wenn dieses Feld leer ist, kann Home Assistant die Lautstärke nur verringern.",
                     "max_volume_lo_bal": "Die höchste Lautstärke, die Home Assistant an diesem Ausgang einstellen darf. Wenn dieses Feld leer ist, kann Home Assistant die Lautstärke nur verringern.",
                     "max_volume_hpa_se_high": "Die höchste Lautstärke, die Home Assistant an diesem Ausgang einstellen darf, solange die Kopfhörerverstärkung hoch ist. Wenn dieses Feld leer ist, kann Home Assistant die Lautstärke nur verringern.",
-                    "max_volume_hpa_bal_high": "Die höchste Lautstärke, die Home Assistant an diesem Ausgang einstellen darf, solange die Kopfhörerverstärkung hoch ist. Wenn dieses Feld leer ist, kann Home Assistant die Lautstärke nur verringern."
+                    "max_volume_hpa_bal_high": "Die höchste Lautstärke, die Home Assistant an diesem Ausgang einstellen darf, solange die Kopfhörerverstärkung hoch ist. Wenn dieses Feld leer ist, kann Home Assistant die Lautstärke nur verringern.",
+                    "max_peq_boost": "Die höchste Anhebung, die eine Änderung an einem PEQ-Filter oder an der PEQ-Vorverstärkung aus Home Assistant verursachen darf. Eine Änderung, die die Anhebung über diesen Wert erhöhen würde, wird abgelehnt. Bei 0 dB darf keine Änderung eine Anhebung verursachen. Dies schränkt nicht ein, welcher PEQ-Slot ausgewählt werden kann, und wirkt sich nicht auf die TOPPING-App aus."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Jederzeit, innerhalb der Lautstärkegrenzen",
                 "any": "Jederzeit, ohne Schutz"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Beide",
+                "left": "Links",
+                "right": "Rechts"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Peaking",
+                "low_pass": "Tiefpass",
+                "high_pass": "Hochpass",
+                "low_shelf": "Low-Shelf",
+                "high_shelf": "High-Shelf"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Auswahlmöglichkeiten",
                     "description": "Alle Auswahlmöglichkeiten, die aktiviert sein sollen. Jede andere Auswahlmöglichkeit des Zielsensors wird deaktiviert. Verwende nur Auswahlmöglichkeiten dieses Sensors, die in seinem Attribut „choices“ aufgeführt sind."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "PEQ-Filter einstellen",
+            "description": "Ändert einen Filter des aktiven PEQ-Slots. Nicht angegebene Werte bleiben unverändert. Benötigt die Gerätesteuerung und eine Lautstärkegrenze für den aktiven Ausgang. Die Option „Maximale PEQ-Anhebung (dB)“ begrenzt die Änderung.",
+            "fields": {
+                "filter": {
+                    "name": "Filter",
+                    "description": "Die Nummer des Filters, von 1 bis 10."
+                },
+                "slot": {
+                    "name": "Slot",
+                    "description": "Der Slot, der aktiv sein muss. Wenn ein anderer Slot aktiv ist, wird nichts geändert."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Beide Kanäle zusammen oder nur einer davon. „Beide“ wird abgelehnt, solange sich die zwei Kanäle unterscheiden."
+                },
+                "enabled": {
+                    "name": "Aktiviert",
+                    "description": "Ob der Filter eingeschaltet ist."
+                },
+                "type": {
+                    "name": "Typ",
+                    "description": "Die Form des Filters. Wenn sich der Typ ändert und keine Verstärkung angegeben ist, wird die Verstärkung 0 dB."
+                },
+                "frequency": {
+                    "name": "Frequenz",
+                    "description": "Die Mittenfrequenz oder Eckfrequenz des Filters."
+                },
+                "gain": {
+                    "name": "Verstärkung",
+                    "description": "Wie stark der Filter den Pegel anhebt oder absenkt. Tiefpass- und Hochpassfilter haben keine Verstärkung."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Der Q-Faktor. Ein Peaking-Filter mit höherem Wert wirkt auf einen schmaleren Frequenzbereich."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "PEQ-Vorverstärkung einstellen",
+            "description": "Ändert die Vorverstärkung des aktiven PEQ-Slots, die alle Frequenzen gleich stark anhebt oder absenkt. Nicht angegebene Werte bleiben unverändert. Benötigt die Gerätesteuerung und eine Lautstärkegrenze für den aktiven Ausgang. Die Option „Maximale PEQ-Anhebung (dB)“ begrenzt die Änderung.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "Der Slot, der aktiv sein muss. Wenn ein anderer Slot aktiv ist, wird nichts geändert."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Beide Kanäle zusammen oder nur einer davon. „Beide“ wird abgelehnt, solange sich die zwei Kanäle unterscheiden."
+                },
+                "enabled": {
+                    "name": "Aktiviert",
+                    "description": "Ob die Vorverstärkung eingeschaltet ist."
+                },
+                "gain": {
+                    "name": "Verstärkung",
+                    "description": "Wie stark die Vorverstärkung den Pegel anhebt oder absenkt."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Das Umschalten des Signalwegs bei Stummschaltung ist für diese Konfiguration ungeprüft"},
         "muted_wake": {"message": "Das Einschalten aus dem Standby bei Stummschaltung ist für diese Konfiguration ungeprüft"},
         "no_choices": {"message": "{entity_id} hat keine Auswahlmöglichkeiten, die aktiviert werden können; wähle einen der Sensoren für aktivierte Eingänge, Ausgänge, PCM-Filter, PEQ-Slots oder Crossfeed-Voreinstellungen"},
+        "no_peq": {"message": "{entity_id} hat keinen PEQ, der geändert werden kann; wähle den Sensor „Maximale PEQ-Anhebung“"},
         "no_session": {"message": "Keine bereite Sitzung ({code})"},
         "operation_cancelled": {"message": "Bluetooth-Vorgang abgebrochen ({code})"},
+        "peq_boost_exceeded": {"message": "Diese Änderung würde die PEQ-Anhebung auf {boost} dB erhöhen. Die Optionen der Integration erlauben höchstens {maximum} dB, daher wurde nichts geändert"},
+        "peq_boost_unknown": {"message": "Die PEQ-Anhebung nach dieser Änderung wäre unbekannt, daher wurde nichts geändert"},
+        "peq_channels_differ": {"message": "Der linke und der rechte Kanal unterscheiden sich, ändere daher immer nur einen davon"},
+        "peq_filter_gain": {"message": "Tiefpass- und Hochpassfilter haben keine Verstärkung"},
+        "peq_nothing": {"message": "Gib mindestens einen Wert an, der geändert werden soll"},
+        "peq_range": {"message": "Der Wert für „{field}“ muss von {minimum} bis {maximum} reichen"},
+        "peq_slot_changed": {"message": "Ein anderer PEQ-Slot ist aktiv, daher wurde nichts geändert"},
+        "peq_slot_missing": {"message": "Das Gerät hat diesen PEQ-Slot nicht"},
+        "peq_unknown": {"message": "Die aktuellen PEQ-Filter sind unbekannt, daher wurde nichts geändert"},
         "previous_cleanup_failed": {"message": "Vorheriger Verbindungsabbau fehlgeschlagen ({code})"},
         "reconciliation_pending": {"message": "Zustandsabgleich steht noch aus ({code})"},
         "response_timeout": {"message": "Zeitüberschreitung bei der Antwort des Geräts ({code})"},

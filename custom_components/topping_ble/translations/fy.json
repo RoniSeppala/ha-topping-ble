@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Maksimum LO SE (dB)",
                     "max_volume_lo_bal": "Maksimum LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maksimum HPA SE, hege fersterking (dB)",
-                    "max_volume_hpa_bal_high": "Maksimum HPA BAL, hege fersterking (dB)"
+                    "max_volume_hpa_bal_high": "Maksimum HPA BAL, hege fersterking (dB)",
+                    "max_peq_boost": "Maksimale PEQ-boost (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "As dizze opsje út stiet, is de Bluetooth-ferbining frij, bygelyks foar de TOPPING-app, en binne alle entiteiten net beskikber.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "It heechste folume dat Home Assistant op dizze útgong ynstelle mei. As dit fjild net ynfolle is, kin Home Assistant it folume allinnich ferleegje.",
                     "max_volume_lo_bal": "It heechste folume dat Home Assistant op dizze útgong ynstelle mei. As dit fjild net ynfolle is, kin Home Assistant it folume allinnich ferleegje.",
                     "max_volume_hpa_se_high": "It heechste folume dat Home Assistant op dizze útgong ynstelle mei wylst de koptelefoanfersterking heech is. As dit fjild net ynfolle is, kin Home Assistant it folume allinnich ferleegje.",
-                    "max_volume_hpa_bal_high": "It heechste folume dat Home Assistant op dizze útgong ynstelle mei wylst de koptelefoanfersterking heech is. As dit fjild net ynfolle is, kin Home Assistant it folume allinnich ferleegje."
+                    "max_volume_hpa_bal_high": "It heechste folume dat Home Assistant op dizze útgong ynstelle mei wylst de koptelefoanfersterking heech is. As dit fjild net ynfolle is, kin Home Assistant it folume allinnich ferleegje.",
+                    "max_peq_boost": "De heechste boost dy’t in feroaring fan in PEQ-filter of fan de PEQ-foarfersterking út Home Assistant wei feroarsaakje mei. In feroaring dy’t de boost boppe dizze wearde ferheegje soe, wurdt wegere. By 0 dB mei gjin inkelde feroaring in boost feroarsaakje. Dit beheint net hokker PEQ-slot keazen wurde kin, en it hat gjin ynfloed op de TOPPING-app."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Altyd, binnen de folumelimiten",
                 "any": "Altyd, sûnder beskerming"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Beide",
+                "left": "Lofts",
+                "right": "Rjochts"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Peak",
+                "low_pass": "Low-pass",
+                "high_pass": "High-pass",
+                "low_shelf": "Low-shelf",
+                "high_shelf": "High-shelf"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Karren",
                     "description": "Alle karren dy’t ynskeakele wêze moatte. Alle oare karren fan de keazen sensor wurde útskeakele. Brûk allinnich karren fan dy sensor; se steane yn it attribút choices."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "PEQ-filter ynstelle",
+            "description": "Feroaret ien filter fan it aktive PEQ-slot. Wearden dy’t net opjûn binne, bliuwe sa’t se binne. Dêr is apparaatbetsjinning en in folumelimyt foar de aktive útgong foar nedich. De opsje “Maksimale PEQ-boost (dB)” beheint de feroaring.",
+            "fields": {
+                "filter": {
+                    "name": "Filter",
+                    "description": "It nûmer fan it filter, fan 1 oant en mei 10."
+                },
+                "slot": {
+                    "name": "Slot",
+                    "description": "It slot dat aktyf wêze moat. As in oar slot aktyf is, wurdt der neat feroare."
+                },
+                "channel": {
+                    "name": "Kanaal",
+                    "description": "Beide kanalen tegearre, of mar ien dêrfan. “Beide” wurdt wegere salang’t de twa kanalen ferskille."
+                },
+                "enabled": {
+                    "name": "Ynskeakele",
+                    "description": "Oft it filter oan stiet."
+                },
+                "type": {
+                    "name": "Type",
+                    "description": "De foarm fan it filter. As it type feroaret en der gjin fersterking opjûn is, wurdt de fersterking 0 dB."
+                },
+                "frequency": {
+                    "name": "Frekwinsje",
+                    "description": "De sintrale frekwinsje of kantelfrekwinsje fan it filter."
+                },
+                "gain": {
+                    "name": "Fersterking",
+                    "description": "Hoefolle it filter it nivo ferheget of ferleget. Low-pass- en high-pass-filters hawwe gjin fersterking."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "De Q-faktor. In peakfilter mei in hegere wearde wurket op in smeller frekwinsjeberik."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "PEQ-foarfersterking ynstelle",
+            "description": "Feroaret de foarfersterking fan it aktive PEQ-slot, dy’t alle frekwinsjes like folle ferheget of ferleget. Wearden dy’t net opjûn binne, bliuwe sa’t se binne. Dêr is apparaatbetsjinning en in folumelimyt foar de aktive útgong foar nedich. De opsje “Maksimale PEQ-boost (dB)” beheint de feroaring.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "It slot dat aktyf wêze moat. As in oar slot aktyf is, wurdt der neat feroare."
+                },
+                "channel": {
+                    "name": "Kanaal",
+                    "description": "Beide kanalen tegearre, of mar ien dêrfan. “Beide” wurdt wegere salang’t de twa kanalen ferskille."
+                },
+                "enabled": {
+                    "name": "Ynskeakele",
+                    "description": "Oft de foarfersterking oan stiet."
+                },
+                "gain": {
+                    "name": "Fersterking",
+                    "description": "Hoefolle de foarfersterking it nivo ferheget of ferleget."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Rûtering ûnder it dôvjen is net ferifiearre foar dizze konfiguraasje"},
         "muted_wake": {"message": "Ynskeakeljen út stand-by wei ûnder it dôvjen is net ferifiearre foar dizze konfiguraasje"},
         "no_choices": {"message": "{entity_id} hat gjin karren om yn te skeakeljen; kies ien fan de sensoren foar ynskeakele yngongen, útgongen, PCM-filters, PEQ-slots of crossfeed-foarynstellingen"},
+        "no_peq": {"message": "{entity_id} hat gjin PEQ om te feroarjen; kies de sensor “Maksimale PEQ-boost”"},
         "no_session": {"message": "Gjin sesje ree ({code})"},
         "operation_cancelled": {"message": "Bluetooth-bewurking annulearre ({code})"},
+        "peq_boost_exceeded": {"message": "Dizze feroaring soe de PEQ-boost ferheegje nei {boost} dB. De opsjes fan de yntegraasje steane op syn heechst {maximum} dB ta, dus der is neat feroare"},
+        "peq_boost_unknown": {"message": "De PEQ-boost nei dizze feroaring soe ûnbekend wêze, dus der is neat feroare"},
+        "peq_channels_differ": {"message": "It lofter- en rjochterkanaal ferskille, feroarje dus mar ien dêrfan tagelyk"},
+        "peq_filter_gain": {"message": "Low-pass- en high-pass-filters hawwe gjin fersterking"},
+        "peq_nothing": {"message": "Jou op syn minst ien wearde op om te feroarjen"},
+        "peq_range": {"message": "De wearde foar “{field}” moat fan {minimum} oant en mei {maximum} wêze"},
+        "peq_slot_changed": {"message": "In oar PEQ-slot is aktyf, dus der is neat feroare"},
+        "peq_slot_missing": {"message": "It apparaat hat dit PEQ-slot net"},
+        "peq_unknown": {"message": "De aktuele PEQ-filters binne ûnbekend, dus der is neat feroare"},
         "previous_cleanup_failed": {"message": "Foarige ferbining slute mislearre ({code})"},
         "reconciliation_pending": {"message": "Ôfstimming fan de status rint noch ({code})"},
         "response_timeout": {"message": "Time-out by antwurd fan apparaat ({code})"},

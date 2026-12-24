@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "LO SE 最大音量（dB）",
                     "max_volume_lo_bal": "LO BAL 最大音量（dB）",
                     "max_volume_hpa_se_high": "HPA SE 最大音量，高增益（dB）",
-                    "max_volume_hpa_bal_high": "HPA BAL 最大音量，高增益（dB）"
+                    "max_volume_hpa_bal_high": "HPA BAL 最大音量，高增益（dB）",
+                    "max_peq_boost": "PEQ 最大提升（dB）"
                 },
                 "data_description": {
                     "monitoring_enabled": "关闭此选项后，蓝牙连接会空闲出来，例如供 TOPPING 应用使用，同时所有实体都不可用。",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "允许 Home Assistant 为此输出设置的最大音量。如果此字段为空，Home Assistant 只能调低音量。",
                     "max_volume_lo_bal": "允许 Home Assistant 为此输出设置的最大音量。如果此字段为空，Home Assistant 只能调低音量。",
                     "max_volume_hpa_se_high": "耳机增益为“高”时，允许 Home Assistant 为此输出设置的最大音量。如果此字段为空，Home Assistant 只能调低音量。",
-                    "max_volume_hpa_bal_high": "耳机增益为“高”时，允许 Home Assistant 为此输出设置的最大音量。如果此字段为空，Home Assistant 只能调低音量。"
+                    "max_volume_hpa_bal_high": "耳机增益为“高”时，允许 Home Assistant 为此输出设置的最大音量。如果此字段为空，Home Assistant 只能调低音量。",
+                    "max_peq_boost": "从 Home Assistant 更改 PEQ 滤波器或 PEQ 前级增益时，允许造成的最大提升。会使提升超过此值的更改将被拒绝。设为 0 dB 时，任何更改都不得造成提升。此选项不限制可以选择哪个 PEQ 槽位，也不影响 TOPPING 应用。"
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "随时，在音量限制内",
                 "any": "随时，无保护"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "两者",
+                "left": "左",
+                "right": "右"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "峰值",
+                "low_pass": "低通",
+                "high_pass": "高通",
+                "low_shelf": "低架",
+                "high_shelf": "高架"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "可选项",
                     "description": "所有要启用的可选项。目标传感器的其他可选项都会被禁用。请仅使用该传感器的可选项，它们列在其 choices 属性中。"
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "设置 PEQ 滤波器",
+            "description": "更改当前 PEQ 槽位的一个滤波器。未给出的值保持不变。需要开启设备控制，并为当前输出设置音量限制。选项“PEQ 最大提升（dB）”会限制此更改。",
+            "fields": {
+                "filter": {
+                    "name": "滤波器",
+                    "description": "滤波器的编号，1 到 10。"
+                },
+                "slot": {
+                    "name": "槽位",
+                    "description": "必须处于使用中的槽位。如果正在使用其他槽位，则不会进行任何更改。"
+                },
+                "channel": {
+                    "name": "声道",
+                    "description": "两个声道一起，或仅其中一个。当两个声道不同时，“两者”会被拒绝。"
+                },
+                "enabled": {
+                    "name": "启用",
+                    "description": "滤波器是否开启。"
+                },
+                "type": {
+                    "name": "类型",
+                    "description": "滤波器的形状。如果类型改变且未给出增益，增益将变为 0 dB。"
+                },
+                "frequency": {
+                    "name": "频率",
+                    "description": "滤波器的中心频率或转折频率。"
+                },
+                "gain": {
+                    "name": "增益",
+                    "description": "滤波器将电平提高或降低多少。低通和高通滤波器没有增益。"
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Q 值。峰值滤波器的 Q 值越高，影响的频率范围越窄。"
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "设置 PEQ 前级增益",
+            "description": "更改当前 PEQ 槽位的前级增益，它会同等地提高或降低所有频率。未给出的值保持不变。需要开启设备控制，并为当前输出设置音量限制。选项“PEQ 最大提升（dB）”会限制此更改。",
+            "fields": {
+                "slot": {
+                    "name": "槽位",
+                    "description": "必须处于使用中的槽位。如果正在使用其他槽位，则不会进行任何更改。"
+                },
+                "channel": {
+                    "name": "声道",
+                    "description": "两个声道一起，或仅其中一个。当两个声道不同时，“两者”会被拒绝。"
+                },
+                "enabled": {
+                    "name": "启用",
+                    "description": "前级增益是否开启。"
+                },
+                "gain": {
+                    "name": "增益",
+                    "description": "前级将电平提高或降低多少。"
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "在此配置下，静音时切换输入或输出未经验证"},
         "muted_wake": {"message": "在此配置下，静音时唤醒设备未经验证"},
         "no_choices": {"message": "{entity_id} 没有可启用的可选项；请选择已启用的输入、输出、PCM 滤波器、PEQ 槽位或交叉馈送预设的传感器之一"},
+        "no_peq": {"message": "{entity_id} 没有可更改的 PEQ；请选择传感器“PEQ 最大提升”"},
         "no_session": {"message": "没有就绪的会话（{code}）"},
         "operation_cancelled": {"message": "蓝牙操作已取消（{code}）"},
+        "peq_boost_exceeded": {"message": "此更改会将 PEQ 提升提高到 {boost} dB。集成选项最多允许 {maximum} dB，因此未进行任何更改"},
+        "peq_boost_unknown": {"message": "此更改之后的 PEQ 提升将无法得知，因此未进行任何更改"},
+        "peq_channels_differ": {"message": "左右声道不同，请一次只更改其中一个"},
+        "peq_filter_gain": {"message": "低通和高通滤波器没有增益"},
+        "peq_nothing": {"message": "请至少给出一个要更改的值"},
+        "peq_range": {"message": "{field} 必须在 {minimum} 到 {maximum} 之间"},
+        "peq_slot_changed": {"message": "当前使用的是另一个 PEQ 槽位，因此未进行任何更改"},
+        "peq_slot_missing": {"message": "设备没有此 PEQ 槽位"},
+        "peq_unknown": {"message": "当前的 PEQ 滤波器未知，因此未进行任何更改"},
         "previous_cleanup_failed": {"message": "先前的连接清理失败（{code}）"},
         "reconciliation_pending": {"message": "状态核对尚未完成（{code}）"},
         "response_timeout": {"message": "设备响应超时（{code}）"},

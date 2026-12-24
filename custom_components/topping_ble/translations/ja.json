@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "LO SEの最大音量（dB）",
                     "max_volume_lo_bal": "LO BALの最大音量（dB）",
                     "max_volume_hpa_se_high": "HPA SEの最大音量、高ゲイン時（dB）",
-                    "max_volume_hpa_bal_high": "HPA BALの最大音量、高ゲイン時（dB）"
+                    "max_volume_hpa_bal_high": "HPA BALの最大音量、高ゲイン時（dB）",
+                    "max_peq_boost": "PEQの最大ブースト（dB）"
                 },
                 "data_description": {
                     "monitoring_enabled": "オフの場合、Bluetooth接続が空くため、TOPPINGアプリなどで使用できますが、すべてのエンティティが利用不可になります。",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Home Assistantがこの出力に設定してよい最大音量です。この欄が空の場合、Home Assistantは音量を下げることしかできません。",
                     "max_volume_lo_bal": "Home Assistantがこの出力に設定してよい最大音量です。この欄が空の場合、Home Assistantは音量を下げることしかできません。",
                     "max_volume_hpa_se_high": "ヘッドフォンゲインが「高」のときに、Home Assistantがこの出力に設定してよい最大音量です。この欄が空の場合、Home Assistantは音量を下げることしかできません。",
-                    "max_volume_hpa_bal_high": "ヘッドフォンゲインが「高」のときに、Home Assistantがこの出力に設定してよい最大音量です。この欄が空の場合、Home Assistantは音量を下げることしかできません。"
+                    "max_volume_hpa_bal_high": "ヘッドフォンゲインが「高」のときに、Home Assistantがこの出力に設定してよい最大音量です。この欄が空の場合、Home Assistantは音量を下げることしかできません。",
+                    "max_peq_boost": "Home AssistantからPEQフィルターまたはPEQプリアンプを変更した結果として生じてよい最大ブーストです。ブーストがこの値を超えて上がる変更は拒否されます。0 dBの場合、ブーストが生じる変更は一切できません。選択できるPEQスロットを制限するものではなく、TOPPINGアプリにも影響しません。"
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "いつでも（音量制限の範囲内）",
                 "any": "いつでも（保護なし）"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "両方",
+                "left": "左",
+                "right": "右"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "ピーキング",
+                "low_pass": "ローパス",
+                "high_pass": "ハイパス",
+                "low_shelf": "ローシェルフ",
+                "high_shelf": "ハイシェルフ"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "選択肢",
                     "description": "有効にするすべての選択肢。ターゲットのセンサーのその他の選択肢は、すべて無効になります。そのセンサーのchoices属性に記載されている選択肢だけを使用してください。"
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "PEQフィルターを設定",
+            "description": "使用中のPEQスロットのフィルターを1つ変更します。指定しない値は変わりません。デバイス制御と、使用中の出力の音量制限が必要です。変更はオプション「PEQの最大ブースト（dB）」によって制限されます。",
+            "fields": {
+                "filter": {
+                    "name": "フィルター",
+                    "description": "フィルターの番号（1～10）。"
+                },
+                "slot": {
+                    "name": "スロット",
+                    "description": "使用中でなければならないスロット。別のスロットが使用中の場合、何も変更されません。"
+                },
+                "channel": {
+                    "name": "チャンネル",
+                    "description": "両方のチャンネルをまとめて、または片方だけを指定します。2つのチャンネルが異なる間は、「両方」は拒否されます。"
+                },
+                "enabled": {
+                    "name": "有効",
+                    "description": "フィルターがオンかどうか。"
+                },
+                "type": {
+                    "name": "種類",
+                    "description": "フィルターの形状。種類が変わり、ゲインを指定しない場合、ゲインは0 dBになります。"
+                },
+                "frequency": {
+                    "name": "周波数",
+                    "description": "フィルターの中心周波数またはコーナー周波数。"
+                },
+                "gain": {
+                    "name": "ゲイン",
+                    "description": "フィルターがレベルを上げる、または下げる量。ローパスフィルターとハイパスフィルターにはゲインがありません。"
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Q値。ピーキングフィルターは、値が大きいほど影響する周波数の範囲が狭くなります。"
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "PEQプリアンプを設定",
+            "description": "使用中のPEQスロットのプリアンプを変更します。プリアンプはすべての周波数を同じだけ上げ下げします。指定しない値は変わりません。デバイス制御と、使用中の出力の音量制限が必要です。変更はオプション「PEQの最大ブースト（dB）」によって制限されます。",
+            "fields": {
+                "slot": {
+                    "name": "スロット",
+                    "description": "使用中でなければならないスロット。別のスロットが使用中の場合、何も変更されません。"
+                },
+                "channel": {
+                    "name": "チャンネル",
+                    "description": "両方のチャンネルをまとめて、または片方だけを指定します。2つのチャンネルが異なる間は、「両方」は拒否されます。"
+                },
+                "enabled": {
+                    "name": "有効",
+                    "description": "プリアンプがオンかどうか。"
+                },
+                "gain": {
+                    "name": "ゲイン",
+                    "description": "プリアンプがレベルを上げる、または下げる量。"
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "この構成では、ミュート中の入出力の切り替えは未検証です"},
         "muted_wake": {"message": "この構成では、ミュートしたままのスタンバイからの起動は未検証です"},
         "no_choices": {"message": "{entity_id}には有効にできる選択肢がありません。有効な入力、出力、PCMフィルター、PEQスロット、またはクロスフィードプリセットのセンサーのいずれかを選択してください"},
+        "no_peq": {"message": "{entity_id}には変更できるPEQがありません。センサー「PEQの最大ブースト」を選択してください"},
         "no_session": {"message": "準備ができたセッションがありません（{code}）"},
         "operation_cancelled": {"message": "Bluetooth操作がキャンセルされました（{code}）"},
+        "peq_boost_exceeded": {"message": "この変更を行うと、PEQのブーストが{boost} dBに上がります。統合のオプションで許可されているのは最大{maximum} dBのため、何も変更されていません"},
+        "peq_boost_unknown": {"message": "この変更後のPEQのブーストが不明になるため、何も変更されていません"},
+        "peq_channels_differ": {"message": "左右のチャンネルが異なるため、一度に片方だけを変更してください"},
+        "peq_filter_gain": {"message": "ローパスフィルターとハイパスフィルターにはゲインがありません"},
+        "peq_nothing": {"message": "変更する値を少なくとも1つ指定してください"},
+        "peq_range": {"message": "{field}は{minimum}から{maximum}の範囲で指定してください"},
+        "peq_slot_changed": {"message": "別のPEQスロットが使用中のため、何も変更されていません"},
+        "peq_slot_missing": {"message": "デバイスにこのPEQスロットはありません"},
+        "peq_unknown": {"message": "現在のPEQフィルターが不明なため、何も変更されていません"},
         "previous_cleanup_failed": {"message": "前回の接続の終了処理に失敗しました（{code}）"},
         "reconciliation_pending": {"message": "状態の照合が完了していません（{code}）"},
         "response_timeout": {"message": "デバイスの応答がタイムアウトしました（{code}）"},

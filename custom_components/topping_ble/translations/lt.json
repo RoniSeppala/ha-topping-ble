@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Maksimalus LO SE garsumas (dB)",
                     "max_volume_lo_bal": "Maksimalus LO BAL garsumas (dB)",
                     "max_volume_hpa_se_high": "Maksimalus HPA SE garsumas, didelis stiprinimas (dB)",
-                    "max_volume_hpa_bal_high": "Maksimalus HPA BAL garsumas, didelis stiprinimas (dB)"
+                    "max_volume_hpa_bal_high": "Maksimalus HPA BAL garsumas, didelis stiprinimas (dB)",
+                    "max_peq_boost": "Didžiausias PEQ pakėlimas (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Jei ši parinktis išjungta, Bluetooth ryšys yra laisvas, pavyzdžiui, TOPPING programėlei, o visi subjektai yra nepasiekiami.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Didžiausias garsumas, kurį Home Assistant gali nustatyti šiai išvesčiai. Jei šis laukas tuščias, Home Assistant gali tik sumažinti garsumą.",
                     "max_volume_lo_bal": "Didžiausias garsumas, kurį Home Assistant gali nustatyti šiai išvesčiai. Jei šis laukas tuščias, Home Assistant gali tik sumažinti garsumą.",
                     "max_volume_hpa_se_high": "Didžiausias garsumas, kurį Home Assistant gali nustatyti šiai išvesčiai, kai ausinių stiprinimas yra didelis. Jei šis laukas tuščias, Home Assistant gali tik sumažinti garsumą.",
-                    "max_volume_hpa_bal_high": "Didžiausias garsumas, kurį Home Assistant gali nustatyti šiai išvesčiai, kai ausinių stiprinimas yra didelis. Jei šis laukas tuščias, Home Assistant gali tik sumažinti garsumą."
+                    "max_volume_hpa_bal_high": "Didžiausias garsumas, kurį Home Assistant gali nustatyti šiai išvesčiai, kai ausinių stiprinimas yra didelis. Jei šis laukas tuščias, Home Assistant gali tik sumažinti garsumą.",
+                    "max_peq_boost": "Didžiausias pakėlimas, kurį gali sukelti PEQ filtro arba PEQ pirminio stiprinimo keitimas iš Home Assistant. Pakeitimas, kuris padidintų pakėlimą virš šios reikšmės, atmetamas. Kai nustatyta 0 dB, joks pakeitimas negali sukelti pakėlimo. Tai neriboja, kurią PEQ vietą galima pasirinkti, ir neturi įtakos TOPPING programėlei."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Bet kada, laikantis garsumo ribų",
                 "any": "Bet kada, be apsaugos"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Abu",
+                "left": "Kairysis",
+                "right": "Dešinysis"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Pikinis",
+                "low_pass": "Žemųjų dažnių praleidimo",
+                "high_pass": "Aukštųjų dažnių praleidimo",
+                "low_shelf": "Žemųjų dažnių lentynos",
+                "high_shelf": "Aukštųjų dažnių lentynos"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Pasirinkimai",
                     "description": "Visi pasirinkimai, kurie turi būti įjungti. Visi kiti nurodyto jutiklio pasirinkimai išjungiami. Naudokite tik to jutiklio pasirinkimus, išvardytus jo atribute choices."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Nustatyti PEQ filtrą",
+            "description": "Pakeičia vieną aktyvios PEQ vietos filtrą. Nenurodytos reikšmės lieka tokios pat. Turi būti įjungtas prietaiso valdymas ir nustatytas aktyvios išvesties garsumo apribojimas. Parinktis „Didžiausias PEQ pakėlimas (dB)“ riboja pakeitimą.",
+            "fields": {
+                "filter": {
+                    "name": "Filtras",
+                    "description": "Filtro numeris nuo 1 iki 10."
+                },
+                "slot": {
+                    "name": "Vieta",
+                    "description": "Vieta, kuri turi būti aktyvi. Jei aktyvi kita vieta, niekas nekeičiama."
+                },
+                "channel": {
+                    "name": "Kanalas",
+                    "description": "Abu kanalai kartu arba tik vienas iš jų. Pasirinkimas „Abu“ atmetamas, kol abu kanalai skiriasi."
+                },
+                "enabled": {
+                    "name": "Įjungta",
+                    "description": "Ar filtras įjungtas."
+                },
+                "type": {
+                    "name": "Tipas",
+                    "description": "Filtro forma. Jei tipas pasikeičia ir stiprinimas nenurodytas, stiprinimas tampa 0 dB."
+                },
+                "frequency": {
+                    "name": "Dažnis",
+                    "description": "Filtro centrinis arba ribinis dažnis."
+                },
+                "gain": {
+                    "name": "Stiprinimas",
+                    "description": "Kiek filtras padidina arba sumažina lygį. Žemųjų ir aukštųjų dažnių praleidimo filtrai neturi stiprinimo."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Q koeficientas. Didesnės reikšmės pikinis filtras veikia siauresnį dažnių ruožą."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Nustatyti PEQ pirminį stiprinimą",
+            "description": "Pakeičia aktyvios PEQ vietos pirminį stiprinimą, kuris vienodai padidina arba sumažina visus dažnius. Nenurodytos reikšmės lieka tokios pat. Turi būti įjungtas prietaiso valdymas ir nustatytas aktyvios išvesties garsumo apribojimas. Parinktis „Didžiausias PEQ pakėlimas (dB)“ riboja pakeitimą.",
+            "fields": {
+                "slot": {
+                    "name": "Vieta",
+                    "description": "Vieta, kuri turi būti aktyvi. Jei aktyvi kita vieta, niekas nekeičiama."
+                },
+                "channel": {
+                    "name": "Kanalas",
+                    "description": "Abu kanalai kartu arba tik vienas iš jų. Pasirinkimas „Abu“ atmetamas, kol abu kanalai skiriasi."
+                },
+                "enabled": {
+                    "name": "Įjungta",
+                    "description": "Ar pirminis stiprinimas įjungtas."
+                },
+                "gain": {
+                    "name": "Stiprinimas",
+                    "description": "Kiek pirminis stiprinimas padidina arba sumažina lygį."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Įvesties ar išvesties keitimas, kai prietaisas nutildytas, šiai konfigūracijai nepatikrintas"},
         "muted_wake": {"message": "Įjungimas iš budėjimo režimo, kai prietaisas nutildytas, šiai konfigūracijai nepatikrintas"},
         "no_choices": {"message": "{entity_id} neturi pasirinkimų, kuriuos būtų galima įjungti; pasirinkite vieną iš įjungtų įvesčių, išvesčių, PCM filtrų, PEQ vietų arba crossfeed išankstinių nustatymų jutiklių"},
+        "no_peq": {"message": "{entity_id} neturi keičiamo PEQ; pasirinkite jutiklį „Didžiausias PEQ pakėlimas“"},
         "no_session": {"message": "Nėra parengto seanso ({code})"},
         "operation_cancelled": {"message": "Bluetooth operacija atšaukta ({code})"},
+        "peq_boost_exceeded": {"message": "Šis pakeitimas padidintų PEQ pakėlimą iki {boost} dB. Integracijos parinktys leidžia daugiausia {maximum} dB, todėl niekas nebuvo pakeista"},
+        "peq_boost_unknown": {"message": "PEQ pakėlimas po šio pakeitimo būtų nežinomas, todėl niekas nebuvo pakeista"},
+        "peq_channels_differ": {"message": "Kairysis ir dešinysis kanalai skiriasi, todėl vienu metu keiskite tik vieną iš jų"},
+        "peq_filter_gain": {"message": "Žemųjų ir aukštųjų dažnių praleidimo filtrai neturi stiprinimo"},
+        "peq_nothing": {"message": "Nurodykite bent vieną keičiamą reikšmę"},
+        "peq_range": {"message": "Lauko {field} reikšmė turi būti nuo {minimum} iki {maximum}"},
+        "peq_slot_changed": {"message": "Aktyvi kita PEQ vieta, todėl niekas nebuvo pakeista"},
+        "peq_slot_missing": {"message": "Prietaisas neturi šios PEQ vietos"},
+        "peq_unknown": {"message": "Dabartiniai PEQ filtrai nežinomi, todėl niekas nebuvo pakeista"},
         "previous_cleanup_failed": {"message": "Nepavyko tinkamai uždaryti ankstesnio ryšio ({code})"},
         "reconciliation_pending": {"message": "Laukiama būsenos suderinimo ({code})"},
         "response_timeout": {"message": "Baigėsi prietaiso atsakymo laukimo laikas ({code})"},

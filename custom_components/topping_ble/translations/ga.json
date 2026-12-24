@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Uastoirt LO SE (dB)",
                     "max_volume_lo_bal": "Uastoirt LO BAL (dB)",
                     "max_volume_hpa_se_high": "Uastoirt HPA SE, gnóthachan ard (dB)",
-                    "max_volume_hpa_bal_high": "Uastoirt HPA BAL, gnóthachan ard (dB)"
+                    "max_volume_hpa_bal_high": "Uastoirt HPA BAL, gnóthachan ard (dB)",
+                    "max_peq_boost": "Treisiú uasta PEQ (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Má tá an rogha seo múchta, tá an nasc Bluetooth saor, mar shampla don aip TOPPING, agus níl aon eintiteas ar fáil.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "An toirt is airde a bhfuil cead ag Home Assistant í a shocrú ar an aschur seo. Má tá an réimse seo folamh, ní féidir le Home Assistant ach an toirt a ísliú.",
                     "max_volume_lo_bal": "An toirt is airde a bhfuil cead ag Home Assistant í a shocrú ar an aschur seo. Má tá an réimse seo folamh, ní féidir le Home Assistant ach an toirt a ísliú.",
                     "max_volume_hpa_se_high": "An toirt is airde a bhfuil cead ag Home Assistant í a shocrú ar an aschur seo fad atá an gnóthachan cluasán ard. Má tá an réimse seo folamh, ní féidir le Home Assistant ach an toirt a ísliú.",
-                    "max_volume_hpa_bal_high": "An toirt is airde a bhfuil cead ag Home Assistant í a shocrú ar an aschur seo fad atá an gnóthachan cluasán ard. Má tá an réimse seo folamh, ní féidir le Home Assistant ach an toirt a ísliú."
+                    "max_volume_hpa_bal_high": "An toirt is airde a bhfuil cead ag Home Assistant í a shocrú ar an aschur seo fad atá an gnóthachan cluasán ard. Má tá an réimse seo folamh, ní féidir le Home Assistant ach an toirt a ísliú.",
+                    "max_peq_boost": "An treisiú is airde a fhéadfaidh athrú ar scagaire PEQ nó ar réamhaimpliú PEQ ó Home Assistant a chur faoi deara. Diúltaítear d’athrú a d’ardódh an treisiú os cionn an luacha seo. Ag 0 dB, ní cheadaítear d’aon athrú treisiú a chur faoi deara. Ní chuireann sé seo srian leis an sliotán PEQ is féidir a roghnú, agus ní dhéanann sé difear don aip TOPPING."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Am ar bith, laistigh de na teorainneacha toirte",
                 "any": "Am ar bith, gan chosaint"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "An dá cheann",
+                "left": "Ar chlé",
+                "right": "Ar dheis"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Buaic",
+                "low_pass": "Íseal-phas",
+                "high_pass": "Ard-phas",
+                "low_shelf": "Seilf íseal",
+                "high_shelf": "Seilf ard"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Roghanna",
                     "description": "Gach rogha atá le cumasú. Díchumasaítear gach rogha eile de chuid an bhraiteora a roghnaíodh. Ná húsáid ach roghanna an bhraiteora sin, atá liostaithe ina aitreabúid “choices”."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Socraigh scagaire PEQ",
+            "description": "Athraíonn sé seo scagaire amháin de chuid an tsliotáin PEQ ghníomhaigh. Fanann luachanna nach dtugtar mar atá siad. Ní mór “Rialú gléis” a bheith ar siúl agus teorainn toirte a bheith ann don aschur gníomhach. Cuireann an rogha “Treisiú uasta PEQ (dB)” teorainn leis an athrú.",
+            "fields": {
+                "filter": {
+                    "name": "Scagaire",
+                    "description": "Uimhir an scagaire, ó 1 go 10."
+                },
+                "slot": {
+                    "name": "Sliotán",
+                    "description": "An sliotán nach mór a bheith gníomhach. Má tá sliotán eile gníomhach, ní athraítear aon rud."
+                },
+                "channel": {
+                    "name": "Cainéal",
+                    "description": "An dá chainéal le chéile, nó ceann amháin díobh. Diúltaítear don rogha “An dá cheann” fad atá difear idir an dá chainéal."
+                },
+                "enabled": {
+                    "name": "Cumasaithe",
+                    "description": "Cé acu atá an scagaire ar siúl nó nach bhfuil."
+                },
+                "type": {
+                    "name": "Cineál",
+                    "description": "Cruth an scagaire. Má athraíonn an cineál agus mura dtugtar gnóthachan, is é 0 dB a bheidh sa ghnóthachan."
+                },
+                "frequency": {
+                    "name": "Minicíocht",
+                    "description": "Minicíocht láir nó minicíocht choirnéil an scagaire."
+                },
+                "gain": {
+                    "name": "Gnóthachan",
+                    "description": "An méid a ardaíonn nó a íslíonn an scagaire an leibhéal. Níl gnóthachan ag scagairí íseal-phas ná ard-phas."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "An fachtóir Q. Téann scagaire buaice a bhfuil luach níos airde aige i bhfeidhm ar raon minicíochtaí níos cúinge."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Socraigh réamhaimpliú PEQ",
+            "description": "Athraíonn sé seo réamhaimpliú an tsliotáin PEQ ghníomhaigh, a ardaíonn nó a íslíonn gach minicíocht go cothrom. Fanann luachanna nach dtugtar mar atá siad. Ní mór “Rialú gléis” a bheith ar siúl agus teorainn toirte a bheith ann don aschur gníomhach. Cuireann an rogha “Treisiú uasta PEQ (dB)” teorainn leis an athrú.",
+            "fields": {
+                "slot": {
+                    "name": "Sliotán",
+                    "description": "An sliotán nach mór a bheith gníomhach. Má tá sliotán eile gníomhach, ní athraítear aon rud."
+                },
+                "channel": {
+                    "name": "Cainéal",
+                    "description": "An dá chainéal le chéile, nó ceann amháin díobh. Diúltaítear don rogha “An dá cheann” fad atá difear idir an dá chainéal."
+                },
+                "enabled": {
+                    "name": "Cumasaithe",
+                    "description": "Cé acu atá an réamhaimpliú ar siúl nó nach bhfuil."
+                },
+                "gain": {
+                    "name": "Gnóthachan",
+                    "description": "An méid a ardaíonn nó a íslíonn an réamhaimpliú an leibhéal."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Níor fíoraíodh ródú agus an gléas balbhaithe don chumraíocht seo"},
         "muted_wake": {"message": "Níor fíoraíodh múscailt ón bhfuireachas agus an gléas balbhaithe don chumraíocht seo"},
         "no_choices": {"message": "Níl roghanna ar bith le cumasú ag {entity_id}; roghnaigh ceann de na braiteoirí do na hionchuir, na haschuir, na scagairí PCM, na sliotáin PEQ nó na réamhshocruithe crossfeed atá cumasaithe"},
+        "no_peq": {"message": "Níl aon PEQ le hathrú ag {entity_id}; roghnaigh an braiteoir “Treisiú uasta PEQ”"},
         "no_session": {"message": "Níl aon seisiún réidh ann ({code})"},
         "operation_cancelled": {"message": "Cealaíodh an oibríocht Bluetooth ({code})"},
+        "peq_boost_exceeded": {"message": "D’ardódh an t-athrú seo treisiú PEQ go {boost} dB. Ceadaíonn roghanna an chomhtháthaithe {maximum} dB ar a mhéad, mar sin níor athraíodh aon rud"},
+        "peq_boost_unknown": {"message": "Ní bheadh an treisiú PEQ tar éis an athraithe seo ar eolas, mar sin níor athraíodh aon rud"},
+        "peq_channels_differ": {"message": "Tá difear idir an cainéal clé agus an cainéal deas, mar sin ná hathraigh ach ceann amháin díobh ag an am"},
+        "peq_filter_gain": {"message": "Níl gnóthachan ag scagairí íseal-phas ná ard-phas"},
+        "peq_nothing": {"message": "Tabhair luach amháin ar a laghad le hathrú"},
+        "peq_range": {"message": "Ní mór do {field} a bheith idir {minimum} agus {maximum}"},
+        "peq_slot_changed": {"message": "Tá sliotán PEQ eile gníomhach, mar sin níor athraíodh aon rud"},
+        "peq_slot_missing": {"message": "Níl an sliotán PEQ seo ag an ngléas"},
+        "peq_unknown": {"message": "Níl na scagairí PEQ atá ann faoi láthair ar eolas, mar sin níor athraíodh aon rud"},
         "previous_cleanup_failed": {"message": "Theip ar ghlanadh an naisc roimhe seo ({code})"},
         "reconciliation_pending": {"message": "Réiteach staide ar feitheamh ({code})"},
         "response_timeout": {"message": "Níor fhreagair an gléas in am ({code})"},

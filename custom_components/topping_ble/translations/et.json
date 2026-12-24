@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "LO SE maksimum (dB)",
                     "max_volume_lo_bal": "LO BAL maksimum (dB)",
                     "max_volume_hpa_se_high": "HPA SE maksimum, suur võimendus (dB)",
-                    "max_volume_hpa_bal_high": "HPA BAL maksimum, suur võimendus (dB)"
+                    "max_volume_hpa_bal_high": "HPA BAL maksimum, suur võimendus (dB)",
+                    "max_peq_boost": "PEQ suurim tõste (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Kui see valik on välja lülitatud, on Bluetoothi ühendus vaba, näiteks TOPPINGu rakenduse jaoks, ja ükski olem pole saadaval.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Suurim helitugevus, mille Home Assistant tohib sellele väljundile määrata. Kui see väli on tühi, saab Home Assistant helitugevust ainult vähendada.",
                     "max_volume_lo_bal": "Suurim helitugevus, mille Home Assistant tohib sellele väljundile määrata. Kui see väli on tühi, saab Home Assistant helitugevust ainult vähendada.",
                     "max_volume_hpa_se_high": "Suurim helitugevus, mille Home Assistant tohib sellele väljundile määrata, kui kõrvaklappide võimendus on suur. Kui see väli on tühi, saab Home Assistant helitugevust ainult vähendada.",
-                    "max_volume_hpa_bal_high": "Suurim helitugevus, mille Home Assistant tohib sellele väljundile määrata, kui kõrvaklappide võimendus on suur. Kui see väli on tühi, saab Home Assistant helitugevust ainult vähendada."
+                    "max_volume_hpa_bal_high": "Suurim helitugevus, mille Home Assistant tohib sellele väljundile määrata, kui kõrvaklappide võimendus on suur. Kui see väli on tühi, saab Home Assistant helitugevust ainult vähendada.",
+                    "max_peq_boost": "Suurim tõste, mida PEQ filtri või PEQ eelvõimenduse muutmine Home Assistantist tohib põhjustada. Muudatus, mis tõstaks tõste sellest väärtusest kõrgemale, lükatakse tagasi. Väärtuse 0 dB korral ei tohi ükski muudatus tõstet põhjustada. See ei piira, millist PEQ pesa saab valida, ega mõjuta TOPPINGu rakendust."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Igal ajal, helitugevuse piirangute piires",
                 "any": "Igal ajal, ilma kaitseta"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Mõlemad",
+                "left": "Vasak",
+                "right": "Parem"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Tippfilter",
+                "low_pass": "Madalpääs",
+                "high_pass": "Kõrgpääs",
+                "low_shelf": "Madalriiul",
+                "high_shelf": "Kõrgriiul"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Valikud",
                     "description": "Kõik valikud, mis tuleb lubada. Sihtmärgiks oleva anduri kõik teised valikud keelatakse. Kasuta ainult selle anduri valikuid, mis on loetletud selle atribuudis choices."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Määra PEQ filter",
+            "description": "Muudab aktiivse PEQ pesa üht filtrit. Väärtused, mida ei anta, jäävad samaks. Vajab seadme juhtimist ja aktiivse väljundi helitugevuse piirangut. Valik „PEQ suurim tõste (dB)“ piirab muudatust.",
+            "fields": {
+                "filter": {
+                    "name": "Filter",
+                    "description": "Filtri number vahemikus 1 kuni 10."
+                },
+                "slot": {
+                    "name": "Pesa",
+                    "description": "Pesa, mis peab olema aktiivne. Kui aktiivne on mõni muu pesa, ei muudeta midagi."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Mõlemad kanalid koos või ainult üks neist. Valik „Mõlemad“ lükatakse tagasi, kui kaks kanalit erinevad."
+                },
+                "enabled": {
+                    "name": "Lubatud",
+                    "description": "Kas filter on sisse lülitatud."
+                },
+                "type": {
+                    "name": "Tüüp",
+                    "description": "Filtri kuju. Kui tüüp muutub ja võimendust ei anta, saab võimenduseks 0 dB."
+                },
+                "frequency": {
+                    "name": "Sagedus",
+                    "description": "Filtri kesksagedus või piirsagedus."
+                },
+                "gain": {
+                    "name": "Võimendus",
+                    "description": "Kui palju filter taset tõstab või langetab. Madalpääs- ja kõrgpääsfiltritel võimendust pole."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Q-tegur. Suurema väärtusega tippfilter mõjutab kitsamat sagedusvahemikku."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Määra PEQ eelvõimendus",
+            "description": "Muudab aktiivse PEQ pesa eelvõimendust, mis tõstab või langetab kõiki sagedusi võrdselt. Väärtused, mida ei anta, jäävad samaks. Vajab seadme juhtimist ja aktiivse väljundi helitugevuse piirangut. Valik „PEQ suurim tõste (dB)“ piirab muudatust.",
+            "fields": {
+                "slot": {
+                    "name": "Pesa",
+                    "description": "Pesa, mis peab olema aktiivne. Kui aktiivne on mõni muu pesa, ei muudeta midagi."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Mõlemad kanalid koos või ainult üks neist. Valik „Mõlemad“ lükatakse tagasi, kui kaks kanalit erinevad."
+                },
+                "enabled": {
+                    "name": "Lubatud",
+                    "description": "Kas eelvõimendus on sisse lülitatud."
+                },
+                "gain": {
+                    "name": "Võimendus",
+                    "description": "Kui palju eelvõimendus taset tõstab või langetab."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Marsruutimine vaigistatuna pole nende seadetega kontrollitud"},
         "muted_wake": {"message": "Äratamine vaigistatuna pole nende seadetega kontrollitud"},
         "no_choices": {"message": "Olemil {entity_id} pole lubatavaid valikuid; vali üks lubatud sisendite, väljundite, PCM-filtrite, PEQ pesade või crossfeedi eelseadete anduritest"},
+        "no_peq": {"message": "{entity_id}: pole PEQ-d, mida muuta; vali andur „PEQ suurim tõste“"},
         "no_session": {"message": "Valmis seanss puudub ({code})"},
         "operation_cancelled": {"message": "Bluetoothi toiming tühistati ({code})"},
+        "peq_boost_exceeded": {"message": "See muudatus tõstaks PEQ tõste väärtuseni {boost} dB. Integratsiooni seaded lubavad kuni {maximum} dB, seega midagi ei muudetud"},
+        "peq_boost_unknown": {"message": "PEQ tõste pärast seda muudatust oleks teadmata, seega midagi ei muudetud"},
+        "peq_channels_differ": {"message": "Vasak ja parem kanal erinevad, seega muuda korraga ainult üht neist"},
+        "peq_filter_gain": {"message": "Madalpääs- ja kõrgpääsfiltritel võimendust pole"},
+        "peq_nothing": {"message": "Anna vähemalt üks muudetav väärtus"},
+        "peq_range": {"message": "Välja {field} väärtus peab olema vahemikus {minimum} kuni {maximum}"},
+        "peq_slot_changed": {"message": "Aktiivne on teine PEQ pesa, seega midagi ei muudetud"},
+        "peq_slot_missing": {"message": "Seadmel pole seda PEQ pesa"},
+        "peq_unknown": {"message": "Praegused PEQ filtrid on teadmata, seega midagi ei muudetud"},
         "previous_cleanup_failed": {"message": "Eelmise ühenduse puhastamine nurjus ({code})"},
         "reconciliation_pending": {"message": "Oleku ühtlustamine on ootel ({code})"},
         "response_timeout": {"message": "Seade ei vastanud õigel ajal ({code})"},

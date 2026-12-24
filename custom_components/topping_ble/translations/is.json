@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Hámarkshljóðstyrkur LO SE (dB)",
                     "max_volume_lo_bal": "Hámarkshljóðstyrkur LO BAL (dB)",
                     "max_volume_hpa_se_high": "Hámarkshljóðstyrkur HPA SE, há mögnun (dB)",
-                    "max_volume_hpa_bal_high": "Hámarkshljóðstyrkur HPA BAL, há mögnun (dB)"
+                    "max_volume_hpa_bal_high": "Hámarkshljóðstyrkur HPA BAL, há mögnun (dB)",
+                    "max_peq_boost": "Mesta PEQ-hækkun (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Ef slökkt er á þessu er Bluetooth-tengingin laus, til dæmis fyrir TOPPING-forritið, og engar einingar eru tiltækar.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Hæsti hljóðstyrkur sem Home Assistant má stilla á þessu úttaki. Ef þessi reitur er auður getur Home Assistant aðeins lækkað hljóðstyrkinn.",
                     "max_volume_lo_bal": "Hæsti hljóðstyrkur sem Home Assistant má stilla á þessu úttaki. Ef þessi reitur er auður getur Home Assistant aðeins lækkað hljóðstyrkinn.",
                     "max_volume_hpa_se_high": "Hæsti hljóðstyrkur sem Home Assistant má stilla á þessu úttaki meðan mögnun heyrnartóla er há. Ef þessi reitur er auður getur Home Assistant aðeins lækkað hljóðstyrkinn.",
-                    "max_volume_hpa_bal_high": "Hæsti hljóðstyrkur sem Home Assistant má stilla á þessu úttaki meðan mögnun heyrnartóla er há. Ef þessi reitur er auður getur Home Assistant aðeins lækkað hljóðstyrkinn."
+                    "max_volume_hpa_bal_high": "Hæsti hljóðstyrkur sem Home Assistant má stilla á þessu úttaki meðan mögnun heyrnartóla er há. Ef þessi reitur er auður getur Home Assistant aðeins lækkað hljóðstyrkinn.",
+                    "max_peq_boost": "Mesta hækkun sem breyting á PEQ-síu eða PEQ-formögnun úr Home Assistant má valda. Breytingu sem myndi auka hækkunina umfram þetta gildi er hafnað. Við 0 dB má engin breyting valda hækkun. Þetta takmarkar ekki hvaða PEQ-hólf er hægt að velja og hefur ekki áhrif á TOPPING-forritið."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Hvenær sem er, innan hljóðstyrksmarka",
                 "any": "Hvenær sem er, án varnar"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Báðar",
+                "left": "Vinstri",
+                "right": "Hægri"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Toppsía",
+                "low_pass": "Lághleypisía",
+                "high_pass": "Háhleypisía",
+                "low_shelf": "Lágtíðnihilla",
+                "high_shelf": "Hátíðnihilla"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Kostir",
                     "description": "Allir kostir sem eiga að vera virkir. Allir aðrir kostir valda skynjarans verða óvirkir. Notaðu aðeins kosti þess skynjara, en þeir eru taldir upp í eigindinni choices."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Stilla PEQ-síu",
+            "description": "Breytir einni síu í virka PEQ-hólfinu. Gildi sem eru ekki gefin haldast óbreytt. Krefst stýringar tækis og hámarkshljóðstyrks fyrir virka úttakið. Valkosturinn „Mesta PEQ-hækkun (dB)“ takmarkar breytinguna.",
+            "fields": {
+                "filter": {
+                    "name": "Sía",
+                    "description": "Númer síunnar, frá 1 til 10."
+                },
+                "slot": {
+                    "name": "Hólf",
+                    "description": "Hólfið sem þarf að vera virkt. Ef annað hólf er virkt er engu breytt."
+                },
+                "channel": {
+                    "name": "Rás",
+                    "description": "Báðar rásirnar saman eða aðeins önnur þeirra. Valkostinum „Báðar“ er hafnað meðan rásirnar tvær eru ólíkar."
+                },
+                "enabled": {
+                    "name": "Virkt",
+                    "description": "Hvort kveikt er á síunni."
+                },
+                "type": {
+                    "name": "Gerð",
+                    "description": "Lögun síunnar. Ef gerðin breytist og engin mögnun er gefin verður mögnunin 0 dB."
+                },
+                "frequency": {
+                    "name": "Tíðni",
+                    "description": "Miðtíðni eða markatíðni síunnar."
+                },
+                "gain": {
+                    "name": "Mögnun",
+                    "description": "Hversu mikið sían hækkar eða lækkar styrkinn. Lághleypi- og háhleypisíur hafa enga mögnun."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Q-stuðullinn. Toppsía með hærra gildi hefur áhrif á þrengra tíðnisvið."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Stilla PEQ-formögnun",
+            "description": "Breytir formögnun virka PEQ-hólfsins, sem hækkar eða lækkar allar tíðnir jafnt. Gildi sem eru ekki gefin haldast óbreytt. Krefst stýringar tækis og hámarkshljóðstyrks fyrir virka úttakið. Valkosturinn „Mesta PEQ-hækkun (dB)“ takmarkar breytinguna.",
+            "fields": {
+                "slot": {
+                    "name": "Hólf",
+                    "description": "Hólfið sem þarf að vera virkt. Ef annað hólf er virkt er engu breytt."
+                },
+                "channel": {
+                    "name": "Rás",
+                    "description": "Báðar rásirnar saman eða aðeins önnur þeirra. Valkostinum „Báðar“ er hafnað meðan rásirnar tvær eru ólíkar."
+                },
+                "enabled": {
+                    "name": "Virkt",
+                    "description": "Hvort kveikt er á formögnuninni."
+                },
+                "gain": {
+                    "name": "Mögnun",
+                    "description": "Hversu mikið formögnunin hækkar eða lækkar styrkinn."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Skipti á merkjaleið meðan tækið er þaggað hafa ekki verið sannreynd fyrir þessa uppsetningu"},
         "muted_wake": {"message": "Ekki hefur verið sannreynt fyrir þessa uppsetningu að kveikja á tækinu úr biðstöðu meðan það er þaggað"},
         "no_choices": {"message": "{entity_id} er ekki með neina kosti til að virkja; veldu einn af skynjurunum fyrir virk inntök, virk úttök, virkar PCM-síur, virk PEQ-hólf eða virkar crossfeed-forstillingar"},
+        "no_peq": {"message": "{entity_id} hefur engan PEQ til að breyta; veldu skynjarann „Mesta PEQ-hækkun“"},
         "no_session": {"message": "Engin lota er tilbúin ({code})"},
         "operation_cancelled": {"message": "Hætt var við Bluetooth-aðgerðina ({code})"},
+        "peq_boost_exceeded": {"message": "Þessi breyting myndi auka PEQ-hækkunina í {boost} dB. Valkostir samþættingarinnar leyfa mest {maximum} dB, svo engu var breytt"},
+        "peq_boost_unknown": {"message": "PEQ-hækkunin eftir þessa breytingu yrði óþekkt, svo engu var breytt"},
+        "peq_channels_differ": {"message": "Vinstri og hægri rásin eru ólíkar, svo breyttu aðeins annarri þeirra í einu"},
+        "peq_filter_gain": {"message": "Lághleypi- og háhleypisíur hafa enga mögnun"},
+        "peq_nothing": {"message": "Gefðu að minnsta kosti eitt gildi til að breyta"},
+        "peq_range": {"message": "{field} verður að vera frá {minimum} til {maximum}"},
+        "peq_slot_changed": {"message": "Annað PEQ-hólf er virkt, svo engu var breytt"},
+        "peq_slot_missing": {"message": "Tækið er ekki með þetta PEQ-hólf"},
+        "peq_unknown": {"message": "Núverandi PEQ-síur eru óþekktar, svo engu var breytt"},
         "previous_cleanup_failed": {"message": "Ekki tókst að loka fyrri tengingu rétt ({code})"},
         "reconciliation_pending": {"message": "Samræming á stöðu tækisins er eftir ({code})"},
         "response_timeout": {"message": "Tækið svaraði ekki í tæka tíð ({code})"},

@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Maksimum for LO SE (dB)",
                     "max_volume_lo_bal": "Maksimum for LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maksimum for HPA SE, høy forsterkning (dB)",
-                    "max_volume_hpa_bal_high": "Maksimum for HPA BAL, høy forsterkning (dB)"
+                    "max_volume_hpa_bal_high": "Maksimum for HPA BAL, høy forsterkning (dB)",
+                    "max_peq_boost": "Maksimal PEQ-boost (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Hvis dette er slått av, er Bluetooth-tilkoblingen ledig, for eksempel for TOPPING-appen, og alle entiteter er utilgjengelige.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Det høyeste volumet som Home Assistant har lov til å stille inn på denne utgangen. Hvis dette feltet er tomt, kan Home Assistant bare skru ned volumet.",
                     "max_volume_lo_bal": "Det høyeste volumet som Home Assistant har lov til å stille inn på denne utgangen. Hvis dette feltet er tomt, kan Home Assistant bare skru ned volumet.",
                     "max_volume_hpa_se_high": "Det høyeste volumet som Home Assistant har lov til å stille inn på denne utgangen mens forsterkningen for hodetelefoner er høy. Hvis dette feltet er tomt, kan Home Assistant bare skru ned volumet.",
-                    "max_volume_hpa_bal_high": "Det høyeste volumet som Home Assistant har lov til å stille inn på denne utgangen mens forsterkningen for hodetelefoner er høy. Hvis dette feltet er tomt, kan Home Assistant bare skru ned volumet."
+                    "max_volume_hpa_bal_high": "Det høyeste volumet som Home Assistant har lov til å stille inn på denne utgangen mens forsterkningen for hodetelefoner er høy. Hvis dette feltet er tomt, kan Home Assistant bare skru ned volumet.",
+                    "max_peq_boost": "Den høyeste boosten som en endring av et PEQ-filter eller av PEQ-forforsterkningen fra Home Assistant har lov til å føre til. En endring som ville hevet boosten over denne verdien, blir avvist. Ved 0 dB får ingen endring føre til en boost. Dette begrenser ikke hvilken PEQ-plass som kan velges, og det påvirker ikke TOPPING-appen."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Når som helst, innenfor volumgrensene",
                 "any": "Når som helst, uten beskyttelse"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Begge",
+                "left": "Venstre",
+                "right": "Høyre"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Peaking",
+                "low_pass": "Lavpass",
+                "high_pass": "Høypass",
+                "low_shelf": "Low shelf",
+                "high_shelf": "High shelf"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Valg",
                     "description": "Alle valgene som skal være aktivert. Alle andre valg for den valgte sensoren blir deaktivert. Bruk bare valg som hører til sensoren. De står i attributtet «choices»."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Still inn PEQ-filter",
+            "description": "Endrer ett filter i den aktive PEQ-plassen. Verdier som ikke oppgis, forblir som de er. Krever at «Styring av enheten» er slått på, og en volumgrense for den aktive utgangen. Alternativet «Maksimal PEQ-boost (dB)» begrenser endringen.",
+            "fields": {
+                "filter": {
+                    "name": "Filter",
+                    "description": "Nummeret på filteret, fra 1 til 10."
+                },
+                "slot": {
+                    "name": "Plass",
+                    "description": "Plassen som må være aktiv. Hvis en annen plass er aktiv, blir ingenting endret."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Begge kanalene sammen, eller bare én av dem. «Begge» blir avvist så lenge de to kanalene er forskjellige."
+                },
+                "enabled": {
+                    "name": "Aktivert",
+                    "description": "Om filteret er på."
+                },
+                "type": {
+                    "name": "Type",
+                    "description": "Formen på filteret. Hvis typen endres og ingen forsterkning oppgis, blir forsterkningen 0 dB."
+                },
+                "frequency": {
+                    "name": "Frekvens",
+                    "description": "Senterfrekvensen eller knekkfrekvensen til filteret."
+                },
+                "gain": {
+                    "name": "Forsterkning",
+                    "description": "Hvor mye filteret hever eller senker nivået. Lavpass- og høypassfiltre har ingen forsterkning."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Q-faktoren. Et peaking-filter med en høyere verdi påvirker et smalere frekvensområde."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Still inn PEQ-forforsterkning",
+            "description": "Endrer forforsterkningen i den aktive PEQ-plassen, som hever eller senker alle frekvenser like mye. Verdier som ikke oppgis, forblir som de er. Krever at «Styring av enheten» er slått på, og en volumgrense for den aktive utgangen. Alternativet «Maksimal PEQ-boost (dB)» begrenser endringen.",
+            "fields": {
+                "slot": {
+                    "name": "Plass",
+                    "description": "Plassen som må være aktiv. Hvis en annen plass er aktiv, blir ingenting endret."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Begge kanalene sammen, eller bare én av dem. «Begge» blir avvist så lenge de to kanalene er forskjellige."
+                },
+                "enabled": {
+                    "name": "Aktivert",
+                    "description": "Om forforsterkningen er på."
+                },
+                "gain": {
+                    "name": "Forsterkning",
+                    "description": "Hvor mye forforsterkningen hever eller senker nivået."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Bytte av signalvei mens enheten er på lydløs, er ikke verifisert for denne konfigurasjonen"},
         "muted_wake": {"message": "Å slå på enheten fra hvilemodus mens den er på lydløs, er ikke verifisert for denne konfigurasjonen"},
         "no_choices": {"message": "{entity_id} har ingen valg som kan aktiveres; velg en av sensorene for aktiverte innganger, utganger, PCM-filtre, PEQ-plasser eller forhåndsinnstillinger for crossfeed"},
+        "no_peq": {"message": "{entity_id} har ingen PEQ som kan endres; velg sensoren «Maksimal PEQ-boost»"},
         "no_session": {"message": "Ingen økt er klar ({code})"},
         "operation_cancelled": {"message": "Bluetooth-handlingen ble avbrutt ({code})"},
+        "peq_boost_exceeded": {"message": "Denne endringen ville hevet PEQ-boosten til {boost} dB. Alternativene for integrasjonen tillater høyst {maximum} dB, så ingenting ble endret"},
+        "peq_boost_unknown": {"message": "PEQ-boosten etter denne endringen ville vært ukjent, så ingenting ble endret"},
+        "peq_channels_differ": {"message": "Venstre og høyre kanal er forskjellige, så endre bare én av dem om gangen"},
+        "peq_filter_gain": {"message": "Lavpass- og høypassfiltre har ingen forsterkning"},
+        "peq_nothing": {"message": "Oppgi minst én verdi som skal endres"},
+        "peq_range": {"message": "Verdien for «{field}» må være fra {minimum} til {maximum}"},
+        "peq_slot_changed": {"message": "En annen PEQ-plass er aktiv, så ingenting ble endret"},
+        "peq_slot_missing": {"message": "Enheten har ikke denne PEQ-plassen"},
+        "peq_unknown": {"message": "De nåværende PEQ-filtrene er ukjente, så ingenting ble endret"},
         "previous_cleanup_failed": {"message": "Den forrige tilkoblingen ble ikke lukket riktig ({code})"},
         "reconciliation_pending": {"message": "Avstemming av tilstanden gjenstår ({code})"},
         "response_timeout": {"message": "Enheten svarte ikke i tide ({code})"},
