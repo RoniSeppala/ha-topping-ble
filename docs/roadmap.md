@@ -24,18 +24,30 @@ Agents and people both maintain this file. It is exempt from the overlap checks 
 - Link evidence instead of repeating it. Progress, commands and blockers belong in the PR.
 - On a rebase conflict in this file, keep both sides and check that every task is listed once.
 
+## Next steps
+
+The maintainer decided this order on 24 December 2026, after v0.9.0 was prepared as a pre-release:
+
+1. **Prepare offline:** a test Home Assistant on a Linux computer with a Bluetooth adapter, as in the [test of v0.8.0](verification.md#local-adapter-session-v080), and a written plan for each supervised session. Only WSL was used so far, so native Linux is new.
+2. **Supervised sessions with the DX5 II:** [test v0.9.0](#test-v090-with-the-real-device), record the commands for [PEQ filter editing](#peq-filter-editing), and examine [a DAC that was without power](#a-dac-that-was-without-power). These need the device, but not the maintainer's own Home Assistant.
+3. **Build v0.10.0** from the recordings, test it with the device, and publish it as a pre-release.
+4. **Test the newest version in the maintainer's own Home Assistant**, starting with the update from v0.8.0. Each version contains the earlier ones, so older pre-releases need no test of their own and stay pre-releases.
+5. **Make exactly that version the regular release**, as [releases.md](releases.md) describes.
+6. **Submit it to the [Marketplace catalogue](#marketplace-catalogue).** Not earlier: v0.9.0 changes the values that automations use, and new users should not start with the old ones.
+7. **Use it every day for a few weeks**, then finish [v1.0.0](#phase-2-v100).
+
 ## Phase 1: v0.10.0
 
 ### Test v0.9.0 with the real device
 
-Hardware. v0.9.0 is a pre-release, because most of it was only simulated. The [list of what was not tested](untested.md) has the details. A row leaves that list when its result is in [verification.md](verification.md).
+Hardware. v0.9.0 is a pre-release, because most of it was only simulated. The [list of what was not tested](untested.md) has the details. Record results in [verification.md](verification.md). A test installation gives good evidence, but a row leaves the list only after a test in a real Home Assistant.
 
 - Names of the PEQ profiles: their order, a slot without a name, and a renamed profile ([#154](https://github.com/RoniSeppala/ha-topping-ble/issues/154)).
 - The update from v0.8.0, and an automation with a new option value.
 - The options, the cards and an error message in another language, for example Finnish.
 - The dial and remote cards, and the buttons A, B, C1 and C2, with a low volume limit.
 
-Finished when each point has a recorded result, and the maintainer has decided whether v0.9.0 becomes a regular release.
+Finished when each point has a recorded result with the device. The test in the maintainer's own Home Assistant follows with the [newest version](#next-steps).
 
 ### PEQ filter editing
 
@@ -62,6 +74,7 @@ Finished when the cause is known, and there is either a solution or a decision a
 
 - **Live level or spectrum** from the [meter stream](protocol.md#live-meter-stream). Hardware, because one start gave only about 30 seconds of data, and it is not known how to continue it. Check the load on a proxy too, and run it only while a card shows it.
 - **Number format:** the cards should follow the number format of the user's Home Assistant profile. They ignore this setting now. No hardware.
+- **A slider that is held while the level drops:** if the knob or the remote lowers the volume while somebody is turning the dial or moving a volume slider, the card still sends the chosen level, within the volume limit. Decide whether it should let go instead. No hardware.
 
 ## Phase 2: v1.0.0
 
@@ -108,15 +121,15 @@ Decide first:
 
 ## Independent of a release
 
-- **Marketplace catalogue:** see [below](#marketplace-catalogue). The maintainer decided on 24 December 2026 to submit now.
+- **Marketplace catalogue:** see [below](#marketplace-catalogue). After the first tested regular release that follows v0.8.0.
 - **orjson advisories** ([#22](https://github.com/RoniSeppala/ha-topping-ble/issues/22), blocked: no fixed release): update in a PR of its own when a fixed release fits Home Assistant. Home Assistant already imports a patched fork instead. Its support ends on 31 May 2027, so check the issue again before then and with each Home Assistant update.
 - **Pillow advisory** ([#195](https://github.com/RoniSeppala/ha-topping-ble/issues/195), blocked: no fixed release): update when Home Assistant uses a fixed version. Only the test environment contains Pillow.
 
 ### Marketplace catalogue
 
-Goal: people find the integration by searching in the Home Assistant Marketplace, without adding the repository by its address. The Marketplace is the former HACS, and its catalogue is the repository [hacs/default](https://github.com/hacs/default). The review can take months.
+Goal: people find the integration by searching in the Home Assistant Marketplace, without adding the repository by its address. The Marketplace is the former HACS, and its catalogue is the repository [hacs/default](https://github.com/hacs/default). The review can take months. It needs a regular release, not a pre-release.
 
-1. Check the [requirements](https://www.hacs.xyz/docs/publish/include/) again. They were met on 24 December 2026 ([review](quality-scale.md#marketplace)), with v0.8.0 as the newest regular release.
+1. Check the [requirements](https://www.hacs.xyz/docs/publish/include/) again. They were met on 24 December 2026 ([review](quality-scale.md#marketplace)). The checks of HACS and hassfest must have passed before the release.
 2. The maintainer submits the pull request, from a personal fork and a new branch, with `RoniSeppala/ha-topping-ble` added in alphabetical order to the file `integration`. Only the owner or a major contributor may do this. An agent can prepare the text.
 3. After it is merged, change the installation steps in the README.
 
