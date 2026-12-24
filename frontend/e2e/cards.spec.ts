@@ -117,7 +117,7 @@ test("takes pictures of other states", async ({ page, browserName }) => {
     await page.setViewportSize({ width: 1280, height: 2600 });
     const medium = await openCard(page, "topping-ble-medium-card", NAMES);
     await setStates(page, {
-        "select.headphone_gain_control": ["High", { options: ["Low", "High"] }],
+        "select.headphone_gain_control": ["high", { options: ["low", "high"] }],
         "switch.peq_control": ["unknown"],
         "select.output_control": [
             "HPA BAL",
@@ -284,7 +284,7 @@ test("shows the present choices as soon as it is drawn", async ({ page }) => {
         fresh.remove();
         return result;
     });
-    expect(values).toEqual(["EQ2", "S2", "F-3: Linear Phase Fast Roll-Off"]);
+    expect(values).toEqual(["EQ2", "S2", "f_3"]);
 });
 
 test("changes the enabled choices of the device", async ({ page }) => {

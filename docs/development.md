@@ -123,12 +123,14 @@ Every direct dependency in `frontend/package.json` has an exact version, and `fr
 
 `frontend/e2e/run.sh` starts the Home Assistant container of the targeted version with the integration, an invented device address and paused monitoring, so it needs no Bluetooth. Playwright then adds and operates the committed card in Chromium, Firefox and WebKit. Build the card first.
 
+In Chromium, it also shows every card, the setup and the options in all languages. The test fails if a text is missing, or if a text on a card is cut off or covers something else. It cannot tell whether a translation is good.
+
 ```shell
 frontend/e2e/run.sh
 frontend/e2e/run.sh <directory>
 ```
 
-With a directory, the script also saves screenshots of the card, the add-card menu and the editor for a review. The device states in them are invented. The pictures in the README and in [cards.md](cards.md) are from a test installation with a simulated device. The script needs Docker, publishes no port and removes its containers. The images are pinned by digest. Update the Home Assistant image together with the `ha-test` group, which a repository test checks, and the Playwright image together with `@playwright/test`.
+With a directory, the script also saves screenshots for a review: the cards, the add-card menu, the editor, and the cards, setup and options in every language. The device states in them are invented. The pictures in the README and in [cards.md](cards.md) are from a test installation with a simulated device. The script needs Docker, publishes no port and removes its containers. The images are pinned by digest. Update the Home Assistant image together with the `ha-test` group, which a repository test checks, and the Playwright image together with `@playwright/test`.
 
 ## Continuous integration
 
@@ -139,7 +141,7 @@ The [CI workflow](../.github/workflows/ci.yml) runs on every pull request and pu
 | Native (Windows, Linux, macOS) | Locked installation, Ruff lint and format checks, strict mypy, and unit, repository and distribution tests |
 | Home Assistant (Linux) | Locked isolated installation, strict mypy, integration tests and their branch coverage |
 | Card (Linux) | Locked installation, strict type check, unit tests, and a rebuild that must reproduce the committed bundle |
-| Card in Home Assistant (Linux) | The committed card in the pinned Home Assistant version and Chromium |
+| Card in Home Assistant (Linux) | The committed cards in the pinned Home Assistant version, in Chromium, Firefox and WebKit |
 | Repository validation | Whitespace, conflict markers, metadata, offline documentation links, workflow syntax and security, and secret scanning |
 | HACS validation | Official integration-category repository validator at the exact PR head or pushed commit |
 | Dependency audit (advisory) | Known Python and card dependency vulnerabilities and adverse package statuses |

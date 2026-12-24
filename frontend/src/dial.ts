@@ -85,7 +85,7 @@ export abstract class DialCard extends ThemedCard {
                 : picture}
             <div class="readout">
                 <div
-                    class="level ${muted ? "is-muted" : ""}"
+                    class="level ${muted || shown === undefined ? "words" : ""}"
                     aria-live=${this._drag ? "off" : "polite"}
                     aria-busy=${busy ? "true" : "false"}
                     title=${busy ? text.unconfirmed : nothing}

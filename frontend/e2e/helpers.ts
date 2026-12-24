@@ -17,7 +17,7 @@ export const AWAKE: Record<string, [state: string, attributes?: Record<string, u
     "sensor.volume": ["-40", { unit_of_measurement: "dB" }],
     "sensor.input": ["USB"],
     "sensor.output": ["HPA BAL"],
-    "sensor.output_mode": ["PRE"],
+    "sensor.output_mode": ["pre"],
     "sensor.control_state": ["available"],
 };
 
@@ -29,51 +29,36 @@ const FILTERS = [
     { enabled: false, type: null, type_code: 9, gain_db: 0, frequency_hz: 1000, q: 1 },
 ];
 const CHANNEL = { gain_enabled: true, gain_db: -4, filters: FILTERS };
-const FILTER_OPTIONS = [
-    "F-1: Minimum Phase (Default)",
-    "F-2: Linear Phase Fast Roll-Off Apodizing",
-    "F-3: Linear Phase Fast Roll-Off",
-    "F-4: Linear Phase Fast Roll-Off Low Ripple",
-];
-const FUNCTIONS = ["Input Select", "Output Select", "Mute", "Previous Track"];
+const FILTER_OPTIONS = ["f_1", "f_2", "f_3", "f_4"];
+const FUNCTIONS = ["input_select", "output_select", "mute", "previous_track"];
 const SLOTS = ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7"];
 
 /** The states that only some of the cards use. */
 export const SOUND: typeof AWAKE = {
     "sensor.sampling_rate": ["96"],
-    "sensor.headphone_gain": ["Low"],
+    "sensor.headphone_gain": ["low"],
     "sensor.peq_boost": [
         "1.5",
         { slot: 2, left: CHANNEL, right: CHANNEL, names: { EQ1: "Timeless II", EQ2: "Bright" } },
     ],
     "switch.peq_control": ["on"],
     "select.peq_index_control": ["EQ2", { options: SLOTS }],
-    "select.headphone_gain_control": ["Low", { options: ["Low", "High"] }],
+    "select.headphone_gain_control": ["low", { options: ["low", "high"] }],
     "select.filter_control": [FILTER_OPTIONS[2] as string, { options: FILTER_OPTIONS }],
     "select.crossfeed_type_control": [
-        "S presets",
-        { options: ["Off", "C presets", "S presets"] },
+        "s_presets",
+        { options: ["off", "c_presets", "s_presets"] },
     ],
-    "select.convolution_control": ["unavailable", { options: ["C1: Small Room", "C2: Studio"] }],
-    "select.simple_control": [
-        "S2: bs2b-Default",
-        {
-            options: [
-                "S1: Improved",
-                "S2: bs2b-Default",
-                "S3: bs2b-ChuMoy",
-                "S4: bs2b-JanMeier",
-            ],
-        },
-    ],
-    "select.brightness_type_control": ["Medium", { options: ["Low", "Medium", "High"] }],
-    "select.theme_control": ["Aurora", { options: ["Aurora", "Blue"] }],
+    "select.convolution_control": ["unavailable", { options: ["c1", "c2"] }],
+    "select.simple_control": ["s2", { options: ["s1", "s2", "s3", "s4"] }],
+    "select.brightness_type_control": ["medium", { options: ["low", "medium", "high"] }],
+    "select.theme_control": ["aurora", { options: ["aurora", "blue"] }],
     "button.button_a": ["unknown"],
     "button.button_b": ["unknown"],
     "button.scene_c1": ["unknown"],
     "button.scene_c2": ["unknown"],
-    "select.remote_a_key_function_control": ["Input Select", { options: FUNCTIONS }],
-    "select.remote_b_key_function_control": ["Previous Track", { options: FUNCTIONS }],
+    "select.remote_a_key_function_control": ["input_select", { options: FUNCTIONS }],
+    "select.remote_b_key_function_control": ["previous_track", { options: FUNCTIONS }],
     "sensor.enabled_inputs": enabled(["USB", "OPT", "COAX"], ["USB", "OPT", "COAX", "BT"]),
     "sensor.enabled_outputs": enabled(
         ["HPA SE", "HPA BAL", "LO SE"],
@@ -193,6 +178,88 @@ export async function openCard(
     // The splash screen of Home Assistant would still catch the pointer.
     await expect(page.locator("#ha-launch-screen")).toHaveCount(0);
     return card;
+}
+
+/** Change the language of the user, as the profile page does. */
+export async function changeLanguage(page: Page, language: string): Promise<void> {
+    await page.evaluate(async (language) => {
+        const { hass } = document.querySelector("home-assistant") as unknown as { hass: Hass };
+        await hass.callWS({
+            type: "frontend/set_user_data",
+            key: "language",
+            value: { language, number_format: "language", time_format: "language" },
+        });
+    }, language);
+}
+
+/** Every language that the interface of Home Assistant offers. */
+export async function listLanguages(page: Page): Promise<string[]> {
+    const languages = await page.evaluate(() => {
+        const { hass } = document.querySelector("home-assistant") as unknown as {
+            hass: { translationMetadata: { translations: Record<string, unknown> } };
+        };
+        return Object.keys(hass.translationMetadata.translations);
+    });
+    expect(languages.length).toBeGreaterThan(60);
+    return languages;
+}
+
+/** Switch only this page, and wait until both sources of texts have arrived. */
+export async function showLanguage(page: Page, language: string): Promise<void> {
+    await page.evaluate(async (language) => {
+        interface Hass {
+            language: string;
+            localize(key: string): string;
+            callWS(message: object): Promise<{ resources: Record<string, string> }>;
+        }
+        const home = document.querySelector("home-assistant") as unknown as {
+            hass: Hass;
+            _selectLanguage(language: string, save: boolean): void;
+        };
+        home._selectLanguage(language, false);
+        const { resources } = await home.hass.callWS({
+            type: "frontend/get_translations",
+            language,
+            category: "entity",
+            integration: ["topping_ble"],
+        });
+        const key = "component.topping_ble.entity.select.filter_control.state.f_3";
+        const file = await (await fetch(`/topping_ble/translations/${language}.json`)).json();
+        const card = findCard(document);
+        const until = Date.now() + 10_000;
+        const ready = () =>
+            home.hass.language === language &&
+            home.hass.localize(key) === resources[key] &&
+            (!card ||
+                card.shadowRoot?.querySelector(".volume")?.getAttribute("aria-label") ===
+                    file.volume);
+        while (!ready()) {
+            if (Date.now() > until) {
+                const { hass } = home;
+                throw new Error(
+                    `The texts of ${language} did not arrive: ${hass.language}, ${hass.localize(key)}`,
+                );
+            }
+            if (home.hass.language !== language) {
+                // On a new page, the stored language of the user can arrive after the switch.
+                home._selectLanguage(language, false);
+            }
+            await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+
+        function findCard(root: ParentNode): Element | undefined {
+            for (const element of root.querySelectorAll("*")) {
+                const found =
+                    element.localName === "topping-ble-card"
+                        ? element
+                        : element.shadowRoot && findCard(element.shadowRoot);
+                if (found) {
+                    return found;
+                }
+            }
+            return undefined;
+        }
+    }, language);
 }
 
 export async function waitForHass(page: Page): Promise<void> {

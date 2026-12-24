@@ -172,3 +172,4 @@ Decide first:
 - Preview releases up to v0.7.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
 - Review against the quality scale of Home Assistant and the Marketplace requirements, with [the result for every rule](quality-scale.md): icons, descriptions of all options, one log message for a lost connection, and tests ([PR 212](https://github.com/RoniSeppala/ha-topping-ble/pull/212)).
 - Messages under **Repairs** for problems that the user can solve: a DAC that does not answer, and missing permissions for the Bluetooth adapter ([PR 214](https://github.com/RoniSeppala/ha-topping-ble/pull/214)).
+- Every card, the setup and the options are checked in all languages in a real browser, in CI and locally ([PR 216](https://github.com/RoniSeppala/ha-topping-ble/pull/216)).
