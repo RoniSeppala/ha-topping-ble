@@ -1,8 +1,8 @@
 /** The texts of the cards in the language of the user, in the real frontend. */
 
-import { type Page, expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import { openCard, watch } from "./helpers";
+import { changeLanguage, openCard, watch } from "./helpers";
 
 /** Invented files, so that this test does not depend on real translations. */
 const FILES: Record<string, object> = {
@@ -11,20 +11,6 @@ const FILES: Record<string, object> = {
     // Longer than the column of these labels in English, and one longer than the other.
     ka: { input: "Test of an input", output: "Test of an output" },
 };
-
-/** Change the language of the user, as the profile page does. */
-async function changeLanguage(page: Page, language: string): Promise<void> {
-    await page.evaluate(async (language) => {
-        const { hass } = document.querySelector("home-assistant") as unknown as {
-            hass: { callWS(message: object): Promise<unknown> };
-        };
-        await hass.callWS({
-            type: "frontend/set_user_data",
-            key: "language",
-            value: { language, number_format: "language", time_format: "language" },
-        });
-    }, language);
-}
 
 test("keeps the buttons clear of long labels", async ({ page }) => {
     await page.route("**/topping_ble/translations/ka.json*", (route) =>

@@ -763,6 +763,17 @@ var ce=globalThis,ue=ce.ShadowRoot&&(ce.ShadyCSS===void 0||ce.ShadyCSS.nativeSha
         line-height: 40px;
     }
 
+    /* “Muted” or “Unknown”. Long in some languages, and must stay inside the ring. */
+    .readout .words {
+        max-width: 66%;
+        font-size: 22px;
+        line-height: 28px;
+        text-align: center;
+        text-wrap: balance;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
     .caption {
         color: var(--text-secondary);
         font-size: 11px;
@@ -797,6 +808,13 @@ var ce=globalThis,ue=ce.ShadowRoot&&(ce.ShadyCSS===void 0||ce.ShadyCSS.nativeSha
     .pad .level {
         font-size: 34px;
         line-height: 40px;
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .pad .muted-level {
+        white-space: nowrap;
     }
 
     .pad .steps {
@@ -1192,7 +1210,7 @@ var ce=globalThis,ue=ce.ShadowRoot&&(ce.ShadyCSS===void 0||ce.ShadyCSS.nativeSha
                   </div>`:m}
             <div class="readout">
                 <div
-                    class="level ${s?"is-muted":""}"
+                    class="level ${s||t===void 0?"words":""}"
                     aria-live=${this._drag?"off":"polite"}
                     aria-busy=${f?"true":"false"}
                     title=${f?a.unconfirmed:c}
