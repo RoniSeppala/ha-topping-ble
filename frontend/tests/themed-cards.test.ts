@@ -759,6 +759,44 @@ describe.each([MEDIUM, EXPANDED])("PEQ of %s", (type) => {
         expect(calls(hass)).toEqual([selected("select.peq_index_control", "EQ1")]);
     });
 
+    it("shows the names of the profiles on the device, unless there is an own one", async () => {
+        const names = { EQ1: "Timeless II", EQ2: "Bright" };
+        const hass = createFullHass({ "sensor.peq_boost": { attributes: { names } } });
+        const card = await open(hass, type, { peq_names: { EQ2: "HD 650", EQ1: " " } });
+        expect(labels(card, "#peqSlotControl option")).toEqual([
+            "Timeless II (EQ1)",
+            "HD 650 (EQ2)",
+        ]);
+        await choose(card, "peqSlotControl", "EQ1");
+        expect(calls(hass)).toEqual([selected("select.peq_index_control", "EQ1")]);
+        // A new name appears with the next state, and none is kept without its slot.
+        await update(card, { "sensor.peq_boost": { attributes: { names: { EQ1: "Warm" } } } });
+        expect(labels(card, "#peqSlotControl option")[0]).toBe("Warm (EQ1)");
+        await update(card, { "sensor.peq_boost": { attributes: { names: undefined } } });
+        expect(labels(card, "#peqSlotControl option")).toEqual(["EQ1", "HD 650 (EQ2)"]);
+    });
+
+    it("shows a name from the device only as text", async () => {
+        const name = "<img src=x onerror=alert(1)>";
+        const card = await open(
+            createFullHass({ "sensor.peq_boost": { attributes: { names: { EQ1: name } } } }),
+            type,
+        );
+        expect(labels(card, "#peqSlotControl option")[0]).toBe(`${name} (EQ1)`);
+        expect(has(card, "img")).toBe(false);
+    });
+
+    it.each([[null], ["EQ1"], [["Warm"]], [{ EQ1: 5, EQ2: null }], [{ EQ1: "", EQ2: " " }], [{}]])(
+        "ignores the names %j from the device",
+        async (names) => {
+            const card = await open(
+                createFullHass({ "sensor.peq_boost": { attributes: { names } } }),
+                type,
+            );
+            expect(labels(card, "#peqSlotControl option")).toEqual(["EQ1", "EQ2"]);
+        },
+    );
+
     it("can leave an unknown slot", async () => {
         const hass = createFullHass({ "select.peq_index_control": { state: "unknown" } });
         const card = await open(hass, type);
