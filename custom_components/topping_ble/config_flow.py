@@ -36,6 +36,7 @@ from .const import (
     DEFAULT_CONNECTION_MODE,
     DEFAULT_CONTROL_ENABLED,
     DEFAULT_LOUD_CHANGES,
+    DEFAULT_MAX_PEQ_BOOST,
     DEFAULT_MONITORING_ENABLED,
     DEFAULT_POLLING_MODE,
     DOMAIN,
@@ -310,9 +311,8 @@ class ToppingOptionsFlow(OptionsFlowWithReload):
                 # Suggested rather than default values: the frontend omits a
                 # cleared field, which must unset the limit, not restore it.
                 **{probatio.Optional(key): str for key in LIMIT_KEYS},
-                probatio.Required(
-                    CONF_MAX_PEQ_BOOST, default=current[CONF_MAX_PEQ_BOOST]
-                ): NumberSelector(
+                # Without a default for the same reason: a cleared field allows no boost.
+                probatio.Optional(CONF_MAX_PEQ_BOOST): NumberSelector(
                     NumberSelectorConfig(
                         min=PEQ_BOOST_LIMITS[0],
                         max=PEQ_BOOST_LIMITS[1],
@@ -326,13 +326,20 @@ class ToppingOptionsFlow(OptionsFlowWithReload):
         schema = self.add_suggested_values_to_schema(
             schema,
             {
-                key: str(-options[key] / 2)
-                for key in LIMIT_KEYS
-                if type(options.get(key)) is int and 0 <= options[key] <= 198
+                CONF_MAX_PEQ_BOOST: current[CONF_MAX_PEQ_BOOST],
+                **{
+                    key: str(-options[key] / 2)
+                    for key in LIMIT_KEYS
+                    if type(options.get(key)) is int and 0 <= options[key] <= 198
+                },
             },
         )
         if user_input is not None:
-            updated = {**options, **user_input}
+            updated = {
+                **options,
+                CONF_MAX_PEQ_BOOST: DEFAULT_MAX_PEQ_BOOST,
+                **user_input,
+            }
             errors: dict[str, str] = {}
             for key in LIMIT_KEYS:
                 if user_input.get(key, "").strip() == "":

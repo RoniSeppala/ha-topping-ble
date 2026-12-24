@@ -21,7 +21,7 @@ Open **Settings > Devices & services > TOPPING BLE** and select the options of t
 | Device control | Off | Makes the [control entities](#controls) available |
 | Allow changes that can recall a louder level | Only while muted | See [changes that can recall a louder level](#changes-that-can-recall-a-louder-level) |
 | Maximum for each output, and for high headphone gain | −50 dB | See [volume limits](#maximum-volume-limits) |
-| Maximum PEQ boost (dB) | 0 dB | 0 to 24 dB in steps of 0.5. How much boost a [change of the PEQ filters or preamp](#change-the-peq) from Home Assistant may cause |
+| Maximum PEQ boost (dB) | 0 dB | 0 to 24 dB in steps of 0.5. An empty field means 0 dB. How much boost a [change of the PEQ filters or preamp](#change-the-peq) from Home Assistant may cause |
 
 ## Connection modes
 

@@ -1163,7 +1163,9 @@ async def test_the_option_is_shown_stored_and_used(
     flow = await hass.config_entries.options.async_init(entry.entry_id)
     schema: Any = flow["data_schema"]
     (marker,) = (key for key in schema.schema if str(key) == "max_peq_boost")
-    assert marker.default() == 0
+    # Home Assistant adds a mark to the label of a required field.
+    assert isinstance(marker, probatio.Optional)
+    assert marker.description == {"suggested_value": 0}
     assert schema.schema[marker].config | {"mode": "box"} == {
         "min": 0,
         "max": 24,
@@ -1191,6 +1193,15 @@ async def test_the_option_is_shown_stored_and_used(
     await set_preamp(hass, sensor, gain=2.5)
     with pytest.raises(HomeAssistantError, match=r"at most 2\.5 dB"):
         await set_preamp(hass, sensor, gain=2.6)
+    # A cleared field allows no boost, and does not keep the old value.
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    schema = flow["data_schema"]
+    (marker,) = (key for key in schema.schema if str(key) == "max_peq_boost")
+    assert marker.description == {"suggested_value": 2.5}
+    await hass.config_entries.options.async_configure(flow["flow_id"], values)
+    await hass.async_block_till_done()
+    await known_slot(entry, 1)
+    assert entry.options["max_peq_boost"] == 0
 
 
 async def test_the_details_are_not_recorded(
