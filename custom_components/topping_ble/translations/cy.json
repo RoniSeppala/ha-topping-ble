@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Cadarnhau TOPPING DX5 II",
+                "description": "Ychwanegu’r DX5 II gyda’r cyfeiriad Bluetooth {address}? Caewch yr ap TOPPING yn gyntaf. Dim ond statws y ddyfais y mae Home Assistant yn ei ddarllen, nes i chi alluogi “Rheoli’r ddyfais” yn y dewisiadau."
+            },
+            "user": {
+                "title": "Dewis TOPPING DX5 II",
+                "description": "Caewch yr ap TOPPING yn gyntaf. Dim ond statws y ddyfais y mae Home Assistant yn ei ddarllen, nes i chi alluogi “Rheoli’r ddyfais” yn y dewisiadau.",
+                "data": {
+                    "address": "Dyfais"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Mae’r ddyfais eisoes yn cael ei gwirio. Arhoswch eiliad a rhowch gynnig arall arni.",
+            "device_unavailable": "Nid yw’r ddyfais ar gael. Gwnewch yn siŵr ei bod ymlaen ac o fewn cyrraedd dirprwy neu addasydd Bluetooth.",
+            "incompatible_device": "Nid yw’r ddyfais hon yn ateb fel DX5 II, neu nid yw’r cysylltiad Bluetooth yn cefnogi’r negeseuon sydd eu hangen arni. Mae’r manylion yn y log dadfygio.",
+            "cannot_connect": "Nid oedd modd cysylltu, neu collwyd y cysylltiad. Gwnewch yn siŵr bod y ddyfais ymlaen ac o fewn cyrraedd, bod yr ap TOPPING wedi’i gau a bod gan eich dirprwy Bluetooth gysylltiad rhydd. Yna rhowch gynnig arall arni.",
+            "response_timeout": "Nid atebodd y ddyfais mewn pryd. Os yw wedi bod heb bŵer, cysylltwch â hi unwaith gyda’r ap TOPPING. Yna caewch yr ap, gwnewch yn siŵr bod y ddyfais o fewn cyrraedd a rhowch gynnig arall arni.",
+            "unsupported_fragmentation": "Anfonodd y ddyfais ateb nad yw’r integreiddiad hwn yn ei ddeall. Os bydd hyn yn digwydd eto, rhowch wybod amdano gyda log dadfygio.",
+            "invalid_response": "Anfonodd y ddyfais statws annilys. Rhowch gynnig arall arni. Os bydd hyn yn digwydd eto, rhowch wybod amdano gyda log dadfygio.",
+            "cleanup_failed": "Nid oedd modd cau’r cysylltiad Bluetooth. Arhoswch funud a rhowch gynnig arall arni. Os nad yw hynny’n helpu, ailgychwynnwch y dirprwy Bluetooth."
+        },
+        "abort": {
+            "no_adapters": "Nid oes addasydd Bluetooth ar gael a all greu cysylltiadau gweithredol.",
+            "no_devices": "Ni chafwyd hyd i DX5 II. Gwnewch yn siŵr ei fod ymlaen ac o fewn cyrraedd, a bod yr ap TOPPING wedi’i gau.",
+            "already_configured": "Mae’r ddyfais hon eisoes wedi’i ffurfweddu.",
+            "incompatible_device": "Nid DX5 II yw’r ddyfais.",
+            "no_connectable_path": "Ni all unrhyw ddirprwy nac addasydd Bluetooth o fewn cyrraedd gysylltu â’r ddyfais hon."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Gosodiadau",
+                "description": "Dim ond i newidiadau a wneir o Home Assistant y mae’r terfynau uchder sain yn berthnasol.",
+                "data": {
+                    "monitoring_enabled": "Monitro wedi’i alluogi",
+                    "connection_mode": "Modd cysylltu",
+                    "polling_mode": "Cyfnod diweddaru",
+                    "control_enabled": "Rheoli’r ddyfais",
+                    "loud_changes": "Caniatáu newidiadau a all adalw lefel uwch",
+                    "max_volume_hpa_se": "Uchder sain mwyaf HPA SE (dB)",
+                    "max_volume_hpa_bal": "Uchder sain mwyaf HPA BAL (dB)",
+                    "max_volume_lo_se": "Uchder sain mwyaf LO SE (dB)",
+                    "max_volume_lo_bal": "Uchder sain mwyaf LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Uchder sain mwyaf HPA SE, cynnydd uchel (dB)",
+                    "max_volume_hpa_bal_high": "Uchder sain mwyaf HPA BAL, cynnydd uchel (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Gall golygfeydd, cof uchder sain, modd yr allbwn llinell, a newidiadau mewnbwn neu allbwn gyda chof uchder sain adalw lefel ymhell uwchlaw’r un bresennol, er enghraifft -12.5 dB yn lle -90 dB. O fewn y terfynau, mae’r ddyfais yn cael ei thewi yn ystod y newid ac yn aros wedi’i thewi os yw’r lefel newydd yn uwch na’ch uchder sain mwyaf. Heb amddiffyniad, clywir y lefel newydd ar unwaith."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Rhowch werth o -99 i 0 dB mewn camau o 0.5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Cysylltiad newydd",
+                "persistent": "Cysylltiad parhaus"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 eiliad",
+                "30_seconds": "30 eiliad",
+                "60_seconds": "60 eiliad"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Dim ond tra bod y ddyfais wedi’i thewi",
+                "limits": "Unrhyw bryd, o fewn y terfynau uchder sain",
+                "any": "Unrhyw bryd, heb amddiffyniad"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Gosod y dewisiadau sydd wedi’u galluogi",
+            "description": "Yn gosod pa fewnbynnau, allbynnau, hidlyddion PCM, slotiau PEQ neu ragosodiadau crossfeed y mae’r DX5 II yn eu cynnig. Targedwch un o’i synwyryddion ar gyfer dewisiadau sydd wedi’u galluogi. Rhaid i “Rheoli’r ddyfais” fod ymlaen, a rhaid i’r dewis sydd mewn defnydd aros wedi’i alluogi.",
+            "fields": {
+                "choices": {
+                    "name": "Dewisiadau",
+                    "description": "Yr holl ddewisiadau sydd i’w galluogi. Mae pob dewis arall o’r synhwyrydd a dargedwyd yn cael ei analluogi. Defnyddiwch ddewisiadau’r synhwyrydd hwnnw’n unig, sydd wedi’u rhestru yn ei briodoledd “choices”."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Rheoli tewi"},
+            "power_control": {"name": "Rheoli pŵer"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Teclyn rheoli o bell"},
+            "input_options_control": {"name": "Mewnbwn wedi’i alluogi: {choice}"},
+            "output_options_control": {"name": "Allbwn wedi’i alluogi: {choice}"},
+            "pcm_options_control": {"name": "Hidlydd PCM wedi’i alluogi: {choice}"},
+            "peq_options_control": {"name": "Slot PEQ wedi’i alluogi: {choice}"},
+            "crossfeed_options_control": {"name": "Rhagosodiad crossfeed wedi’i alluogi: {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Rheoli uchder sain"},
+            "balance_control": {"name": "Cydbwysedd"}
+        },
+        "select": {
+            "input_control": {"name": "Rheoli mewnbwn"},
+            "output_control": {"name": "Rheoli allbwn"},
+            "brightness_type_control": {
+                "name": "Disgleirdeb y sgrin",
+                "state": {
+                    "low": "Isel",
+                    "medium": "Canolig",
+                    "high": "Uchel"
+                }
+            },
+            "filter_control": {
+                "name": "Hidlydd PCM",
+                "state": {
+                    "f_1": "F-1: Gwedd leiaf (rhagosodedig)",
+                    "f_2": "F-2: Gwedd linol, roll-off cyflym, apodizing",
+                    "f_3": "F-3: Gwedd linol, roll-off cyflym",
+                    "f_4": "F-4: Gwedd linol, roll-off cyflym, crychdon isel",
+                    "f_5": "F-5: Gwedd linol, roll-off araf",
+                    "f_6": "F-6: Gwedd leiaf, roll-off cyflym",
+                    "f_7": "F-7: Gwedd leiaf, roll-off araf",
+                    "f_8": "F-8: Gwedd leiaf, roll-off araf, gwasgariad isel"
+                }
+            },
+            "display_mode_control": {
+                "name": "Modd y sgrin",
+                "state": {
+                    "normal": "Arferol",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Thema’r sgrin",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oren",
+                    "peru": "Peru",
+                    "pea_green": "Gwyrdd pys",
+                    "dark_khaki": "Caci tywyll",
+                    "rosy_brown": "Brown rhosliw",
+                    "blue": "Glas",
+                    "purple_magic": "Hud porffor",
+                    "white": "Gwyn"
+                }
+            },
+            "polarity_control": {
+                "name": "Polaredd",
+                "state": {
+                    "normal": "Arferol",
+                    "inverted": "Gwrthdro"
+                }
+            },
+            "vu_meter_level_control": {"name": "Lefel gyfeirio’r mesurydd VU"},
+            "vu_display_mode_control": {
+                "name": "Arddangosiad y mesurydd VU",
+                "state": {
+                    "all_on": "Popeth ymlaen",
+                    "normal_page": "Tudalen arferol",
+                    "fft_page": "Tudalen FFT",
+                    "all_off": "Popeth i ffwrdd"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Oedi cyn pylu’r sgrin",
+                "state": {
+                    "never": "Byth",
+                    "10_seconds": "10 eiliad",
+                    "30_seconds": "30 eiliad",
+                    "60_seconds": "60 eiliad"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Arddull pylu’r sgrin",
+                "state": {
+                    "show_input_only": "Dangos y mewnbwn yn unig",
+                    "completely_off": "I ffwrdd yn llwyr"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Cynnydd y clustffonau",
+                "state": {
+                    "low": "Isel",
+                    "high": "Uchel"
+                }
+            },
+            "step_control": {"name": "Rheoli cam uchder sain"},
+            "peq_index_control": {"name": "Slot PEQ"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "I ffwrdd",
+                    "c_presets": "Rhagosodiadau C",
+                    "s_presets": "Rhagosodiadau S"
+                }
+            },
+            "convolution_control": {
+                "name": "Rhagosodiad C crossfeed",
+                "state": {
+                    "c1": "C1: Ystafell fach",
+                    "c2": "C2: Stiwdio"
+                }
+            },
+            "simple_control": {
+                "name": "Rhagosodiad S crossfeed",
+                "state": {
+                    "s1": "S1: Wedi’i wella",
+                    "s2": "S2: bs2b, rhagosodedig",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Sain Bluetooth",
+                "state": {
+                    "off": "I ffwrdd",
+                    "on": "Ymlaen",
+                    "bluetooth_input_only": "Mewnbwn Bluetooth yn unig"
+                }
+            },
+            "usb_mode_control": {"name": "Modd USB"},
+            "power_trigger_control": {
+                "name": "Cychwynnydd pŵer",
+                "state": {
+                    "signal": "Signal",
+                    "12v": "12V",
+                    "off": "I ffwrdd"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Allbwn cychwynnydd",
+                "state": {
+                    "follow_power": "Dilyn y pŵer",
+                    "follow_line_out": "Dilyn yr allbwn llinell"
+                }
+            },
+            "language_control": {
+                "name": "Iaith y sgrin",
+                "state": {
+                    "english": "Saesneg",
+                    "simplified_chinese": "Tsieinëeg symledig",
+                    "japanese": "Japaneeg",
+                    "traditional_chinese": "Tsieinëeg traddodiadol"
+                }
+            },
+            "input_option_control": {
+                "name": "Newid mewnbwn",
+                "state": {
+                    "auto_detect": "Canfod yn awtomatig",
+                    "manual_selection": "Dewis â llaw"
+                }
+            },
+            "spdif_select_control": {"name": "Mewnbwn S/PDIF"},
+            "remote_mute_control": {
+                "name": "Tewi â’r teclyn rheoli o bell",
+                "state": {
+                    "device_mute": "Tewi’r ddyfais",
+                    "input_based": "Yn ôl y mewnbwn"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Swyddogaeth gwasgu’r bwlyn",
+                "state": {
+                    "input_select": "Dewis mewnbwn",
+                    "output_select": "Dewis allbwn",
+                    "home": "Prif dudalen",
+                    "brightness": "Disgleirdeb",
+                    "dim_screen": "Pylu’r sgrin",
+                    "mute": "Tewi",
+                    "peq": "PEQ",
+                    "power_trigger": "Cychwynnydd pŵer",
+                    "pcm_filter": "Hidlydd PCM",
+                    "gain": "Cynnydd",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Chwarae/oedi",
+                    "previous_track": "Trac blaenorol"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Swyddogaeth gwasgu’r bwlyn ddwywaith",
+                "state": {
+                    "input_select": "Dewis mewnbwn",
+                    "output_select": "Dewis allbwn",
+                    "home": "Prif dudalen",
+                    "brightness": "Disgleirdeb",
+                    "dim_screen": "Pylu’r sgrin",
+                    "mute": "Tewi",
+                    "peq": "PEQ",
+                    "power_trigger": "Cychwynnydd pŵer",
+                    "pcm_filter": "Hidlydd PCM",
+                    "gain": "Cynnydd",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Chwarae/oedi",
+                    "previous_track": "Trac blaenorol"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Swyddogaeth botwm A y teclyn rheoli o bell",
+                "state": {
+                    "input_select": "Dewis mewnbwn",
+                    "output_select": "Dewis allbwn",
+                    "home": "Prif dudalen",
+                    "brightness": "Disgleirdeb",
+                    "dim_screen": "Pylu’r sgrin",
+                    "mute": "Tewi",
+                    "peq": "PEQ",
+                    "power_trigger": "Cychwynnydd pŵer",
+                    "pcm_filter": "Hidlydd PCM",
+                    "gain": "Cynnydd",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Chwarae/oedi",
+                    "previous_track": "Trac blaenorol"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Swyddogaeth botwm B y teclyn rheoli o bell",
+                "state": {
+                    "input_select": "Dewis mewnbwn",
+                    "output_select": "Dewis allbwn",
+                    "home": "Prif dudalen",
+                    "brightness": "Disgleirdeb",
+                    "dim_screen": "Pylu’r sgrin",
+                    "mute": "Tewi",
+                    "peq": "PEQ",
+                    "power_trigger": "Cychwynnydd pŵer",
+                    "pcm_filter": "Hidlydd PCM",
+                    "gain": "Cynnydd",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Chwarae/oedi",
+                    "previous_track": "Trac blaenorol"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Rheoli cof uchder sain",
+                "state": {
+                    "follow_input": "Dilyn y mewnbwn",
+                    "follow_output": "Dilyn yr allbwn",
+                    "disabled": "Wedi’i analluogi"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "Cof PEQ",
+                "state": {
+                    "follow_input": "Dilyn y mewnbwn",
+                    "follow_output": "Dilyn yr allbwn",
+                    "disabled": "Wedi’i analluogi"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Cof crossfeed",
+                "state": {
+                    "follow_input": "Dilyn y mewnbwn",
+                    "follow_output": "Dilyn yr allbwn",
+                    "disabled": "Wedi’i analluogi"
+                }
+            },
+            "mode_control": {
+                "name": "Modd yr allbwn llinell",
+                "state": {
+                    "preamp": "Rhagfwyhadur",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Nôl y statws"},
+            "reconnect": {"name": "Ailgysylltu"},
+            "scene_c1": {"name": "Adalw golygfa C1"},
+            "scene_c2": {"name": "Adalw golygfa C2"},
+            "button_a": {"name": "Gwasgu botwm A y teclyn rheoli o bell"},
+            "button_b": {"name": "Gwasgu botwm B y teclyn rheoli o bell"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Pŵer"},
+            "mute": {"name": "Wedi’i thewi"}
+        },
+        "sensor": {
+            "volume": {"name": "Uchder sain"},
+            "headphone_gain": {
+                "name": "Cynnydd y clustffonau",
+                "state": {
+                    "low": "Isel",
+                    "high": "Uchel"
+                }
+            },
+            "volume_raw": {"name": "Uchder sain (gwerth crai)"},
+            "input": {"name": "Mewnbwn"},
+            "input_code_raw": {"name": "Cod mewnbwn (gwerth crai)"},
+            "output": {"name": "Allbwn"},
+            "output_code_raw": {"name": "Cod allbwn (gwerth crai)"},
+            "headphone_gain_code_raw": {"name": "Cod cynnydd y clustffonau (gwerth crai)"},
+            "volume_step": {"name": "Cam uchder sain"},
+            "volume_memory": {
+                "name": "Cof uchder sain",
+                "state": {
+                    "follow_input": "Dilyn y mewnbwn",
+                    "follow_output": "Dilyn yr allbwn",
+                    "disabled": "Wedi’i analluogi"
+                }
+            },
+            "output_mode": {
+                "name": "Modd allbwn",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Mewnbynnau wedi’u galluogi",
+                "state": {
+                    "none": "Dim"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Allbynnau wedi’u galluogi",
+                "state": {
+                    "none": "Dim"
+                }
+            },
+            "enabled_filters": {
+                "name": "Hidlyddion PCM wedi’u galluogi",
+                "state": {
+                    "none": "Dim"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Slotiau PEQ wedi’u galluogi",
+                "state": {
+                    "none": "Dim"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Rhagosodiadau crossfeed wedi’u galluogi",
+                "state": {
+                    "none": "Dim"
+                }
+            },
+            "sampling_rate": {"name": "Cyfradd samplu"},
+            "peq_boost": {"name": "Hwb mwyaf y PEQ"},
+            "control_state": {
+                "name": "Cyflwr rheoli",
+                "state": {
+                    "available": "Ar gael",
+                    "disabled": "Wedi’i ddiffodd yn y dewisiadau",
+                    "no_connection": "Dim cysylltiad",
+                    "confirming": "Yn aros am gadarnhad",
+                    "standby": "Modd segur",
+                    "unsupported_firmware": "Cadarnwedd heb ei brofi",
+                    "unsupported_setting": "Gosodiad heb ei gefnogi"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "Galluogi aptX",
+                "state": {
+                    "off": "I ffwrdd",
+                    "on": "Ymlaen"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Galluogi sain Bluetooth",
+                "state": {
+                    "off": "I ffwrdd",
+                    "on": "Ymlaen",
+                    "bluetooth_input_only": "Mewnbwn Bluetooth yn unig"
+                }
+            },
+            "balance_raw": {"name": "Cydbwysedd (gwerth crai)"},
+            "brightness_type_raw": {
+                "name": "Math o ddisgleirdeb",
+                "state": {
+                    "low": "Isel",
+                    "medium": "Canolig",
+                    "high": "Uchel"
+                }
+            },
+            "bt_version_raw": {"name": "Fersiwn BT (gwerth crai)"},
+            "convolution_raw": {
+                "name": "Convolution",
+                "state": {
+                    "c1": "C1: Ystafell fach",
+                    "c2": "C2: Stiwdio"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Modd cof crossfeed",
+                "state": {
+                    "follow_input": "Dilyn y mewnbwn",
+                    "follow_output": "Dilyn yr allbwn",
+                    "disabled": "Wedi’i analluogi"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Dewisiadau crossfeed (gwerth crai)"},
+            "crossfeed_type_raw": {
+                "name": "Math o crossfeed",
+                "state": {
+                    "off": "I ffwrdd",
+                    "c_presets": "Rhagosodiadau C",
+                    "s_presets": "Rhagosodiadau S"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Sensitifrwydd canfod DC (gwerth crai)"},
+            "dim_screen_timeout_raw": {
+                "name": "Terfyn amser pylu’r sgrin",
+                "state": {
+                    "never": "Byth",
+                    "10_seconds": "10 eiliad",
+                    "30_seconds": "30 eiliad",
+                    "60_seconds": "60 eiliad"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Math o bylu sgrin",
+                "state": {
+                    "show_input_only": "Dangos y mewnbwn yn unig",
+                    "completely_off": "I ffwrdd yn llwyr"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Modd y sgrin",
+                "state": {
+                    "normal": "Arferol",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Hidlydd",
+                "state": {
+                    "f_1": "F-1: Gwedd leiaf (rhagosodedig)",
+                    "f_2": "F-2: Gwedd linol, roll-off cyflym, apodizing",
+                    "f_3": "F-3: Gwedd linol, roll-off cyflym",
+                    "f_4": "F-4: Gwedd linol, roll-off cyflym, crychdon isel",
+                    "f_5": "F-5: Gwedd linol, roll-off araf",
+                    "f_6": "F-6: Gwedd leiaf, roll-off cyflym",
+                    "f_7": "F-7: Gwedd leiaf, roll-off araf",
+                    "f_8": "F-8: Gwedd leiaf, roll-off araf, gwasgariad isel"
+                }
+            },
+            "input_option_raw": {
+                "name": "Dull dewis mewnbwn",
+                "state": {
+                    "auto_detect": "Canfod yn awtomatig",
+                    "manual_selection": "Dewis â llaw"
+                }
+            },
+            "input_options_raw": {"name": "Dewisiadau mewnbwn (gwerth crai)"},
+            "language_raw": {
+                "name": "Iaith",
+                "state": {
+                    "english": "Saesneg",
+                    "simplified_chinese": "Tsieinëeg symledig",
+                    "japanese": "Japaneeg",
+                    "traditional_chinese": "Tsieinëeg traddodiadol"
+                }
+            },
+            "mcu_version_raw": {"name": "Fersiwn MCU (gwerth crai)"},
+            "mode_raw": {"name": "Modd (gwerth crai)"},
+            "multifunction_double_key_raw": {
+                "name": "Botwm amlswyddogaeth, gwasgu ddwywaith",
+                "state": {
+                    "input_select": "Dewis mewnbwn",
+                    "output_select": "Dewis allbwn",
+                    "home": "Prif dudalen",
+                    "brightness": "Disgleirdeb",
+                    "dim_screen": "Pylu’r sgrin",
+                    "mute": "Tewi",
+                    "peq": "PEQ",
+                    "power_trigger": "Cychwynnydd pŵer",
+                    "pcm_filter": "Hidlydd PCM",
+                    "gain": "Cynnydd",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Chwarae/oedi",
+                    "previous_track": "Trac blaenorol"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Botwm amlswyddogaeth",
+                "state": {
+                    "input_select": "Dewis mewnbwn",
+                    "output_select": "Dewis allbwn",
+                    "home": "Prif dudalen",
+                    "brightness": "Disgleirdeb",
+                    "dim_screen": "Pylu’r sgrin",
+                    "mute": "Tewi",
+                    "peq": "PEQ",
+                    "power_trigger": "Cychwynnydd pŵer",
+                    "pcm_filter": "Hidlydd PCM",
+                    "gain": "Cynnydd",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Chwarae/oedi",
+                    "previous_track": "Trac blaenorol"
+                }
+            },
+            "output_options_raw": {"name": "Dewisiadau allbwn (gwerth crai)"},
+            "pcm_options_raw": {"name": "Dewisiadau PCM (gwerth crai)"},
+            "peq_memory_mode_raw": {
+                "name": "Modd cof PEQ",
+                "state": {
+                    "follow_input": "Dilyn y mewnbwn",
+                    "follow_output": "Dilyn yr allbwn",
+                    "disabled": "Wedi’i analluogi"
+                }
+            },
+            "peq_options_raw": {"name": "Dewisiadau PEQ (gwerth crai)"},
+            "polarity_raw": {
+                "name": "Polaredd",
+                "state": {
+                    "normal": "Arferol",
+                    "inverted": "Gwrthdro"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Cychwynnydd pŵer",
+                "state": {
+                    "signal": "Signal",
+                    "12v": "12V",
+                    "off": "I ffwrdd"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Teclyn rheoli o bell: swyddogaeth botwm A",
+                "state": {
+                    "input_select": "Dewis mewnbwn",
+                    "output_select": "Dewis allbwn",
+                    "home": "Prif dudalen",
+                    "brightness": "Disgleirdeb",
+                    "dim_screen": "Pylu’r sgrin",
+                    "mute": "Tewi",
+                    "peq": "PEQ",
+                    "power_trigger": "Cychwynnydd pŵer",
+                    "pcm_filter": "Hidlydd PCM",
+                    "gain": "Cynnydd",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Chwarae/oedi",
+                    "previous_track": "Trac blaenorol"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Teclyn rheoli o bell: swyddogaeth botwm B",
+                "state": {
+                    "input_select": "Dewis mewnbwn",
+                    "output_select": "Dewis allbwn",
+                    "home": "Prif dudalen",
+                    "brightness": "Disgleirdeb",
+                    "dim_screen": "Pylu’r sgrin",
+                    "mute": "Tewi",
+                    "peq": "PEQ",
+                    "power_trigger": "Cychwynnydd pŵer",
+                    "pcm_filter": "Hidlydd PCM",
+                    "gain": "Cynnydd",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Chwarae/oedi",
+                    "previous_track": "Trac blaenorol"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Galluogi’r teclyn rheoli o bell",
+                "state": {
+                    "off": "I ffwrdd",
+                    "on": "Ymlaen"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Tewi â’r teclyn rheoli o bell",
+                "state": {
+                    "device_mute": "Tewi’r ddyfais",
+                    "input_based": "Yn ôl y mewnbwn"
+                }
+            },
+            "sampling_raw": {"name": "Samplu (gwerth crai)"},
+            "simple_raw": {
+                "name": "Syml",
+                "state": {
+                    "s1": "S1: Wedi’i wella",
+                    "s2": "S2: bs2b, rhagosodedig",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "Dewis S/PDIF"},
+            "step_raw": {"name": "Cam (gwerth crai)"},
+            "theme_raw": {
+                "name": "Thema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oren",
+                    "peru": "Peru",
+                    "pea_green": "Gwyrdd pys",
+                    "dark_khaki": "Caci tywyll",
+                    "rosy_brown": "Brown rhosliw",
+                    "blue": "Glas",
+                    "purple_magic": "Hud porffor",
+                    "white": "Gwyn"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Cychwynnydd allan",
+                "state": {
+                    "follow_power": "Dilyn y pŵer",
+                    "follow_line_out": "Dilyn yr allbwn llinell"
+                }
+            },
+            "usb_mode_raw": {"name": "Modd USB"},
+            "volume_memory_mode_raw": {"name": "Modd cof uchder sain (gwerth crai)"},
+            "vu_display_mode_raw": {
+                "name": "Modd arddangos VU",
+                "state": {
+                    "all_on": "Popeth ymlaen",
+                    "normal_page": "Tudalen arferol",
+                    "fft_page": "Tudalen FFT",
+                    "all_off": "Popeth i ffwrdd"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Lefel y mesurydd VU"},
+            "xmos_version_raw": {"name": "Fersiwn XMOS (gwerth crai)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Mae gweithred reoli arall ar waith ({code})"},
+        "active_request": {"message": "Mae cais statws arall ar waith ({code})"},
+        "active_route_disabled": {"message": "Mae’r llwybr gweithredol wedi’i analluogi: {field}"},
+        "active_transaction": {"message": "Mae trafodiad arall ar waith ({code})"},
+        "also_cleanup_failed": {"message": "{error}; methwyd â glanhau’r cysylltiad (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Nodweddion rheoli ar goll neu’n amwys ({code})"},
+        "authorisation_ended": {"message": "Daeth yr awdurdodiad rheoli i ben ({code})"},
+        "balance_step": {"message": "Defnyddiwch werthoedd mewn camau o 0.5 dB, o -9.5 i 9.5"},
+        "button_changed": {"message": "Mae swyddogaeth y botwm hwn wedi newid"},
+        "c_presets_inactive": {"message": "Nid yw’r rhagosodiadau C yn weithredol"},
+        "characteristic_properties": {"message": "Priodweddau nodwedd heb eu cefnogi ({code})"},
+        "choice_in_use": {"message": "Ni ellir analluogi’r dewis sydd mewn defnydd; newidiwch ef yn gyntaf"},
+        "choice_in_use_unknown": {"message": "Nid yw’r dewis sydd mewn defnydd yn hysbys, felly ni ellir analluogi unrhyw un"},
+        "cleanup_failed": {"message": "Methwyd â glanhau’r cysylltiad ({code})"},
+        "configure_both_limits": {"message": "Ffurfweddwch derfynau uchder sain y ddau allbwn"},
+        "configure_high_gain_limit": {"message": "Ffurfweddwch derfyn uchder sain yr allbwn gweithredol ar gyfer cynnydd uchel"},
+        "configure_limit": {"message": "Ffurfweddwch derfyn uchder sain yr allbwn gweithredol"},
+        "configure_output_limit": {"message": "Ffurfweddwch y terfyn uchder sain ar gyfer {output}"},
+        "control_busy": {"message": "Nid yw rheoli’r ddyfais ar gael, neu mae’n brysur"},
+        "control_cancelled": {"message": "Canslwyd y cais rheoli"},
+        "control_expired": {"message": "Mae’r cais i reoli’r ddyfais wedi dod i ben"},
+        "control_in_progress": {"message": "Mae cais arall i reoli’r ddyfais ar waith"},
+        "control_unavailable": {"message": "Nid yw rheoli’r ddyfais ar gael"},
+        "dac_action": {"message": "Nid yw’r weithred hon wedi’i gwirio yn y modd DAC sefydlog"},
+        "dac_configuration": {"message": "Ffurfweddiad rheoli heb ei gefnogi yn y modd DAC sefydlog"},
+        "dac_input_change": {"message": "Nid yw’r newid mewnbwn DAC hwn wedi’i wirio"},
+        "dac_limits": {"message": "Ar gyfer y modd DAC, mae angen terfyn o 0 dB ar yr allbynnau llinell a chydbwysedd wedi’i ganoli"},
+        "dac_output": {"message": "Allbwn heb ei gefnogi yn y modd DAC sefydlog"},
+        "dac_output_change": {"message": "Nid yw’r newid allbwn DAC hwn wedi’i wirio"},
+        "dac_requirements": {"message": "Ar gyfer y modd DAC, mae angen mewnbwn USB neu OPT, allbwn llinell cytbwys, cynnydd isel, camau o 0.5 dB a chof uchder sain wedi’i analluogi"},
+        "dac_setting": {"message": "Nid yw newid y gosodiad hwn yn y modd DAC sefydlog wedi’i wirio"},
+        "dac_volume": {"message": "Nid oes rheolaeth uchder sain ar allbwn DAC sefydlog"},
+        "device_changed": {"message": "Mae’r ddyfais wedi newid ers y cais"},
+        "device_disconnected": {"message": "Mae’r ddyfais wedi’i datgysylltu ({code})"},
+        "device_unavailable": {"message": "Nid yw’r ddyfais ar gael ({code})"},
+        "dropped": {"message": "Heb ei anfon, oherwydd i’r newid o’i flaen fethu"},
+        "enabled_choices_unknown": {"message": "Nid yw’r dewisiadau sydd wedi’u galluogi yn hysbys"},
+        "entry_stopping": {"message": "Mae cofnod y ddyfais yn stopio"},
+        "expired_before_sending": {"message": "Daeth y cais i ben cyn ei anfon, oherwydd i’r cysylltiad gymryd gormod o amser. Ni newidiwyd dim"},
+        "high_gain_routing": {"message": "Nid yw llwybro gyda chynnydd uchel a chof uchder sain wedi’i wirio"},
+        "inconsistent_identity": {"message": "Mae hunaniaeth y ddyfais a ffurfweddwyd yn anghyson"},
+        "input_after_dac": {"message": "Ar ôl y modd DAC, gallai newid mewnbwn awtomatig adalw uchder sain uwch"},
+        "input_volume_memory": {"message": "Mae’r cof uchder sain yn dilyn y mewnbwn tra bod y ddyfais yn newid mewnbynnau’n awtomatig, a allai adalw uchder sain uwch"},
+        "invalid_response": {"message": "Ateb annilys gan y ddyfais ({code})"},
+        "invalid_volume": {"message": "Uchder sain annilys"},
+        "keeps_mute": {"message": "Gofynnwyd am dewi"},
+        "last_choice": {"message": "Rhaid i un dewis o leiaf o {entity_id} aros wedi’i alluogi"},
+        "limit_exceeded": {"message": "Mae’r uchder sain y gofynnwyd amdano yn uwch na’r uchder sain mwyaf a ffurfweddwyd"},
+        "loud_change": {"message": "Gall y newid hwn adalw lefel uwch: rhaid tewi’r ddyfais yn gyntaf, neu newid pryd y caniateir newidiadau o’r fath yn newisiadau’r integreiddiad"},
+        "maybe_still_muted": {"message": "Efallai fod y ddyfais yn dal wedi’i thewi: {error}"},
+        "missing_address": {"message": "Mae cyfeiriad y ddyfais a ffurfweddwyd ar goll"},
+        "missing_service": {"message": "Gwasanaeth rheoli ar goll ({code})"},
+        "monitoring_failed": {"message": "Methodd y monitro parhaus ({code})"},
+        "mute_blocks_volume": {"message": "Gofynnwyd am dewi, felly ni all yr uchder sain newid"},
+        "mute_or_standby_requested": {"message": "Gofynnwyd am dewi neu am y modd segur ({code})"},
+        "mute_requested": {"message": "Gofynnwyd am dewi, felly nid anfonwyd y newid hwn"},
+        "muted_routing": {"message": "Nid yw llwybro tra bod y ddyfais wedi’i thewi wedi’i wirio ar gyfer y ffurfweddiad hwn"},
+        "muted_wake": {"message": "Nid yw deffro’r ddyfais tra ei bod wedi’i thewi wedi’i wirio ar gyfer y ffurfweddiad hwn"},
+        "no_choices": {"message": "Nid oes gan {entity_id} ddewisiadau i’w galluogi; dewiswch un o’r synwyryddion ar gyfer y mewnbynnau, allbynnau, hidlyddion PCM, slotiau PEQ neu ragosodiadau crossfeed sydd wedi’u galluogi"},
+        "no_session": {"message": "Dim sesiwn barod ({code})"},
+        "operation_cancelled": {"message": "Canslwyd y gweithrediad Bluetooth ({code})"},
+        "previous_cleanup_failed": {"message": "Methwyd â glanhau’r cysylltiad blaenorol ({code})"},
+        "reconciliation_pending": {"message": "Yn aros i gysoni’r cyflwr ({code})"},
+        "response_timeout": {"message": "Nid atebodd y ddyfais mewn pryd ({code})"},
+        "retrieval_active": {"message": "Mae’r statws yn dal i gael ei nôl ({code})"},
+        "route_disabled": {"message": "Mae’r llwybr y gofynnwyd amdano wedi’i analluogi"},
+        "route_volume_memory": {"message": "Mae’n bosibl y bydd uchder sain neu gynnydd y llwybr newydd yn cael ei adalw o’r cof"},
+        "s_presets_inactive": {"message": "Nid yw’r rhagosodiadau S yn weithredol"},
+        "safety_status_expired": {"message": "Mae’r statws diogelwch ar gyfer rheoli wedi dod i ben ({code})"},
+        "session_changed": {"message": "Mae’r sesiwn wedi newid ({code})"},
+        "session_ended": {"message": "Daeth y sesiwn Bluetooth i ben ({code})"},
+        "session_lost": {"message": "Collwyd y sesiwn gychwynnol ({code})"},
+        "setting_under_mute": {"message": "Nid yw newid y gosodiad hwn tra bod y ddyfais wedi’i thewi wedi’i wirio"},
+        "standby_requested": {"message": "Heb ei anfon, gan y gofynnwyd am y modd segur"},
+        "status_deadline": {"message": "Aeth y terfyn amser ar gyfer y statws cychwynnol heibio ({code})"},
+        "status_retrieval_active": {"message": "Mae’r statws yn dal i gael ei nôl"},
+        "stays_muted": {"message": "Mae’r ddyfais yn aros wedi’i thewi: {error}"},
+        "too_many_waiting": {"message": "Mae gormod o newidiadau’n aros"},
+        "transaction_failed": {"message": "Methodd y trafodiad Bluetooth ({code})"},
+        "transition_not_confirmed": {"message": "Ni chadarnhawyd y newid pŵer ({code})"},
+        "unexpected_model": {"message": "Model dyfais annisgwyl ({code})"},
+        "unexpected_setting": {"message": "Gosodiad rheoli annisgwyl: {field} (gwerth disgwyliedig: {expected}, gwerth a adroddwyd: {reported})"},
+        "unknown_button_function": {"message": "Nid yw swyddogaeth y botwm hwn yn hysbys"},
+        "unknown_choice": {"message": "Nid yw {unknown} yn un o ddewisiadau {entity_id}; defnyddiwch {choices}"},
+        "unknown_level": {"message": "Nid yw’n hysbys beth fydd y lefel wedyn"},
+        "unknown_option": {"message": "Nid yw {option} yn un o ddewisiadau {entity_id}"},
+        "unknown_routes": {"message": "Nid yw’r dewisiadau llwybro sydd wedi’u galluogi yn hysbys"},
+        "unknown_setting": {"message": "Nid yw’r gosodiad presennol yn hysbys"},
+        "unknown_volume": {"message": "Nid yw’r uchder sain neu’r cam uchder sain yn hysbys"},
+        "unknown_volume_step": {"message": "Nid yw’r cam uchder sain yn hysbys"},
+        "unsupported_request": {"message": "Gorchymyn neu werth heb ei gefnogi"},
+        "unsupported_setting": {"message": "Gosodiad rheoli heb ei gefnogi: {field}"},
+        "verification_failed": {"message": "Methwyd â gwirio’r rheoli ({code})"},
+        "volume_between_steps": {"message": "Mae’r uchder sain presennol rhwng dau gam o 1 dB; addaswch ef yn gyntaf"},
+        "volume_expired": {"message": "Mae’r cais uchder sain wedi dod i ben"},
+        "volume_invalidated": {"message": "Nid yw’r cais uchder sain yn ddilys mwyach"},
+        "volume_not_numeric": {"message": "Rhaid i’r uchder sain fod yn rhif"},
+        "volume_outside_step": {"message": "Uchder sain y tu allan i’r ystod ar gyfer camau o 1 dB"},
+        "volume_range": {"message": "Defnyddiwch werthoedd mewn camau o 0.5 dB, o -99 i 0"},
+        "volume_step_mismatch": {"message": "Nid yw’r gwerth targed yn cyfateb i gam uchder sain y ddyfais"},
+        "volume_under_mute": {"message": "Gall addasu’r uchder sain tra bod y ddyfais wedi’i thewi droi’r sain yn ôl ymlaen"},
+        "volume_unmeasured": {"message": "Uchder sain y tu allan i’r ystod a fesurwyd"},
+        "write_capacity": {"message": "Capasiti ysgrifennu annigonol ({code})"},
+        "wrong_device": {"message": "Nid y ddyfais sydd wedi’i chysylltu yw’r un a ddewiswyd ({code})"}
+    }
+}
