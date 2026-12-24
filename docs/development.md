@@ -119,6 +119,18 @@ Every direct dependency in `frontend/package.json` has an exact version, and `fr
 
 `npm audit` queries an external vulnerability database and is advisory. Handle findings in the same way as those of `uv audit`. Only Lit is part of the bundle. The other packages are development tools.
 
+### Rules for the cards
+
+One TypeScript and Lit source and one committed bundle, served by the integration, so that one installation and one release cover both ([#67](https://github.com/RoniSeppala/ha-topping-ble/issues/67)). npm needs no tool beyond Node, and esbuild is the only bundler. The address of the bundle ends with the version from `manifest.json`, so preparing a release needs no rebuild.
+
+These apply to every change of a card, because a card must never make the sound louder by itself:
+
+- The card calls only the standard services of the existing entities (switch, number, select, button) and the action for the [enabled choices](usage.md#enabled-choices), and relies only on the [documented keys and attributes](usage.md#what-dashboards-can-rely-on). Checks of firmware, limits, volume step and outdated values stay in the integration.
+- Controls follow the state of their entity, and show a requested value as unconfirmed while the attribute `pending` is true. An unavailable or unknown entity is shown as such and offers no action, with the reason from **Control state**.
+- The volume range, step and maximum come from `min`, `max`, `step` and `effective_maximum_db` of the entity, never from the settings of the card.
+- Volume is sent on release or an explicit step press, not while dragging.
+- A card is set up by its device, with [no entity overrides](roadmap.md#settled-decisions).
+
 ### Browser test
 
 `frontend/e2e/run.sh` starts the Home Assistant container of the targeted version with the integration, an invented device address and paused monitoring, so it needs no Bluetooth. Playwright then adds and operates the committed card in Chromium, Firefox and WebKit. Build the card first.
