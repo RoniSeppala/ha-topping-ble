@@ -11,6 +11,9 @@
                 "description": "Schließe zuerst die TOPPING-App. Home Assistant liest nur den Status des Geräts, bis du in den Optionen die Gerätesteuerung aktivierst.",
                 "data": {
                     "address": "Gerät"
+                },
+                "data_description": {
+                    "address": "Alle DX5 II, die Home Assistant gerade über Bluetooth erreichen kann, mit ihrer Bluetooth-Adresse."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maximum für HPA BAL, hohe Verstärkung (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Szenen, der Lautstärkespeicher, der Line-Out-Modus sowie Eingangs- oder Ausgangswechsel mit Lautstärkespeicher können einen Pegel abrufen, der weit über dem aktuellen liegt, zum Beispiel -12,5 dB statt -90 dB. Innerhalb der Grenzen wird das Gerät während der Änderung stummgeschaltet und bleibt stummgeschaltet, wenn der neue Pegel über deinem Maximum liegt. Ohne Schutz ist der neue Pegel sofort zu hören."
+                    "monitoring_enabled": "Wenn diese Option ausgeschaltet ist, ist die Bluetooth-Verbindung frei, zum Beispiel für die TOPPING-App, und alle Entitäten sind nicht verfügbar.",
+                    "connection_mode": "„Dauerhafte Verbindung“ zeigt die meisten Änderungen sofort an und reagiert schneller, aber die TOPPING-App kann sich dann möglicherweise nicht verbinden. „Jeweils neue Verbindung“ verbindet sich nur, um den Status zu lesen oder etwas zu ändern.",
+                    "polling_mode": "Wie oft Home Assistant den vollständigen Status des Geräts liest.",
+                    "control_enabled": "Erlaubt Home Assistant, die Einstellungen des Geräts zu ändern. Wenn diese Option ausgeschaltet ist, liest Home Assistant nur den Status.",
+                    "loud_changes": "Szenen, der Lautstärkespeicher, der Line-Out-Modus sowie Eingangs- oder Ausgangswechsel mit Lautstärkespeicher können einen Pegel abrufen, der weit über dem aktuellen liegt, zum Beispiel -12,5 dB statt -90 dB. Innerhalb der Grenzen wird das Gerät während der Änderung stummgeschaltet und bleibt stummgeschaltet, wenn der neue Pegel über deinem Maximum liegt. Ohne Schutz ist der neue Pegel sofort zu hören.",
+                    "max_volume_hpa_se": "Die höchste Lautstärke, die Home Assistant an diesem Ausgang einstellen darf, solange die Kopfhörerverstärkung niedrig ist. Wenn dieses Feld leer ist, kann Home Assistant die Lautstärke nur verringern.",
+                    "max_volume_hpa_bal": "Die höchste Lautstärke, die Home Assistant an diesem Ausgang einstellen darf, solange die Kopfhörerverstärkung niedrig ist. Wenn dieses Feld leer ist, kann Home Assistant die Lautstärke nur verringern.",
+                    "max_volume_lo_se": "Die höchste Lautstärke, die Home Assistant an diesem Ausgang einstellen darf. Wenn dieses Feld leer ist, kann Home Assistant die Lautstärke nur verringern.",
+                    "max_volume_lo_bal": "Die höchste Lautstärke, die Home Assistant an diesem Ausgang einstellen darf. Wenn dieses Feld leer ist, kann Home Assistant die Lautstärke nur verringern.",
+                    "max_volume_hpa_se_high": "Die höchste Lautstärke, die Home Assistant an diesem Ausgang einstellen darf, solange die Kopfhörerverstärkung hoch ist. Wenn dieses Feld leer ist, kann Home Assistant die Lautstärke nur verringern.",
+                    "max_volume_hpa_bal_high": "Die höchste Lautstärke, die Home Assistant an diesem Ausgang einstellen darf, solange die Kopfhörerverstärkung hoch ist. Wenn dieses Feld leer ist, kann Home Assistant die Lautstärke nur verringern."
                 }
             }
         },

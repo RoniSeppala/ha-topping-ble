@@ -11,6 +11,9 @@
                 "description": "Dún an aip TOPPING ar dtús. Ní léann Home Assistant ach stádas an ghléis, go dtí go gcumasaíonn tú “Rialú gléis” sna roghanna.",
                 "data": {
                     "address": "Gléas"
+                },
+                "data_description": {
+                    "address": "Gach DX5 II ar féidir le Home Assistant teacht air trí Bluetooth anois, lena sheoladh Bluetooth."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Uastoirt HPA BAL, gnóthachan ard (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Is féidir le radharcanna, leis an gcuimhne toirte, le mód an aschuir líne, agus le hathruithe ionchuir nó aschuir le cuimhne toirte, leibhéal i bhfad os cionn an leibhéil reatha a athlódáil, mar shampla -12.5 dB in ionad -90 dB. Laistigh de na teorainneacha, balbhaítear an gléas le linn an athraithe agus fanann sé balbhaithe má tá an leibhéal nua os cionn d’uastoirte. Gan chosaint, cloistear an leibhéal nua láithreach."
+                    "monitoring_enabled": "Má tá an rogha seo múchta, tá an nasc Bluetooth saor, mar shampla don aip TOPPING, agus níl aon eintiteas ar fáil.",
+                    "connection_mode": "Taispeánann “Nasc buan” formhór na n-athruithe láithreach agus freagraíonn sé níos tapúla, ach b’fhéidir nach mbeidh an aip TOPPING in ann nascadh. Ní nascann “Nasc nua” ach chun an stádas a léamh nó chun athrú a dhéanamh.",
+                    "polling_mode": "Cé chomh minic is a léann Home Assistant stádas iomlán an ghléis.",
+                    "control_enabled": "Tugann sé cead do Home Assistant socruithe an ghléis a athrú. Má tá an rogha seo múchta, ní léann Home Assistant ach an stádas.",
+                    "loud_changes": "Is féidir le radharcanna, leis an gcuimhne toirte, le mód an aschuir líne, agus le hathruithe ionchuir nó aschuir le cuimhne toirte, leibhéal i bhfad os cionn an leibhéil reatha a athlódáil, mar shampla -12.5 dB in ionad -90 dB. Laistigh de na teorainneacha, balbhaítear an gléas le linn an athraithe agus fanann sé balbhaithe má tá an leibhéal nua os cionn d’uastoirte. Gan chosaint, cloistear an leibhéal nua láithreach.",
+                    "max_volume_hpa_se": "An toirt is airde a bhfuil cead ag Home Assistant í a shocrú ar an aschur seo fad atá an gnóthachan cluasán íseal. Má tá an réimse seo folamh, ní féidir le Home Assistant ach an toirt a ísliú.",
+                    "max_volume_hpa_bal": "An toirt is airde a bhfuil cead ag Home Assistant í a shocrú ar an aschur seo fad atá an gnóthachan cluasán íseal. Má tá an réimse seo folamh, ní féidir le Home Assistant ach an toirt a ísliú.",
+                    "max_volume_lo_se": "An toirt is airde a bhfuil cead ag Home Assistant í a shocrú ar an aschur seo. Má tá an réimse seo folamh, ní féidir le Home Assistant ach an toirt a ísliú.",
+                    "max_volume_lo_bal": "An toirt is airde a bhfuil cead ag Home Assistant í a shocrú ar an aschur seo. Má tá an réimse seo folamh, ní féidir le Home Assistant ach an toirt a ísliú.",
+                    "max_volume_hpa_se_high": "An toirt is airde a bhfuil cead ag Home Assistant í a shocrú ar an aschur seo fad atá an gnóthachan cluasán ard. Má tá an réimse seo folamh, ní féidir le Home Assistant ach an toirt a ísliú.",
+                    "max_volume_hpa_bal_high": "An toirt is airde a bhfuil cead ag Home Assistant í a shocrú ar an aschur seo fad atá an gnóthachan cluasán ard. Má tá an réimse seo folamh, ní féidir le Home Assistant ach an toirt a ísliú."
                 }
             }
         },

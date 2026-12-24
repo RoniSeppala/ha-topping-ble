@@ -27,6 +27,9 @@ from .protocol import (
     ProtocolError,
 )
 
+# The coordinator reads the device, so entities never do.
+PARALLEL_UPDATES = 0
+
 # Read semantics recorded under supervision on firmware V2.63; see
 # docs/control-protocol.md, "Additional supervised status observations".
 LABELLED_FIELDS: dict[str, tuple[str, dict[int, str]]] = {

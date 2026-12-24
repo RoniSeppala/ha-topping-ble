@@ -5,6 +5,7 @@ import json
 import logging
 import re
 from datetime import timedelta
+from importlib import import_module
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -24,7 +25,8 @@ from pytest_homeassistant.common import (  # type: ignore[import-untyped]
     async_fire_time_changed,
 )
 
-from custom_components.topping_ble import async_unload_entry, transport
+from custom_components.topping_ble import PLATFORMS, async_unload_entry, transport
+from custom_components.topping_ble.button import ToppingMonitoringButton
 from custom_components.topping_ble.const import (
     CONF_CONNECTION_MODE,
     CONF_CONTROL_ENABLED,
@@ -375,6 +377,27 @@ def assert_states(
 
 def assert_entry_state(entry: ConfigEntry, expected: ConfigEntryState) -> None:
     assert entry.state is expected
+
+
+@pytest.mark.parametrize("platform", PLATFORMS)
+def test_home_assistant_sets_no_limit_for_requests(platform: str) -> None:
+    """Anything but 0 would make Home Assistant itself queue changes."""
+    module = import_module(f"custom_components.topping_ble.{platform}")
+    assert module.PARALLEL_UPDATES == 0
+
+
+async def test_button_of_the_other_connection_mode_does_nothing(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+    entry = create_entry(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    button = ToppingMonitoringButton(entry.runtime_data, "reconnect", persistent=True)
+    assert not button.available
+    await button.async_press()
+    await settle()
+    assert len(simulation.clients) == 1
+    assert await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_entry_lifecycle(hass: HomeAssistant, simulation: Simulation) -> None:

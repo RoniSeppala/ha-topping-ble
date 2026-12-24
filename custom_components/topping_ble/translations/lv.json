@@ -11,6 +11,9 @@
                 "description": "Vispirms aizveriet TOPPING lietotni. Home Assistant tikai nolasa ierīces statusu, līdz opcijās iespējosiet ierīces vadību.",
                 "data": {
                     "address": "Ierīce"
+                },
+                "data_description": {
+                    "address": "Visi DX5 II, kurus Home Assistant pašlaik var sasniegt, izmantojot Bluetooth, ar to Bluetooth adresēm."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "HPA BAL maksimālais skaļums, augsts pastiprinājums (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Ainas, skaļuma atmiņa, līnijas izejas režīms un ieejas vai izejas maiņa, ja tiek izmantota skaļuma atmiņa, var ielādēt līmeni, kas ir daudz skaļāks par pašreizējo, piemēram, -12,5 dB, nevis -90 dB. Ievērojot ierobežojumus, ierīce maiņas laikā tiek apklusināta un paliek apklusināta, ja jaunais līmenis pārsniedz jūsu iestatīto maksimālo skaļumu. Bez aizsardzības jaunais līmenis ir dzirdams uzreiz."
+                    "monitoring_enabled": "Ja šī opcija ir izslēgta, Bluetooth savienojums ir brīvs, piemēram, TOPPING lietotnei, un visas vienības ir nepieejamas.",
+                    "connection_mode": "Izvēloties „Pastāvīgs savienojums”, vairums izmaiņu ir redzamas uzreiz un reakcija ir ātrāka, taču TOPPING lietotne, iespējams, nevarēs izveidot savienojumu. Izvēloties „Katru reizi jauns savienojums”, savienojums tiek izveidots tikai, lai nolasītu statusu vai veiktu izmaiņas.",
+                    "polling_mode": "Cik bieži Home Assistant nolasa pilnu ierīces statusu.",
+                    "control_enabled": "Ļauj Home Assistant mainīt ierīces iestatījumus. Ja šī opcija ir izslēgta, Home Assistant tikai nolasa statusu.",
+                    "loud_changes": "Ainas, skaļuma atmiņa, līnijas izejas režīms un ieejas vai izejas maiņa, ja tiek izmantota skaļuma atmiņa, var ielādēt līmeni, kas ir daudz skaļāks par pašreizējo, piemēram, -12,5 dB, nevis -90 dB. Ievērojot ierobežojumus, ierīce maiņas laikā tiek apklusināta un paliek apklusināta, ja jaunais līmenis pārsniedz jūsu iestatīto maksimālo skaļumu. Bez aizsardzības jaunais līmenis ir dzirdams uzreiz.",
+                    "max_volume_hpa_se": "Lielākais skaļums, ko Home Assistant drīkst iestatīt šai izejai, kamēr austiņu pastiprinājums ir zems. Ja šis lauks ir tukšs, Home Assistant var tikai samazināt skaļumu.",
+                    "max_volume_hpa_bal": "Lielākais skaļums, ko Home Assistant drīkst iestatīt šai izejai, kamēr austiņu pastiprinājums ir zems. Ja šis lauks ir tukšs, Home Assistant var tikai samazināt skaļumu.",
+                    "max_volume_lo_se": "Lielākais skaļums, ko Home Assistant drīkst iestatīt šai izejai. Ja šis lauks ir tukšs, Home Assistant var tikai samazināt skaļumu.",
+                    "max_volume_lo_bal": "Lielākais skaļums, ko Home Assistant drīkst iestatīt šai izejai. Ja šis lauks ir tukšs, Home Assistant var tikai samazināt skaļumu.",
+                    "max_volume_hpa_se_high": "Lielākais skaļums, ko Home Assistant drīkst iestatīt šai izejai, kamēr austiņu pastiprinājums ir augsts. Ja šis lauks ir tukšs, Home Assistant var tikai samazināt skaļumu.",
+                    "max_volume_hpa_bal_high": "Lielākais skaļums, ko Home Assistant drīkst iestatīt šai izejai, kamēr austiņu pastiprinājums ir augsts. Ja šis lauks ir tukšs, Home Assistant var tikai samazināt skaļumu."
                 }
             }
         },

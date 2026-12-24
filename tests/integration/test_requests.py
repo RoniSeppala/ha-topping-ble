@@ -484,6 +484,26 @@ async def test_mute_goes_before_a_waiting_request(
     assert device.mute == 1
 
 
+@MODES
+async def test_home_assistant_does_not_hold_mute_back(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    """A limit in PARALLEL_UPDATES would queue mute behind the other switches."""
+    device = RecallDevice()
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=100)
+    ids = entity_ids(hass, entry)
+    first = await hold(device, (270, 0), turn(hass, ids["remote_enable_control"], 0))
+    second = asyncio.create_task(turn(hass, ids["peq_control"], 1))
+    await settle()
+    mute = asyncio.create_task(turn(hass, ids["mute_control"], 1))
+    await settle()
+    device.release.set()
+    await asyncio.gather(first, second, mute)
+    assert [command for command, _ in device.sent][:2] == [270, 260]
+    assert len(device.sent) == 3
+    assert device.mute == 1
+
+
 @pytest.mark.parametrize(
     "mode,changed", [("fresh", False), ("persistent", False), ("fresh", True)]
 )

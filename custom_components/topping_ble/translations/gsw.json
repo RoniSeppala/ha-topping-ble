@@ -11,6 +11,9 @@
                 "description": "Tue zersch d TOPPING-App zue. Home Assistant list nume der Status vom Grät, bis du i de Optione d Grätstüürig aktiviersch.",
                 "data": {
                     "address": "Grät"
+                },
+                "data_description": {
+                    "address": "Aui DX5 II, wo Home Assistant grad über Bluetooth cha erreiche, mit ihrer Bluetooth-Adrässe."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maximum für HPA BAL, höchi Verstärkig (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Szene, der Lutsterchispycher, der Line-Out-Modus und Yygangs- oder Usgangswächsu mit Lutsterchispycher chöi ne Pegu abrüefe, wo wyt über em aktuelle ligt, zum Bischpiu -12,5 dB statt -90 dB. Innerhaub vo de Gränze wird ds Grät während der Änderig stumm gschaltet und blybt stumm gschaltet, we der nöi Pegu über dim Maximum ligt. Ohni Schutz ghört me der nöi Pegu sofort."
+                    "monitoring_enabled": "We die Option usgschautet isch, isch d Bluetooth-Verbindig frei, zum Bischpiu für d TOPPING-App, und aui Entitäte si nid verfüegbar.",
+                    "connection_mode": "«Duurhafti Verbindig» zeigt di meischte Änderige sofort aa und reagiert schnäuer, aber d TOPPING-App cha sech de villecht nid verbinde. «Jedes Mau nöii Verbindig» verbindet sech nume, für der Status z läse oder öppis z ändere.",
+                    "polling_mode": "Wie mängisch Home Assistant der vouständig Status vom Grät list.",
+                    "control_enabled": "Erloubt Home Assistant, d Yystellige vom Grät z ändere. We die Option usgschautet isch, list Home Assistant nume der Status.",
+                    "loud_changes": "Szene, der Lutsterchispycher, der Line-Out-Modus und Yygangs- oder Usgangswächsu mit Lutsterchispycher chöi ne Pegu abrüefe, wo wyt über em aktuelle ligt, zum Bischpiu -12,5 dB statt -90 dB. Innerhaub vo de Gränze wird ds Grät während der Änderig stumm gschaltet und blybt stumm gschaltet, we der nöi Pegu über dim Maximum ligt. Ohni Schutz ghört me der nöi Pegu sofort.",
+                    "max_volume_hpa_se": "Di höchschti Lutsterchi, wo Home Assistant a däm Usgang darf yystelle, solang d Chopfhörerverstärkig töif isch. We das Fäud läär isch, cha Home Assistant d Lutsterchi nume verringere.",
+                    "max_volume_hpa_bal": "Di höchschti Lutsterchi, wo Home Assistant a däm Usgang darf yystelle, solang d Chopfhörerverstärkig töif isch. We das Fäud läär isch, cha Home Assistant d Lutsterchi nume verringere.",
+                    "max_volume_lo_se": "Di höchschti Lutsterchi, wo Home Assistant a däm Usgang darf yystelle. We das Fäud läär isch, cha Home Assistant d Lutsterchi nume verringere.",
+                    "max_volume_lo_bal": "Di höchschti Lutsterchi, wo Home Assistant a däm Usgang darf yystelle. We das Fäud läär isch, cha Home Assistant d Lutsterchi nume verringere.",
+                    "max_volume_hpa_se_high": "Di höchschti Lutsterchi, wo Home Assistant a däm Usgang darf yystelle, solang d Chopfhörerverstärkig höch isch. We das Fäud läär isch, cha Home Assistant d Lutsterchi nume verringere.",
+                    "max_volume_hpa_bal_high": "Di höchschti Lutsterchi, wo Home Assistant a däm Usgang darf yystelle, solang d Chopfhörerverstärkig höch isch. We das Fäud läär isch, cha Home Assistant d Lutsterchi nume verringere."
                 }
             }
         },

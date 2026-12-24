@@ -11,6 +11,9 @@
                 "description": "Najprije zatvorite aplikaciju TOPPING. Home Assistant samo čita status uređaja dok u opcijama ne omogućite upravljanje uređajem.",
                 "data": {
                     "address": "Uređaj"
+                },
+                "data_description": {
+                    "address": "Svaki DX5 II do kojeg Home Assistant trenutačno može doći putem Bluetootha, s njegovom Bluetooth adresom."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Najveća glasnoća za HPA BAL, visoko pojačanje (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Scene, memorija glasnoće, način linijskog izlaza te promjene ulaza ili izlaza uz memoriju glasnoće mogu učitati razinu znatno glasniju od trenutačne, na primjer -12,5 dB umjesto -90 dB. Unutar ograničenja zvuk uređaja isključen je tijekom promjene i ostaje isključen ako je nova razina iznad vaše najveće dopuštene. Bez zaštite nova se razina odmah čuje."
+                    "monitoring_enabled": "Ako je ovo isključeno, Bluetooth veza je slobodna, na primjer za aplikaciju TOPPING, a svi su entiteti nedostupni.",
+                    "connection_mode": "„Trajna veza” odmah prikazuje većinu promjena i brže reagira, ali se aplikacija TOPPING možda neće moći povezati. „Nova veza svaki put” povezuje se samo radi čitanja statusa ili izvršavanja promjene.",
+                    "polling_mode": "Koliko često Home Assistant čita potpuni status uređaja.",
+                    "control_enabled": "Dopušta da Home Assistant mijenja postavke uređaja. Ako je ovo isključeno, Home Assistant samo čita status.",
+                    "loud_changes": "Scene, memorija glasnoće, način linijskog izlaza te promjene ulaza ili izlaza uz memoriju glasnoće mogu učitati razinu znatno glasniju od trenutačne, na primjer -12,5 dB umjesto -90 dB. Unutar ograničenja zvuk uređaja isključen je tijekom promjene i ostaje isključen ako je nova razina iznad vaše najveće dopuštene. Bez zaštite nova se razina odmah čuje.",
+                    "max_volume_hpa_se": "Najveća glasnoća koju Home Assistant smije postaviti na ovom izlazu dok je pojačanje slušalica nisko. Ako je ovo polje prazno, Home Assistant može samo smanjiti glasnoću.",
+                    "max_volume_hpa_bal": "Najveća glasnoća koju Home Assistant smije postaviti na ovom izlazu dok je pojačanje slušalica nisko. Ako je ovo polje prazno, Home Assistant može samo smanjiti glasnoću.",
+                    "max_volume_lo_se": "Najveća glasnoća koju Home Assistant smije postaviti na ovom izlazu. Ako je ovo polje prazno, Home Assistant može samo smanjiti glasnoću.",
+                    "max_volume_lo_bal": "Najveća glasnoća koju Home Assistant smije postaviti na ovom izlazu. Ako je ovo polje prazno, Home Assistant može samo smanjiti glasnoću.",
+                    "max_volume_hpa_se_high": "Najveća glasnoća koju Home Assistant smije postaviti na ovom izlazu dok je pojačanje slušalica visoko. Ako je ovo polje prazno, Home Assistant može samo smanjiti glasnoću.",
+                    "max_volume_hpa_bal_high": "Najveća glasnoća koju Home Assistant smije postaviti na ovom izlazu dok je pojačanje slušalica visoko. Ako je ovo polje prazno, Home Assistant može samo smanjiti glasnoću."
                 }
             }
         },

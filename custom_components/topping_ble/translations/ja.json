@@ -11,6 +11,9 @@
                 "description": "先にTOPPINGアプリを閉じてください。オプションでデバイス制御を有効にするまで、Home Assistantはデバイスの状態を読み取るだけです。",
                 "data": {
                     "address": "デバイス"
+                },
+                "data_description": {
+                    "address": "Home Assistantが現在Bluetoothで接続できるすべてのDX5 IIと、そのBluetoothアドレスです。"
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "HPA BALの最大音量、高ゲイン時（dB）"
                 },
                 "data_description": {
-                    "loud_changes": "シーン、音量メモリー、ライン出力モード、および音量メモリー使用時の入力または出力の変更により、現在よりはるかに大きい音量レベルが呼び出される可能性があります（例: -90 dBではなく-12.5 dB）。音量制限の範囲内で許可する場合、変更中はデバイスがミュートされ、新しいレベルが設定した最大音量を超えるときはミュートのままになります。保護なしの場合、新しいレベルの音がすぐに出ます。"
+                    "monitoring_enabled": "オフの場合、Bluetooth接続が空くため、TOPPINGアプリなどで使用できますが、すべてのエンティティが利用不可になります。",
+                    "connection_mode": "「常時接続」では、ほとんどの変更がすぐに表示され、反応も速くなりますが、TOPPINGアプリが接続できない場合があります。「毎回新しく接続」では、状態の読み取りや変更を行うときにのみ接続します。",
+                    "polling_mode": "Home Assistantがデバイスのすべての状態を読み取る間隔です。",
+                    "control_enabled": "Home Assistantがデバイスの設定を変更できるようにします。オフの場合、Home Assistantは状態を読み取るだけです。",
+                    "loud_changes": "シーン、音量メモリー、ライン出力モード、および音量メモリー使用時の入力または出力の変更により、現在よりはるかに大きい音量レベルが呼び出される可能性があります（例: -90 dBではなく-12.5 dB）。音量制限の範囲内で許可する場合、変更中はデバイスがミュートされ、新しいレベルが設定した最大音量を超えるときはミュートのままになります。保護なしの場合、新しいレベルの音がすぐに出ます。",
+                    "max_volume_hpa_se": "ヘッドフォンゲインが「低」のときに、Home Assistantがこの出力に設定してよい最大音量です。この欄が空の場合、Home Assistantは音量を下げることしかできません。",
+                    "max_volume_hpa_bal": "ヘッドフォンゲインが「低」のときに、Home Assistantがこの出力に設定してよい最大音量です。この欄が空の場合、Home Assistantは音量を下げることしかできません。",
+                    "max_volume_lo_se": "Home Assistantがこの出力に設定してよい最大音量です。この欄が空の場合、Home Assistantは音量を下げることしかできません。",
+                    "max_volume_lo_bal": "Home Assistantがこの出力に設定してよい最大音量です。この欄が空の場合、Home Assistantは音量を下げることしかできません。",
+                    "max_volume_hpa_se_high": "ヘッドフォンゲインが「高」のときに、Home Assistantがこの出力に設定してよい最大音量です。この欄が空の場合、Home Assistantは音量を下げることしかできません。",
+                    "max_volume_hpa_bal_high": "ヘッドフォンゲインが「高」のときに、Home Assistantがこの出力に設定してよい最大音量です。この欄が空の場合、Home Assistantは音量を下げることしかできません。"
                 }
             }
         },

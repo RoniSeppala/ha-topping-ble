@@ -11,6 +11,9 @@
                 "description": "Close the TOPPING app first. Home Assistant only reads the status of the device, until you enable device control in the options.",
                 "data": {
                     "address": "Device"
+                },
+                "data_description": {
+                    "address": "Every DX5 II that Home Assistant can reach over Bluetooth now, with its Bluetooth address."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "HPA BAL maximum, high gain (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Scenes, volume memory, line out mode, and input or output changes with volume memory can recall a level far above the present one, for example -12.5 dB instead of -90 dB. Within the limits, the device is muted during the change and stays muted if the new level is above your maximum. Without protection, the new level is heard at once."
+                    "monitoring_enabled": "If this is off, the Bluetooth connection is free, for example for the TOPPING app, and all entities are unavailable.",
+                    "connection_mode": "“Persistent connection” shows most changes at once and reacts faster, but the TOPPING app may not be able to connect. “Fresh connection” connects only to read the status or to make a change.",
+                    "polling_mode": "How often Home Assistant reads the full status of the device.",
+                    "control_enabled": "Allows Home Assistant to change the settings of the device. If this is off, it only reads the status.",
+                    "loud_changes": "Scenes, volume memory, line out mode, and input or output changes with volume memory can recall a level far above the present one, for example -12.5 dB instead of -90 dB. Within the limits, the device is muted during the change and stays muted if the new level is above your maximum. Without protection, the new level is heard at once.",
+                    "max_volume_hpa_se": "The highest volume that Home Assistant may set on this output while the headphone gain is low. If this field is empty, it can only turn the volume down.",
+                    "max_volume_hpa_bal": "The highest volume that Home Assistant may set on this output while the headphone gain is low. If this field is empty, it can only turn the volume down.",
+                    "max_volume_lo_se": "The highest volume that Home Assistant may set on this output. If this field is empty, it can only turn the volume down.",
+                    "max_volume_lo_bal": "The highest volume that Home Assistant may set on this output. If this field is empty, it can only turn the volume down.",
+                    "max_volume_hpa_se_high": "The highest volume that Home Assistant may set on this output while the headphone gain is high. If this field is empty, it can only turn the volume down.",
+                    "max_volume_hpa_bal_high": "The highest volume that Home Assistant may set on this output while the headphone gain is high. If this field is empty, it can only turn the volume down."
                 }
             }
         },

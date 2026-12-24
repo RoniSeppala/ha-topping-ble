@@ -11,6 +11,9 @@
                 "description": "Feche o aplicativo TOPPING primeiro. O Home Assistant apenas lê o estado do dispositivo até você ativar o controle do dispositivo nas opções.",
                 "data": {
                     "address": "Dispositivo"
+                },
+                "data_description": {
+                    "address": "Cada DX5 II que o Home Assistant consegue alcançar agora por Bluetooth, com o respectivo endereço Bluetooth."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Máximo de HPA BAL, ganho alto (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "As cenas, a memória de volume, o modo da saída de linha e as trocas de entrada ou saída com memória de volume podem recuperar um nível muito acima do atual, por exemplo -12,5 dB em vez de -90 dB. Dentro dos limites, o dispositivo é silenciado durante a alteração e permanece silenciado se o novo nível estiver acima do seu máximo. Sem proteção, o novo nível é ouvido imediatamente."
+                    "monitoring_enabled": "Se esta opção estiver desativada, a conexão Bluetooth fica livre, por exemplo para o aplicativo TOPPING, e todas as entidades ficam indisponíveis.",
+                    "connection_mode": "“Conexão permanente” mostra a maioria das alterações na hora e reage mais rápido, mas o aplicativo TOPPING pode não conseguir se conectar. “Nova conexão a cada vez” só se conecta para ler o estado ou para fazer uma alteração.",
+                    "polling_mode": "Com que frequência o Home Assistant lê o estado completo do dispositivo.",
+                    "control_enabled": "Permite que o Home Assistant altere as configurações do dispositivo. Se esta opção estiver desativada, ele apenas lê o estado.",
+                    "loud_changes": "As cenas, a memória de volume, o modo da saída de linha e as trocas de entrada ou saída com memória de volume podem recuperar um nível muito acima do atual, por exemplo -12,5 dB em vez de -90 dB. Dentro dos limites, o dispositivo é silenciado durante a alteração e permanece silenciado se o novo nível estiver acima do seu máximo. Sem proteção, o novo nível é ouvido imediatamente.",
+                    "max_volume_hpa_se": "O volume mais alto que o Home Assistant pode definir nesta saída enquanto o ganho dos fones de ouvido estiver baixo. Se este campo estiver vazio, o Home Assistant só pode baixar o volume.",
+                    "max_volume_hpa_bal": "O volume mais alto que o Home Assistant pode definir nesta saída enquanto o ganho dos fones de ouvido estiver baixo. Se este campo estiver vazio, o Home Assistant só pode baixar o volume.",
+                    "max_volume_lo_se": "O volume mais alto que o Home Assistant pode definir nesta saída. Se este campo estiver vazio, o Home Assistant só pode baixar o volume.",
+                    "max_volume_lo_bal": "O volume mais alto que o Home Assistant pode definir nesta saída. Se este campo estiver vazio, o Home Assistant só pode baixar o volume.",
+                    "max_volume_hpa_se_high": "O volume mais alto que o Home Assistant pode definir nesta saída enquanto o ganho dos fones de ouvido estiver alto. Se este campo estiver vazio, o Home Assistant só pode baixar o volume.",
+                    "max_volume_hpa_bal_high": "O volume mais alto que o Home Assistant pode definir nesta saída enquanto o ganho dos fones de ouvido estiver alto. Se este campo estiver vazio, o Home Assistant só pode baixar o volume."
                 }
             }
         },

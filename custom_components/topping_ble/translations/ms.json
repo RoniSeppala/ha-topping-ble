@@ -11,6 +11,9 @@
                 "description": "Tutup aplikasi TOPPING dahulu. Home Assistant hanya membaca status peranti sehingga anda mendayakan kawalan peranti dalam opsyen.",
                 "data": {
                     "address": "Peranti"
+                },
+                "data_description": {
+                    "address": "Semua DX5 II yang boleh dicapai oleh Home Assistant melalui Bluetooth sekarang, berserta alamat Bluetooth masing-masing."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maksimum HPA BAL, gain tinggi (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Babak, memori kelantangan, mod line out, serta perubahan input atau output dengan memori kelantangan boleh memulihkan aras yang jauh lebih tinggi daripada aras semasa, contohnya -12.5 dB dan bukannya -90 dB. Dengan pilihan “dalam had kelantangan”, peranti disenyapkan semasa perubahan dan kekal disenyapkan jika aras baharu melebihi maksimum anda. Tanpa perlindungan, aras baharu terus kedengaran."
+                    "monitoring_enabled": "Jika pilihan ini dimatikan, sambungan Bluetooth bebas digunakan, contohnya oleh aplikasi TOPPING, dan semua entiti tidak tersedia.",
+                    "connection_mode": "“Sambungan berterusan” menunjukkan kebanyakan perubahan dengan serta-merta dan bertindak balas lebih pantas, tetapi aplikasi TOPPING mungkin tidak dapat menyambung. “Sambungan baharu setiap kali” hanya menyambung untuk membaca status atau membuat perubahan.",
+                    "polling_mode": "Kekerapan Home Assistant membaca status penuh peranti.",
+                    "control_enabled": "Membenarkan Home Assistant mengubah tetapan peranti. Jika pilihan ini dimatikan, Home Assistant hanya membaca status.",
+                    "loud_changes": "Babak, memori kelantangan, mod line out, serta perubahan input atau output dengan memori kelantangan boleh memulihkan aras yang jauh lebih tinggi daripada aras semasa, contohnya -12.5 dB dan bukannya -90 dB. Dengan pilihan “dalam had kelantangan”, peranti disenyapkan semasa perubahan dan kekal disenyapkan jika aras baharu melebihi maksimum anda. Tanpa perlindungan, aras baharu terus kedengaran.",
+                    "max_volume_hpa_se": "Kelantangan tertinggi yang Home Assistant dibenarkan tetapkan pada output ini semasa gain fon kepala rendah. Jika medan ini kosong, Home Assistant hanya boleh mengurangkan kelantangan.",
+                    "max_volume_hpa_bal": "Kelantangan tertinggi yang Home Assistant dibenarkan tetapkan pada output ini semasa gain fon kepala rendah. Jika medan ini kosong, Home Assistant hanya boleh mengurangkan kelantangan.",
+                    "max_volume_lo_se": "Kelantangan tertinggi yang Home Assistant dibenarkan tetapkan pada output ini. Jika medan ini kosong, Home Assistant hanya boleh mengurangkan kelantangan.",
+                    "max_volume_lo_bal": "Kelantangan tertinggi yang Home Assistant dibenarkan tetapkan pada output ini. Jika medan ini kosong, Home Assistant hanya boleh mengurangkan kelantangan.",
+                    "max_volume_hpa_se_high": "Kelantangan tertinggi yang Home Assistant dibenarkan tetapkan pada output ini semasa gain fon kepala tinggi. Jika medan ini kosong, Home Assistant hanya boleh mengurangkan kelantangan.",
+                    "max_volume_hpa_bal_high": "Kelantangan tertinggi yang Home Assistant dibenarkan tetapkan pada output ini semasa gain fon kepala tinggi. Jika medan ini kosong, Home Assistant hanya boleh mengurangkan kelantangan."
                 }
             }
         },

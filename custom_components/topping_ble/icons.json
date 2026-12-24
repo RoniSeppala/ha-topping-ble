@@ -1,0 +1,393 @@
+{
+    "entity": {
+        "switch": {
+            "mute_control": {
+                "default": "mdi:volume-high",
+                "state": {
+                    "on": "mdi:volume-off"
+                }
+            },
+            "power_control": {
+                "default": "mdi:power-standby",
+                "state": {
+                    "on": "mdi:power"
+                }
+            },
+            "peq_control": {
+                "default": "mdi:equalizer-outline",
+                "state": {
+                    "on": "mdi:equalizer"
+                }
+            },
+            "aptx_enable_control": {
+                "default": "mdi:bluetooth-audio"
+            },
+            "remote_enable_control": {
+                "default": "mdi:remote",
+                "state": {
+                    "off": "mdi:remote-off"
+                }
+            },
+            "input_options_control": {
+                "default": "mdi:format-list-checks"
+            },
+            "output_options_control": {
+                "default": "mdi:format-list-checks"
+            },
+            "pcm_options_control": {
+                "default": "mdi:format-list-checks"
+            },
+            "peq_options_control": {
+                "default": "mdi:format-list-checks"
+            },
+            "crossfeed_options_control": {
+                "default": "mdi:format-list-checks"
+            }
+        },
+        "number": {
+            "volume_control": {
+                "default": "mdi:volume-high"
+            },
+            "balance_control": {
+                "default": "mdi:pan-horizontal"
+            }
+        },
+        "select": {
+            "input_control": {
+                "default": "mdi:import"
+            },
+            "output_control": {
+                "default": "mdi:export"
+            },
+            "brightness_type_control": {
+                "default": "mdi:brightness-6"
+            },
+            "filter_control": {
+                "default": "mdi:sine-wave"
+            },
+            "display_mode_control": {
+                "default": "mdi:monitor-dashboard"
+            },
+            "theme_control": {
+                "default": "mdi:palette"
+            },
+            "polarity_control": {
+                "default": "mdi:plus-minus"
+            },
+            "vu_meter_level_control": {
+                "default": "mdi:gauge"
+            },
+            "vu_display_mode_control": {
+                "default": "mdi:gauge"
+            },
+            "dim_screen_timeout_control": {
+                "default": "mdi:timer-sand"
+            },
+            "dim_screen_type_control": {
+                "default": "mdi:brightness-4"
+            },
+            "headphone_gain_control": {
+                "default": "mdi:headphones",
+                "state": {
+                    "high": "mdi:headphones-box"
+                }
+            },
+            "step_control": {
+                "default": "mdi:stairs"
+            },
+            "peq_index_control": {
+                "default": "mdi:equalizer"
+            },
+            "crossfeed_type_control": {
+                "default": "mdi:ear-hearing"
+            },
+            "convolution_control": {
+                "default": "mdi:ear-hearing"
+            },
+            "simple_control": {
+                "default": "mdi:ear-hearing"
+            },
+            "audio_bt_enable_control": {
+                "default": "mdi:bluetooth-audio",
+                "state": {
+                    "off": "mdi:bluetooth-off"
+                }
+            },
+            "usb_mode_control": {
+                "default": "mdi:usb"
+            },
+            "power_trigger_control": {
+                "default": "mdi:lightning-bolt-circle"
+            },
+            "trigger_out_control": {
+                "default": "mdi:electric-switch"
+            },
+            "language_control": {
+                "default": "mdi:translate"
+            },
+            "input_option_control": {
+                "default": "mdi:swap-horizontal"
+            },
+            "spdif_select_control": {
+                "default": "mdi:import"
+            },
+            "remote_mute_control": {
+                "default": "mdi:volume-off"
+            },
+            "multifunction_key_control": {
+                "default": "mdi:knob"
+            },
+            "multifunction_double_key_control": {
+                "default": "mdi:knob"
+            },
+            "remote_a_key_function_control": {
+                "default": "mdi:alpha-a-box-outline"
+            },
+            "remote_b_key_function_control": {
+                "default": "mdi:alpha-b-box-outline"
+            },
+            "volume_memory_mode_control": {
+                "default": "mdi:memory"
+            },
+            "peq_memory_mode_control": {
+                "default": "mdi:memory"
+            },
+            "crossfeed_memory_mode_control": {
+                "default": "mdi:memory"
+            },
+            "mode_control": {
+                "default": "mdi:tune-variant"
+            }
+        },
+        "button": {
+            "retrieve_status": {
+                "default": "mdi:sync"
+            },
+            "reconnect": {
+                "default": "mdi:bluetooth-connect"
+            },
+            "scene_c1": {
+                "default": "mdi:numeric-1-box-outline"
+            },
+            "scene_c2": {
+                "default": "mdi:numeric-2-box-outline"
+            },
+            "button_a": {
+                "default": "mdi:alpha-a-box-outline"
+            },
+            "button_b": {
+                "default": "mdi:alpha-b-box-outline"
+            }
+        },
+        "binary_sensor": {
+            "power": {
+                "default": "mdi:power-standby",
+                "state": {
+                    "on": "mdi:power"
+                }
+            },
+            "mute": {
+                "default": "mdi:volume-high",
+                "state": {
+                    "on": "mdi:volume-off"
+                }
+            }
+        },
+        "sensor": {
+            "volume": {
+                "default": "mdi:volume-high"
+            },
+            "headphone_gain": {
+                "default": "mdi:headphones",
+                "state": {
+                    "high": "mdi:headphones-box"
+                }
+            },
+            "volume_raw": {
+                "default": "mdi:volume-high"
+            },
+            "input": {
+                "default": "mdi:import"
+            },
+            "input_code_raw": {
+                "default": "mdi:import"
+            },
+            "output": {
+                "default": "mdi:export"
+            },
+            "output_code_raw": {
+                "default": "mdi:export"
+            },
+            "headphone_gain_code_raw": {
+                "default": "mdi:headphones"
+            },
+            "volume_step": {
+                "default": "mdi:stairs"
+            },
+            "volume_memory": {
+                "default": "mdi:memory"
+            },
+            "output_mode": {
+                "default": "mdi:tune-variant"
+            },
+            "enabled_inputs": {
+                "default": "mdi:format-list-checks"
+            },
+            "enabled_outputs": {
+                "default": "mdi:format-list-checks"
+            },
+            "enabled_filters": {
+                "default": "mdi:format-list-checks"
+            },
+            "enabled_peq_slots": {
+                "default": "mdi:format-list-checks"
+            },
+            "enabled_crossfeed_presets": {
+                "default": "mdi:format-list-checks"
+            },
+            "peq_boost": {
+                "default": "mdi:chart-bell-curve-cumulative"
+            },
+            "control_state": {
+                "default": "mdi:lock-question"
+            },
+            "aptx_enable_raw": {
+                "default": "mdi:bluetooth-audio"
+            },
+            "audio_bt_enable_raw": {
+                "default": "mdi:bluetooth-audio",
+                "state": {
+                    "off": "mdi:bluetooth-off"
+                }
+            },
+            "balance_raw": {
+                "default": "mdi:pan-horizontal"
+            },
+            "brightness_type_raw": {
+                "default": "mdi:brightness-6"
+            },
+            "bt_version_raw": {
+                "default": "mdi:chip"
+            },
+            "convolution_raw": {
+                "default": "mdi:ear-hearing"
+            },
+            "crossfeed_memory_mode_raw": {
+                "default": "mdi:memory"
+            },
+            "crossfeed_options_raw": {
+                "default": "mdi:format-list-checks"
+            },
+            "crossfeed_type_raw": {
+                "default": "mdi:ear-hearing"
+            },
+            "dc_detection_sensitivity_raw": {
+                "default": "mdi:shield-alert"
+            },
+            "dim_screen_timeout_raw": {
+                "default": "mdi:timer-sand"
+            },
+            "dim_screen_type_raw": {
+                "default": "mdi:brightness-4"
+            },
+            "display_mode_raw": {
+                "default": "mdi:monitor-dashboard"
+            },
+            "filter_raw": {
+                "default": "mdi:sine-wave"
+            },
+            "input_option_raw": {
+                "default": "mdi:swap-horizontal"
+            },
+            "input_options_raw": {
+                "default": "mdi:format-list-checks"
+            },
+            "language_raw": {
+                "default": "mdi:translate"
+            },
+            "mcu_version_raw": {
+                "default": "mdi:chip"
+            },
+            "mode_raw": {
+                "default": "mdi:tune-variant"
+            },
+            "multifunction_double_key_raw": {
+                "default": "mdi:knob"
+            },
+            "multifunction_key_raw": {
+                "default": "mdi:knob"
+            },
+            "output_options_raw": {
+                "default": "mdi:format-list-checks"
+            },
+            "pcm_options_raw": {
+                "default": "mdi:format-list-checks"
+            },
+            "peq_memory_mode_raw": {
+                "default": "mdi:memory"
+            },
+            "peq_options_raw": {
+                "default": "mdi:format-list-checks"
+            },
+            "polarity_raw": {
+                "default": "mdi:plus-minus"
+            },
+            "power_trigger_raw": {
+                "default": "mdi:lightning-bolt-circle"
+            },
+            "remote_a_key_function_raw": {
+                "default": "mdi:alpha-a-box-outline"
+            },
+            "remote_b_key_function_raw": {
+                "default": "mdi:alpha-b-box-outline"
+            },
+            "remote_enable_raw": {
+                "default": "mdi:remote",
+                "state": {
+                    "off": "mdi:remote-off"
+                }
+            },
+            "remote_mute_raw": {
+                "default": "mdi:volume-off"
+            },
+            "sampling_raw": {
+                "default": "mdi:waveform"
+            },
+            "simple_raw": {
+                "default": "mdi:ear-hearing"
+            },
+            "spdif_select_raw": {
+                "default": "mdi:import"
+            },
+            "step_raw": {
+                "default": "mdi:stairs"
+            },
+            "theme_raw": {
+                "default": "mdi:palette"
+            },
+            "trigger_out_raw": {
+                "default": "mdi:electric-switch"
+            },
+            "usb_mode_raw": {
+                "default": "mdi:usb"
+            },
+            "volume_memory_mode_raw": {
+                "default": "mdi:memory"
+            },
+            "vu_display_mode_raw": {
+                "default": "mdi:gauge"
+            },
+            "vu_meter_level_raw": {
+                "default": "mdi:gauge"
+            },
+            "xmos_version_raw": {
+                "default": "mdi:chip"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "service": "mdi:format-list-checks"
+        }
+    }
+}

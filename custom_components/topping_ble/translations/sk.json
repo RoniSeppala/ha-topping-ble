@@ -11,6 +11,9 @@
                 "description": "Najprv zatvorte aplikáciu TOPPING. Home Assistant iba číta stav zariadenia, kým v možnostiach nepovolíte ovládanie zariadenia.",
                 "data": {
                     "address": "Zariadenie"
+                },
+                "data_description": {
+                    "address": "Všetky zariadenia DX5 II, ktoré sú teraz pre Home Assistant dosiahnuteľné cez Bluetooth, s ich adresou Bluetooth."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maximum HPA BAL, vysoké zosilnenie (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Scény, pamäť hlasitosti, režim linkového výstupu a zmeny vstupu alebo výstupu s pamäťou hlasitosti môžu obnoviť oveľa hlasnejšiu úroveň, ako je súčasná, napríklad -12,5 dB namiesto -90 dB. V rámci limitov je zariadenie počas zmeny stlmené a zostane stlmené, ak je nová úroveň nad vaším maximom. Bez ochrany je novú úroveň počuť okamžite."
+                    "monitoring_enabled": "Ak je táto možnosť vypnutá, pripojenie Bluetooth je voľné, napríklad pre aplikáciu TOPPING, a všetky entity sú nedostupné.",
+                    "connection_mode": "„Trvalé pripojenie“ ukazuje väčšinu zmien okamžite a reaguje rýchlejšie, ale aplikácia TOPPING sa možno nebude môcť pripojiť. „Nové pripojenie“ sa pripája iba na prečítanie stavu alebo vykonanie zmeny.",
+                    "polling_mode": "Ako často Home Assistant číta úplný stav zariadenia.",
+                    "control_enabled": "Umožňuje, aby Home Assistant menil nastavenia zariadenia. Ak je táto možnosť vypnutá, Home Assistant iba číta stav.",
+                    "loud_changes": "Scény, pamäť hlasitosti, režim linkového výstupu a zmeny vstupu alebo výstupu s pamäťou hlasitosti môžu obnoviť oveľa hlasnejšiu úroveň, ako je súčasná, napríklad -12,5 dB namiesto -90 dB. V rámci limitov je zariadenie počas zmeny stlmené a zostane stlmené, ak je nová úroveň nad vaším maximom. Bez ochrany je novú úroveň počuť okamžite.",
+                    "max_volume_hpa_se": "Najvyššia hlasitosť, ktorú smie Home Assistant na tomto výstupe nastaviť, keď je zosilnenie slúchadiel nízke. Ak je toto pole prázdne, Home Assistant môže hlasitosť iba znížiť.",
+                    "max_volume_hpa_bal": "Najvyššia hlasitosť, ktorú smie Home Assistant na tomto výstupe nastaviť, keď je zosilnenie slúchadiel nízke. Ak je toto pole prázdne, Home Assistant môže hlasitosť iba znížiť.",
+                    "max_volume_lo_se": "Najvyššia hlasitosť, ktorú smie Home Assistant na tomto výstupe nastaviť. Ak je toto pole prázdne, Home Assistant môže hlasitosť iba znížiť.",
+                    "max_volume_lo_bal": "Najvyššia hlasitosť, ktorú smie Home Assistant na tomto výstupe nastaviť. Ak je toto pole prázdne, Home Assistant môže hlasitosť iba znížiť.",
+                    "max_volume_hpa_se_high": "Najvyššia hlasitosť, ktorú smie Home Assistant na tomto výstupe nastaviť, keď je zosilnenie slúchadiel vysoké. Ak je toto pole prázdne, Home Assistant môže hlasitosť iba znížiť.",
+                    "max_volume_hpa_bal_high": "Najvyššia hlasitosť, ktorú smie Home Assistant na tomto výstupe nastaviť, keď je zosilnenie slúchadiel vysoké. Ak je toto pole prázdne, Home Assistant môže hlasitosť iba znížiť."
                 }
             }
         },

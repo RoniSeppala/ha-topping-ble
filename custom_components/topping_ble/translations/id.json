@@ -11,6 +11,9 @@
                 "description": "Tutup aplikasi TOPPING terlebih dahulu. Home Assistant hanya membaca status perangkat sampai Anda mengaktifkan kontrol perangkat di opsi.",
                 "data": {
                     "address": "Perangkat"
+                },
+                "data_description": {
+                    "address": "Semua DX5 II yang saat ini dapat dijangkau Home Assistant melalui Bluetooth, beserta alamat Bluetooth-nya."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maksimum HPA BAL, gain tinggi (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Skenario, memori volume, mode line out, serta perubahan input atau output dengan memori volume dapat memulihkan level yang jauh di atas level saat ini, misalnya -12,5 dB, bukan -90 dB. Dengan pilihan “dalam batas volume”, perangkat dibisukan selama perubahan dan tetap dibisukan jika level baru di atas maksimum Anda. Tanpa perlindungan, level baru langsung terdengar."
+                    "monitoring_enabled": "Jika ini dinonaktifkan, koneksi Bluetooth bebas, misalnya untuk aplikasi TOPPING, dan semua entitas tidak tersedia.",
+                    "connection_mode": "“Koneksi persisten” langsung menampilkan sebagian besar perubahan dan bereaksi lebih cepat, tetapi aplikasi TOPPING mungkin tidak dapat terhubung. “Koneksi baru setiap kali” hanya terhubung untuk membaca status atau melakukan perubahan.",
+                    "polling_mode": "Seberapa sering Home Assistant membaca status lengkap perangkat.",
+                    "control_enabled": "Mengizinkan Home Assistant mengubah pengaturan perangkat. Jika ini dinonaktifkan, Home Assistant hanya membaca status.",
+                    "loud_changes": "Skenario, memori volume, mode line out, serta perubahan input atau output dengan memori volume dapat memulihkan level yang jauh di atas level saat ini, misalnya -12,5 dB, bukan -90 dB. Dengan pilihan “dalam batas volume”, perangkat dibisukan selama perubahan dan tetap dibisukan jika level baru di atas maksimum Anda. Tanpa perlindungan, level baru langsung terdengar.",
+                    "max_volume_hpa_se": "Volume tertinggi yang boleh diatur Home Assistant pada output ini saat gain headphone rendah. Jika kolom ini kosong, Home Assistant hanya dapat menurunkan volume.",
+                    "max_volume_hpa_bal": "Volume tertinggi yang boleh diatur Home Assistant pada output ini saat gain headphone rendah. Jika kolom ini kosong, Home Assistant hanya dapat menurunkan volume.",
+                    "max_volume_lo_se": "Volume tertinggi yang boleh diatur Home Assistant pada output ini. Jika kolom ini kosong, Home Assistant hanya dapat menurunkan volume.",
+                    "max_volume_lo_bal": "Volume tertinggi yang boleh diatur Home Assistant pada output ini. Jika kolom ini kosong, Home Assistant hanya dapat menurunkan volume.",
+                    "max_volume_hpa_se_high": "Volume tertinggi yang boleh diatur Home Assistant pada output ini saat gain headphone tinggi. Jika kolom ini kosong, Home Assistant hanya dapat menurunkan volume.",
+                    "max_volume_hpa_bal_high": "Volume tertinggi yang boleh diatur Home Assistant pada output ini saat gain headphone tinggi. Jika kolom ini kosong, Home Assistant hanya dapat menurunkan volume."
                 }
             }
         },

@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.translation import async_get_cached_translations
 from homeassistant.helpers.update_coordinator import (
@@ -252,6 +252,13 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if self.persistent and self.monitoring_enabled
             else None
         )
+
+    @callback
+    def async_set_updated_data(self, data: DeviceStatus) -> None:
+        """Also log a recovery, which Home Assistant does only for its own polling."""
+        if not self.last_update_success:
+            _LOGGER.info("Fetching %s data recovered", self.name)
+        super().async_set_updated_data(data)
 
     def _on_peq_change(self) -> None:
         if self.last_update_success and not self._stopping:

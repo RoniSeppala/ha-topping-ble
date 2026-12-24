@@ -11,6 +11,9 @@
                 "description": "Trước tiên, hãy đóng ứng dụng TOPPING. Home Assistant chỉ đọc trạng thái của thiết bị cho đến khi bạn bật tính năng điều khiển thiết bị trong phần tùy chọn.",
                 "data": {
                     "address": "Thiết bị"
+                },
+                "data_description": {
+                    "address": "Tất cả DX5 II mà Home Assistant hiện có thể kết nối qua Bluetooth, kèm theo địa chỉ Bluetooth của từng thiết bị."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Âm lượng tối đa HPA BAL, gain cao (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Cảnh, bộ nhớ âm lượng, chế độ đầu ra line, cũng như việc đổi đầu vào hoặc đầu ra khi dùng bộ nhớ âm lượng có thể nạp lại mức âm lượng lớn hơn nhiều so với mức hiện tại, ví dụ -12,5 dB thay vì -90 dB. Nếu chọn trong giới hạn âm lượng, thiết bị sẽ tắt tiếng trong khi thay đổi và vẫn tắt tiếng nếu mức mới cao hơn mức tối đa của bạn. Nếu không có bảo vệ, bạn sẽ nghe thấy mức mới ngay lập tức."
+                    "monitoring_enabled": "Nếu tắt tùy chọn này, kết nối Bluetooth sẽ trống, ví dụ để ứng dụng TOPPING sử dụng, và tất cả thực thể sẽ không khả dụng.",
+                    "connection_mode": "“Kết nối liên tục” hiển thị hầu hết các thay đổi ngay lập tức và phản hồi nhanh hơn, nhưng ứng dụng TOPPING có thể không kết nối được. “Kết nối mới mỗi lần” chỉ kết nối để đọc trạng thái hoặc thực hiện thay đổi.",
+                    "polling_mode": "Tần suất Home Assistant đọc toàn bộ trạng thái của thiết bị.",
+                    "control_enabled": "Cho phép Home Assistant thay đổi cài đặt của thiết bị. Nếu tắt tùy chọn này, Home Assistant chỉ đọc trạng thái.",
+                    "loud_changes": "Cảnh, bộ nhớ âm lượng, chế độ đầu ra line, cũng như việc đổi đầu vào hoặc đầu ra khi dùng bộ nhớ âm lượng có thể nạp lại mức âm lượng lớn hơn nhiều so với mức hiện tại, ví dụ -12,5 dB thay vì -90 dB. Nếu chọn trong giới hạn âm lượng, thiết bị sẽ tắt tiếng trong khi thay đổi và vẫn tắt tiếng nếu mức mới cao hơn mức tối đa của bạn. Nếu không có bảo vệ, bạn sẽ nghe thấy mức mới ngay lập tức.",
+                    "max_volume_hpa_se": "Âm lượng cao nhất mà Home Assistant được phép đặt cho đầu ra này khi gain tai nghe ở mức thấp. Nếu trường này trống, Home Assistant chỉ có thể giảm âm lượng.",
+                    "max_volume_hpa_bal": "Âm lượng cao nhất mà Home Assistant được phép đặt cho đầu ra này khi gain tai nghe ở mức thấp. Nếu trường này trống, Home Assistant chỉ có thể giảm âm lượng.",
+                    "max_volume_lo_se": "Âm lượng cao nhất mà Home Assistant được phép đặt cho đầu ra này. Nếu trường này trống, Home Assistant chỉ có thể giảm âm lượng.",
+                    "max_volume_lo_bal": "Âm lượng cao nhất mà Home Assistant được phép đặt cho đầu ra này. Nếu trường này trống, Home Assistant chỉ có thể giảm âm lượng.",
+                    "max_volume_hpa_se_high": "Âm lượng cao nhất mà Home Assistant được phép đặt cho đầu ra này khi gain tai nghe ở mức cao. Nếu trường này trống, Home Assistant chỉ có thể giảm âm lượng.",
+                    "max_volume_hpa_bal_high": "Âm lượng cao nhất mà Home Assistant được phép đặt cho đầu ra này khi gain tai nghe ở mức cao. Nếu trường này trống, Home Assistant chỉ có thể giảm âm lượng."
                 }
             }
         },

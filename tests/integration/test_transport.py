@@ -8,7 +8,11 @@ from unittest.mock import PropertyMock, patch
 import pytest
 from bleak.exc import BleakError
 from bleak_retry_connector import BleakOutOfConnectionSlotsError
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
+from pytest_homeassistant.components.bluetooth import (  # type: ignore[import-untyped]
+    generate_ble_device,
+)
 
 from custom_components.topping_ble import transport
 
@@ -849,3 +853,127 @@ async def test_numbered_failure_and_recovery(
     assert len(status.raw) == 49
     assert status.raw["volume"] == 147
     simulation.clients[1].assert_released()
+
+
+@pytest.mark.parametrize("problem", ["error", "stays_connected"])
+async def test_stopping_home_assistant_closes_what_could_not_be_closed(
+    hass: HomeAssistant, simulation: Simulation, problem: str
+) -> None:
+    advertise(hass)
+
+    def configure(gatt: SimulatedGatt) -> None:
+        gatt.client.disconnect.side_effect = (
+            BleakError("disconnect failed") if problem == "error" else None
+        )
+
+    simulation.configure = configure
+    with pytest.raises(transport.CommunicationError) as failure:
+        await transport.async_get_status(hass, ADDRESS)
+    assert failure.value.cleanup_failed
+    assert not await transport.async_retry_cleanup(hass, ADDRESS)
+    gatt = simulation.clients[0]
+    assert gatt.client.is_connected
+    gatt.client.disconnect.side_effect = gatt.disconnect
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+    gatt.assert_released()
+    assert len(simulation.clients) == 1
+
+
+async def test_cleanup_does_not_interrupt_an_active_read(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    def configure(gatt: SimulatedGatt) -> None:
+        async def transmit(*args: object, **kwargs: object) -> None:
+            entered.set()
+            await release.wait()
+            gatt.emit(FRAME)
+
+        gatt.client.write_gatt_char.side_effect = transmit
+
+    simulation.configure = configure
+    task = asyncio.create_task(transport.async_get_status(hass, ADDRESS))
+    await reached(entered)
+    assert not await transport.async_retry_cleanup(hass, ADDRESS)
+    assert simulation.clients[0].client.is_connected
+    release.set()
+    assert (await task).raw["volume"] == 100
+    simulation.clients[0].assert_released()
+
+
+async def test_another_device_is_never_connected(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    advertise(hass)
+    with (
+        patch(
+            "homeassistant.components.bluetooth.async_ble_device_from_address",
+            return_value=generate_ble_device(address=SECOND, name="TOPPING-DX5-II"),
+        ),
+        pytest.raises(transport.DeviceUnavailable) as failure,
+    ):
+        await transport.async_get_status(hass, ADDRESS)
+    assert failure.value.reason == "identity_mismatch"
+    simulation.connect.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("problem", "reason"),
+    [("disconnected", "disconnected"), ("services", "backend_failure")],
+)
+async def test_connection_that_fails_before_the_request(
+    hass: HomeAssistant, simulation: Simulation, problem: str, reason: str
+) -> None:
+    advertise(hass)
+
+    def configure(gatt: SimulatedGatt) -> None:
+        if problem == "disconnected":
+            gatt.client.is_connected = False
+        else:
+            gatt.client.services.get_service.side_effect = RuntimeError("private")
+
+    simulation.configure = configure
+    with pytest.raises(transport.CommunicationError) as failure:
+        await transport.async_get_status(hass, ADDRESS)
+    assert failure.value.reason == reason
+    assert "private" not in str(failure.value)
+    simulation.clients[0].client.write_gatt_char.assert_not_awaited()
+    simulation.configure = lambda _: None
+    assert (await transport.async_get_status(hass, ADDRESS)).raw["volume"] == 100
+
+
+@pytest.mark.parametrize(
+    ("problem", "reason"),
+    [
+        ("unreported_disconnect", "disconnected"),
+        ("identifiers", "session_ids_exhausted"),
+    ],
+)
+async def test_persistent_session_refuses_a_request_it_cannot_make(
+    hass: HomeAssistant, simulation: Simulation, problem: str, reason: str
+) -> None:
+    advertise(hass)
+
+    def configure(gatt: SimulatedGatt) -> None:
+        gatt.persistent = True
+        gatt.pre_request = UNSOLICITED
+
+    simulation.configure = configure
+    lost: list[None] = []
+    session = transport.PersistentSession(lambda _: None, lambda: lost.append(None))
+    with pytest.raises(transport.CommunicationError) as failure:
+        async with transport.async_persistent_session(hass, ADDRESS, session):
+            gatt = simulation.clients[0]
+            assert (await session.read_status()).raw["volume"] == 100
+            if problem == "identifiers":
+                session._next_session_id = 65536
+            else:
+                gatt.client.is_connected = False
+            await session.read_status()
+    assert failure.value.reason == reason
+    assert len(lost) == 1
+    assert gatt.client.write_gatt_char.await_count == 1

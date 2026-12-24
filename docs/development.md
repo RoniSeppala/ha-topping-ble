@@ -72,13 +72,14 @@ uv sync --locked --group ha-test
 uv run --locked --group ha-test python --version
 uv run --locked --group ha-test mypy custom_components tests/integration
 uv run --locked --group ha-test coverage run -m pytest -p no:respx -o asyncio_mode=auto tests/integration
+uv run --locked --group ha-test coverage run --append -m pytest -p no:respx -o asyncio_mode=auto tests/unit
 uv run --locked --group ha-test coverage report
 unset UV_PROJECT_ENVIRONMENT
 ```
 
 The separate `.venv-ha` environment prevents the Home Assistant pytest plugin from affecting native unit tests. The official plugin requires asyncio auto mode for its asynchronous fixtures and requires disabling the standalone respx pytest plugin so that Home Assistant can install its HTTP library alias first. These options apply only to the Home Assistant test command.
 
-The branch coverage report covers the integration tests alone, so parts of `protocol.py` and `control.py` that only unit tests exercise appear as missing. It is information for reviewers. There is no threshold.
+The second coverage command adds the unit tests, so that the report covers both. Keep every module above 95 %, as the [quality scale](quality-scale.md) asks. CI does not enforce this: its report covers the integration tests alone, so parts of `protocol.py` and `control.py` that only unit tests exercise appear as missing there.
 
 Tests use the official plugin's temporary Home Assistant configuration directory, mocked Bluetooth infrastructure and synthetic scanners and GATT clients. They never touch physical hardware. Physical compatibility requires separately authorised, supervised hardware verification. The audit in each area also checks every application write against the independent 74-byte status request fixture.
 

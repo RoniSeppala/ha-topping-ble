@@ -76,7 +76,10 @@ You then have to repeat these steps for every update.
 ## Setup
 
 1. Turn the DX5 II on and **close the TOPPING app** on your phone. The app and Home Assistant can block each other's connection.
-2. Open **Settings > Devices & services**. The DX5 II should appear as discovered. If it does not, select **Add integration** and search for **TOPPING BLE**.
+2. Open **Settings > Devices & services**. The DX5 II should appear as discovered. If it does not, select **Add integration** and search for **TOPPING BLE**, or use this button:
+
+    [![Open your Home Assistant instance and start setting up TOPPING BLE.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=topping_ble)
+
 3. Confirm the device. Home Assistant now shows its state, and cannot change anything yet. It stays connected, so the TOPPING app may not be able to connect. The connection mode in step 6 changes that.
 
 To control the device, open the options of the TOPPING BLE entry:

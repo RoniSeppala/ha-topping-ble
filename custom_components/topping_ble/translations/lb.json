@@ -11,6 +11,9 @@
                 "description": "Maach fir d’éischt d’TOPPING-App zou. Den Home Assistant liest nëmmen de Status vum Apparat, bis s du an den Optiounen d’Apparatsteierung aktivéiers.",
                 "data": {
                     "address": "Apparat"
+                },
+                "data_description": {
+                    "address": "All DX5 II, deen den Home Assistant grad iwwer Bluetooth erreeche kann, mat senger Bluetooth-Adress."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maximum fir HPA BAL, héich Verstäerkung (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Zeenen, de Lautstäerktspäicher, de Line-Out-Modus an d’Wiessele vun der Entrée oder der Sortie mat Lautstäerktspäicher kënnen e Pegel opruffen, dee wäit iwwer deem aktuelle läit, zum Beispill -12,5 dB amplaz -90 dB. Bannent de Limitte gëtt den Apparat während der Ännerung stommgeschalt a bleift stommgeschalt, wann den neie Pegel iwwer dengem Maximum läit. Ouni Schutz héiert een den neie Pegel direkt."
+                    "monitoring_enabled": "Wann dës Optioun ausgeschalt ass, ass d’Bluetooth-Verbindung fräi, zum Beispill fir d’TOPPING-App, an all Entitéite sinn net erreechbar.",
+                    "connection_mode": "„Dauerhaft Verbindung“ weist déi meescht Ännerungen direkt a reagéiert méi séier, mä d’TOPPING-App ka sech dann eventuell net verbannen. „All Kéier eng nei Verbindung“ verbënnt sech nëmme fir de Status ze liesen oder eppes z’änneren.",
+                    "polling_mode": "Wéi dacks den Home Assistant de komplette Status vum Apparat liest.",
+                    "control_enabled": "Erlaabt dem Home Assistant, d’Astellunge vum Apparat z’änneren. Wann dës Optioun ausgeschalt ass, liest den Home Assistant nëmmen de Status.",
+                    "loud_changes": "Zeenen, de Lautstäerktspäicher, de Line-Out-Modus an d’Wiessele vun der Entrée oder der Sortie mat Lautstäerktspäicher kënnen e Pegel opruffen, dee wäit iwwer deem aktuelle läit, zum Beispill -12,5 dB amplaz -90 dB. Bannent de Limitte gëtt den Apparat während der Ännerung stommgeschalt a bleift stommgeschalt, wann den neie Pegel iwwer dengem Maximum läit. Ouni Schutz héiert een den neie Pegel direkt.",
+                    "max_volume_hpa_se": "Déi héchst Lautstäerkt, déi den Home Assistant op dëser Sortie astellen däerf, soulaang d’Kopfhörerverstäerkung niddreg ass. Wann dëst Feld eidel ass, kann den Home Assistant d’Lautstäerkt nëmme reduzéieren.",
+                    "max_volume_hpa_bal": "Déi héchst Lautstäerkt, déi den Home Assistant op dëser Sortie astellen däerf, soulaang d’Kopfhörerverstäerkung niddreg ass. Wann dëst Feld eidel ass, kann den Home Assistant d’Lautstäerkt nëmme reduzéieren.",
+                    "max_volume_lo_se": "Déi héchst Lautstäerkt, déi den Home Assistant op dëser Sortie astellen däerf. Wann dëst Feld eidel ass, kann den Home Assistant d’Lautstäerkt nëmme reduzéieren.",
+                    "max_volume_lo_bal": "Déi héchst Lautstäerkt, déi den Home Assistant op dëser Sortie astellen däerf. Wann dëst Feld eidel ass, kann den Home Assistant d’Lautstäerkt nëmme reduzéieren.",
+                    "max_volume_hpa_se_high": "Déi héchst Lautstäerkt, déi den Home Assistant op dëser Sortie astellen däerf, soulaang d’Kopfhörerverstäerkung héich ass. Wann dëst Feld eidel ass, kann den Home Assistant d’Lautstäerkt nëmme reduzéieren.",
+                    "max_volume_hpa_bal_high": "Déi héchst Lautstäerkt, déi den Home Assistant op dëser Sortie astellen däerf, soulaang d’Kopfhörerverstäerkung héich ass. Wann dëst Feld eidel ass, kann den Home Assistant d’Lautstäerkt nëmme reduzéieren."
                 }
             }
         },

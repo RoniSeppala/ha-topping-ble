@@ -11,6 +11,9 @@
                 "description": "請先關閉 TOPPING App。在您於選項中啟用裝置控制之前，Home Assistant 只會讀取裝置的狀態。",
                 "data": {
                     "address": "裝置"
+                },
+                "data_description": {
+                    "address": "Home Assistant 目前可透過藍牙連線的所有 DX5 II 及其藍牙位址。"
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "HPA BAL 最大音量，高增益（dB）"
                 },
                 "data_description": {
-                    "loud_changes": "場景、音量記憶、線路輸出模式，以及啟用音量記憶時的輸入或輸出變更，都可能恢復遠高於目前的音量，例如 -12.5 dB 而不是 -90 dB。選擇「隨時，在音量限制內」時，裝置會在變更期間靜音；如果新音量高於您設定的最大音量，裝置會保持靜音。選擇「隨時，無保護」時，會立即以新音量發出聲音。"
+                    "monitoring_enabled": "關閉此選項後，藍牙連線會空出來，例如供 TOPPING App 使用，同時所有實體都不可用。",
+                    "connection_mode": "「持續連線」會立即顯示大多數變更，反應也更快，但 TOPPING App 可能無法連線。「每次建立新連線」僅在讀取狀態或進行變更時連線。",
+                    "polling_mode": "Home Assistant 讀取裝置完整狀態的頻率。",
+                    "control_enabled": "允許 Home Assistant 變更裝置的設定。關閉此選項後，Home Assistant 只會讀取狀態。",
+                    "loud_changes": "場景、音量記憶、線路輸出模式，以及啟用音量記憶時的輸入或輸出變更，都可能恢復遠高於目前的音量，例如 -12.5 dB 而不是 -90 dB。選擇「隨時，在音量限制內」時，裝置會在變更期間靜音；如果新音量高於您設定的最大音量，裝置會保持靜音。選擇「隨時，無保護」時，會立即以新音量發出聲音。",
+                    "max_volume_hpa_se": "耳機增益為「低」時，允許 Home Assistant 為此輸出設定的最大音量。如果此欄位空白，Home Assistant 只能調低音量。",
+                    "max_volume_hpa_bal": "耳機增益為「低」時，允許 Home Assistant 為此輸出設定的最大音量。如果此欄位空白，Home Assistant 只能調低音量。",
+                    "max_volume_lo_se": "允許 Home Assistant 為此輸出設定的最大音量。如果此欄位空白，Home Assistant 只能調低音量。",
+                    "max_volume_lo_bal": "允許 Home Assistant 為此輸出設定的最大音量。如果此欄位空白，Home Assistant 只能調低音量。",
+                    "max_volume_hpa_se_high": "耳機增益為「高」時，允許 Home Assistant 為此輸出設定的最大音量。如果此欄位空白，Home Assistant 只能調低音量。",
+                    "max_volume_hpa_bal_high": "耳機增益為「高」時，允許 Home Assistant 為此輸出設定的最大音量。如果此欄位空白，Home Assistant 只能調低音量。"
                 }
             }
         },

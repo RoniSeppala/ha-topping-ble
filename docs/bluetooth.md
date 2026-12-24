@@ -190,7 +190,7 @@ The configuration flow reports cleanup failure when retrieval and cleanup both f
 
 A failed unsubscribe followed by successful disconnection is reported as unsuccessful cleanup with resolved resources. A retained unresolved transaction blocks new connections and subsequent attempts retry cleanup first.
 
-Successful normal transactions and persistent status validation produce debug messages. Persistent failures record the sanitised reason and retry delay. An unexpected internal error in persistent mode is logged as an error with its traceback. Unresolved cleanup generates a warning once per retained transaction.
+Successful normal transactions and persistent status validation produce debug messages. Persistent failures record the sanitised reason and retry delay. In both connection modes, one message without debug logging says that the device became unavailable, and one that it is back. Failed attempts in between are not repeated there. An unexpected internal error in persistent mode is logged as an error with its traceback. Unresolved cleanup generates a warning once per retained transaction.
 
 Integration messages exclude device addresses, names, private backend exception text and raw payloads. The traceback of an unexpected internal error is not sanitised, so check it before sharing. Keep logging scoped to the integration. Broader Home Assistant, Bluetooth and dependency logs may contain private identifiers or payloads. Review and sanitise all excerpts before sharing, and keep original material in ignored local directories. See [the contribution and hardware safety guidance](../CONTRIBUTING.md) before physical verification.
 

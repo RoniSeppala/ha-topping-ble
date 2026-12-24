@@ -11,6 +11,9 @@
                 "description": "Sulge esmalt TOPPINGu rakendus. Home Assistant ainult loeb seadme olekut, kuni lubad seadetes seadme juhtimise.",
                 "data": {
                     "address": "Seade"
+                },
+                "data_description": {
+                    "address": "Kõik DX5 II seadmed, millega Home Assistant saab praegu Bluetoothi kaudu ühendust, koos Bluetoothi aadressiga."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "HPA BAL maksimum, suur võimendus (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Stseenid, helitugevuse mälu, liiniväljundi režiim ning sisendi või väljundi vahetamine helitugevuse mälu kasutamisel võivad taastada praegusest palju valjema taseme, näiteks -12,5 dB, mitte -90 dB. Piirangute piires vaigistatakse seade muudatuse ajaks ja see jääb vaigistatuks, kui uus tase ületab sinu määratud maksimumi. Ilma kaitseta on uus tase kohe kuulda."
+                    "monitoring_enabled": "Kui see valik on välja lülitatud, on Bluetoothi ühendus vaba, näiteks TOPPINGu rakenduse jaoks, ja ükski olem pole saadaval.",
+                    "connection_mode": "„Püsiühendus“ näitab enamikku muudatusi kohe ja reageerib kiiremini, kuid TOPPINGu rakendus ei pruugi saada ühendust luua. „Iga kord uus ühendus“ loob ühenduse ainult oleku lugemiseks või muudatuse tegemiseks.",
+                    "polling_mode": "Kui sageli Home Assistant loeb seadme täielikku olekut.",
+                    "control_enabled": "Lubab Home Assistantil muuta seadme seadeid. Kui see valik on välja lülitatud, loeb Home Assistant ainult olekut.",
+                    "loud_changes": "Stseenid, helitugevuse mälu, liiniväljundi režiim ning sisendi või väljundi vahetamine helitugevuse mälu kasutamisel võivad taastada praegusest palju valjema taseme, näiteks -12,5 dB, mitte -90 dB. Piirangute piires vaigistatakse seade muudatuse ajaks ja see jääb vaigistatuks, kui uus tase ületab sinu määratud maksimumi. Ilma kaitseta on uus tase kohe kuulda.",
+                    "max_volume_hpa_se": "Suurim helitugevus, mille Home Assistant tohib sellele väljundile määrata, kui kõrvaklappide võimendus on väike. Kui see väli on tühi, saab Home Assistant helitugevust ainult vähendada.",
+                    "max_volume_hpa_bal": "Suurim helitugevus, mille Home Assistant tohib sellele väljundile määrata, kui kõrvaklappide võimendus on väike. Kui see väli on tühi, saab Home Assistant helitugevust ainult vähendada.",
+                    "max_volume_lo_se": "Suurim helitugevus, mille Home Assistant tohib sellele väljundile määrata. Kui see väli on tühi, saab Home Assistant helitugevust ainult vähendada.",
+                    "max_volume_lo_bal": "Suurim helitugevus, mille Home Assistant tohib sellele väljundile määrata. Kui see väli on tühi, saab Home Assistant helitugevust ainult vähendada.",
+                    "max_volume_hpa_se_high": "Suurim helitugevus, mille Home Assistant tohib sellele väljundile määrata, kui kõrvaklappide võimendus on suur. Kui see väli on tühi, saab Home Assistant helitugevust ainult vähendada.",
+                    "max_volume_hpa_bal_high": "Suurim helitugevus, mille Home Assistant tohib sellele väljundile määrata, kui kõrvaklappide võimendus on suur. Kui see väli on tühi, saab Home Assistant helitugevust ainult vähendada."
                 }
             }
         },

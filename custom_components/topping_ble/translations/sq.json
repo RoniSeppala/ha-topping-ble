@@ -11,6 +11,9 @@
                 "description": "Mbyllni më parë aplikacionin TOPPING. Home Assistant vetëm lexon gjendjen e pajisjes, derisa të aktivizoni kontrollin e pajisjes te opsionet.",
                 "data": {
                     "address": "Pajisja"
+                },
+                "data_description": {
+                    "address": "Çdo DX5 II që Home Assistant mund ta arrijë tani përmes Bluetooth, me adresën e tij Bluetooth."
                 }
             }
         },
@@ -51,7 +54,17 @@
                     "max_volume_hpa_bal_high": "Maksimumi i HPA BAL, përforcim i lartë (dB)"
                 },
                 "data_description": {
-                    "loud_changes": "Skenat, memoria e volumit, mënyra e daljes së linjës dhe ndryshimi i hyrjes ose i daljes me memorie volumi mund të rikthejnë një nivel shumë më të lartë se ai i tanishmi, për shembull -12,5 dB në vend të -90 dB. Brenda kufijve, pajisja kalon në heshtje gjatë ndryshimit dhe mbetet në heshtje nëse niveli i ri është mbi maksimumin tuaj. Pa mbrojtje, niveli i ri dëgjohet menjëherë."
+                    "monitoring_enabled": "Nëse ky opsion është i çaktivizuar, lidhja Bluetooth është e lirë, për shembull për aplikacionin TOPPING, dhe të gjitha entitetet janë të padisponueshme.",
+                    "connection_mode": "“Lidhje e përhershme” shfaq menjëherë shumicën e ndryshimeve dhe reagon më shpejt, por aplikacioni TOPPING mund të mos arrijë të lidhet. “Lidhje e re” lidhet vetëm për të lexuar gjendjen ose për të bërë një ndryshim.",
+                    "polling_mode": "Sa shpesh e lexon Home Assistant gjendjen e plotë të pajisjes.",
+                    "control_enabled": "Lejon që Home Assistant të ndryshojë cilësimet e pajisjes. Nëse ky opsion është i çaktivizuar, ai vetëm lexon gjendjen.",
+                    "loud_changes": "Skenat, memoria e volumit, mënyra e daljes së linjës dhe ndryshimi i hyrjes ose i daljes me memorie volumi mund të rikthejnë një nivel shumë më të lartë se ai i tanishmi, për shembull -12,5 dB në vend të -90 dB. Brenda kufijve, pajisja kalon në heshtje gjatë ndryshimit dhe mbetet në heshtje nëse niveli i ri është mbi maksimumin tuaj. Pa mbrojtje, niveli i ri dëgjohet menjëherë.",
+                    "max_volume_hpa_se": "Volumi më i lartë që Home Assistant mund të vendosë në këtë dalje kur përforcimi i kufjeve është i ulët. Nëse kjo fushë është bosh, Home Assistant mund vetëm ta ulë volumin.",
+                    "max_volume_hpa_bal": "Volumi më i lartë që Home Assistant mund të vendosë në këtë dalje kur përforcimi i kufjeve është i ulët. Nëse kjo fushë është bosh, Home Assistant mund vetëm ta ulë volumin.",
+                    "max_volume_lo_se": "Volumi më i lartë që Home Assistant mund të vendosë në këtë dalje. Nëse kjo fushë është bosh, Home Assistant mund vetëm ta ulë volumin.",
+                    "max_volume_lo_bal": "Volumi më i lartë që Home Assistant mund të vendosë në këtë dalje. Nëse kjo fushë është bosh, Home Assistant mund vetëm ta ulë volumin.",
+                    "max_volume_hpa_se_high": "Volumi më i lartë që Home Assistant mund të vendosë në këtë dalje kur përforcimi i kufjeve është i lartë. Nëse kjo fushë është bosh, Home Assistant mund vetëm ta ulë volumin.",
+                    "max_volume_hpa_bal_high": "Volumi më i lartë që Home Assistant mund të vendosë në këtë dalje kur përforcimi i kufjeve është i lartë. Nëse kjo fushë është bosh, Home Assistant mund vetëm ta ulë volumin."
                 }
             }
         },
