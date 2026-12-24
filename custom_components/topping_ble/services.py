@@ -1,5 +1,7 @@
 """Actions of the integration."""
 
+from typing import Any
+
 import probatio
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.components.sensor import SensorEntity
@@ -10,12 +12,28 @@ from homeassistant.helpers.service import async_register_batched_platform_entity
 
 from .const import DOMAIN
 from .errors import ErrorText, translated
-from .sensor import ToppingEnabledChoicesSensor
+from .peq_edit import CHANNELS, TYPES, PeqEdit
+from .sensor import PEQ_SLOTS, ToppingEnabledChoicesSensor, ToppingPeqBoostSensor
+
+_PEQ_FIELDS: dict[str | probatio.Marker, Any] = {
+    probatio.Optional("slot"): probatio.In(PEQ_SLOTS),
+    probatio.Optional("channel", default="both"): probatio.In(list(CHANNELS)),
+    probatio.Optional("enabled"): cv.boolean,
+    # The ranges of all numbers are checked with a translated error.
+    probatio.Optional("gain"): object,
+}
+_FILTER_FIELDS: dict[str | probatio.Marker, Any] = {
+    **_PEQ_FIELDS,
+    probatio.Required("filter"): object,
+    probatio.Optional("type"): probatio.In(list(TYPES)),
+    probatio.Optional("frequency"): object,
+    probatio.Optional("q"): object,
+}
 
 
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
-    """Register the action once, independently of the configuration entries."""
+    """Register the actions once, independently of the configuration entries."""
     async_register_batched_platform_entity_service(
         hass,
         DOMAIN,
@@ -23,6 +41,22 @@ def async_setup_services(hass: HomeAssistant) -> None:
         entity_domain=SENSOR_DOMAIN,
         schema={probatio.Required("choices"): probatio.All(cv.ensure_list, [str])},
         func=_async_set_enabled_choices,
+    )
+    async_register_batched_platform_entity_service(
+        hass,
+        DOMAIN,
+        "set_peq_filter",
+        entity_domain=SENSOR_DOMAIN,
+        schema=_FILTER_FIELDS,
+        func=_async_set_peq_filter,
+    )
+    async_register_batched_platform_entity_service(
+        hass,
+        DOMAIN,
+        "set_peq_preamp",
+        entity_domain=SENSOR_DOMAIN,
+        schema=_PEQ_FIELDS,
+        func=_async_set_peq_preamp,
     )
 
 
@@ -41,3 +75,32 @@ async def _async_set_enabled_choices(
     for sensor, mask in changes:
         sensor.async_set_context(call.context)
         await sensor.async_set_mask(mask)
+
+
+async def _async_set_peq_filter(
+    entities: list[SensorEntity], call: ServiceCall
+) -> None:
+    await _async_edit_peq(entities, call, preamp=False)
+
+
+async def _async_set_peq_preamp(
+    entities: list[SensorEntity], call: ServiceCall
+) -> None:
+    await _async_edit_peq(entities, call, preamp=True)
+
+
+async def _async_edit_peq(
+    entities: list[SensorEntity], call: ServiceCall, *, preamp: bool
+) -> None:
+    """Check every target before the first change."""
+    edits: list[tuple[ToppingPeqBoostSensor, PeqEdit]] = []
+    for entity in entities:
+        if not isinstance(entity, ToppingPeqBoostSensor):
+            raise translated(
+                ServiceValidationError,
+                ErrorText("no_peq", {"entity_id": entity.entity_id}),
+            )
+        edits.append((entity, entity.edit_of(call.data, preamp=preamp)))
+    for sensor, edit in edits:
+        sensor.async_set_context(call.context)
+        await sensor.async_edit(edit)

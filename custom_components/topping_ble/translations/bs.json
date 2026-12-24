@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Najveća jačina zvuka za LO SE (dB)",
                     "max_volume_lo_bal": "Najveća jačina zvuka za LO BAL (dB)",
                     "max_volume_hpa_se_high": "Najveća jačina zvuka za HPA SE, visoko pojačanje (dB)",
-                    "max_volume_hpa_bal_high": "Najveća jačina zvuka za HPA BAL, visoko pojačanje (dB)"
+                    "max_volume_hpa_bal_high": "Najveća jačina zvuka za HPA BAL, visoko pojačanje (dB)",
+                    "max_peq_boost": "Najveće PEQ pojačanje (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Ako je ovo isključeno, Bluetooth konekcija je slobodna, na primjer za aplikaciju TOPPING, a svi entiteti su nedostupni.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Najveća jačina zvuka koju Home Assistant smije postaviti na ovom izlazu. Ako je ovo polje prazno, Home Assistant može samo smanjiti jačinu zvuka.",
                     "max_volume_lo_bal": "Najveća jačina zvuka koju Home Assistant smije postaviti na ovom izlazu. Ako je ovo polje prazno, Home Assistant može samo smanjiti jačinu zvuka.",
                     "max_volume_hpa_se_high": "Najveća jačina zvuka koju Home Assistant smije postaviti na ovom izlazu dok je pojačanje slušalica visoko. Ako je ovo polje prazno, Home Assistant može samo smanjiti jačinu zvuka.",
-                    "max_volume_hpa_bal_high": "Najveća jačina zvuka koju Home Assistant smije postaviti na ovom izlazu dok je pojačanje slušalica visoko. Ako je ovo polje prazno, Home Assistant može samo smanjiti jačinu zvuka."
+                    "max_volume_hpa_bal_high": "Najveća jačina zvuka koju Home Assistant smije postaviti na ovom izlazu dok je pojačanje slušalica visoko. Ako je ovo polje prazno, Home Assistant može samo smanjiti jačinu zvuka.",
+                    "max_peq_boost": "Najveće pojačanje koje smije izazvati promjena PEQ filtera ili PEQ predpojačanja iz Home Assistanta. Promjena koja bi povećala pojačanje iznad ove vrijednosti se odbija. Na 0 dB nijedna promjena ne smije izazvati pojačanje. Ovo ne ograničava koje se PEQ mjesto može odabrati i ne utiče na aplikaciju TOPPING."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "U bilo kojem trenutku, unutar ograničenja jačine zvuka",
                 "any": "U bilo kojem trenutku, bez zaštite"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Oba",
+                "left": "Lijevi",
+                "right": "Desni"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Vršni",
+                "low_pass": "Niskopropusni",
+                "high_pass": "Visokopropusni",
+                "low_shelf": "Niski shelf",
+                "high_shelf": "Visoki shelf"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Izbori",
                     "description": "Svi izbori koji treba da budu omogućeni. Svi drugi izbori ciljanog senzora se onemogućavaju. Koristite samo izbore tog senzora, koji su navedeni u njegovom atributu choices."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Postavi PEQ filter",
+            "description": "Mijenja jedan filter aktivnog PEQ mjesta. Vrijednosti koje nisu navedene ostaju kakve jesu. Potrebni su upravljanje uređajem i ograničenje jačine zvuka za aktivni izlaz. Opcija „Najveće PEQ pojačanje (dB)“ ograničava promjenu.",
+            "fields": {
+                "filter": {
+                    "name": "Filter",
+                    "description": "Broj filtera, od 1 do 10."
+                },
+                "slot": {
+                    "name": "Mjesto",
+                    "description": "Mjesto koje mora biti aktivno. Ako je aktivno drugo mjesto, ništa se ne mijenja."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Oba kanala zajedno ili samo jedan od njih. „Oba“ se odbija dok se dva kanala razlikuju."
+                },
+                "enabled": {
+                    "name": "Omogućeno",
+                    "description": "Da li je filter uključen."
+                },
+                "type": {
+                    "name": "Vrsta",
+                    "description": "Oblik filtera. Ako se vrsta promijeni, a pojačanje nije navedeno, pojačanje postaje 0 dB."
+                },
+                "frequency": {
+                    "name": "Frekvencija",
+                    "description": "Centralna ili granična frekvencija filtera."
+                },
+                "gain": {
+                    "name": "Pojačanje",
+                    "description": "Koliko filter povećava ili smanjuje nivo. Za niskopropusne i visokopropusne filtere ne može se postaviti pojačanje."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Q faktor. Vršni filter s većom vrijednošću utiče na uži raspon frekvencija."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Postavi PEQ predpojačanje",
+            "description": "Mijenja predpojačanje aktivnog PEQ mjesta, koje jednako povećava ili smanjuje sve frekvencije. Vrijednosti koje nisu navedene ostaju kakve jesu. Potrebni su upravljanje uređajem i ograničenje jačine zvuka za aktivni izlaz. Opcija „Najveće PEQ pojačanje (dB)“ ograničava promjenu.",
+            "fields": {
+                "slot": {
+                    "name": "Mjesto",
+                    "description": "Mjesto koje mora biti aktivno. Ako je aktivno drugo mjesto, ništa se ne mijenja."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Oba kanala zajedno ili samo jedan od njih. „Oba“ se odbija dok se dva kanala razlikuju."
+                },
+                "enabled": {
+                    "name": "Omogućeno",
+                    "description": "Da li je predpojačanje uključeno."
+                },
+                "gain": {
+                    "name": "Pojačanje",
+                    "description": "Koliko predpojačanje povećava ili smanjuje nivo."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Promjena signalnog puta uz isključen zvuk nije provjerena za ovu konfiguraciju"},
         "muted_wake": {"message": "Uključivanje iz stanja pripravnosti uz isključen zvuk nije provjereno za ovu konfiguraciju"},
         "no_choices": {"message": "{entity_id} nema izbora koji se mogu omogućiti; odaberite jedan od senzora omogućenih ulaza, izlaza, PCM filtera, PEQ mjesta ili crossfeed šablona"},
+        "no_peq": {"message": "{entity_id} nema PEQ koji se može promijeniti; odaberite senzor „Najveće PEQ pojačanje“"},
         "no_session": {"message": "Nema spremne sesije ({code})"},
         "operation_cancelled": {"message": "Bluetooth radnja je otkazana ({code})"},
+        "peq_boost_exceeded": {"message": "Ova promjena povećala bi PEQ pojačanje na {boost} dB. Opcije integracije dozvoljavaju najviše {maximum} dB, tako da ništa nije promijenjeno"},
+        "peq_boost_unknown": {"message": "PEQ pojačanje nakon ove promjene bilo bi nepoznato, tako da ništa nije promijenjeno"},
+        "peq_channels_differ": {"message": "Lijevi i desni kanal se razlikuju, zato mijenjajte samo jedan po jedan"},
+        "peq_filter_gain": {"message": "Za niskopropusne i visokopropusne filtere ne može se postaviti pojačanje"},
+        "peq_nothing": {"message": "Navedite barem jednu vrijednost za promjenu"},
+        "peq_range": {"message": "Vrijednost „{field}“ mora biti od {minimum} do {maximum}"},
+        "peq_slot_changed": {"message": "Aktivno je drugo PEQ mjesto, tako da ništa nije promijenjeno"},
+        "peq_slot_missing": {"message": "Uređaj nema ovo PEQ mjesto"},
+        "peq_unknown": {"message": "Trenutni PEQ filteri su nepoznati, tako da ništa nije promijenjeno"},
         "previous_cleanup_failed": {"message": "Zatvaranje prethodne konekcije nije uspjelo ({code})"},
         "reconciliation_pending": {"message": "Usklađivanje stanja je na čekanju ({code})"},
         "response_timeout": {"message": "Uređaj nije odgovorio na vrijeme ({code})"},

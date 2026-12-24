@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Maksimumi i LO SE (dB)",
                     "max_volume_lo_bal": "Maksimumi i LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maksimumi i HPA SE, përforcim i lartë (dB)",
-                    "max_volume_hpa_bal_high": "Maksimumi i HPA BAL, përforcim i lartë (dB)"
+                    "max_volume_hpa_bal_high": "Maksimumi i HPA BAL, përforcim i lartë (dB)",
+                    "max_peq_boost": "Theksimi maksimal i PEQ (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Nëse ky opsion është i çaktivizuar, lidhja Bluetooth është e lirë, për shembull për aplikacionin TOPPING, dhe të gjitha entitetet janë të padisponueshme.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Volumi më i lartë që Home Assistant mund të vendosë në këtë dalje. Nëse kjo fushë është bosh, Home Assistant mund vetëm ta ulë volumin.",
                     "max_volume_lo_bal": "Volumi më i lartë që Home Assistant mund të vendosë në këtë dalje. Nëse kjo fushë është bosh, Home Assistant mund vetëm ta ulë volumin.",
                     "max_volume_hpa_se_high": "Volumi më i lartë që Home Assistant mund të vendosë në këtë dalje kur përforcimi i kufjeve është i lartë. Nëse kjo fushë është bosh, Home Assistant mund vetëm ta ulë volumin.",
-                    "max_volume_hpa_bal_high": "Volumi më i lartë që Home Assistant mund të vendosë në këtë dalje kur përforcimi i kufjeve është i lartë. Nëse kjo fushë është bosh, Home Assistant mund vetëm ta ulë volumin."
+                    "max_volume_hpa_bal_high": "Volumi më i lartë që Home Assistant mund të vendosë në këtë dalje kur përforcimi i kufjeve është i lartë. Nëse kjo fushë është bosh, Home Assistant mund vetëm ta ulë volumin.",
+                    "max_peq_boost": "Theksimi më i lartë që një ndryshim i një filtri PEQ ose i parapërforcimit të PEQ nga Home Assistant mund të shkaktojë. Një ndryshim që do ta ngrinte theksimin mbi këtë vlerë refuzohet. Në 0 dB, asnjë ndryshim nuk mund të shkaktojë theksim. Kjo nuk kufizon se cili slot PEQ mund të zgjidhet dhe nuk ndikon te aplikacioni TOPPING."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Në çdo kohë, brenda kufijve të volumit",
                 "any": "Në çdo kohë, pa mbrojtje"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Të dy",
+                "left": "Majtas",
+                "right": "Djathtas"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Me kulm",
+                "low_pass": "Kalim i ulët",
+                "high_pass": "Kalim i lartë",
+                "low_shelf": "Raft i ulët",
+                "high_shelf": "Raft i lartë"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Zgjedhjet",
                     "description": "Të gjitha zgjedhjet që duhet të jenë të aktivizuara. Çdo zgjedhje tjetër e sensorit të synuar çaktivizohet. Përdorni vetëm zgjedhje të atij sensori, të cilat renditen në atributin e tij choices."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Vendos filtrin PEQ",
+            "description": "Ndryshon një filtër të slotit aktiv PEQ. Vlerat që nuk jepen mbeten siç janë. Kërkon kontrollin e pajisjes dhe një kufi volumi për daljen aktive. Opsioni “Theksimi maksimal i PEQ (dB)” e kufizon ndryshimin.",
+            "fields": {
+                "filter": {
+                    "name": "Filtri",
+                    "description": "Numri i filtrit, nga 1 deri në 10."
+                },
+                "slot": {
+                    "name": "Sloti",
+                    "description": "Sloti që duhet të jetë aktiv. Nëse është aktiv një slot tjetër, nuk ndryshohet asgjë."
+                },
+                "channel": {
+                    "name": "Kanali",
+                    "description": "Të dy kanalet bashkë, ose vetëm njëri prej tyre. Zgjedhja “Të dy” refuzohet për sa kohë që dy kanalet ndryshojnë nga njëri-tjetri."
+                },
+                "enabled": {
+                    "name": "Aktivizuar",
+                    "description": "Nëse filtri është i aktivizuar."
+                },
+                "type": {
+                    "name": "Lloji",
+                    "description": "Forma e filtrit. Nëse lloji ndryshon dhe nuk jepet përforcim, përforcimi bëhet 0 dB."
+                },
+                "frequency": {
+                    "name": "Frekuenca",
+                    "description": "Frekuenca qendrore ose kufitare e filtrit."
+                },
+                "gain": {
+                    "name": "Përforcimi",
+                    "description": "Sa e ngre ose e ul filtri nivelin. Filtrat me kalim të ulët dhe me kalim të lartë nuk kanë përforcim."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Faktori Q. Një filtër me kulm me vlerë më të lartë ndikon në një varg më të ngushtë frekuencash."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Vendos parapërforcimin e PEQ",
+            "description": "Ndryshon parapërforcimin e slotit aktiv PEQ, i cili i ngre ose i ul njësoj të gjitha frekuencat. Vlerat që nuk jepen mbeten siç janë. Kërkon kontrollin e pajisjes dhe një kufi volumi për daljen aktive. Opsioni “Theksimi maksimal i PEQ (dB)” e kufizon ndryshimin.",
+            "fields": {
+                "slot": {
+                    "name": "Sloti",
+                    "description": "Sloti që duhet të jetë aktiv. Nëse është aktiv një slot tjetër, nuk ndryshohet asgjë."
+                },
+                "channel": {
+                    "name": "Kanali",
+                    "description": "Të dy kanalet bashkë, ose vetëm njëri prej tyre. Zgjedhja “Të dy” refuzohet për sa kohë që dy kanalet ndryshojnë nga njëri-tjetri."
+                },
+                "enabled": {
+                    "name": "Aktivizuar",
+                    "description": "Nëse parapërforcimi është i aktivizuar."
+                },
+                "gain": {
+                    "name": "Përforcimi",
+                    "description": "Sa e ngre ose e ul parapërforcimi nivelin."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Ndryshimi i hyrjes ose i daljes në heshtje është i paverifikuar për këtë konfigurim"},
         "muted_wake": {"message": "Ndezja në heshtje është e paverifikuar për këtë konfigurim"},
         "no_choices": {"message": "{entity_id} nuk ka zgjedhje për t’u aktivizuar; zgjidhni një nga sensorët për hyrjet, daljet, filtrat PCM, slotet PEQ ose paracaktimet crossfeed të aktivizuara"},
+        "no_peq": {"message": "{entity_id} nuk ka PEQ për të ndryshuar; zgjidhni sensorin “Theksimi maksimal i PEQ”"},
         "no_session": {"message": "Asnjë sesion gati ({code})"},
         "operation_cancelled": {"message": "Operacioni Bluetooth u anulua ({code})"},
+        "peq_boost_exceeded": {"message": "Ky ndryshim do ta ngrinte theksimin e PEQ në {boost} dB. Opsionet e integrimit lejojnë më së shumti {maximum} dB, prandaj asgjë nuk u ndryshua"},
+        "peq_boost_unknown": {"message": "Theksimi i PEQ pas këtij ndryshimi do të ishte i panjohur, prandaj asgjë nuk u ndryshua"},
+        "peq_channels_differ": {"message": "Kanali i majtë dhe i djathtë ndryshojnë nga njëri-tjetri, prandaj ndryshoni vetëm njërin prej tyre çdo herë"},
+        "peq_filter_gain": {"message": "Filtrat me kalim të ulët dhe me kalim të lartë nuk kanë përforcim"},
+        "peq_nothing": {"message": "Jepni të paktën një vlerë për të ndryshuar"},
+        "peq_range": {"message": "Vlera {field} duhet të jetë nga {minimum} deri në {maximum}"},
+        "peq_slot_changed": {"message": "Është aktiv një slot tjetër PEQ, prandaj asgjë nuk u ndryshua"},
+        "peq_slot_missing": {"message": "Pajisja nuk e ka këtë slot PEQ"},
+        "peq_unknown": {"message": "Filtrat aktualë PEQ janë të panjohur, prandaj asgjë nuk u ndryshua"},
         "previous_cleanup_failed": {"message": "Mbyllja e lidhjes së mëparshme dështoi ({code})"},
         "reconciliation_pending": {"message": "Përputhja e gjendjes është në pritje ({code})"},
         "response_timeout": {"message": "Pajisja nuk u përgjigj në kohë ({code})"},

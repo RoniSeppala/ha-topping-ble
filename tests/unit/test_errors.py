@@ -85,7 +85,7 @@ def test_english_translation_equals_the_code() -> None:
 
 def test_every_error_is_defined_and_used() -> None:
     used = used_messages()
-    # Chosen at run time, as the prefix of another error.
+    # Also chosen at run time, as the prefix of another error.
     prefixes = {"maybe_still_muted", "stays_muted"}
     coordinator = (COMPONENT / "coordinator.py").read_text(encoding="utf-8")
     for prefix in prefixes:
@@ -93,7 +93,7 @@ def test_every_error_is_defined_and_used() -> None:
         assert placeholders(MESSAGES[prefix]) == {"error"}
     direct = directly_used()
     assert direct
-    assert used.keys() | direct.keys() == MESSAGES.keys() - prefixes
+    assert used.keys() | direct.keys() | prefixes == MESSAGES.keys()
     for key, given in direct.items():
         # Home Assistant ignores a value which the text does not use.
         assert placeholders(MESSAGES[key]) <= given, key

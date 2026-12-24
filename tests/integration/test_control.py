@@ -1990,7 +1990,7 @@ async def test_unload_fences_pending_control_before_setter(
         control = asyncio.create_task(entry.runtime_data.async_set_mute(1))
         await reached(device.entered)
         assert await hass.config_entries.async_unload(entry.entry_id)
-        with pytest.raises(asyncio.CancelledError):
+        with pytest.raises(HomeAssistantError, match="entry is stopping"):
             await control
         assert device.mute == 0
 
@@ -2043,7 +2043,7 @@ async def test_cancellation_resistant_setter_fences_replacement_connection(
             pending = asyncio.create_task(old.async_set_volume(-76.5))
             await asyncio.sleep(0)
         assert await hass.config_entries.async_unload(entry.entry_id)
-        with pytest.raises(asyncio.CancelledError):
+        with pytest.raises(HomeAssistantError, match="entry is stopping"):
             await control
         if pending is not None:
             with pytest.raises(HomeAssistantError, match="Volume request invalidated"):

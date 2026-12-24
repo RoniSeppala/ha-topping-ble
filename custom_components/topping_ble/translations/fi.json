@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "LO SE, enintään (dB)",
                     "max_volume_lo_bal": "LO BAL, enintään (dB)",
                     "max_volume_hpa_se_high": "HPA SE, enintään, suuri vahvistus (dB)",
-                    "max_volume_hpa_bal_high": "HPA BAL, enintään, suuri vahvistus (dB)"
+                    "max_volume_hpa_bal_high": "HPA BAL, enintään, suuri vahvistus (dB)",
+                    "max_peq_boost": "PEQ:n suurin korostus (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Jos tämä ei ole käytössä, Bluetooth-yhteys on vapaana esimerkiksi TOPPING-sovellukselle, eikä mikään entiteetti ole saatavilla.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Suurin äänenvoimakkuus, jonka Home Assistant saa asettaa tälle lähdölle. Jos tämä kenttä on tyhjä, Home Assistant voi vain pienentää äänenvoimakkuutta.",
                     "max_volume_lo_bal": "Suurin äänenvoimakkuus, jonka Home Assistant saa asettaa tälle lähdölle. Jos tämä kenttä on tyhjä, Home Assistant voi vain pienentää äänenvoimakkuutta.",
                     "max_volume_hpa_se_high": "Suurin äänenvoimakkuus, jonka Home Assistant saa asettaa tälle lähdölle, kun kuulokevahvistus on suuri. Jos tämä kenttä on tyhjä, Home Assistant voi vain pienentää äänenvoimakkuutta.",
-                    "max_volume_hpa_bal_high": "Suurin äänenvoimakkuus, jonka Home Assistant saa asettaa tälle lähdölle, kun kuulokevahvistus on suuri. Jos tämä kenttä on tyhjä, Home Assistant voi vain pienentää äänenvoimakkuutta."
+                    "max_volume_hpa_bal_high": "Suurin äänenvoimakkuus, jonka Home Assistant saa asettaa tälle lähdölle, kun kuulokevahvistus on suuri. Jos tämä kenttä on tyhjä, Home Assistant voi vain pienentää äänenvoimakkuutta.",
+                    "max_peq_boost": "Suurin korostus, jonka PEQ-suodattimen tai PEQ:n esivahvistuksen muutos Home Assistantista saa aiheuttaa. Muutos, joka nostaisi korostuksen tämän arvon yläpuolelle, hylätään. Arvolla 0 dB mikään muutos ei saa aiheuttaa korostusta. Tämä ei rajoita sitä, minkä PEQ-paikan voi valita, eikä vaikuta TOPPING-sovellukseen."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Milloin tahansa, äänenvoimakkuuden rajojen puitteissa",
                 "any": "Milloin tahansa, ilman suojausta"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Molemmat",
+                "left": "Vasen",
+                "right": "Oikea"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Huippu",
+                "low_pass": "Alipäästö",
+                "high_pass": "Ylipäästö",
+                "low_shelf": "Alahylly",
+                "high_shelf": "Ylähylly"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Vaihtoehdot",
                     "description": "Kaikki vaihtoehdot, jotka otetaan käyttöön. Kohteena olevan anturin kaikki muut vaihtoehdot poistetaan käytöstä. Käytä vain kyseisen anturin vaihtoehtoja, jotka on lueteltu sen choices-määritteessä."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Aseta PEQ-suodatin",
+            "description": "Muuttaa aktiivisen PEQ-paikan yhtä suodatinta. Arvot, joita ei anneta, pysyvät ennallaan. Vaatii laitteen ohjauksen ja aktiivisen lähdön äänenvoimakkuusrajan. Asetus ”PEQ:n suurin korostus (dB)” rajoittaa muutosta.",
+            "fields": {
+                "filter": {
+                    "name": "Suodatin",
+                    "description": "Suodattimen numero väliltä 1–10."
+                },
+                "slot": {
+                    "name": "Paikka",
+                    "description": "Paikka, jonka on oltava aktiivinen. Jos jokin muu paikka on aktiivinen, mitään ei muuteta."
+                },
+                "channel": {
+                    "name": "Kanava",
+                    "description": "Molemmat kanavat yhdessä tai vain toinen niistä. Vaihtoehto ”Molemmat” hylätään, kun kanavat eroavat toisistaan."
+                },
+                "enabled": {
+                    "name": "Käytössä",
+                    "description": "Onko suodatin päällä."
+                },
+                "type": {
+                    "name": "Tyyppi",
+                    "description": "Suodattimen muoto. Jos tyyppi muuttuu eikä vahvistusta anneta, vahvistukseksi tulee 0 dB."
+                },
+                "frequency": {
+                    "name": "Taajuus",
+                    "description": "Suodattimen keskitaajuus tai rajataajuus."
+                },
+                "gain": {
+                    "name": "Vahvistus",
+                    "description": "Kuinka paljon suodatin nostaa tai laskee tasoa. Alipäästö- ja ylipäästösuodattimilla ei ole vahvistusta."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Q-arvo. Huippusuodatin, jolla on suurempi arvo, vaikuttaa kapeampaan taajuusalueeseen."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Aseta PEQ:n esivahvistus",
+            "description": "Muuttaa aktiivisen PEQ-paikan esivahvistusta, joka nostaa tai laskee kaikkia taajuuksia yhtä paljon. Arvot, joita ei anneta, pysyvät ennallaan. Vaatii laitteen ohjauksen ja aktiivisen lähdön äänenvoimakkuusrajan. Asetus ”PEQ:n suurin korostus (dB)” rajoittaa muutosta.",
+            "fields": {
+                "slot": {
+                    "name": "Paikka",
+                    "description": "Paikka, jonka on oltava aktiivinen. Jos jokin muu paikka on aktiivinen, mitään ei muuteta."
+                },
+                "channel": {
+                    "name": "Kanava",
+                    "description": "Molemmat kanavat yhdessä tai vain toinen niistä. Vaihtoehto ”Molemmat” hylätään, kun kanavat eroavat toisistaan."
+                },
+                "enabled": {
+                    "name": "Käytössä",
+                    "description": "Onko esivahvistus päällä."
+                },
+                "gain": {
+                    "name": "Vahvistus",
+                    "description": "Kuinka paljon esivahvistus nostaa tai laskee tasoa."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Reititystä mykistettynä ei ole varmistettu näillä asetuksilla"},
         "muted_wake": {"message": "Herättämistä mykistettynä ei ole varmistettu näillä asetuksilla"},
         "no_choices": {"message": "Kohteella {entity_id} ei ole käyttöön otettavia vaihtoehtoja; valitse jokin käytössä olevien tulojen, lähtöjen, PCM-suodattimien, PEQ-paikkojen tai crossfeed-esiasetusten antureista"},
+        "no_peq": {"message": "{entity_id}: ei muutettavaa PEQ:ta; valitse anturi ”PEQ:n suurin korostus”"},
         "no_session": {"message": "Valmista istuntoa ei ole ({code})"},
         "operation_cancelled": {"message": "Bluetooth-toiminto peruttiin ({code})"},
+        "peq_boost_exceeded": {"message": "Tämä muutos nostaisi PEQ:n korostuksen arvoon {boost} dB. Integraation asetukset sallivat enintään {maximum} dB, joten mitään ei muutettu"},
+        "peq_boost_unknown": {"message": "PEQ:n korostus tämän muutoksen jälkeen ei olisi tiedossa, joten mitään ei muutettu"},
+        "peq_channels_differ": {"message": "Vasen ja oikea kanava eroavat toisistaan, joten muuta vain toista kerrallaan"},
+        "peq_filter_gain": {"message": "Alipäästö- ja ylipäästösuodattimilla ei ole vahvistusta"},
+        "peq_nothing": {"message": "Anna vähintään yksi muutettava arvo"},
+        "peq_range": {"message": "Kentän {field} arvon on oltava välillä {minimum}–{maximum}"},
+        "peq_slot_changed": {"message": "Toinen PEQ-paikka on aktiivinen, joten mitään ei muutettu"},
+        "peq_slot_missing": {"message": "Laitteessa ei ole tätä PEQ-paikkaa"},
+        "peq_unknown": {"message": "Nykyiset PEQ-suodattimet eivät ole tiedossa, joten mitään ei muutettu"},
         "previous_cleanup_failed": {"message": "Edellisen yhteyden siivous epäonnistui ({code})"},
         "reconciliation_pending": {"message": "Tilan täsmäytys on kesken ({code})"},
         "response_timeout": {"message": "Laite ei vastannut ajoissa ({code})"},

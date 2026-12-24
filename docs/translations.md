@@ -67,6 +67,8 @@ A wrong word here can make somebody's headphones much louder than expected. Comp
 | *Mute*, *Muted* | The sound is off, but the device stays on. Do not confuse it with *Off* or *Standby* |
 | `maybe_still_muted`, `stays_muted` | *May still be* and *stays* are different. The first one is uncertain |
 | Errors about a louder level, such as `loud_change`, `input_after_dac`, `input_volume_memory` and `route_volume_memory` | *Could*, *can* and *may* say that it is possible, not certain. *Mute the device first* is an instruction to the user |
+| `max_peq_boost` and its description | It is the highest permitted boost, not a fixed one. It limits **only** changes of the filters and the preamp from Home Assistant. It does **not** limit the choice of a slot, and does **not** affect the TOPPING app |
+| `peq_boost_exceeded`, `peq_boost_unknown` | `{boost}` is what the change would cause, and `{maximum}` is what is permitted. The change was refused, so nothing was changed |
 | Errors about limits, such as `limit_exceeded`, `configure_limit` and `dac_limits` | Which limit is meant, and that 0 dB is the loudest level |
 | Errors such as *Not sent* and *Nothing was changed* | The change did **not** happen |
 
@@ -112,6 +114,8 @@ Write *Bluetooth* as Home Assistant does in your language: 蓝牙 in simplified 
 | Expired | Too much time has passed, so it is no longer done |
 | Fast or slow roll-off, linear or minimum phase, apodizing, ripple, dispersion | Properties of digital audio filters. Use the technical terms of your language if they are common, otherwise the English ones |
 | Filter | The digital audio filter of the DAC. Not a search filter |
+| Filter of the PEQ | One of the ten filters that change the sound around a frequency. Not the *PCM filter* |
+| Filter types: peaking, low-pass, high-pass, low shelf, high shelf | Technical terms of audio equalisers. Use those of your language if they are common, otherwise the English ones. *Low* and *high* are frequencies here |
 | Firmware | The software in the device |
 | Follow input, follow output | The device remembers the setting separately for each input or output |
 | Follow power, follow line out | What the trigger output depends on: the power state of the device, or its line output |
@@ -132,8 +136,10 @@ Write *Bluetooth* as Home Assistant does in your language: 蓝牙 in simplified 
 | Polling interval | The time between two requests of the state |
 | Power (*Power control*, *Power*) | Turning the device on, or to standby. Not electrical power in watts, and not strength |
 | Preamp | A preamplifier: the line output follows the volume. In the *DAC* mode, its volume is fixed |
+| Preamp of the PEQ | The gain of a whole PEQ slot, which raises or lowers all frequencies equally. Not the *Preamp* mode of the line output |
 | Preset, profile | Stored settings of the PEQ or the crossfeed |
 | PEQ | Parametric equaliser. The abbreviation stays the same |
+| Q, Q factor | How narrow a filter is. The letter Q stays the same |
 | Range (*PCM filter range*, *PEQ range*, *Crossfeed range*) | The choices that are enabled on the device. These switches turn one choice on or off, exactly like *Enabled input*, so translate them in the same way. Not a frequency range |
 | Raw | The value as the device sends it, without interpretation. Not uncooked or rough |
 | Recall | Load stored settings again. Not remember or call back |

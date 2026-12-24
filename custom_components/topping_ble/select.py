@@ -10,9 +10,11 @@ from .const import DOMAIN
 from .control import FIXED_DAC_INPUTS, FIXED_DAC_OUTPUTS
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingControl
+from .peq import DEFAULT_SLOTS
 from .protocol import (
     CMD_INPUT,
     CMD_OUTPUT,
+    CMD_PEQ_SLOT,
     EFFECT_OPTIONS,
     INPUT_NAMES,
     LEVEL_OPTIONS,
@@ -38,7 +40,9 @@ async def async_setup_entry(
             RouteControl(entry.runtime_data, "input_control", CMD_INPUT),
             RouteControl(entry.runtime_data, "output_control", CMD_OUTPUT),
             *(
-                SettingControl(entry.runtime_data, command, *setting)
+                (PeqSlotControl if command == CMD_PEQ_SLOT else SettingControl)(
+                    entry.runtime_data, command, *setting
+                )
                 for command, setting in (
                     SETTING_OPTIONS
                     | LEVEL_OPTIONS
@@ -135,3 +139,13 @@ class SettingControl(ToppingControl, SelectEntity):
                 await self.coordinator.async_set_setting(self._command, code)
                 return
         raise _unknown_option(self.entity_id, option)
+
+
+class PeqSlotControl(SettingControl):
+    """Offer the PEQ slots that the device has, whose number the user can change."""
+
+    @property
+    def options(self) -> list[str]:
+        return list(self._labels.values())[
+            : self.coordinator.peq.slots or DEFAULT_SLOTS
+        ]

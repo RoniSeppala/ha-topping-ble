@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Maksimum LO SE (dB)",
                     "max_volume_lo_bal": "Maksimum LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maksimum HPA SE, gain tinggi (dB)",
-                    "max_volume_hpa_bal_high": "Maksimum HPA BAL, gain tinggi (dB)"
+                    "max_volume_hpa_bal_high": "Maksimum HPA BAL, gain tinggi (dB)",
+                    "max_peq_boost": "Penguatan maksimum PEQ (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Jika pilihan ini dimatikan, sambungan Bluetooth bebas digunakan, contohnya oleh aplikasi TOPPING, dan semua entiti tidak tersedia.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Kelantangan tertinggi yang Home Assistant dibenarkan tetapkan pada output ini. Jika medan ini kosong, Home Assistant hanya boleh mengurangkan kelantangan.",
                     "max_volume_lo_bal": "Kelantangan tertinggi yang Home Assistant dibenarkan tetapkan pada output ini. Jika medan ini kosong, Home Assistant hanya boleh mengurangkan kelantangan.",
                     "max_volume_hpa_se_high": "Kelantangan tertinggi yang Home Assistant dibenarkan tetapkan pada output ini semasa gain fon kepala tinggi. Jika medan ini kosong, Home Assistant hanya boleh mengurangkan kelantangan.",
-                    "max_volume_hpa_bal_high": "Kelantangan tertinggi yang Home Assistant dibenarkan tetapkan pada output ini semasa gain fon kepala tinggi. Jika medan ini kosong, Home Assistant hanya boleh mengurangkan kelantangan."
+                    "max_volume_hpa_bal_high": "Kelantangan tertinggi yang Home Assistant dibenarkan tetapkan pada output ini semasa gain fon kepala tinggi. Jika medan ini kosong, Home Assistant hanya boleh mengurangkan kelantangan.",
+                    "max_peq_boost": "Penguatan tertinggi yang boleh disebabkan oleh perubahan penapis PEQ atau preamp PEQ daripada Home Assistant. Perubahan yang akan menaikkan penguatan melebihi nilai ini ditolak. Pada 0 dB, tiada perubahan boleh menyebabkan penguatan. Ini tidak mengehadkan slot PEQ yang boleh dipilih, dan tidak menjejaskan aplikasi TOPPING."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Bila-bila masa, dalam had kelantangan",
                 "any": "Bila-bila masa, tanpa perlindungan"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Kedua-duanya",
+                "left": "Kiri",
+                "right": "Kanan"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Peaking",
+                "low_pass": "Low-pass",
+                "high_pass": "High-pass",
+                "low_shelf": "Low shelf",
+                "high_shelf": "High shelf"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Pilihan",
                     "description": "Semua pilihan yang hendak didayakan. Setiap pilihan lain bagi penderia yang disasarkan akan dinyahdayakan. Gunakan hanya pilihan penderia itu, yang disenaraikan dalam atribut choices penderia tersebut."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Tetapkan penapis PEQ",
+            "description": "Mengubah satu penapis slot PEQ yang aktif. Nilai yang tidak diberikan kekal seperti sedia ada. Memerlukan kawalan peranti dan had kelantangan untuk output yang aktif. Pilihan “Penguatan maksimum PEQ (dB)” mengehadkan perubahan ini.",
+            "fields": {
+                "filter": {
+                    "name": "Penapis",
+                    "description": "Nombor penapis, dari 1 hingga 10."
+                },
+                "slot": {
+                    "name": "Slot",
+                    "description": "Slot yang mesti aktif. Jika slot lain aktif, tiada apa-apa yang diubah."
+                },
+                "channel": {
+                    "name": "Saluran",
+                    "description": "Kedua-dua saluran serentak, atau salah satu sahaja. “Kedua-duanya” ditolak semasa kedua-dua saluran berbeza."
+                },
+                "enabled": {
+                    "name": "Didayakan",
+                    "description": "Sama ada penapis dihidupkan."
+                },
+                "type": {
+                    "name": "Jenis",
+                    "description": "Bentuk penapis. Jika jenis berubah dan gain tidak diberikan, gain menjadi 0 dB."
+                },
+                "frequency": {
+                    "name": "Frekuensi",
+                    "description": "Frekuensi tengah atau frekuensi sudut penapis."
+                },
+                "gain": {
+                    "name": "Gain",
+                    "description": "Sejauh mana penapis menaikkan atau menurunkan aras. Penapis low-pass dan high-pass tidak mempunyai gain."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Faktor Q. Penapis peaking dengan nilai lebih tinggi mempengaruhi julat frekuensi yang lebih sempit."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Tetapkan preamp PEQ",
+            "description": "Mengubah preamp slot PEQ yang aktif, yang menaikkan atau menurunkan semua frekuensi secara sama rata. Nilai yang tidak diberikan kekal seperti sedia ada. Memerlukan kawalan peranti dan had kelantangan untuk output yang aktif. Pilihan “Penguatan maksimum PEQ (dB)” mengehadkan perubahan ini.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "Slot yang mesti aktif. Jika slot lain aktif, tiada apa-apa yang diubah."
+                },
+                "channel": {
+                    "name": "Saluran",
+                    "description": "Kedua-dua saluran serentak, atau salah satu sahaja. “Kedua-duanya” ditolak semasa kedua-dua saluran berbeza."
+                },
+                "enabled": {
+                    "name": "Didayakan",
+                    "description": "Sama ada preamp dihidupkan."
+                },
+                "gain": {
+                    "name": "Gain",
+                    "description": "Sejauh mana preamp menaikkan atau menurunkan aras."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Pertukaran laluan audio semasa disenyapkan belum disahkan selamat bagi konfigurasi ini"},
         "muted_wake": {"message": "Menghidupkan peranti daripada siap sedia semasa disenyapkan belum disahkan selamat bagi konfigurasi ini"},
         "no_choices": {"message": "{entity_id} tiada pilihan untuk didayakan; pilih salah satu penderia bagi input, output, penapis PCM, slot PEQ atau pratetap crossfeed yang didayakan"},
+        "no_peq": {"message": "{entity_id} tidak mempunyai PEQ untuk diubah; pilih penderia “Penguatan maksimum PEQ”"},
         "no_session": {"message": "Tiada sesi yang sedia ({code})"},
         "operation_cancelled": {"message": "Operasi Bluetooth dibatalkan ({code})"},
+        "peq_boost_exceeded": {"message": "Perubahan ini akan menaikkan penguatan PEQ kepada {boost} dB. Pilihan integrasi membenarkan paling banyak {maximum} dB, jadi tiada apa-apa yang diubah"},
+        "peq_boost_unknown": {"message": "Penguatan PEQ selepas perubahan ini tidak akan diketahui, jadi tiada apa-apa yang diubah"},
+        "peq_channels_differ": {"message": "Saluran kiri dan kanan berbeza, jadi ubah salah satu sahaja pada satu masa"},
+        "peq_filter_gain": {"message": "Penapis low-pass dan high-pass tidak mempunyai gain"},
+        "peq_nothing": {"message": "Berikan sekurang-kurangnya satu nilai untuk diubah"},
+        "peq_range": {"message": "{field} mestilah dari {minimum} hingga {maximum}"},
+        "peq_slot_changed": {"message": "Slot PEQ lain sedang aktif, jadi tiada apa-apa yang diubah"},
+        "peq_slot_missing": {"message": "Peranti tidak mempunyai slot PEQ ini"},
+        "peq_unknown": {"message": "Penapis PEQ semasa tidak diketahui, jadi tiada apa-apa yang diubah"},
         "previous_cleanup_failed": {"message": "Penutupan sambungan sebelumnya gagal ({code})"},
         "reconciliation_pending": {"message": "Penyelarasan status belum selesai ({code})"},
         "response_timeout": {"message": "Tamat masa menunggu respons peranti ({code})"},

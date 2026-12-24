@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Uchder sain mwyaf LO SE (dB)",
                     "max_volume_lo_bal": "Uchder sain mwyaf LO BAL (dB)",
                     "max_volume_hpa_se_high": "Uchder sain mwyaf HPA SE, cynnydd uchel (dB)",
-                    "max_volume_hpa_bal_high": "Uchder sain mwyaf HPA BAL, cynnydd uchel (dB)"
+                    "max_volume_hpa_bal_high": "Uchder sain mwyaf HPA BAL, cynnydd uchel (dB)",
+                    "max_peq_boost": "Hwb mwyaf y PEQ (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Os yw’r dewis hwn i ffwrdd, mae’r cysylltiad Bluetooth yn rhydd, er enghraifft i’r ap TOPPING, ac nid oes unrhyw endid ar gael.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Yr uchder sain mwyaf y caiff Home Assistant ei osod ar yr allbwn hwn. Os yw’r maes hwn yn wag, dim ond gostwng yr uchder sain y gall Home Assistant ei wneud.",
                     "max_volume_lo_bal": "Yr uchder sain mwyaf y caiff Home Assistant ei osod ar yr allbwn hwn. Os yw’r maes hwn yn wag, dim ond gostwng yr uchder sain y gall Home Assistant ei wneud.",
                     "max_volume_hpa_se_high": "Yr uchder sain mwyaf y caiff Home Assistant ei osod ar yr allbwn hwn tra bod cynnydd y clustffonau yn uchel. Os yw’r maes hwn yn wag, dim ond gostwng yr uchder sain y gall Home Assistant ei wneud.",
-                    "max_volume_hpa_bal_high": "Yr uchder sain mwyaf y caiff Home Assistant ei osod ar yr allbwn hwn tra bod cynnydd y clustffonau yn uchel. Os yw’r maes hwn yn wag, dim ond gostwng yr uchder sain y gall Home Assistant ei wneud."
+                    "max_volume_hpa_bal_high": "Yr uchder sain mwyaf y caiff Home Assistant ei osod ar yr allbwn hwn tra bod cynnydd y clustffonau yn uchel. Os yw’r maes hwn yn wag, dim ond gostwng yr uchder sain y gall Home Assistant ei wneud.",
+                    "max_peq_boost": "Yr hwb mwyaf y caiff newid i hidlydd PEQ neu i ragfwyhad PEQ o Home Assistant ei achosi. Gwrthodir newid a fyddai’n codi’r hwb uwchlaw’r gwerth hwn. Ar 0 dB, ni chaiff unrhyw newid achosi hwb. Nid yw hyn yn cyfyngu ar ba slot PEQ y gellir ei ddewis, ac nid yw’n effeithio ar ap TOPPING."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Unrhyw bryd, o fewn y terfynau uchder sain",
                 "any": "Unrhyw bryd, heb amddiffyniad"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Y ddwy",
+                "left": "Chwith",
+                "right": "De"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Brig",
+                "low_pass": "Pasio isel",
+                "high_pass": "Pasio uchel",
+                "low_shelf": "Silff isel",
+                "high_shelf": "Silff uchel"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Dewisiadau",
                     "description": "Yr holl ddewisiadau sydd i’w galluogi. Mae pob dewis arall o’r synhwyrydd a dargedwyd yn cael ei analluogi. Defnyddiwch ddewisiadau’r synhwyrydd hwnnw’n unig, sydd wedi’u rhestru yn ei briodoledd “choices”."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Gosod hidlydd PEQ",
+            "description": "Yn newid un hidlydd yn y slot PEQ gweithredol. Mae gwerthoedd na roddir yn aros fel y maent. Rhaid i “Rheoli’r ddyfais” fod ymlaen, ac mae angen terfyn uchder sain ar gyfer yr allbwn gweithredol. Mae’r dewis “Hwb mwyaf y PEQ (dB)” yn cyfyngu ar y newid.",
+            "fields": {
+                "filter": {
+                    "name": "Hidlydd",
+                    "description": "Rhif yr hidlydd, o 1 i 10."
+                },
+                "slot": {
+                    "name": "Slot",
+                    "description": "Y slot y mae’n rhaid iddo fod yn weithredol. Os yw slot arall yn weithredol, ni newidir dim."
+                },
+                "channel": {
+                    "name": "Sianel",
+                    "description": "Y ddwy sianel gyda’i gilydd, neu un ohonynt yn unig. Gwrthodir “Y ddwy” tra bo’r ddwy sianel yn wahanol i’w gilydd."
+                },
+                "enabled": {
+                    "name": "Wedi’i alluogi",
+                    "description": "A yw’r hidlydd ymlaen."
+                },
+                "type": {
+                    "name": "Math",
+                    "description": "Siâp yr hidlydd. Os bydd y math yn newid ac ni roddir cynnydd, bydd y cynnydd yn 0 dB."
+                },
+                "frequency": {
+                    "name": "Amledd",
+                    "description": "Amledd canol neu amledd cornel yr hidlydd."
+                },
+                "gain": {
+                    "name": "Cynnydd",
+                    "description": "Faint mae’r hidlydd yn codi neu’n gostwng y lefel. Nid oes cynnydd gan hidlyddion pasio isel a phasio uchel."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Y ffactor Q. Mae hidlydd brig â gwerth uwch yn effeithio ar ystod gulach o amleddau."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Gosod rhagfwyhad PEQ",
+            "description": "Yn newid rhagfwyhad y slot PEQ gweithredol, sy’n codi neu’n gostwng pob amledd yn gyfartal. Mae gwerthoedd na roddir yn aros fel y maent. Rhaid i “Rheoli’r ddyfais” fod ymlaen, ac mae angen terfyn uchder sain ar gyfer yr allbwn gweithredol. Mae’r dewis “Hwb mwyaf y PEQ (dB)” yn cyfyngu ar y newid.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "Y slot y mae’n rhaid iddo fod yn weithredol. Os yw slot arall yn weithredol, ni newidir dim."
+                },
+                "channel": {
+                    "name": "Sianel",
+                    "description": "Y ddwy sianel gyda’i gilydd, neu un ohonynt yn unig. Gwrthodir “Y ddwy” tra bo’r ddwy sianel yn wahanol i’w gilydd."
+                },
+                "enabled": {
+                    "name": "Wedi’i alluogi",
+                    "description": "A yw’r rhagfwyhad ymlaen."
+                },
+                "gain": {
+                    "name": "Cynnydd",
+                    "description": "Faint mae’r rhagfwyhad yn codi neu’n gostwng y lefel."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Nid yw llwybro tra bod y ddyfais wedi’i thewi wedi’i wirio ar gyfer y ffurfweddiad hwn"},
         "muted_wake": {"message": "Nid yw deffro’r ddyfais tra ei bod wedi’i thewi wedi’i wirio ar gyfer y ffurfweddiad hwn"},
         "no_choices": {"message": "Nid oes gan {entity_id} ddewisiadau i’w galluogi; dewiswch un o’r synwyryddion ar gyfer y mewnbynnau, allbynnau, hidlyddion PCM, slotiau PEQ neu ragosodiadau crossfeed sydd wedi’u galluogi"},
+        "no_peq": {"message": "Nid oes gan {entity_id} PEQ i’w newid; dewiswch y synhwyrydd “Hwb mwyaf y PEQ”"},
         "no_session": {"message": "Dim sesiwn barod ({code})"},
         "operation_cancelled": {"message": "Canslwyd y gweithrediad Bluetooth ({code})"},
+        "peq_boost_exceeded": {"message": "Byddai’r newid hwn yn codi hwb y PEQ i {boost} dB. Mae dewisiadau’r integreiddiad yn caniatáu {maximum} dB ar y mwyaf, felly ni newidiwyd dim"},
+        "peq_boost_unknown": {"message": "Byddai hwb y PEQ ar ôl y newid hwn yn anhysbys, felly ni newidiwyd dim"},
+        "peq_channels_differ": {"message": "Mae’r sianel chwith a’r sianel dde yn wahanol, felly newidiwch un ohonynt yn unig ar y tro"},
+        "peq_filter_gain": {"message": "Nid oes cynnydd gan hidlyddion pasio isel a phasio uchel"},
+        "peq_nothing": {"message": "Rhowch o leiaf un gwerth i’w newid"},
+        "peq_range": {"message": "Rhaid i {field} fod o {minimum} i {maximum}"},
+        "peq_slot_changed": {"message": "Mae slot PEQ arall yn weithredol, felly ni newidiwyd dim"},
+        "peq_slot_missing": {"message": "Nid oes gan y ddyfais y slot PEQ hwn"},
+        "peq_unknown": {"message": "Nid yw’r hidlyddion PEQ presennol yn hysbys, felly ni newidiwyd dim"},
         "previous_cleanup_failed": {"message": "Methwyd â glanhau’r cysylltiad blaenorol ({code})"},
         "reconciliation_pending": {"message": "Yn aros i gysoni’r cyflwr ({code})"},
         "response_timeout": {"message": "Nid atebodd y ddyfais mewn pryd ({code})"},

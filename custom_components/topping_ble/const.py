@@ -26,3 +26,8 @@ LOUD_MUTED = "muted"
 LOUD_LIMITS = "limits"
 LOUD_ANY = "any"
 DEFAULT_LOUD_CHANGES = LOUD_MUTED
+
+# The most that a PEQ edit from Home Assistant may add, in decibels.
+CONF_MAX_PEQ_BOOST = "max_peq_boost"
+PEQ_BOOST_LIMITS = (0, 24)
+DEFAULT_MAX_PEQ_BOOST = 0

@@ -14,6 +14,7 @@ from .protocol import (
     CMD_INPUT,
     CMD_MUTE,
     CMD_OUTPUT,
+    CMD_PEQ_SLOT,
     CMD_STATUS,
     CMD_VOLUME,
     CONTROL_ARGUMENTS,
@@ -34,6 +35,7 @@ from .transport import (
     RESPONSE_TIMEOUT,
     CommunicationError,
     ControlRejected,
+    EditPlan,
     PersistentSession,
     Recall,
     async_persistent_session,
@@ -336,13 +338,14 @@ class PersistentMonitor:
         context: DeviceStatus,
         reuse_until: float,
         recall: Recall | None = None,
+        edit: EditPlan | None = None,
     ) -> DeviceStatus:
         """Operate immediately on a clean session or reconcile pending events first."""
         session = self._session
         if session is None or not self._ready:
             raise CommunicationError("no_session", "control", "not_ready")
         try:
-            with self.coordinator.peq.let_pass(not depends_on_peq(command)):
+            with self.coordinator.peq.let_pass(not depends_on_peq(command, value)):
                 async with asyncio.timeout_at(
                     min(deadline, self._loop.time() + CONTROL_WAIT_TIMEOUT)
                 ):
@@ -365,14 +368,16 @@ class PersistentMonitor:
                 )
                 or (command == CMD_MUTE and not self._baseline_fresh())
                 or (
-                    depends_on_peq(command)
+                    depends_on_peq(command, value)
                     and self.coordinator.peq.stale
                     and queries_peq(self.coordinator.peq, self.coordinator.data)
                 )
             ):
                 self._control_reconciling = True
                 # Mute and standby must not wait for something they do not need.
-                await self._retrieve_locked(session, read_peq=depends_on_peq(command))
+                await self._retrieve_locked(
+                    session, read_peq=depends_on_peq(command, value)
+                )
                 reconciled = True
                 if self._stopping or self._session is not session or not self._ready:
                     raise CommunicationError("session_changed", "control", "not_ready")
@@ -395,6 +400,16 @@ class PersistentMonitor:
                 if reconciled or reuse_clean or reuse_previous
                 else None
             )
+            if edit is not None and not session.peq_recent:
+                # The filters are read first, and the status must be newer.
+                baseline = None
+            counts_slots = (
+                command == CMD_PEQ_SLOT
+                and depends_on_peq(command, value)
+                and not session.peq_recent
+            )
+            if counts_slots:
+                baseline = None
             baseline_verified = reconciled or self._pending_control_baseline is None
 
             def authorised_at_submission() -> bool:
@@ -402,7 +417,12 @@ class PersistentMonitor:
                     reconciled
                     or baseline is None
                     or (reuse_clean and self._baseline_fresh())
-                    or (reuse_previous and self._loop.time() < reuse_until)
+                    # Only for the first of several writes. After it, the age of the
+                    # status and the events are checked.
+                    or (
+                        reuse_previous
+                        and (was_submitted or self._loop.time() < reuse_until)
+                    )
                 )
 
             self._controlling = True
@@ -412,7 +432,22 @@ class PersistentMonitor:
                 was_submitted = True
                 submitted(before)
 
-            if recall is not None:
+            if edit is not None:
+                try:
+                    after = await session.edit_peq(
+                        edit,
+                        authorised_at_submission,
+                        mark_submitted,
+                        baseline=baseline,
+                    )
+                except ControlRejected:
+                    if was_submitted:
+                        # Read everything again, because the result is not as planned.
+                        self._control_dirty = True
+                        self._pending_control_baseline = None
+                        self._schedule_event_refresh()
+                    raise
+            elif recall is not None:
                 try:
                     after = await session.recall(
                         command,
@@ -436,6 +471,7 @@ class PersistentMonitor:
                     mark_submitted,
                     baseline=baseline,
                     baseline_verified=baseline_verified,
+                    read_peq=counts_slots,
                 )
             if command in PEQ_COMMANDS:
                 self.coordinator.peq.report(CONTROL_ARGUMENTS[command][0], value)
@@ -649,6 +685,7 @@ class PersistentMonitor:
                 on_unrecognised=self._on_unrecognised,
             )
             session.track_peq(self.coordinator.peq)
+            session.levels = self.coordinator.levels
             try:
                 async with async_persistent_session(
                     self.coordinator.hass, self.coordinator.address, session

@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Maxvolym LO SE (dB)",
                     "max_volume_lo_bal": "Maxvolym LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maxvolym HPA SE, hög förstärkning (dB)",
-                    "max_volume_hpa_bal_high": "Maxvolym HPA BAL, hög förstärkning (dB)"
+                    "max_volume_hpa_bal_high": "Maxvolym HPA BAL, hög förstärkning (dB)",
+                    "max_peq_boost": "Högsta PEQ-höjning (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Om detta är avstängt är Bluetooth-anslutningen ledig, till exempel för TOPPING-appen, och alla entiteter är otillgängliga.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Den högsta volym som Home Assistant får ställa in på den här utgången. Om fältet är tomt kan Home Assistant bara sänka volymen.",
                     "max_volume_lo_bal": "Den högsta volym som Home Assistant får ställa in på den här utgången. Om fältet är tomt kan Home Assistant bara sänka volymen.",
                     "max_volume_hpa_se_high": "Den högsta volym som Home Assistant får ställa in på den här utgången medan hörlursförstärkningen är hög. Om fältet är tomt kan Home Assistant bara sänka volymen.",
-                    "max_volume_hpa_bal_high": "Den högsta volym som Home Assistant får ställa in på den här utgången medan hörlursförstärkningen är hög. Om fältet är tomt kan Home Assistant bara sänka volymen."
+                    "max_volume_hpa_bal_high": "Den högsta volym som Home Assistant får ställa in på den här utgången medan hörlursförstärkningen är hög. Om fältet är tomt kan Home Assistant bara sänka volymen.",
+                    "max_peq_boost": "Den högsta höjning som en ändring av ett PEQ-filter eller av PEQ-förförstärkningen från Home Assistant får orsaka. En ändring som skulle öka höjningen över detta värde nekas. Vid 0 dB får ingen ändring orsaka någon höjning. Detta begränsar inte vilken PEQ-plats som kan väljas, och det påverkar inte TOPPING-appen."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "När som helst, inom volymgränserna",
                 "any": "När som helst, utan skydd"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Båda",
+                "left": "Vänster",
+                "right": "Höger"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Klockfilter",
+                "low_pass": "Lågpass",
+                "high_pass": "Högpass",
+                "low_shelf": "Lågshelf",
+                "high_shelf": "Högshelf"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Val",
                     "description": "Alla val som ska vara aktiverade. Alla andra val för den valda sensorn inaktiveras. Använd bara val som hör till den sensorn. De finns i sensorns attribut choices."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Ställ in PEQ-filter",
+            "description": "Ändrar ett filter på den aktiva PEQ-platsen. Värden som inte anges förblir oförändrade. Kräver enhetsstyrning och en maxvolym för den aktiva utgången. Alternativet ”Högsta PEQ-höjning (dB)” begränsar ändringen.",
+            "fields": {
+                "filter": {
+                    "name": "Filter",
+                    "description": "Filtrets nummer, från 1 till 10."
+                },
+                "slot": {
+                    "name": "Plats",
+                    "description": "Platsen som måste vara aktiv. Om en annan plats är aktiv ändras ingenting."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Båda kanalerna tillsammans eller bara en av dem. Valet ”Båda” nekas så länge de två kanalerna skiljer sig åt."
+                },
+                "enabled": {
+                    "name": "Aktiverat",
+                    "description": "Om filtret är på."
+                },
+                "type": {
+                    "name": "Typ",
+                    "description": "Filtrets form. Om typen ändras och ingen förstärkning anges blir förstärkningen 0 dB."
+                },
+                "frequency": {
+                    "name": "Frekvens",
+                    "description": "Filtrets mittfrekvens eller brytfrekvens."
+                },
+                "gain": {
+                    "name": "Förstärkning",
+                    "description": "Hur mycket filtret höjer eller sänker nivån. Lågpass- och högpassfilter har ingen förstärkning."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Q-värdet. Ett klockfilter med högre värde påverkar ett smalare frekvensområde."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Ställ in PEQ-förförstärkning",
+            "description": "Ändrar förförstärkningen på den aktiva PEQ-platsen, vilket höjer eller sänker alla frekvenser lika mycket. Värden som inte anges förblir oförändrade. Kräver enhetsstyrning och en maxvolym för den aktiva utgången. Alternativet ”Högsta PEQ-höjning (dB)” begränsar ändringen.",
+            "fields": {
+                "slot": {
+                    "name": "Plats",
+                    "description": "Platsen som måste vara aktiv. Om en annan plats är aktiv ändras ingenting."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Båda kanalerna tillsammans eller bara en av dem. Valet ”Båda” nekas så länge de två kanalerna skiljer sig åt."
+                },
+                "enabled": {
+                    "name": "Aktiverat",
+                    "description": "Om förförstärkningen är på."
+                },
+                "gain": {
+                    "name": "Förstärkning",
+                    "description": "Hur mycket förförstärkningen höjer eller sänker nivån."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Byte av signalväg i tystat läge är inte verifierat för den här konfigurationen"},
         "muted_wake": {"message": "Påslagning från viloläge i tystat läge är inte verifierad för den här konfigurationen"},
         "no_choices": {"message": "{entity_id} har inga val att aktivera; välj en av sensorerna för aktiverade ingångar, utgångar, PCM-filter, PEQ-platser eller crossfeed-förinställningar"},
+        "no_peq": {"message": "{entity_id} har ingen PEQ att ändra; välj sensorn ”Högsta PEQ-höjning”"},
         "no_session": {"message": "Ingen session är redo ({code})"},
         "operation_cancelled": {"message": "Bluetooth-åtgärden avbröts ({code})"},
+        "peq_boost_exceeded": {"message": "Den här ändringen skulle öka PEQ-höjningen till {boost} dB. Integrationens alternativ tillåter högst {maximum} dB, så ingenting ändrades"},
+        "peq_boost_unknown": {"message": "PEQ-höjningen efter den här ändringen skulle vara okänd, så ingenting ändrades"},
+        "peq_channels_differ": {"message": "Vänster och höger kanal skiljer sig åt, så ändra bara en av dem åt gången"},
+        "peq_filter_gain": {"message": "Lågpass- och högpassfilter har ingen förstärkning"},
+        "peq_nothing": {"message": "Ange minst ett värde att ändra"},
+        "peq_range": {"message": "{field} måste vara från {minimum} till {maximum}"},
+        "peq_slot_changed": {"message": "En annan PEQ-plats är aktiv, så ingenting ändrades"},
+        "peq_slot_missing": {"message": "Enheten har inte den här PEQ-platsen"},
+        "peq_unknown": {"message": "De nuvarande PEQ-filtren är okända, så ingenting ändrades"},
         "previous_cleanup_failed": {"message": "Den föregående anslutningen kunde inte stängas korrekt ({code})"},
         "reconciliation_pending": {"message": "Avstämning av enhetens tillstånd återstår ({code})"},
         "response_timeout": {"message": "Enheten svarade inte i tid ({code})"},

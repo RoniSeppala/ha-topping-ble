@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Maksimumo de LO SE (dB)",
                     "max_volume_lo_bal": "Maksimumo de LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maksimumo de HPA SE, alta plifortigo (dB)",
-                    "max_volume_hpa_bal_high": "Maksimumo de HPA BAL, alta plifortigo (dB)"
+                    "max_volume_hpa_bal_high": "Maksimumo de HPA BAL, alta plifortigo (dB)",
+                    "max_peq_boost": "Maksimuma pliigo de PEQ (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Se ĉi tiu opcio estas malŝaltita, la Bluetooth-konekto estas libera, ekzemple por la aplikaĵo TOPPING, kaj ĉiuj entoj estas nedisponeblaj.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "La plej alta laŭteco, kiun Home Assistant rajtas agordi por ĉi tiu eligo. Se ĉi tiu kampo estas malplena, Home Assistant povas nur malpliigi la laŭtecon.",
                     "max_volume_lo_bal": "La plej alta laŭteco, kiun Home Assistant rajtas agordi por ĉi tiu eligo. Se ĉi tiu kampo estas malplena, Home Assistant povas nur malpliigi la laŭtecon.",
                     "max_volume_hpa_se_high": "La plej alta laŭteco, kiun Home Assistant rajtas agordi por ĉi tiu eligo, dum la plifortigo de la kapaŭskultiloj estas alta. Se ĉi tiu kampo estas malplena, Home Assistant povas nur malpliigi la laŭtecon.",
-                    "max_volume_hpa_bal_high": "La plej alta laŭteco, kiun Home Assistant rajtas agordi por ĉi tiu eligo, dum la plifortigo de la kapaŭskultiloj estas alta. Se ĉi tiu kampo estas malplena, Home Assistant povas nur malpliigi la laŭtecon."
+                    "max_volume_hpa_bal_high": "La plej alta laŭteco, kiun Home Assistant rajtas agordi por ĉi tiu eligo, dum la plifortigo de la kapaŭskultiloj estas alta. Se ĉi tiu kampo estas malplena, Home Assistant povas nur malpliigi la laŭtecon.",
+                    "max_peq_boost": "La plej granda pliigo, kiun ŝanĝo de PEQ-filtrilo aŭ de la PEQ-antaŭplifortigo el Home Assistant rajtas kaŭzi. Ŝanĝo, kiu altigus la pliigon super ĉi tiun valoron, estas rifuzata. Ĉe 0 dB, neniu ŝanĝo rajtas kaŭzi pliigon. Ĉi tio ne limigas, kiu PEQ-loko estas elektebla, kaj ĝi ne influas la aplikaĵon TOPPING."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Iam ajn, ene de la laŭtecaj limoj",
                 "any": "Iam ajn, sen protekto"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Ambaŭ",
+                "left": "Maldekstra",
+                "right": "Dekstra"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Pinta",
+                "low_pass": "Malaltpasa",
+                "high_pass": "Altpasa",
+                "low_shelf": "Malalta breto",
+                "high_shelf": "Alta breto"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Elektoj",
                     "description": "Ĉiuj elektoj, kiuj estu ebligitaj. Ĉiu alia elekto de la celata sensilo estas malebligita. Uzu nur elektojn de tiu sensilo, kiuj estas listigitaj en ĝia atributo “choices”."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Agordi PEQ-filtrilon",
+            "description": "Ŝanĝas unu filtrilon de la aktiva PEQ-loko. Valoroj ne donitaj restas senŝanĝaj. Bezonas la regadon de la aparato kaj laŭtecan limon por la aktiva eligo. La opcio “Maksimuma pliigo de PEQ (dB)” limigas la ŝanĝon.",
+            "fields": {
+                "filter": {
+                    "name": "Filtrilo",
+                    "description": "La numero de la filtrilo, de 1 ĝis 10."
+                },
+                "slot": {
+                    "name": "Loko",
+                    "description": "La loko, kiu devas esti aktiva. Se alia loko estas aktiva, nenio estas ŝanĝata."
+                },
+                "channel": {
+                    "name": "Kanalo",
+                    "description": "Ambaŭ kanaloj kune, aŭ nur unu el ili. La elekto “Ambaŭ” estas rifuzata, dum la du kanaloj malsamas."
+                },
+                "enabled": {
+                    "name": "Ebligita",
+                    "description": "Ĉu la filtrilo estas ŝaltita."
+                },
+                "type": {
+                    "name": "Tipo",
+                    "description": "La formo de la filtrilo. Se la tipo ŝanĝiĝas kaj neniu plifortigo estas donita, la plifortigo iĝas 0 dB."
+                },
+                "frequency": {
+                    "name": "Frekvenco",
+                    "description": "La centra aŭ limfrekvenco de la filtrilo."
+                },
+                "gain": {
+                    "name": "Plifortigo",
+                    "description": "Kiom la filtrilo altigas aŭ malaltigas la nivelon. Malaltpasaj kaj altpasaj filtriloj ne havas plifortigon."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "La Q-faktoro. Pinta filtrilo kun pli alta valoro influas pli mallarĝan gamon de frekvencoj."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Agordi PEQ-antaŭplifortigon",
+            "description": "Ŝanĝas la antaŭplifortigon de la aktiva PEQ-loko, kiu altigas aŭ malaltigas ĉiujn frekvencojn egale. Valoroj ne donitaj restas senŝanĝaj. Bezonas la regadon de la aparato kaj laŭtecan limon por la aktiva eligo. La opcio “Maksimuma pliigo de PEQ (dB)” limigas la ŝanĝon.",
+            "fields": {
+                "slot": {
+                    "name": "Loko",
+                    "description": "La loko, kiu devas esti aktiva. Se alia loko estas aktiva, nenio estas ŝanĝata."
+                },
+                "channel": {
+                    "name": "Kanalo",
+                    "description": "Ambaŭ kanaloj kune, aŭ nur unu el ili. La elekto “Ambaŭ” estas rifuzata, dum la du kanaloj malsamas."
+                },
+                "enabled": {
+                    "name": "Ebligita",
+                    "description": "Ĉu la antaŭplifortigo estas ŝaltita."
+                },
+                "gain": {
+                    "name": "Plifortigo",
+                    "description": "Kiom la antaŭplifortigo altigas aŭ malaltigas la nivelon."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Ŝanĝo de enigo aŭ eligo dum silentigo ne estas kontrolita por ĉi tiu agordaro"},
         "muted_wake": {"message": "Ŝaltado dum silentigo ne estas kontrolita por ĉi tiu agordaro"},
         "no_choices": {"message": "{entity_id} ne havas elektojn por ebligi; elektu unu el la sensiloj pri ebligitaj enigoj, eligoj, PCM-filtriloj, PEQ-lokoj aŭ antaŭagordoj de crossfeed"},
+        "no_peq": {"message": "{entity_id} ne havas ŝanĝeblan PEQ; elektu la sensilon “Maksimuma pliigo de PEQ”"},
         "no_session": {"message": "Neniu preta seanco ({code})"},
         "operation_cancelled": {"message": "Bluetooth-operacio nuligita ({code})"},
+        "peq_boost_exceeded": {"message": "Ĉi tiu ŝanĝo altigus la pliigon de PEQ al {boost} dB. La opcioj de la integraĵo permesas maksimume {maximum} dB, do nenio estis ŝanĝita"},
+        "peq_boost_unknown": {"message": "La pliigo de PEQ post ĉi tiu ŝanĝo estus nekonata, do nenio estis ŝanĝita"},
+        "peq_channels_differ": {"message": "La maldekstra kaj la dekstra kanaloj malsamas, do ŝanĝu nur unu el ili samtempe"},
+        "peq_filter_gain": {"message": "Malaltpasaj kaj altpasaj filtriloj ne havas plifortigon"},
+        "peq_nothing": {"message": "Donu almenaŭ unu ŝanĝotan valoron"},
+        "peq_range": {"message": "La valoro de {field} devas esti de {minimum} ĝis {maximum}"},
+        "peq_slot_changed": {"message": "Alia PEQ-loko estas aktiva, do nenio estis ŝanĝita"},
+        "peq_slot_missing": {"message": "La aparato ne havas ĉi tiun PEQ-lokon"},
+        "peq_unknown": {"message": "La nunaj PEQ-filtriloj estas nekonataj, do nenio estis ŝanĝita"},
         "previous_cleanup_failed": {"message": "Ne eblis ĝuste fermi la antaŭan konekton ({code})"},
         "reconciliation_pending": {"message": "La stato de la aparato ankoraŭ estas kontrolata ({code})"},
         "response_timeout": {"message": "La aparato ne respondis ĝustatempe ({code})"},

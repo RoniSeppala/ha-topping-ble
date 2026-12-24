@@ -102,6 +102,9 @@ async def test_each_option_sends_its_command_and_old_values_are_refused(
             key = f"{field}_control"
             entity = hass.data[DATA_INSTANCES]["select"].get_entity(entities[key])
             assert isinstance(entity, SelectEntity)
+            if field == "peq_index":
+                # The number of slots is unknown here; see test_peq_edit.py.
+                options = {code: options[code] for code in range(1, 8)}
             for code, option in options.items():
                 await entity.async_handle_select_option(option)
                 set_setting.assert_awaited_once_with(command, code)
@@ -162,7 +165,9 @@ async def test_the_options_form_shows_translated_texts_for_stored_values(
         CONF_POLLING_MODE: ["15_seconds", "30_seconds", "60_seconds"],
         CONF_LOUD_CHANGES: ["muted", "limits", "any"],
     }
-    assert ENGLISH["selector"].keys() == offered.keys()
+    # The others belong to the actions; see test_peq_edit.py.
+    actions = {"peq_channel", "peq_filter_type"}
+    assert ENGLISH["selector"].keys() - actions == offered.keys()
     for config in offered.values():
         texts = ENGLISH["selector"][config["translation_key"]]["options"]
         assert list(texts) == config["options"]

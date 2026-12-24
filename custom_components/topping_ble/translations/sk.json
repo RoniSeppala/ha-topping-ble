@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Maximum LO SE (dB)",
                     "max_volume_lo_bal": "Maximum LO BAL (dB)",
                     "max_volume_hpa_se_high": "Maximum HPA SE, vysoké zosilnenie (dB)",
-                    "max_volume_hpa_bal_high": "Maximum HPA BAL, vysoké zosilnenie (dB)"
+                    "max_volume_hpa_bal_high": "Maximum HPA BAL, vysoké zosilnenie (dB)",
+                    "max_peq_boost": "Maximálne zdôraznenie PEQ (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Ak je táto možnosť vypnutá, pripojenie Bluetooth je voľné, napríklad pre aplikáciu TOPPING, a všetky entity sú nedostupné.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Najvyššia hlasitosť, ktorú smie Home Assistant na tomto výstupe nastaviť. Ak je toto pole prázdne, Home Assistant môže hlasitosť iba znížiť.",
                     "max_volume_lo_bal": "Najvyššia hlasitosť, ktorú smie Home Assistant na tomto výstupe nastaviť. Ak je toto pole prázdne, Home Assistant môže hlasitosť iba znížiť.",
                     "max_volume_hpa_se_high": "Najvyššia hlasitosť, ktorú smie Home Assistant na tomto výstupe nastaviť, keď je zosilnenie slúchadiel vysoké. Ak je toto pole prázdne, Home Assistant môže hlasitosť iba znížiť.",
-                    "max_volume_hpa_bal_high": "Najvyššia hlasitosť, ktorú smie Home Assistant na tomto výstupe nastaviť, keď je zosilnenie slúchadiel vysoké. Ak je toto pole prázdne, Home Assistant môže hlasitosť iba znížiť."
+                    "max_volume_hpa_bal_high": "Najvyššia hlasitosť, ktorú smie Home Assistant na tomto výstupe nastaviť, keď je zosilnenie slúchadiel vysoké. Ak je toto pole prázdne, Home Assistant môže hlasitosť iba znížiť.",
+                    "max_peq_boost": "Najvyššie zdôraznenie, ktoré smie spôsobiť zmena filtra PEQ alebo predzosilnenia PEQ z Home Assistant. Zmena, ktorá by zvýšila zdôraznenie nad túto hodnotu, bude odmietnutá. Pri 0 dB nesmie žiadna zmena spôsobiť zdôraznenie. Neobmedzuje to, ktorý slot PEQ možno vybrať, a neovplyvňuje to aplikáciu TOPPING."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Kedykoľvek, v rámci limitov hlasitosti",
                 "any": "Kedykoľvek, bez ochrany"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Oba",
+                "left": "Ľavý",
+                "right": "Pravý"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Vrcholový",
+                "low_pass": "Dolnopriepustný",
+                "high_pass": "Hornopriepustný",
+                "low_shelf": "Nízky shelf",
+                "high_shelf": "Vysoký shelf"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Položky",
                     "description": "Všetky položky, ktoré majú byť povolené. Každá ďalšia položka cieľového senzora bude zakázaná. Použite iba položky tohto senzora, ktoré sú uvedené v jeho atribúte choices."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Nastaviť filter PEQ",
+            "description": "Zmení jeden filter aktívneho slotu PEQ. Hodnoty, ktoré nie sú zadané, zostanú bez zmeny. Vyžaduje ovládanie zariadenia a limit hlasitosti pre aktívny výstup. Možnosť „Maximálne zdôraznenie PEQ (dB)“ obmedzuje zmenu.",
+            "fields": {
+                "filter": {
+                    "name": "Filter",
+                    "description": "Číslo filtra od 1 do 10."
+                },
+                "slot": {
+                    "name": "Slot",
+                    "description": "Slot, ktorý musí byť aktívny. Ak je aktívny iný slot, nič sa nezmení."
+                },
+                "channel": {
+                    "name": "Kanál",
+                    "description": "Oba kanály spolu alebo iba jeden z nich. Voľba „Oba“ je odmietnutá, kým sa oba kanály líšia."
+                },
+                "enabled": {
+                    "name": "Povolené",
+                    "description": "Či je filter zapnutý."
+                },
+                "type": {
+                    "name": "Typ",
+                    "description": "Tvar filtra. Ak sa typ zmení a zosilnenie nie je zadané, zosilnenie bude 0 dB."
+                },
+                "frequency": {
+                    "name": "Frekvencia",
+                    "description": "Stredová alebo medzná frekvencia filtra."
+                },
+                "gain": {
+                    "name": "Zosilnenie",
+                    "description": "O koľko filter zvyšuje alebo znižuje úroveň. Dolnopriepustné a hornopriepustné filtre nemajú zosilnenie."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Činiteľ Q. Vrcholový filter s vyššou hodnotou ovplyvňuje užší rozsah frekvencií."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Nastaviť predzosilnenie PEQ",
+            "description": "Zmení predzosilnenie aktívneho slotu PEQ, ktoré zvyšuje alebo znižuje všetky frekvencie rovnako. Hodnoty, ktoré nie sú zadané, zostanú bez zmeny. Vyžaduje ovládanie zariadenia a limit hlasitosti pre aktívny výstup. Možnosť „Maximálne zdôraznenie PEQ (dB)“ obmedzuje zmenu.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "Slot, ktorý musí byť aktívny. Ak je aktívny iný slot, nič sa nezmení."
+                },
+                "channel": {
+                    "name": "Kanál",
+                    "description": "Oba kanály spolu alebo iba jeden z nich. Voľba „Oba“ je odmietnutá, kým sa oba kanály líšia."
+                },
+                "enabled": {
+                    "name": "Povolené",
+                    "description": "Či je predzosilnenie zapnuté."
+                },
+                "gain": {
+                    "name": "Zosilnenie",
+                    "description": "O koľko predzosilnenie zvyšuje alebo znižuje úroveň."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Zmena signálovej cesty počas stlmenia nie je pre túto konfiguráciu overená"},
         "muted_wake": {"message": "Prebudenie počas stlmenia nie je pre túto konfiguráciu overené"},
         "no_choices": {"message": "Entita {entity_id} nemá položky, ktoré možno povoliť; vyberte jeden zo senzorov povolených vstupov, výstupov, filtrov PCM, slotov PEQ alebo predvolieb crossfeedu"},
+        "no_peq": {"message": "{entity_id} nemá PEQ, ktorý by sa dal zmeniť; vyberte senzor „Maximálne zdôraznenie PEQ“"},
         "no_session": {"message": "Žiadna pripravená relácia ({code})"},
         "operation_cancelled": {"message": "Operácia Bluetooth bola zrušená ({code})"},
+        "peq_boost_exceeded": {"message": "Táto zmena by zvýšila zdôraznenie PEQ na {boost} dB. Možnosti integrácie povoľujú najviac {maximum} dB, takže sa nič nezmenilo"},
+        "peq_boost_unknown": {"message": "Zdôraznenie PEQ po tejto zmene by bolo neznáme, takže sa nič nezmenilo"},
+        "peq_channels_differ": {"message": "Ľavý a pravý kanál sa líšia, preto meňte vždy iba jeden z nich"},
+        "peq_filter_gain": {"message": "Dolnopriepustné a hornopriepustné filtre nemajú zosilnenie"},
+        "peq_nothing": {"message": "Zadajte aspoň jednu hodnotu na zmenu"},
+        "peq_range": {"message": "Hodnota „{field}“ musí byť od {minimum} do {maximum}"},
+        "peq_slot_changed": {"message": "Aktívny je iný slot PEQ, takže sa nič nezmenilo"},
+        "peq_slot_missing": {"message": "Zariadenie nemá tento slot PEQ"},
+        "peq_unknown": {"message": "Aktuálne filtre PEQ sú neznáme, takže sa nič nezmenilo"},
         "previous_cleanup_failed": {"message": "Ukončenie predchádzajúceho pripojenia zlyhalo ({code})"},
         "reconciliation_pending": {"message": "Čaká sa na zosúladenie stavu ({code})"},
         "response_timeout": {"message": "Vypršal časový limit odpovede zariadenia ({code})"},

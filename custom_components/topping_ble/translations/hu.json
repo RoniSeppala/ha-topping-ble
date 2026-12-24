@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "LO SE maximuma (dB)",
                     "max_volume_lo_bal": "LO BAL maximuma (dB)",
                     "max_volume_hpa_se_high": "HPA SE maximuma, magas erősítés (dB)",
-                    "max_volume_hpa_bal_high": "HPA BAL maximuma, magas erősítés (dB)"
+                    "max_volume_hpa_bal_high": "HPA BAL maximuma, magas erősítés (dB)",
+                    "max_peq_boost": "Legnagyobb PEQ-kiemelés (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Ha ez a beállítás ki van kapcsolva, a Bluetooth-kapcsolat szabad, például a TOPPING alkalmazás számára, és egyik entitás sem elérhető.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "A legmagasabb hangerő, amelyet a Home Assistant beállíthat ezen a kimeneten. Ha ez a mező üres, a Home Assistant csak csökkentheti a hangerőt.",
                     "max_volume_lo_bal": "A legmagasabb hangerő, amelyet a Home Assistant beállíthat ezen a kimeneten. Ha ez a mező üres, a Home Assistant csak csökkentheti a hangerőt.",
                     "max_volume_hpa_se_high": "A legmagasabb hangerő, amelyet a Home Assistant beállíthat ezen a kimeneten, amikor a fejhallgató erősítése magas. Ha ez a mező üres, a Home Assistant csak csökkentheti a hangerőt.",
-                    "max_volume_hpa_bal_high": "A legmagasabb hangerő, amelyet a Home Assistant beállíthat ezen a kimeneten, amikor a fejhallgató erősítése magas. Ha ez a mező üres, a Home Assistant csak csökkentheti a hangerőt."
+                    "max_volume_hpa_bal_high": "A legmagasabb hangerő, amelyet a Home Assistant beállíthat ezen a kimeneten, amikor a fejhallgató erősítése magas. Ha ez a mező üres, a Home Assistant csak csökkentheti a hangerőt.",
+                    "max_peq_boost": "A legnagyobb kiemelés, amelyet egy PEQ-szűrőnek vagy a PEQ-előerősítésnek a Home Assistantból végzett módosítása okozhat. Az a módosítás, amely a kiemelést ezen érték fölé emelné, el lesz utasítva. 0 dB esetén egyetlen módosítás sem okozhat kiemelést. Ez nem korlátozza, melyik PEQ-tárhely választható ki, és nincs hatással a TOPPING alkalmazásra."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Bármikor, a hangerőkorlátokon belül",
                 "any": "Bármikor, védelem nélkül"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Mindkettő",
+                "left": "Bal",
+                "right": "Jobb"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Csúcsszűrő",
+                "low_pass": "Aluláteresztő",
+                "high_pass": "Felüláteresztő",
+                "low_shelf": "Alsó polcszűrő",
+                "high_shelf": "Felső polcszűrő"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Lehetőségek",
                     "description": "Az összes engedélyezendő lehetőség. A megcélzott érzékelő minden más lehetősége le lesz tiltva. Csak ennek az érzékelőnek a lehetőségeit használja, amelyek a choices attribútumában vannak felsorolva."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "PEQ-szűrő beállítása",
+            "description": "Módosítja az aktív PEQ-tárhely egyik szűrőjét. A meg nem adott értékek változatlanok maradnak. Eszközvezérlés és az aktív kimenethez hangerőkorlát szükséges hozzá. A „Legnagyobb PEQ-kiemelés (dB)” beállítás korlátozza a módosítást.",
+            "fields": {
+                "filter": {
+                    "name": "Szűrő",
+                    "description": "A szűrő száma 1 és 10 között."
+                },
+                "slot": {
+                    "name": "Tárhely",
+                    "description": "Az a tárhely, amelynek aktívnak kell lennie. Ha másik tárhely aktív, semmi sem változik."
+                },
+                "channel": {
+                    "name": "Csatorna",
+                    "description": "Mindkét csatorna együtt, vagy csak az egyik. A „Mindkettő” lehetőség el lesz utasítva, amíg a két csatorna eltér egymástól."
+                },
+                "enabled": {
+                    "name": "Engedélyezve",
+                    "description": "Be van-e kapcsolva a szűrő."
+                },
+                "type": {
+                    "name": "Típus",
+                    "description": "A szűrő alakja. Ha a típus változik, és nincs megadva erősítés, az erősítés 0 dB lesz."
+                },
+                "frequency": {
+                    "name": "Frekvencia",
+                    "description": "A szűrő közép- vagy töréspont-frekvenciája."
+                },
+                "gain": {
+                    "name": "Erősítés",
+                    "description": "Mennyire emeli vagy csökkenti a szűrő a szintet. Az aluláteresztő és felüláteresztő szűrőknek nincs erősítése."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "A Q-tényező. A nagyobb értékű csúcsszűrő szűkebb frekvenciatartományra hat."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "PEQ-előerősítés beállítása",
+            "description": "Módosítja az aktív PEQ-tárhely előerősítését, amely minden frekvenciát egyformán emel vagy csökkent. A meg nem adott értékek változatlanok maradnak. Eszközvezérlés és az aktív kimenethez hangerőkorlát szükséges hozzá. A „Legnagyobb PEQ-kiemelés (dB)” beállítás korlátozza a módosítást.",
+            "fields": {
+                "slot": {
+                    "name": "Tárhely",
+                    "description": "Az a tárhely, amelynek aktívnak kell lennie. Ha másik tárhely aktív, semmi sem változik."
+                },
+                "channel": {
+                    "name": "Csatorna",
+                    "description": "Mindkét csatorna együtt, vagy csak az egyik. A „Mindkettő” lehetőség el lesz utasítva, amíg a két csatorna eltér egymástól."
+                },
+                "enabled": {
+                    "name": "Engedélyezve",
+                    "description": "Be van-e kapcsolva az előerősítés."
+                },
+                "gain": {
+                    "name": "Erősítés",
+                    "description": "Mennyire emeli vagy csökkenti az előerősítés a szintet."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "A bemenet vagy kimenet váltása némított állapotban ennél a konfigurációnál nincs ellenőrizve"},
         "muted_wake": {"message": "A némított állapotban való bekapcsolás ennél a konfigurációnál nincs ellenőrizve"},
         "no_choices": {"message": "Nincs engedélyezhető lehetőség: {entity_id}; válassza az engedélyezett bemenetek, kimenetek, PCM-szűrők, PEQ-tárhelyek vagy crossfeed-előbeállítások egyik érzékelőjét"},
+        "no_peq": {"message": "{entity_id}: nincs módosítható PEQ; válassza a „Legnagyobb PEQ-kiemelés” érzékelőt"},
         "no_session": {"message": "Nincs kész munkamenet ({code})"},
         "operation_cancelled": {"message": "A Bluetooth-művelet megszakítva ({code})"},
+        "peq_boost_exceeded": {"message": "Ez a módosítás {boost} dB-re emelné a PEQ-kiemelést. Az integráció beállításai legfeljebb {maximum} dB-t engednek meg, ezért semmi sem változott"},
+        "peq_boost_unknown": {"message": "A PEQ-kiemelés a módosítás után ismeretlen lenne, ezért semmi sem változott"},
+        "peq_channels_differ": {"message": "A bal és a jobb csatorna eltér, ezért egyszerre csak az egyiket módosítsa"},
+        "peq_filter_gain": {"message": "Az aluláteresztő és felüláteresztő szűrőknek nincs erősítése"},
+        "peq_nothing": {"message": "Adjon meg legalább egy módosítandó értéket"},
+        "peq_range": {"message": "A(z) {field} értékének {minimum} és {maximum} között kell lennie"},
+        "peq_slot_changed": {"message": "Másik PEQ-tárhely aktív, ezért semmi sem változott"},
+        "peq_slot_missing": {"message": "Az eszközön nincs ilyen PEQ-tárhely"},
+        "peq_unknown": {"message": "A jelenlegi PEQ-szűrők ismeretlenek, ezért semmi sem változott"},
         "previous_cleanup_failed": {"message": "Az előző kapcsolat lezárása nem sikerült ({code})"},
         "reconciliation_pending": {"message": "Az állapot egyeztetése függőben van ({code})"},
         "response_timeout": {"message": "Az eszköz nem válaszolt időben ({code})"},

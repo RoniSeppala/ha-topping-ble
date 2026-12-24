@@ -8,19 +8,20 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 
-# Confirmed against the official app; see docs/control-protocol.md. Other filter
-# types exist in the protocol, but their meaning is unknown.
-PEAKING, LOW_SHELF, HIGH_SHELF = 1, 4, 5
+# All types of the official app; see docs/control-protocol.md.
+PEAKING, LOW_PASS, HIGH_PASS, LOW_SHELF, HIGH_SHELF = range(1, 6)
 FILTER_TYPES = {
     PEAKING: "Peaking",
+    LOW_PASS: "Low-pass",
+    HIGH_PASS: "High-pass",
     LOW_SHELF: "Low shelf",
     HIGH_SHELF: "High shelf",
 }
-_UNITY_GAIN = 2**25
-_SLOTS = 10
-_FILTERS = 10
-# The slots after these have no name in the message.
-_NAMED_SLOTS = 7
+UNITY_GAIN = 2**25
+SLOTS = 10
+FILTERS = 10
+# Every known DX5 II had at least these, whose names may be unknown.
+DEFAULT_SLOTS = 7
 _MAX_NAME_LENGTH = 64
 # Invisible, but Persian and combined emoji need them between two characters.
 _JOINERS = "\u200c\u200d"
@@ -28,13 +29,23 @@ _JOINERS = "\u200c\u200d"
 
 @dataclass(frozen=True)
 class PeqFilter:
-    """One filter in the units of the official app."""
+    """One filter with the exact numbers of the device, so that they can go back."""
 
     enabled: bool
     type: int
-    gain_db: float
+    gain: int
     frequency_hz: int
-    q: float
+    q_val: int
+
+    @property
+    def gain_db(self) -> float:
+        """Return the gain, which the device stores in tenths of a decibel."""
+        return self.gain / 10
+
+    @property
+    def q(self) -> float:
+        """Return the Q factor, which the device stores in ten-thousandths."""
+        return self.q_val / 10_000
 
     @property
     def boost(self) -> float | None:
@@ -45,7 +56,7 @@ class PeqFilter:
             return None
         overshoot = 0.0
         if self.type != PEAKING:
-            # A shelf with a high Q rises above its own gain next to the corner.
+            # With a high Q, a shelf or a pass filter also rises next to the corner.
             overshoot = max(0.0, 20 * math.log10(math.sqrt(2) * self.q))
         return max(0.0, self.gain_db) + overshoot
 
@@ -55,8 +66,14 @@ class PeqChannel:
     """The gain and filters of one channel."""
 
     enabled: bool
-    gain_db: float | None
+    # Linear, where UNITY_GAIN is 0 dB.
+    gain: int
     filters: tuple[PeqFilter, ...]
+
+    @property
+    def gain_db(self) -> float | None:
+        """Return the gain of the preamp, or None if it lets nothing through."""
+        return 20 * math.log10(self.gain / UNITY_GAIN) if self.gain else None
 
     @property
     def boost(self) -> float | None:
@@ -66,13 +83,19 @@ class PeqChannel:
         boost is usually lower. It is never higher.
         """
         total = 0.0
-        if self.gain_db is not None and (self.enabled or self.gain_db > 0):
-            total = self.gain_db
+        gain = self.gain_db
+        if gain is not None and (self.enabled or gain > 0):
+            total = gain
         for item in self.filters:
             if (boost := item.boost) is None:
                 return None
             total += boost
         return max(0.0, total)
+
+
+# The name of a slot, or nothing, and how many slots exist. It changes if another
+# profile moves into the slot, unless both have the same name and the number is equal.
+type Profile = tuple[str, int | None]
 
 
 @dataclass(frozen=True)
@@ -84,6 +107,19 @@ class PeqState:
     right: PeqChannel
     # By slot. Not part of the representation, which may be logged.
     names: tuple[tuple[int, str], ...] = field(default=(), repr=False)
+    # How many slots exist, including those without a readable name, if known.
+    slots: int | None = None
+    # Whether an edit applies to both channels, or None if that is unknown.
+    together: bool | None = None
+
+    def profile(self, slot: int) -> Profile:
+        """Return what tells the profile in a slot from others. It must not be logged."""
+        return dict(self.names).get(slot, ""), self.slots
+
+    @property
+    def settings(self) -> tuple[object, ...]:
+        """Return everything that an edit must leave as it is or change as planned."""
+        return self.slot, self.together, self.left, self.right
 
     @property
     def boost(self) -> float | None:
@@ -104,19 +140,18 @@ def _channel(peq: dict[str, object], side: str) -> PeqChannel:
     if not isinstance(gains, dict) or not isinstance(filters, dict):
         raise ValueError("channel")
     items = filters.get(side)
-    if not isinstance(items, list) or len(items) != _FILTERS:
+    if not isinstance(items, list) or len(items) != FILTERS:
         raise ValueError("filters")
-    gain = _number(gains.get(side), "gain", 0, 2**31 - 1)
     return PeqChannel(
         _number(gains.get(side), "enable", 0, 1) == 1,
-        20 * math.log10(gain / _UNITY_GAIN) if gain else None,
+        _number(gains.get(side), "gain", 0, 2**31 - 1),
         tuple(
             PeqFilter(
                 _number(item, "enable", 0, 1) == 1,
                 _number(item, "type", 0, 255),
-                _number(item, "gain", -1000, 1000) / 10,
+                _number(item, "gain", -1000, 1000),
                 _number(item, "frequency", 1, 200_000),
-                _number(item, "q_val", 1, 10_000_000) / 10_000,
+                _number(item, "q_val", 1, 10_000_000),
             )
             for item in items
         ),
@@ -140,22 +175,20 @@ def _clean_name(value: object) -> str:
     return name[:_MAX_NAME_LENGTH].rstrip(f" {_JOINERS}")
 
 
-def _names(names: object, slot: int, active: object) -> tuple[tuple[int, str], ...]:
-    """Return the slots that have a name, or nothing if their order is in doubt.
+def _names(names: object, slot: int, active: object) -> list[str] | None:
+    """Return the names in the order of the slots, or None if that is in doubt.
 
     That the list is in the order of the slots is inferred, so it is used only if
-    the active slot has the name of the active profile.
+    the active slot has the name of the active profile. A slot can have no name.
     """
     if (
         not isinstance(names, list)
-        or len(names) != _NAMED_SLOTS
-        or slot > _NAMED_SLOTS
+        or not slot <= len(names) <= SLOTS
         or not isinstance(active, str)
         or names[slot - 1] != active
     ):
-        return ()
-    cleaned = ((number, _clean_name(name)) for number, name in enumerate(names, 1))
-    return tuple((number, name) for number, name in cleaned if name)
+        return None
+    return [_clean_name(name) for name in names]
 
 
 def parse_peq(data: object) -> PeqState | None:
@@ -163,12 +196,19 @@ def parse_peq(data: object) -> PeqState | None:
     if not isinstance(data, dict) or not isinstance(peq := data.get("peq"), dict):
         return None
     try:
-        slot = _number(peq, "index", 0, _SLOTS - 1) + 1
+        slot = _number(peq, "index", 0, SLOTS - 1) + 1
+        names = _names(data.get("names"), slot, peq.get("name"))
+        channel = peq.get("channel")
         return PeqState(
             slot,
             _channel(peq, "left"),
             _channel(peq, "right"),
-            _names(data.get("names"), slot, peq.get("name")),
+            tuple((n, name) for n, name in enumerate(names or (), 1) if name),
+            None if names is None else len(names),
+            # The device reports 0 for the left as well as for the right one.
+            {0: False, 1: False, 2: True}.get(channel)
+            if type(channel) is int
+            else None,
         )
     except ValueError:
         return None
@@ -184,6 +224,8 @@ class PeqTracker:
         self.state: PeqState | None = None
         # The filters may no longer be those of the active slot.
         self.stale = True
+        # The last query was answered with a readable number of slots.
+        self.counted = False
         # Consecutive queries without an answer.
         self.failures = 0
         # Slots reported while a query is outstanding.
@@ -203,6 +245,16 @@ class PeqTracker:
         if state is None or self.reported.get("peq_index") != state.slot:
             return None
         return state
+
+    @property
+    def slots(self) -> int | None:
+        """How many slots exist, whichever of them is active, or None if unknown."""
+        return None if self.state is None else self.state.slots
+
+    def profile(self, slot: int) -> Profile | None:
+        """Return the profile that was last read in a slot, or None if none was."""
+        state = self.state
+        return None if state is None else state.profile(slot)
 
     @contextmanager
     def let_pass(self, control: bool) -> Iterator[None]:
@@ -241,12 +293,14 @@ class PeqTracker:
             self.reported.pop("peq_index", None)
         else:
             self.state = state
+            self.counted = state.slots is not None
             self.reported["peq_index"] = state.slot
         self._on_change()
 
     def query(self) -> None:
         """Note which events overtake the reply to the query sent now."""
         self._reported_meanwhile.clear()
+        self.counted = False
 
     def answer(self, state: PeqState | None) -> None:
         """Store a reply, unless the device reported another slot in the meantime."""
@@ -265,7 +319,7 @@ class PeqTracker:
     def forget_names(self) -> None:
         """Drop names that can be outdated, because the device is not asked again."""
         if self.state is not None:
-            self.state = replace(self.state, names=())
+            self.state = replace(self.state, names=(), slots=None)
 
     def report(self, field: str, value: int) -> None:
         """Store an event or an acknowledged change."""
@@ -274,6 +328,15 @@ class PeqTracker:
             if self.state is None or self.state.slot != value:
                 self.stale = True
         self.reported[field] = value
+
+    def notice_slot(self, slot: int) -> None:
+        """Store a slot that the device reports by itself.
+
+        Even the same number can stand for another profile, after one was deleted.
+        """
+        self.report("peq_index", slot)
+        self.stale = True
+        self.counted = False
 
     def forget_slot(self) -> None:
         """Expect another slot, which the device does not report."""

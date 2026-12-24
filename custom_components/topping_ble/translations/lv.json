@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "LO SE maksimālais skaļums (dB)",
                     "max_volume_lo_bal": "LO BAL maksimālais skaļums (dB)",
                     "max_volume_hpa_se_high": "HPA SE maksimālais skaļums, augsts pastiprinājums (dB)",
-                    "max_volume_hpa_bal_high": "HPA BAL maksimālais skaļums, augsts pastiprinājums (dB)"
+                    "max_volume_hpa_bal_high": "HPA BAL maksimālais skaļums, augsts pastiprinājums (dB)",
+                    "max_peq_boost": "Lielākais PEQ kāpinājums (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Ja šī opcija ir izslēgta, Bluetooth savienojums ir brīvs, piemēram, TOPPING lietotnei, un visas vienības ir nepieejamas.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Lielākais skaļums, ko Home Assistant drīkst iestatīt šai izejai. Ja šis lauks ir tukšs, Home Assistant var tikai samazināt skaļumu.",
                     "max_volume_lo_bal": "Lielākais skaļums, ko Home Assistant drīkst iestatīt šai izejai. Ja šis lauks ir tukšs, Home Assistant var tikai samazināt skaļumu.",
                     "max_volume_hpa_se_high": "Lielākais skaļums, ko Home Assistant drīkst iestatīt šai izejai, kamēr austiņu pastiprinājums ir augsts. Ja šis lauks ir tukšs, Home Assistant var tikai samazināt skaļumu.",
-                    "max_volume_hpa_bal_high": "Lielākais skaļums, ko Home Assistant drīkst iestatīt šai izejai, kamēr austiņu pastiprinājums ir augsts. Ja šis lauks ir tukšs, Home Assistant var tikai samazināt skaļumu."
+                    "max_volume_hpa_bal_high": "Lielākais skaļums, ko Home Assistant drīkst iestatīt šai izejai, kamēr austiņu pastiprinājums ir augsts. Ja šis lauks ir tukšs, Home Assistant var tikai samazināt skaļumu.",
+                    "max_peq_boost": "Lielākais kāpinājums, ko drīkst izraisīt PEQ filtra vai PEQ priekšpastiprinājuma maiņa no Home Assistant. Izmaiņa, kas palielinātu kāpinājumu virs šīs vērtības, tiek noraidīta. Ja vērtība ir 0 dB, neviena izmaiņa nedrīkst izraisīt kāpinājumu. Tas neierobežo, kuru PEQ vietu var izvēlēties, un neietekmē TOPPING lietotni."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Jebkurā laikā, ievērojot skaļuma ierobežojumus",
                 "any": "Jebkurā laikā, bez aizsardzības"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Abi",
+                "left": "Kreisais",
+                "right": "Labais"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Zvanveida",
+                "low_pass": "Zemo frekvenču caurlaides",
+                "high_pass": "Augsto frekvenču caurlaides",
+                "low_shelf": "Zemo frekvenču plaukta",
+                "high_shelf": "Augsto frekvenču plaukta"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Izvēles",
                     "description": "Visas izvēles, kurām jābūt iespējotām. Visas pārējās norādītā sensora izvēles tiek atspējotas. Izmantojiet tikai šī sensora izvēles, kas uzskaitītas tā atribūtā choices."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Iestatīt PEQ filtru",
+            "description": "Maina vienu aktīvās PEQ vietas filtru. Nenorādītās vērtības paliek nemainīgas. Jābūt iespējotai ierīces vadībai un iestatītam aktīvās izejas skaļuma ierobežojumam. Opcija „Lielākais PEQ kāpinājums (dB)” ierobežo izmaiņu.",
+            "fields": {
+                "filter": {
+                    "name": "Filtrs",
+                    "description": "Filtra numurs no 1 līdz 10."
+                },
+                "slot": {
+                    "name": "Vieta",
+                    "description": "Vieta, kurai jābūt aktīvai. Ja aktīva ir cita vieta, nekas netiek mainīts."
+                },
+                "channel": {
+                    "name": "Kanāls",
+                    "description": "Abi kanāli kopā vai tikai viens no tiem. Izvēle „Abi” tiek noraidīta, kamēr abi kanāli atšķiras."
+                },
+                "enabled": {
+                    "name": "Iespējots",
+                    "description": "Vai filtrs ir ieslēgts."
+                },
+                "type": {
+                    "name": "Veids",
+                    "description": "Filtra forma. Ja veids mainās un pastiprinājums nav norādīts, pastiprinājums kļūst 0 dB."
+                },
+                "frequency": {
+                    "name": "Frekvence",
+                    "description": "Filtra centrālā vai robežfrekvence."
+                },
+                "gain": {
+                    "name": "Pastiprinājums",
+                    "description": "Cik daudz filtrs paaugstina vai pazemina līmeni. Zemo un augsto frekvenču caurlaides filtriem nav pastiprinājuma."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Q faktors. Zvanveida filtrs ar lielāku vērtību ietekmē šaurāku frekvenču diapazonu."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Iestatīt PEQ priekšpastiprinājumu",
+            "description": "Maina aktīvās PEQ vietas priekšpastiprinājumu, kas vienādi paaugstina vai pazemina visas frekvences. Nenorādītās vērtības paliek nemainīgas. Jābūt iespējotai ierīces vadībai un iestatītam aktīvās izejas skaļuma ierobežojumam. Opcija „Lielākais PEQ kāpinājums (dB)” ierobežo izmaiņu.",
+            "fields": {
+                "slot": {
+                    "name": "Vieta",
+                    "description": "Vieta, kurai jābūt aktīvai. Ja aktīva ir cita vieta, nekas netiek mainīts."
+                },
+                "channel": {
+                    "name": "Kanāls",
+                    "description": "Abi kanāli kopā vai tikai viens no tiem. Izvēle „Abi” tiek noraidīta, kamēr abi kanāli atšķiras."
+                },
+                "enabled": {
+                    "name": "Iespējots",
+                    "description": "Vai priekšpastiprinājums ir ieslēgts."
+                },
+                "gain": {
+                    "name": "Pastiprinājums",
+                    "description": "Cik daudz priekšpastiprinājums paaugstina vai pazemina līmeni."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Ieejas vai izejas maiņa, kamēr ierīce ir apklusināta, šai konfigurācijai nav pārbaudīta"},
         "muted_wake": {"message": "Ieslēgšana no gaidstāves, kamēr ierīce ir apklusināta, šai konfigurācijai nav pārbaudīta"},
         "no_choices": {"message": "{entity_id} nav izvēļu, ko iespējot; izvēlieties vienu no iespējoto ieeju, izeju, PCM filtru, PEQ vietu vai crossfeed priekšiestatījumu sensoriem"},
+        "no_peq": {"message": "{entity_id}: nav maināma PEQ; izvēlieties sensoru „Lielākais PEQ kāpinājums”"},
         "no_session": {"message": "Nav gatavas sesijas ({code})"},
         "operation_cancelled": {"message": "Bluetooth darbība ir atcelta ({code})"},
+        "peq_boost_exceeded": {"message": "Šī izmaiņa palielinātu PEQ kāpinājumu līdz {boost} dB. Integrācijas opcijas atļauj ne vairāk kā {maximum} dB, tāpēc nekas netika mainīts"},
+        "peq_boost_unknown": {"message": "PEQ kāpinājums pēc šīs izmaiņas nebūtu zināms, tāpēc nekas netika mainīts"},
+        "peq_channels_differ": {"message": "Kreisais un labais kanāls atšķiras, tāpēc vienlaikus mainiet tikai vienu no tiem"},
+        "peq_filter_gain": {"message": "Zemo un augsto frekvenču caurlaides filtriem nav pastiprinājuma"},
+        "peq_nothing": {"message": "Norādiet vismaz vienu maināmu vērtību"},
+        "peq_range": {"message": "Lauka {field} vērtībai jābūt no {minimum} līdz {maximum}"},
+        "peq_slot_changed": {"message": "Aktīva ir cita PEQ vieta, tāpēc nekas netika mainīts"},
+        "peq_slot_missing": {"message": "Ierīcei nav šādas PEQ vietas"},
+        "peq_unknown": {"message": "Pašreizējie PEQ filtri nav zināmi, tāpēc nekas netika mainīts"},
         "previous_cleanup_failed": {"message": "Iepriekšējo savienojumu neizdevās pareizi aizvērt ({code})"},
         "reconciliation_pending": {"message": "Gaida stāvokļa saskaņošanu ({code})"},
         "response_timeout": {"message": "Iestājās ierīces atbildes noildze ({code})"},

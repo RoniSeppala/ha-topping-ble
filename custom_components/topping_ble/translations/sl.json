@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "Največja glasnost za LO SE (dB)",
                     "max_volume_lo_bal": "Največja glasnost za LO BAL (dB)",
                     "max_volume_hpa_se_high": "Največja glasnost za HPA SE, visoko ojačenje (dB)",
-                    "max_volume_hpa_bal_high": "Največja glasnost za HPA BAL, visoko ojačenje (dB)"
+                    "max_volume_hpa_bal_high": "Največja glasnost za HPA BAL, visoko ojačenje (dB)",
+                    "max_peq_boost": "Največje ojačenje PEQ (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Če je to izklopljeno, je povezava Bluetooth prosta, na primer za aplikacijo TOPPING, vse entitete pa niso na voljo.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Največja glasnost, ki jo Home Assistant sme nastaviti na tem izhodu. Če je to polje prazno, lahko Home Assistant glasnost samo zmanjša.",
                     "max_volume_lo_bal": "Največja glasnost, ki jo Home Assistant sme nastaviti na tem izhodu. Če je to polje prazno, lahko Home Assistant glasnost samo zmanjša.",
                     "max_volume_hpa_se_high": "Največja glasnost, ki jo Home Assistant sme nastaviti na tem izhodu, ko je ojačenje slušalk visoko. Če je to polje prazno, lahko Home Assistant glasnost samo zmanjša.",
-                    "max_volume_hpa_bal_high": "Največja glasnost, ki jo Home Assistant sme nastaviti na tem izhodu, ko je ojačenje slušalk visoko. Če je to polje prazno, lahko Home Assistant glasnost samo zmanjša."
+                    "max_volume_hpa_bal_high": "Največja glasnost, ki jo Home Assistant sme nastaviti na tem izhodu, ko je ojačenje slušalk visoko. Če je to polje prazno, lahko Home Assistant glasnost samo zmanjša.",
+                    "max_peq_boost": "Največje ojačenje, ki ga sme povzročiti sprememba filtra PEQ ali predojačenja PEQ iz Home Assistant. Sprememba, ki bi ojačenje zvišala nad to vrednost, je zavrnjena. Pri 0 dB nobena sprememba ne sme povzročiti ojačenja. To ne omejuje, katero mesto PEQ je mogoče izbrati, in ne vpliva na aplikacijo TOPPING."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Kadar koli, znotraj omejitev glasnosti",
                 "any": "Kadar koli, brez zaščite"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Oba",
+                "left": "Levi",
+                "right": "Desni"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Vršni",
+                "low_pass": "Nizkoprepustni",
+                "high_pass": "Visokoprepustni",
+                "low_shelf": "Nizki shelf",
+                "high_shelf": "Visoki shelf"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Izbire",
                     "description": "Vse izbire, ki naj bodo omogočene. Vse druge izbire ciljnega senzorja se onemogočijo. Uporabite samo izbire tega senzorja, ki so navedene v njegovem atributu choices."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "Nastavi filter PEQ",
+            "description": "Spremeni en filter aktivnega mesta PEQ. Vrednosti, ki niso podane, ostanejo nespremenjene. Potrebna sta upravljanje naprave in omejitev glasnosti za aktivni izhod. Možnost »Največje ojačenje PEQ (dB)« omejuje spremembo.",
+            "fields": {
+                "filter": {
+                    "name": "Filter",
+                    "description": "Številka filtra, od 1 do 10."
+                },
+                "slot": {
+                    "name": "Mesto",
+                    "description": "Mesto, ki mora biti aktivno. Če je aktivno drugo mesto, se nič ne spremeni."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Oba kanala skupaj ali samo eden od njiju. »Oba« je zavrnjeno, dokler se kanala razlikujeta."
+                },
+                "enabled": {
+                    "name": "Omogočeno",
+                    "description": "Ali je filter vklopljen."
+                },
+                "type": {
+                    "name": "Vrsta",
+                    "description": "Oblika filtra. Če se vrsta spremeni in ojačenje ni podano, ojačenje postane 0 dB."
+                },
+                "frequency": {
+                    "name": "Frekvenca",
+                    "description": "Sredinska ali mejna frekvenca filtra."
+                },
+                "gain": {
+                    "name": "Ojačenje",
+                    "description": "Koliko filter zviša ali zniža raven. Za nizkoprepustne in visokoprepustne filtre ni mogoče nastaviti ojačenja."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Faktor Q. Vršni filter z višjo vrednostjo vpliva na ožji razpon frekvenc."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "Nastavi predojačenje PEQ",
+            "description": "Spremeni predojačenje aktivnega mesta PEQ, ki vse frekvence zviša ali zniža enako. Vrednosti, ki niso podane, ostanejo nespremenjene. Potrebna sta upravljanje naprave in omejitev glasnosti za aktivni izhod. Možnost »Največje ojačenje PEQ (dB)« omejuje spremembo.",
+            "fields": {
+                "slot": {
+                    "name": "Mesto",
+                    "description": "Mesto, ki mora biti aktivno. Če je aktivno drugo mesto, se nič ne spremeni."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Oba kanala skupaj ali samo eden od njiju. »Oba« je zavrnjeno, dokler se kanala razlikujeta."
+                },
+                "enabled": {
+                    "name": "Omogočeno",
+                    "description": "Ali je predojačenje vklopljeno."
+                },
+                "gain": {
+                    "name": "Ojačenje",
+                    "description": "Koliko predojačenje zviša ali zniža raven."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Sprememba signalne poti, ko je naprava utišana, za to konfiguracijo ni preverjena"},
         "muted_wake": {"message": "Vklop iz pripravljenosti, ko je naprava utišana, za to konfiguracijo ni preverjen"},
         "no_choices": {"message": "{entity_id} nima izbir, ki bi jih bilo mogoče omogočiti; izberite enega od senzorjev omogočenih vhodov, izhodov, filtrov PCM, mest PEQ ali prednastavitev crossfeed"},
+        "no_peq": {"message": "{entity_id} nima PEQ, ki bi ga bilo mogoče spremeniti; izberite senzor »Največje ojačenje PEQ«"},
         "no_session": {"message": "Ni pripravljene seje ({code})"},
         "operation_cancelled": {"message": "Operacija Bluetooth je preklicana ({code})"},
+        "peq_boost_exceeded": {"message": "Ta sprememba bi ojačenje PEQ zvišala na {boost} dB. Možnosti integracije dovoljujejo največ {maximum} dB, zato ni bilo nič spremenjeno"},
+        "peq_boost_unknown": {"message": "Ojačenje PEQ po tej spremembi bi bilo neznano, zato ni bilo nič spremenjeno"},
+        "peq_channels_differ": {"message": "Levi in desni kanal se razlikujeta, zato spreminjajte le enega naenkrat"},
+        "peq_filter_gain": {"message": "Za nizkoprepustne in visokoprepustne filtre ni mogoče nastaviti ojačenja"},
+        "peq_nothing": {"message": "Podajte vsaj eno vrednost za spremembo"},
+        "peq_range": {"message": "Vrednost »{field}« mora biti od {minimum} do {maximum}"},
+        "peq_slot_changed": {"message": "Aktivno je drugo mesto PEQ, zato ni bilo nič spremenjeno"},
+        "peq_slot_missing": {"message": "Naprava nima tega mesta PEQ"},
+        "peq_unknown": {"message": "Trenutni filtri PEQ so neznani, zato ni bilo nič spremenjeno"},
         "previous_cleanup_failed": {"message": "Zapiranje prejšnje povezave ni uspelo ({code})"},
         "reconciliation_pending": {"message": "Usklajevanje stanja še ni končano ({code})"},
         "response_timeout": {"message": "Naprava ni odgovorila pravočasno ({code})"},

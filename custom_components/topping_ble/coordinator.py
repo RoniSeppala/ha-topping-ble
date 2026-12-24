@@ -50,8 +50,10 @@ from .control import (
     volume_to_raw,
 )
 from .errors import ErrorText, translated
+from .input_level import InputLevelHub
 from .issues import async_note_answer, async_note_failure
-from .peq import PeqTracker
+from .peq import PeqState, PeqTracker
+from .peq_edit import PeqEdit, Request, maximum_boost, validate_edit
 from .persistent import PersistentMonitor
 from .protocol import (
     ACTION_COMMANDS,
@@ -60,6 +62,7 @@ from .protocol import (
     CMD_BALANCE,
     CMD_GAIN,
     CMD_MUTE,
+    CMD_PEQ_ENABLE,
     CMD_PEQ_SLOT,
     CMD_POWER,
     CMD_STEP,
@@ -68,6 +71,7 @@ from .protocol import (
     EFFECT_COMMANDS,
     LEVEL_OPTIONS,
     PEQ_COMMANDS,
+    PEQ_EDIT_COMMANDS,
     PLAIN_COMMANDS,
     RANGE_OPTIONS,
     RECALL_OPTIONS,
@@ -85,6 +89,7 @@ from .transport import (
     POWER_TRANSITION_TIMEOUT,
     CommunicationError,
     ControlRejected,
+    EditPlan,
     Recall,
     async_get_status,
     async_retry_cleanup,
@@ -152,6 +157,12 @@ class ControlIntent:
     # setter was written: the newer request reports the outcome instead.
     superseded: bool = False
     submitted: bool = False
+    # Cancelled by the end of the entry, and not by its caller.
+    interrupted: bool = False
+    # Sent while the device was muted for this request, which may not have ended.
+    temporary_mute: bool = False
+    # The device has the requested values already, so nothing is sent.
+    unchanged: bool = False
     # The bit of a range which this request changes; the value is the whole mask.
     choice: int | None = None
     # Mute was requested meanwhile, so a temporary mute must not end.
@@ -166,6 +177,8 @@ class ControlIntent:
     # The request whose fresh connection writes this one, and how that ended.
     carrier: ControlIntent | None = None
     error: HomeAssistantError | None = None
+    # The change of one PEQ filter or preamp, which has no value of its own.
+    edit: PeqEdit | None = None
 
 
 @dataclass
@@ -187,10 +200,16 @@ class WaitingRequest:
     error: HomeAssistantError | None = None
     # Until then the status after the previous change needs no second reading.
     reuse_until: float = 0.0
+    # A newer edit of the same filter is added to this one, and this one ends as it.
+    edit: PeqEdit | None = None
+    successor: WaitingRequest | None = None
+    outcome: asyncio.Future[HomeAssistantError | None] | None = None
+    # The control that carries it out, once it has its turn.
+    intent: ControlIntent | None = None
 
     @property
-    def key(self) -> tuple[int, int | None]:
-        return self.command, self.choice
+    def key(self) -> tuple[object, ...]:
+        return self.command, self.choice, None if self.edit is None else self.edit.key
 
     @property
     def mutes(self) -> bool:
@@ -247,6 +266,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         self._shutdown_complete = False
         self._stopping = False
         self.peq = PeqTracker(self._on_peq_change)
+        self.levels = InputLevelHub(self._level_obstacle, self._level_permitted)
         self._recovery: asyncio.TimerHandle | None = None
         self._persistent_monitor = (
             PersistentMonitor(self, POLLING_INTERVALS[mode])
@@ -260,6 +280,26 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         if not self.last_update_success:
             _LOGGER.info("Fetching %s data recovered", self.name)
         super().async_set_updated_data(data)
+
+    @callback
+    def async_update_listeners(self) -> None:
+        """Also tell those who look at the input level why it may have ended."""
+        super().async_update_listeners()
+        self.levels.refresh()
+
+    def _level_obstacle(self) -> str | None:
+        """Return why the device cannot send the input level, if it cannot."""
+        if not self.persistent:
+            return "fresh_connection"
+        status = self.data_or_none
+        if not self.manual_available or not self.last_update_success or status is None:
+            return "no_connection"
+        return None if status.raw["is_on"] == 1 else "standby"
+
+    def _level_permitted(self) -> bool:
+        """Whether the evidence for the answer comes from this firmware."""
+        status = self.data_or_none
+        return status is not None and known_firmware(status)
 
     def _on_peq_change(self) -> None:
         if self.last_update_success and not self._stopping:
@@ -332,6 +372,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         if self.data.raw.get("balance") in BALANCE_VALUES:
             limit = min(198, limit + balance_offset(self.data))
         return -limit / 2
+
+    @property
+    def maximum_peq_boost(self) -> float:
+        """The most that a change of the PEQ may add, in decibels."""
+        return float(maximum_boost(self._options))
 
     @property
     def volume_target(self) -> float | None:
@@ -436,6 +481,72 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         if command not in RANGE_OPTIONS:
             raise HomeAssistantError("Unsupported range command")
         await self._set_non_volume(command, mask)
+
+    async def async_edit_peq(self, edit: PeqEdit) -> None:
+        """Change one filter or the preamp of the active slot after earlier changes."""
+        waiting = WaitingRequest(edit.command, 0, None, self.data, edit=edit)
+        outcome = waiting.outcome = asyncio.get_running_loop().create_future()
+        error: HomeAssistantError | None = translated(
+            HomeAssistantError, ErrorText("control_cancelled")
+        )
+        try:
+            waited: WaitingRequest | None = None
+            if self._busy:
+                waited = await self._await_turn(waiting)
+                if waiting.successor is not None:
+                    newer = waiting.successor.outcome
+                    assert newer is not None
+                    if (failure := await asyncio.shield(newer)) is not None:
+                        raise _again(failure)
+                if waited is None:
+                    error = None
+                    return
+            with self._dropping_on_failure():
+                request = self._new_intent(edit.command, 0, waiting.edit)
+            waiting.intent = request
+            await self._execute_after(waited, request)
+            error = None
+        except HomeAssistantError as raised:
+            error = raised
+            if waiting.error is not None and raised is not waiting.error:
+                # Revoked while it was running, which has a reason of its own.
+                error = _again(waiting.error)
+                raise error from None
+            raise
+        except asyncio.CancelledError:
+            self._drop_successor(waiting)
+            raise
+        finally:
+            outcome.set_result(error)
+            if not self._stopping:
+                self.async_update_listeners()
+
+    def _drop_successor(self, cancelled: WaitingRequest) -> None:
+        """Drop the edit that holds the values of a cancelled one, and what follows.
+
+        This is the same as for a waiting change that was not merged. Once a command
+        was sent, the edit is completed.
+        """
+        last = cancelled
+        while last.successor is not None:
+            last = last.successor
+        if (
+            last is cancelled
+            or (last.outcome is not None and last.outcome.done())
+            or (last.intent is not None and last.intent.unchanged)
+        ):
+            return
+        if last.intent is not None and self._revoke(last.intent):
+            last.error = translated(HomeAssistantError, DROPPED)
+            self._drop_waiting()
+            return
+        if last not in self._waiting:
+            return
+        first = self._waiting.index(last)
+        for item in self._waiting[first:]:
+            item.error = translated(HomeAssistantError, DROPPED)
+        del self._waiting[first:]
+        self._wake_waiting()
 
     def reported(self, field: str) -> object:
         """Return the last reported setting, or None while it is unknown."""
@@ -568,11 +679,14 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 _LOGGER.debug("Unsent volume request revoked: %s", error)
                 self.invalidate_pending_volume()
 
-    def _new_intent(self, command: int, value: int) -> ControlIntent:
-        try:
-            validate_request(command, value)
-        except ProtocolError as error:
-            raise translated(HomeAssistantError, error.message) from None
+    def _new_intent(
+        self, command: int, value: int, edit: PeqEdit | None = None
+    ) -> ControlIntent:
+        if edit is None:
+            try:
+                validate_request(command, value)
+            except ProtocolError as error:
+                raise translated(HomeAssistantError, error.message) from None
         if not self.available_for(command) or not self._control_authorised():
             raise translated(HomeAssistantError, ErrorText("control_unavailable"))
         recalls = self._recalls(self.data, command, value)
@@ -588,6 +702,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             asyncio.get_running_loop().time() + allowed,
             self.data,
             recalls,
+            edit=edit,
         )
 
     def _recalls(self, status: DeviceStatus, command: int, value: int) -> bool:
@@ -636,7 +751,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         waited: WaitingRequest | None = None
         try:
             if self._busy:
-                waited = await self._await_turn(command, value, choice)
+                waited = await self._await_turn(
+                    WaitingRequest(command, value, choice, self.data)
+                )
                 if waited is None:
                     return
             with self._dropping_on_failure():
@@ -753,9 +870,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         elif finished.command == CMD_VOLUME:
             # Recorded in half decibels while it waits.
             value *= int(finished.context.raw["step"] == 1) + 1
-        return (finished.command, finished.choice, value) == (
-            *waiting.key,
+        return (finished.command, finished.choice, value, finished.edit) == (
+            waiting.command,
+            waiting.choice,
             waiting.value,
+            waiting.edit,
         )
 
     def _settle_waiting(self, finished: ControlIntent) -> None:
@@ -776,16 +895,14 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             following.reuse_until = asyncio.get_running_loop().time() + BASELINE_REUSE
         self._wake_waiting()
 
-    async def _await_turn(
-        self, command: int, value: int, choice: int | None
-    ) -> WaitingRequest | None:
+    async def _await_turn(self, waiting: WaitingRequest) -> WaitingRequest | None:
         """Wait for the changes before this one, or return None if nothing is left.
 
         Changes are sent in the order in which they were requested. A newer value
         replaces an older one only if nothing else was requested in between. Mute
         reduces output, so it goes before every other waiting request.
         """
-        waiting = WaitingRequest(command, value, choice, self.data)
+        command, value, choice = waiting.command, waiting.value, waiting.choice
         mute = waiting.mutes
         if not mute and (
             command in ACTION_COMMANDS
@@ -793,7 +910,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             or (self._intent is not None and self._intent.command in ACTION_COMMANDS)
         ):
             raise translated(HomeAssistantError, ErrorText("control_in_progress"))
-        if command != CMD_VOLUME:
+        if waiting.edit is not None:
+            pass
+        elif command != CMD_VOLUME:
             try:
                 validate_request(command, value if choice is None else 1 << choice)
             except ProtocolError as error:
@@ -804,7 +923,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             self._waiting.insert(0, waiting)
         else:
             last = self._waiting[-1] if self._waiting else None
-            if last is not None and last.key == waiting.key:
+            if last is not None and self._replaces(waiting, last):
                 last.superseded = True
                 self._waiting.pop()
             elif len(self._waiting) >= MAX_WAITING:
@@ -851,11 +970,24 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             return None
         return waiting
 
+    @staticmethod
+    def _replaces(newer: WaitingRequest, last: WaitingRequest) -> bool:
+        """Whether a request takes the place of the last one, with all of its values."""
+        if newer.key != last.key:
+            return False
+        if newer.edit is not None and last.edit is not None:
+            # Unlike a value, an edit keeps what only the older one changes.
+            if (merged := last.edit.followed_by(newer.edit)) is None:
+                return False
+            newer.edit = merged
+            last.successor = newer
+        return True
+
     def _after(self, finished: ControlIntent, shown: DeviceStatus) -> DeviceStatus:
         """Return the shown status with the change that has just been made."""
         if (
             finished.error is not None
-            or finished.command in PEQ_COMMANDS
+            or finished.command in (*PEQ_COMMANDS, *PEQ_EDIT_COMMANDS)
             or (finished.superseded and not finished.submitted)
         ):
             return shown
@@ -936,7 +1068,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     async def _set_waiting_volume(self, attenuation: int) -> None:
         """Set the volume after the changes that were requested before it."""
         try:
-            waited = await self._await_turn(CMD_VOLUME, attenuation, None)
+            waited = await self._await_turn(
+                WaitingRequest(CMD_VOLUME, attenuation, None, self.data)
+            )
             if waited is None:
                 return
             with self._dropping_on_failure():
@@ -1036,7 +1170,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     async def _execute(self, request: ControlIntent) -> None:
         """Run one control, reporting failure through the request that owns it."""
         try:
-            await self._execute_control(request)
+            await self._execute_until_shutdown(request)
         except HomeAssistantError as error:
             request.error = error
             if not request.adopted:
@@ -1049,6 +1183,30 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             raise
         finally:
             self._settle_waiting(request)
+
+    async def _execute_until_shutdown(self, request: ControlIntent) -> None:
+        """Tell the caller about a shutdown, which cancels the task of the caller.
+
+        Home Assistant answers a call over the WebSocket only if it returns or raises
+        an error. A cancellation that comes from the caller itself is passed on.
+        """
+        task = asyncio.current_task()
+        assert task is not None
+        earlier = task.cancelling()
+        try:
+            await self._execute_control(request)
+        except asyncio.CancelledError:
+            if not request.interrupted or task.cancelling() > earlier + 1:
+                raise
+            stopping = ErrorText("entry_stopping")
+            if request.temporary_mute:
+                stopping = ErrorText(
+                    "maybe_still_muted", {"error": self._localised(stopping)}
+                )
+            raise translated(HomeAssistantError, stopping) from None
+        finally:
+            if request.interrupted:
+                task.uncancel()
 
     async def _execute_control(self, request: ControlIntent) -> None:
         """Serialise explicit control with entry-owned monitoring."""
@@ -1095,12 +1253,20 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 return
             if self._recalls(status, request.command, request.value):
                 raise ProtocolError("state_mismatch", ErrorText("device_changed"))
+            if (
+                request.command == CMD_PEQ_SLOT
+                and depends_on_peq(request.command, request.value)
+                and not self.peq.counted
+            ):
+                # Only the number of an earlier reading is known.
+                raise ProtocolError("policy_rejected", ErrorText("peq_unknown"))
             validate_policy(
                 status,
                 request.command,
                 request.value,
                 self._options,
                 peq_index=self.peq.reported.get("peq_index"),
+                peq_slots=self.peq.slots,
                 left_dac=self._left_dac(status),
             )
             if request.command in (
@@ -1123,8 +1289,25 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 assert type(previous) is int
                 verify_control(request.context, status, request.command, previous)
 
+        edit = request.edit
+        plan: EditPlan | None = None
+        if edit is not None:
+
+            def edit_policy(
+                status: DeviceStatus, state: PeqState
+            ) -> tuple[PeqState, list[Request]]:
+                planned = validate_edit(status, state, edit, self._options)
+                verify_control(request.context, status, CMD_PEQ_ENABLE, 1)
+                request.unchanged = not planned[1]
+                return planned
+
+            plan = EditPlan(request.context, edit_policy)
+
         def submitted(before: DeviceStatus) -> None:
             request.submitted = True
+            request.temporary_mute = muting
+            if edit is not None:
+                self.peq.stale = True
             if recalls_peq(before, request.command):
                 self.peq.forget_slot()
             elif request.command == CMD_PEQ_SLOT:
@@ -1155,10 +1338,13 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     request.context,
                     request.reuse_until,
                     recall,
+                    plan,
                 )
             else:
                 try:
-                    with self.peq.let_pass(not depends_on_peq(request.command)):
+                    with self.peq.let_pass(
+                        not depends_on_peq(request.command, request.value)
+                    ):
                         async with asyncio.timeout_at(request.deadline):
                             await self._operation.acquire()
                     acquired = True
@@ -1192,8 +1378,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     ),
                     recall=recall,
                     peq=self.peq,
-                    read_peq=depends_on_peq(request.command)
+                    read_peq=depends_on_peq(request.command, request.value)
                     and queries_peq(self.peq, request.context),
+                    edit=plan,
                 )
             if self._stopping:
                 raise translated(HomeAssistantError, ErrorText("entry_stopping"))
@@ -1366,7 +1553,10 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if (
                 control := self._control_task
             ) is not None and control is not asyncio.current_task():
-                control.cancel()
+                assert self._intent is not None
+                if not self._intent.interrupted:
+                    self._intent.interrupted = True
+                    control.cancel()
                 await self._control_finished.wait()
             if self._persistent_monitor is not None:
                 await self._persistent_monitor.stop()

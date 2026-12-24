@@ -51,7 +51,8 @@
                     "max_volume_lo_se": "LO SE maksimumu (dB)",
                     "max_volume_lo_bal": "LO BAL maksimumu (dB)",
                     "max_volume_hpa_se_high": "HPA SE maksimumu, yüksek kazanç (dB)",
-                    "max_volume_hpa_bal_high": "HPA BAL maksimumu, yüksek kazanç (dB)"
+                    "max_volume_hpa_bal_high": "HPA BAL maksimumu, yüksek kazanç (dB)",
+                    "max_peq_boost": "PEQ maksimum yükseltmesi (dB)"
                 },
                 "data_description": {
                     "monitoring_enabled": "Bu seçenek kapalıysa Bluetooth bağlantısı örneğin TOPPING uygulaması için boşta olur ve tüm varlıklar kullanım dışı kalır.",
@@ -64,7 +65,8 @@
                     "max_volume_lo_se": "Home Assistant’ın bu çıkışta ayarlayabileceği en yüksek ses seviyesi. Bu alan boşsa Home Assistant ses seviyesini yalnızca düşürebilir.",
                     "max_volume_lo_bal": "Home Assistant’ın bu çıkışta ayarlayabileceği en yüksek ses seviyesi. Bu alan boşsa Home Assistant ses seviyesini yalnızca düşürebilir.",
                     "max_volume_hpa_se_high": "Kulaklık kazancı yüksekken Home Assistant’ın bu çıkışta ayarlayabileceği en yüksek ses seviyesi. Bu alan boşsa Home Assistant ses seviyesini yalnızca düşürebilir.",
-                    "max_volume_hpa_bal_high": "Kulaklık kazancı yüksekken Home Assistant’ın bu çıkışta ayarlayabileceği en yüksek ses seviyesi. Bu alan boşsa Home Assistant ses seviyesini yalnızca düşürebilir."
+                    "max_volume_hpa_bal_high": "Kulaklık kazancı yüksekken Home Assistant’ın bu çıkışta ayarlayabileceği en yüksek ses seviyesi. Bu alan boşsa Home Assistant ses seviyesini yalnızca düşürebilir.",
+                    "max_peq_boost": "Home Assistant’tan bir PEQ filtresinde veya PEQ ön kazancında yapılan bir değişikliğin neden olabileceği en yüksek yükseltme. Yükseltmeyi bu değerin üzerine çıkaracak bir değişiklik reddedilir. 0 dB’de hiçbir değişiklik yükseltmeye neden olamaz. Bu, hangi PEQ yuvasının seçilebileceğini sınırlamaz ve TOPPING uygulamasını etkilemez."
                 }
             }
         },
@@ -90,6 +92,22 @@
                 "limits": "Her zaman, ses seviyesi sınırları içinde",
                 "any": "Her zaman, koruma olmadan"
             }
+        },
+        "peq_channel": {
+            "options": {
+                "both": "Her ikisi",
+                "left": "Sol",
+                "right": "Sağ"
+            }
+        },
+        "peq_filter_type": {
+            "options": {
+                "peaking": "Tepe",
+                "low_pass": "Alçak geçiren",
+                "high_pass": "Yüksek geçiren",
+                "low_shelf": "Alçak raf",
+                "high_shelf": "Yüksek raf"
+            }
         }
     },
     "services": {
@@ -100,6 +118,66 @@
                 "choices": {
                     "name": "Seçenekler",
                     "description": "Etkin olması istenen tüm seçenekler. Hedeflenen sensörün diğer tüm seçenekleri devre dışı bırakılır. Yalnızca o sensörün seçeneklerini kullanın; bunlar sensörün choices özniteliğinde listelenir."
+                }
+            }
+        },
+        "set_peq_filter": {
+            "name": "PEQ filtresini ayarla",
+            "description": "Etkin PEQ yuvasının bir filtresini değiştirir. Verilmeyen değerler olduğu gibi kalır. Cihaz kontrolü ve etkin çıkış için bir ses seviyesi sınırı gerekir. “PEQ maksimum yükseltmesi (dB)” seçeneği değişikliği sınırlar.",
+            "fields": {
+                "filter": {
+                    "name": "Filtre",
+                    "description": "Filtrenin numarası, 1 ile 10 arasında."
+                },
+                "slot": {
+                    "name": "Yuva",
+                    "description": "Etkin olması gereken yuva. Başka bir yuva etkinse hiçbir şey değiştirilmez."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Her iki kanal birlikte veya yalnızca biri. İki kanal farklı olduğu sürece “Her ikisi” seçeneği reddedilir."
+                },
+                "enabled": {
+                    "name": "Etkin",
+                    "description": "Filtrenin açık olup olmadığı."
+                },
+                "type": {
+                    "name": "Tür",
+                    "description": "Filtrenin şekli. Tür değişir ve kazanç verilmezse kazanç 0 dB olur."
+                },
+                "frequency": {
+                    "name": "Frekans",
+                    "description": "Filtrenin merkez veya köşe frekansı."
+                },
+                "gain": {
+                    "name": "Kazanç",
+                    "description": "Filtrenin seviyeyi ne kadar yükselttiği veya düşürdüğü. Alçak geçiren ve yüksek geçiren filtrelerin kazancı yoktur."
+                },
+                "q": {
+                    "name": "Q",
+                    "description": "Q faktörü. Değeri daha yüksek olan bir tepe filtresi daha dar bir frekans aralığını etkiler."
+                }
+            }
+        },
+        "set_peq_preamp": {
+            "name": "PEQ ön kazancını ayarla",
+            "description": "Etkin PEQ yuvasının tüm frekansları eşit olarak yükselten veya düşüren ön kazancını değiştirir. Verilmeyen değerler olduğu gibi kalır. Cihaz kontrolü ve etkin çıkış için bir ses seviyesi sınırı gerekir. “PEQ maksimum yükseltmesi (dB)” seçeneği değişikliği sınırlar.",
+            "fields": {
+                "slot": {
+                    "name": "Yuva",
+                    "description": "Etkin olması gereken yuva. Başka bir yuva etkinse hiçbir şey değiştirilmez."
+                },
+                "channel": {
+                    "name": "Kanal",
+                    "description": "Her iki kanal birlikte veya yalnızca biri. İki kanal farklı olduğu sürece “Her ikisi” seçeneği reddedilir."
+                },
+                "enabled": {
+                    "name": "Etkin",
+                    "description": "Ön kazancın açık olup olmadığı."
+                },
+                "gain": {
+                    "name": "Kazanç",
+                    "description": "Ön kazancın seviyeyi ne kadar yükselttiği veya düşürdüğü."
                 }
             }
         }
@@ -798,8 +876,18 @@
         "muted_routing": {"message": "Bu yapılandırmada sessizdeyken ses yolu değiştirmenin güvenli olduğu doğrulanmadı"},
         "muted_wake": {"message": "Bu yapılandırmada cihazı sessizdeyken bekleme modundan çıkarmanın güvenli olduğu doğrulanmadı"},
         "no_choices": {"message": "{entity_id} varlığında etkinleştirilecek seçenek yok; etkin girişler, çıkışlar, PCM filtreleri, PEQ yuvaları veya crossfeed ön ayarları sensörlerinden birini seçin"},
+        "no_peq": {"message": "{entity_id} için değiştirilecek bir PEQ yok; “PEQ maksimum yükseltmesi” sensörünü seçin"},
         "no_session": {"message": "Hazır oturum yok ({code})"},
         "operation_cancelled": {"message": "Bluetooth işlemi iptal edildi ({code})"},
+        "peq_boost_exceeded": {"message": "Bu değişiklik PEQ yükseltmesini {boost} dB’ye çıkaracaktı. Entegrasyon seçenekleri en fazla {maximum} dB’ye izin veriyor, bu yüzden hiçbir şey değiştirilmedi"},
+        "peq_boost_unknown": {"message": "Bu değişiklikten sonraki PEQ yükseltmesi bilinmeyecekti, bu yüzden hiçbir şey değiştirilmedi"},
+        "peq_channels_differ": {"message": "Sol ve sağ kanal farklı, bu yüzden her seferinde yalnızca birini değiştirin"},
+        "peq_filter_gain": {"message": "Alçak geçiren ve yüksek geçiren filtrelerin kazancı yoktur"},
+        "peq_nothing": {"message": "Değiştirmek için en az bir değer verin"},
+        "peq_range": {"message": "{field} değeri {minimum} ile {maximum} arasında olmalıdır"},
+        "peq_slot_changed": {"message": "Başka bir PEQ yuvası etkin, bu yüzden hiçbir şey değiştirilmedi"},
+        "peq_slot_missing": {"message": "Cihazda bu PEQ yuvası yok"},
+        "peq_unknown": {"message": "Mevcut PEQ filtreleri bilinmiyor, bu yüzden hiçbir şey değiştirilmedi"},
         "previous_cleanup_failed": {"message": "Önceki bağlantı düzgün kapatılamadı ({code})"},
         "reconciliation_pending": {"message": "Durum eşitlemesi bekleniyor ({code})"},
         "response_timeout": {"message": "Cihaz yanıtı zaman aşımına uğradı ({code})"},

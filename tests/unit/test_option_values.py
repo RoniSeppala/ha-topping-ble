@@ -27,7 +27,7 @@ OPTIONS = dict(
 )
 # Only names of the device, numbers or units, which are the same in every language.
 UNCHANGED = {
-    "peq_index": [f"EQ{slot}" for slot in range(1, 8)],
+    "peq_index": [f"EQ{slot}" for slot in range(1, 11)],
     "spdif_select": ["1", "2"],
     "step": ["0.5 dB", "1 dB"],
     "usb_mode": ["UAC 1.0", "UAC 2.0"],
