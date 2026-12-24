@@ -280,6 +280,14 @@ describe("status", () => {
         [{ "sensor.sampling_rate": { state: "44.1" } }, "USB · 44.1 kHz"],
         [{ "sensor.sampling_rate": { state: "unknown" } }, "USB"],
         [{ "sensor.sampling_rate": null }, "USB"],
+        [
+            {
+                "sensor.sampling_rate": null,
+                "sensor.input": { state: "unknown" },
+                "select.input_control": { state: "unknown" },
+            },
+            "On",
+        ],
         [{ "binary_sensor.power": { state: "unavailable" }, "switch.power_control": { state: "unavailable" } }, "Not connected"],
     ] as [Changes, string][])("shows the input and sampling rate for %j", async (changes, expected) => {
         for (const type of ALL) {
@@ -318,6 +326,63 @@ describe("the parts that every card shares", () => {
         for (const other of parts.slice(1)) {
             expect(other).toEqual(parts[0]);
         }
+    });
+
+    it.each(ALL)("show a requested mute in every place of the level: %s", async (type) => {
+        // The volume stays available until the device has confirmed the mute.
+        const hass = createFullHass({
+            "switch.mute_control": { state: "on", attributes: { pending: true } },
+        });
+        const card = await open(hass, type);
+        const shown = all(card, ".level, .fill > span").map((item) => item.textContent?.trim());
+        expect(shown.length).toBeGreaterThan(0);
+        for (const item of shown) {
+            expect(item).toMatch(/^Muted/);
+        }
+    });
+
+    it.each(ALL)("say that mute is unknown, also without its control: %s", async (type) => {
+        const card = await open(
+            createFullHass({
+                "switch.mute_control": null,
+                "binary_sensor.mute": { state: "unknown" },
+            }),
+            type,
+        );
+        expect(textOf(card, ".content")).toContain("Mute: Unknown");
+        await update(card, { "binary_sensor.mute": { state: "off" } });
+        expect(textOf(card, ".content")).not.toContain("Mute: Unknown");
+    });
+
+    it("does not call an unknown mute off", async () => {
+        const card = await open(
+            createFullHass({
+                "switch.mute_control": { state: "unknown" },
+                "binary_sensor.mute": { state: "unknown" },
+            }),
+            COMPACT,
+        );
+        expect(find(card, ".muteControl").hasAttribute("aria-pressed")).toBe(false);
+        expect(find(card, ".powerControl").getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it.each(ALL)("show the output in use, also if it is not enabled: %s", async (type) => {
+        const card = await open(
+            createFullHass({
+                "select.output_control": { state: "unknown" },
+                "sensor.output": { state: "LO SE" },
+            }),
+            type,
+        );
+        // The simulated page selects the last option of a new list only when it is drawn again.
+        card.requestUpdate();
+        await card.updateComplete;
+        const present = '.output [aria-pressed="true"], #output';
+        const element = find(card, present);
+        const label =
+            element instanceof HTMLSelectElement ? element.selectedOptions[0] : element;
+        expect(label?.textContent?.trim()).toBe("LO SE");
+        expect((element as HTMLButtonElement).disabled).toBe(true);
     });
 
     it.each(ALL)("offer no action without control: %s", async (type) => {

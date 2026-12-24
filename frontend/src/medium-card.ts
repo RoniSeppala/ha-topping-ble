@@ -49,10 +49,6 @@ export class ToppingBleMediumCard extends ThemedCard {
         return { columns: 12, min_columns: 9 };
     }
 
-    protected override contentClass(): string {
-        return `${super.contentClass()} medium`;
-    }
-
     protected override renderContent(name: string): TemplateResult {
         return html`${this._renderHeader(name)}
             <div class="volume" role="group" aria-label=${text.volume}>

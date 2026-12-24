@@ -304,7 +304,7 @@ How the cards behave:
 - **A change that the device has not confirmed yet** pulses, or is dimmed if your system asks for less motion.
 - **Volume:** the slider sends the level when you release it, and the buttons change it by the volume step of the device. Both end at the highest level that your [limits](#maximum-volume-limits) allow at the moment. A tap on the slider goes straight to that level. The dial of the expanded card only turns by its handle, so a tap elsewhere on it changes nothing. If no limit applies to the present output, you can only turn the volume down.
 - **While the device is muted**, the card shows "Muted" and the volume in small text.
-- **Unavailable controls** are dimmed and show their present value, and the card says why. The reason comes from [Control state](#control-state). A control that you disabled in Home Assistant is left out, but the input and output in use stay visible.
+- **Unavailable controls** are dimmed, and the card says why. The reason comes from [Control state](#control-state). The input and output in use stay visible. Other controls that you disabled in Home Assistant are left out.
 - **Without a connection to Home Assistant**, the card offers no controls, because the values can be out of date.
 - **With the keyboard**, arrow keys change the volume on the slider or dial, and open the lists. Nothing is switched until you choose an option.
 

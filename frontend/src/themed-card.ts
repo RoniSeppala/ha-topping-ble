@@ -84,12 +84,13 @@ export abstract class ThemedCard extends BaseCard {
         const rate = parseLevel(this._value("samplingRate"));
         const role = this._value("input") === undefined ? "inputControl" : "input";
         const input = this._value(role);
-        return [
+        const parts = [
             input === undefined ? undefined : this._format(role, input),
             rate === undefined ? undefined : `${this._number(rate)}\u00a0kHz`,
         ]
             .filter(Boolean)
             .join(" · ");
+        return parts || text.on;
     }
 
     private _number(value: number): string {
@@ -135,7 +136,7 @@ export abstract class ThemedCard extends BaseCard {
             class="round ${role}"
             aria-label=${label}
             title=${isPending(control) ? text.unconfirmed : label}
-            aria-pressed=${state === "on" ? "true" : "false"}
+            aria-pressed=${state === "on" ? "true" : state === "off" ? "false" : nothing}
             aria-busy=${isPending(control) ? "true" : "false"}
             ?disabled=${!control}
             @click=${() => this._toggle(role)}
@@ -146,17 +147,32 @@ export abstract class ThemedCard extends BaseCard {
 
     /** The volume in words: the level, or that the device is muted. */
     protected _renderLevel(): TemplateResult {
-        const { level, muted, pending, mute } = this._volumeView();
+        const { pending, mute } = this._volumeView();
         const busy = pending || isPending(mute);
         return html`<span
             class="level"
             aria-live=${this._drag ? "off" : "polite"}
             aria-busy=${busy ? "true" : "false"}
             title=${busy ? text.unconfirmed : nothing}
-            >${muted
-                ? html`${text.muted} <span class="muted-level">${level}</span>`
-                : level}</span
+            >${this._levelText()}</span
         >`;
+    }
+
+    private _levelText(): TemplateResult | string {
+        const { level, muted } = this._volumeView();
+        if (muted) {
+            return html`${text.muted} <span class="muted-level">${level}</span>`;
+        }
+        return this._muteUnknown
+            ? html`${level} <span class="muted-level">${text.muteUnknown}</span>`
+            : level;
+    }
+
+    /** Whether the device is on, but has not said if it is muted. */
+    protected get _muteUnknown(): boolean {
+        const { muteState } = this._volumeView();
+        // Without an entity for it, there is nothing to say about mute.
+        return this._power === "on" && muteState !== undefined && !/^(on|off)$/.test(muteState);
     }
 
     /** The slider, with the level in it. */
@@ -170,7 +186,7 @@ export abstract class ThemedCard extends BaseCard {
         >
             ${this._renderLevel()}
             ${range && shown !== undefined
-                ? html`<div class="fill" aria-hidden="true"><span>${level}</span></div>
+                ? html`<div class="fill" aria-hidden="true"><span>${this._levelText()}</span></div>
                       ${this._renderRange(range, shown, level, pending)}`
                 : nothing}
         </div>`;
@@ -223,10 +239,10 @@ export abstract class ThemedCard extends BaseCard {
         const options = selectOptions(control);
         const active = options ? control?.state : (this._value(route) ?? control?.state);
         const known = active !== undefined && !["unavailable", "unknown"].includes(active);
-        const shown =
-            options ??
-            this._enabled(route === "input" ? "enabledInputs" : "enabledOutputs") ??
-            (known ? [active] : []);
+        const listed =
+            options ?? this._enabled(route === "input" ? "enabledInputs" : "enabledOutputs") ?? [];
+        // The present one can be missing, because the device can use one that is not enabled.
+        const shown = known && !listed.includes(active) ? [...listed, active] : listed;
         return { role, control, shown, active, usable: options !== undefined };
     }
 

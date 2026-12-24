@@ -145,7 +145,8 @@ export const themedStyles = css`
         cursor: default;
     }
 
-    button:disabled:not([aria-pressed="true"], [aria-checked="true"]),
+    /* A choice in use stays readable, also if no other one can be made. */
+    button:disabled:not(:is(.pills, .segments, .tiles) > [aria-pressed="true"]),
     button[aria-disabled="true"] {
         opacity: 0.45;
     }
@@ -421,6 +422,10 @@ export const themedStyles = css`
         font-weight: 400;
     }
 
+    .fill .muted-level {
+        color: inherit;
+    }
+
     input {
         appearance: none;
         box-sizing: border-box;
@@ -453,7 +458,7 @@ export const themedStyles = css`
     }
 
     .bar .level,
-    .fill span {
+    .fill > span {
         position: absolute;
         inset-inline-start: 14px;
         font-size: 15px;

@@ -91,10 +91,6 @@ export class ToppingBleExpandedCard extends ThemedCard {
         this._wantedChoices = {};
     }
 
-    protected override contentClass(): string {
-        return `${super.contentClass()} expanded`;
-    }
-
     protected override renderContent(name: string): TemplateResult {
         return html`${this._renderHeader(name)} ${this._renderDial()} ${this._renderSteps()}
             ${this._renderTiles("input", text.input)} ${this._renderTiles("output", text.output)}
@@ -156,7 +152,11 @@ export class ToppingBleExpandedCard extends ThemedCard {
                     ${muted ? text.muted : level}
                 </div>
                 <div class="caption">
-                    ${muted ? html`<span class="muted-level">${level}</span>` : text.volume}
+                    ${muted
+                        ? html`<span class="muted-level">${level}</span>`
+                        : this._muteUnknown
+                          ? html`<span class="muted-level">${text.muteUnknown}</span>`
+                          : text.volume}
                 </div>
             </div>
         </div>`;
