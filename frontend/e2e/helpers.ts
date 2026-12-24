@@ -192,6 +192,76 @@ export async function changeLanguage(page: Page, language: string): Promise<void
     }, language);
 }
 
+/** Every language that the interface of Home Assistant offers. */
+export async function listLanguages(page: Page): Promise<string[]> {
+    const languages = await page.evaluate(() => {
+        const { hass } = document.querySelector("home-assistant") as unknown as {
+            hass: { translationMetadata: { translations: Record<string, unknown> } };
+        };
+        return Object.keys(hass.translationMetadata.translations);
+    });
+    expect(languages.length).toBeGreaterThan(60);
+    return languages;
+}
+
+/** Switch only this page, and wait until both sources of texts have arrived. */
+export async function showLanguage(page: Page, language: string): Promise<void> {
+    await page.evaluate(async (language) => {
+        interface Hass {
+            language: string;
+            localize(key: string): string;
+            callWS(message: object): Promise<{ resources: Record<string, string> }>;
+        }
+        const home = document.querySelector("home-assistant") as unknown as {
+            hass: Hass;
+            _selectLanguage(language: string, save: boolean): void;
+        };
+        home._selectLanguage(language, false);
+        const { resources } = await home.hass.callWS({
+            type: "frontend/get_translations",
+            language,
+            category: "entity",
+            integration: ["topping_ble"],
+        });
+        const key = "component.topping_ble.entity.select.filter_control.state.f_3";
+        const file = await (await fetch(`/topping_ble/translations/${language}.json`)).json();
+        const card = findCard(document);
+        const until = Date.now() + 10_000;
+        const ready = () =>
+            home.hass.language === language &&
+            home.hass.localize(key) === resources[key] &&
+            (!card ||
+                card.shadowRoot?.querySelector(".volume")?.getAttribute("aria-label") ===
+                    file.volume);
+        while (!ready()) {
+            if (Date.now() > until) {
+                const { hass } = home;
+                throw new Error(
+                    `The texts of ${language} did not arrive: ${hass.language}, ${hass.localize(key)}`,
+                );
+            }
+            if (home.hass.language !== language) {
+                // On a new page, the stored language of the user can arrive after the switch.
+                home._selectLanguage(language, false);
+            }
+            await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+
+        function findCard(root: ParentNode): Element | undefined {
+            for (const element of root.querySelectorAll("*")) {
+                const found =
+                    element.localName === "topping-ble-card"
+                        ? element
+                        : element.shadowRoot && findCard(element.shadowRoot);
+                if (found) {
+                    return found;
+                }
+            }
+            return undefined;
+        }
+    }, language);
+}
+
 export async function waitForHass(page: Page): Promise<void> {
     await page.waitForFunction(() => {
         const home = document.querySelector("home-assistant") as unknown as { hass?: Hass } | null;

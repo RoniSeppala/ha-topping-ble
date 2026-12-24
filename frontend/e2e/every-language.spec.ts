@@ -2,7 +2,15 @@
 
 import { type Page, expect, test } from "@playwright/test";
 
-import { AWAKE, SOUND, saveDashboard, setStates, waitForHass } from "./helpers";
+import {
+    AWAKE,
+    SOUND,
+    listLanguages,
+    saveDashboard,
+    setStates,
+    showLanguage,
+    waitForHass,
+} from "./helpers";
 
 const CARDS = ["", "compact-", "medium-", "expanded-", "dial-", "remote-"].map(
     (name) => `topping-ble-${name}card`,
@@ -136,55 +144,6 @@ async function findProblems(page: Page): Promise<string[]> {
     }, CARDS);
 }
 
-/** Switch only this page, and wait until both sources of texts have arrived. */
-async function showLanguage(page: Page, language: string): Promise<void> {
-    await page.evaluate(async (language) => {
-        interface Hass {
-            language: string;
-            localize(key: string): string;
-            callWS(message: object): Promise<{ resources: Record<string, string> }>;
-        }
-        const home = document.querySelector("home-assistant") as unknown as {
-            hass: Hass;
-            _selectLanguage(language: string, save: boolean): void;
-        };
-        home._selectLanguage(language, false);
-        const { resources } = await home.hass.callWS({
-            type: "frontend/get_translations",
-            language,
-            category: "entity",
-            integration: ["topping_ble"],
-        });
-        const key = "component.topping_ble.entity.select.filter_control.state.f_3";
-        const file = await (await fetch(`/topping_ble/translations/${language}.json`)).json();
-        const card = findCard(document) as Element;
-        const until = Date.now() + 10_000;
-        const ready = () =>
-            home.hass.language === language &&
-            home.hass.localize(key) === resources[key] &&
-            card.shadowRoot?.querySelector(".volume")?.getAttribute("aria-label") === file.volume;
-        while (!ready()) {
-            if (Date.now() > until) {
-                throw new Error(`The texts of ${language} did not arrive`);
-            }
-            await new Promise((resolve) => setTimeout(resolve, 10));
-        }
-
-        function findCard(root: ParentNode): Element | undefined {
-            for (const element of root.querySelectorAll("*")) {
-                const found =
-                    element.localName === "topping-ble-card"
-                        ? element
-                        : element.shadowRoot && findCard(element.shadowRoot);
-                if (found) {
-                    return found;
-                }
-            }
-            return undefined;
-        }
-    }, language);
-}
-
 test("shows every card in every language", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "The texts are the same in every browser");
     test.setTimeout(300_000);
@@ -194,13 +153,7 @@ test("shows every card in every language", async ({ page, browserName }) => {
     await page.goto("/card-test/0");
     await waitForHass(page);
     await expect(page.locator("#ha-launch-screen")).toHaveCount(0);
-    const languages = await page.evaluate(() => {
-        const { hass } = document.querySelector("home-assistant") as unknown as {
-            hass: { translationMetadata: { translations: Record<string, unknown> } };
-        };
-        return Object.keys(hass.translationMetadata.translations);
-    });
-    expect(languages.length).toBeGreaterThan(60);
+    const languages = await listLanguages(page);
     const problems: string[] = [];
     const states = { awake: {}, muted: MUTED, standby: STANDBY, unreachable: UNREACHABLE };
     await setStates(page, { ...AWAKE, ...SOUND });

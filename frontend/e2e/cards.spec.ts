@@ -284,7 +284,7 @@ test("shows the present choices as soon as it is drawn", async ({ page }) => {
         fresh.remove();
         return result;
     });
-    expect(values).toEqual(["EQ2", "s2", "f_3"]);
+    expect(values).toEqual(["EQ2", "S2", "f_3"]);
 });
 
 test("changes the enabled choices of the device", async ({ page }) => {
