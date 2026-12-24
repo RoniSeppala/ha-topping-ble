@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Berretsi TOPPING DX5 II",
+                "description": "Gehitu nahi duzu {address} Bluetooth helbidea duen DX5 II gailua? Itxi lehenik TOPPING aplikazioa. Home Assistant-ek gailuaren egoera irakurri baino ez du egiten, aukeretan gailuaren kontrola gaitu arte."
+            },
+            "user": {
+                "title": "Hautatu TOPPING DX5 II bat",
+                "description": "Itxi lehenik TOPPING aplikazioa. Home Assistant-ek gailuaren egoera irakurri baino ez du egiten, aukeretan gailuaren kontrola gaitu arte.",
+                "data": {
+                    "address": "Gailua"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Gailua egiaztatzen ari da dagoeneko. Itxaron une bat eta saiatu berriro.",
+            "device_unavailable": "Gailua ez dago erabilgarri. Egiaztatu piztuta dagoela eta Bluetooth proxy edo egokitzaile baten irismenean dagoela.",
+            "incompatible_device": "Gailu honek ez du DX5 II batek bezala erantzuten, edo Bluetooth konexioak ez ditu behar dituen mezuak onartzen. Xehetasunak arazketa-erregistroan daude.",
+            "cannot_connect": "Ezin izan da konektatu, edo konexioa galdu da. Egiaztatu gailua piztuta eta irismenean dagoela, TOPPING aplikazioa itxita dagoela eta zure Bluetooth proxyak konexio libre bat duela. Ondoren, saiatu berriro.",
+            "response_timeout": "Gailuak ez du garaiz erantzun. Korronterik gabe egon bada, konektatu behin TOPPING aplikazioarekin. Ondoren, itxi aplikazioa, egiaztatu gailua irismenean dagoela eta saiatu berriro.",
+            "unsupported_fragmentation": "Gailuak integrazio honek ulertzen ez duen erantzun bat bidali du. Berriro gertatzen bada, jakinarazi arazketa-erregistro batekin.",
+            "invalid_response": "Gailuak baliozkoa ez den egoera bat bidali du. Saiatu berriro. Berriro gertatzen bada, jakinarazi arazketa-erregistro batekin.",
+            "cleanup_failed": "Ezin izan da Bluetooth konexioa itxi. Itxaron minutu bat eta saiatu berriro. Horrek laguntzen ez badu, berrabiarazi Bluetooth proxya."
+        },
+        "abort": {
+            "no_adapters": "Ez dago konexio aktiboak onartzen dituen Bluetooth egokitzailerik erabilgarri.",
+            "no_devices": "Ez da DX5 II gailurik aurkitu. Egiaztatu piztuta eta irismenean dagoela, eta TOPPING aplikazioa itxita dagoela.",
+            "already_configured": "Gailu hau konfiguratuta dago dagoeneko.",
+            "incompatible_device": "Gailua ez da DX5 II bat.",
+            "no_connectable_path": "Irismenean dagoen Bluetooth proxy edo egokitzaile bat ere ezin da gailu honetara konektatu."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Ezarpenak",
+                "description": "Bolumen-mugak Home Assistant-etik egindako aldaketei bakarrik aplikatzen zaizkie.",
+                "data": {
+                    "monitoring_enabled": "Monitorizazioa gaituta",
+                    "connection_mode": "Konexio modua",
+                    "polling_mode": "Galdeketa-tartea",
+                    "control_enabled": "Gailuaren kontrola",
+                    "loud_changes": "Baimendu maila ozenagoa berreskura dezaketen aldaketak",
+                    "max_volume_hpa_se": "HPA SE gehienekoa (dB)",
+                    "max_volume_hpa_bal": "HPA BAL gehienekoa (dB)",
+                    "max_volume_lo_se": "LO SE gehienekoa (dB)",
+                    "max_volume_lo_bal": "LO BAL gehienekoa (dB)",
+                    "max_volume_hpa_se_high": "HPA SE gehienekoa, irabazi altua (dB)",
+                    "max_volume_hpa_bal_high": "HPA BAL gehienekoa, irabazi altua (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Eszenek, bolumen-memoriak, linea-irteeraren moduak eta bolumen-memoriarekin egindako sarrera- edo irteera-aldaketek oraingoa baino askoz maila altuagoa berreskura dezakete, adibidez -12,5 dB, -90 dB-ren ordez. Mugen barruan, gailua mututu egiten da aldaketak dirauen bitartean, eta mutututa geratzen da maila berria zure gehienekoa baino altuagoa bada. Babesik gabe, maila berria berehala entzuten da."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Idatzi -99 eta 0 dB arteko balio bat, 0,5eko urratsetan."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Konexio berria aldi bakoitzean",
+                "persistent": "Konexio iraunkorra"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 segundo",
+                "30_seconds": "30 segundo",
+                "60_seconds": "60 segundo"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Mutututa dagoen bitartean bakarrik",
+                "limits": "Edozein unetan, bolumen-mugen barruan",
+                "any": "Edozein unetan, babesik gabe"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Ezarri gaitutako aukerak",
+            "description": "DX5 II gailuak zein sarrera, irteera, PCM iragazki, PEQ zirrikitu edo crossfeed aurrezarpen eskaintzen dituen ezartzen du. Hautatu helburu gisa gaitutako aukeren sentsoreetako bat. Gailuaren kontrola behar du, eta erabiltzen ari den aukerak gaituta jarraitu behar du.",
+            "fields": {
+                "choices": {
+                    "name": "Aukerak",
+                    "description": "Gaituta egon behar duten aukera guztiak. Hautatutako sentsorearen gainerako aukera guztiak desgaitu egiten dira. Erabili sentsore horren aukerak bakarrik; haren «choices» atributuan daude zerrendatuta."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Mututzearen kontrola"},
+            "power_control": {"name": "Pizteko kontrola"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Urruneko agintea"},
+            "input_options_control": {"name": "Gaitutako sarrera {choice}"},
+            "output_options_control": {"name": "Gaitutako irteera {choice}"},
+            "pcm_options_control": {"name": "Gaitutako PCM iragazkia {choice}"},
+            "peq_options_control": {"name": "Gaitutako PEQ {choice}"},
+            "crossfeed_options_control": {"name": "Gaitutako crossfeed {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Bolumenaren kontrola"},
+            "balance_control": {"name": "Balantzea"}
+        },
+        "select": {
+            "input_control": {"name": "Sarreraren kontrola"},
+            "output_control": {"name": "Irteeraren kontrola"},
+            "brightness_type_control": {
+                "name": "Pantailaren distira",
+                "state": {
+                    "low": "Baxua",
+                    "medium": "Ertaina",
+                    "high": "Altua"
+                }
+            },
+            "filter_control": {
+                "name": "PCM iragazkia",
+                "state": {
+                    "f_1": "F-1: Fase minimoa (lehenetsia)",
+                    "f_2": "F-2: Fase lineala, jaitsiera azkarra, apodizatzailea",
+                    "f_3": "F-3: Fase lineala, jaitsiera azkarra",
+                    "f_4": "F-4: Fase lineala, jaitsiera azkarra, uhindura txikia",
+                    "f_5": "F-5: Fase lineala, jaitsiera motela",
+                    "f_6": "F-6: Fase minimoa, jaitsiera azkarra",
+                    "f_7": "F-7: Fase minimoa, jaitsiera motela",
+                    "f_8": "F-8: Fase minimoa, jaitsiera motela, sakabanatze txikia"
+                }
+            },
+            "display_mode_control": {
+                "name": "Pantaila modua",
+                "state": {
+                    "normal": "Normala",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Pantailaren gaia",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Laranja",
+                    "peru": "Peru",
+                    "pea_green": "Ilar-berdea",
+                    "dark_khaki": "Kaki iluna",
+                    "rosy_brown": "Marroi arrosakara",
+                    "blue": "Urdina",
+                    "purple_magic": "More magikoa",
+                    "white": "Zuria"
+                }
+            },
+            "polarity_control": {
+                "name": "Polaritatea",
+                "state": {
+                    "normal": "Normala",
+                    "inverted": "Alderantzikatua"
+                }
+            },
+            "vu_meter_level_control": {"name": "VU neurgailuaren erreferentzia-maila"},
+            "vu_display_mode_control": {
+                "name": "VU neurgailuaren bistaratzea",
+                "state": {
+                    "all_on": "Dena gaituta",
+                    "normal_page": "Orri normala",
+                    "fft_page": "FFT orria",
+                    "all_off": "Dena desgaituta"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Pantaila ilundu arteko denbora",
+                "state": {
+                    "never": "Inoiz ez",
+                    "10_seconds": "10 segundo",
+                    "30_seconds": "30 segundo",
+                    "60_seconds": "60 segundo"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Pantaila ilunduaren estiloa",
+                "state": {
+                    "show_input_only": "Erakutsi sarrera bakarrik",
+                    "completely_off": "Erabat itzalita"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Entzungailuen irabazia",
+                "state": {
+                    "low": "Baxua",
+                    "high": "Altua"
+                }
+            },
+            "step_control": {"name": "Bolumen-urratsaren kontrola"},
+            "peq_index_control": {"name": "PEQ zirrikitua"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Itzalita",
+                    "c_presets": "C aurrezarpenak",
+                    "s_presets": "S aurrezarpenak"
+                }
+            },
+            "convolution_control": {
+                "name": "Crossfeed C aurrezarpena",
+                "state": {
+                    "c1": "C1: Gela txikia",
+                    "c2": "C2: Estudioa"
+                }
+            },
+            "simple_control": {
+                "name": "Crossfeed S aurrezarpena",
+                "state": {
+                    "s1": "S1: Hobetua",
+                    "s2": "S2: bs2b-Default",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth audioa",
+                "state": {
+                    "off": "Itzalita",
+                    "on": "Piztuta",
+                    "bluetooth_input_only": "Bluetooth sarrera bakarrik"
+                }
+            },
+            "usb_mode_control": {"name": "USB modua"},
+            "power_trigger_control": {
+                "name": "Pizteko abiarazlea",
+                "state": {
+                    "signal": "Seinalea",
+                    "12v": "12V",
+                    "off": "Itzalita"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Trigger irteera",
+                "state": {
+                    "follow_power": "Piztearen arabera",
+                    "follow_line_out": "Linea-irteeraren arabera"
+                }
+            },
+            "language_control": {
+                "name": "Pantailaren hizkuntza",
+                "state": {
+                    "english": "Ingelesa",
+                    "simplified_chinese": "Txinera sinplifikatua",
+                    "japanese": "Japoniera",
+                    "traditional_chinese": "Txinera tradizionala"
+                }
+            },
+            "input_option_control": {
+                "name": "Sarrera-aldaketa",
+                "state": {
+                    "auto_detect": "Detekzio automatikoa",
+                    "manual_selection": "Eskuzko hautaketa"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF sarrera"},
+            "remote_mute_control": {
+                "name": "Urruneko agintearen mututzea",
+                "state": {
+                    "device_mute": "Gailu osoa",
+                    "input_based": "Sarreraren arabera"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Botoi birakaria sakatzearen funtzioa",
+                "state": {
+                    "input_select": "Hautatu sarrera",
+                    "output_select": "Hautatu irteera",
+                    "home": "Hasiera",
+                    "brightness": "Distira",
+                    "dim_screen": "Ilundu pantaila",
+                    "mute": "Mututu",
+                    "peq": "PEQ",
+                    "power_trigger": "Pizteko abiarazlea",
+                    "pcm_filter": "PCM iragazkia",
+                    "gain": "Irabazia",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Erreproduzitu/pausatu",
+                    "previous_track": "Aurreko pista"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Botoi birakaria bi aldiz sakatzearen funtzioa",
+                "state": {
+                    "input_select": "Hautatu sarrera",
+                    "output_select": "Hautatu irteera",
+                    "home": "Hasiera",
+                    "brightness": "Distira",
+                    "dim_screen": "Ilundu pantaila",
+                    "mute": "Mututu",
+                    "peq": "PEQ",
+                    "power_trigger": "Pizteko abiarazlea",
+                    "pcm_filter": "PCM iragazkia",
+                    "gain": "Irabazia",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Erreproduzitu/pausatu",
+                    "previous_track": "Aurreko pista"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Urruneko agintearen A botoiaren funtzioa",
+                "state": {
+                    "input_select": "Hautatu sarrera",
+                    "output_select": "Hautatu irteera",
+                    "home": "Hasiera",
+                    "brightness": "Distira",
+                    "dim_screen": "Ilundu pantaila",
+                    "mute": "Mututu",
+                    "peq": "PEQ",
+                    "power_trigger": "Pizteko abiarazlea",
+                    "pcm_filter": "PCM iragazkia",
+                    "gain": "Irabazia",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Erreproduzitu/pausatu",
+                    "previous_track": "Aurreko pista"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Urruneko agintearen B botoiaren funtzioa",
+                "state": {
+                    "input_select": "Hautatu sarrera",
+                    "output_select": "Hautatu irteera",
+                    "home": "Hasiera",
+                    "brightness": "Distira",
+                    "dim_screen": "Ilundu pantaila",
+                    "mute": "Mututu",
+                    "peq": "PEQ",
+                    "power_trigger": "Pizteko abiarazlea",
+                    "pcm_filter": "PCM iragazkia",
+                    "gain": "Irabazia",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Erreproduzitu/pausatu",
+                    "previous_track": "Aurreko pista"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Bolumen-memoriaren kontrola",
+                "state": {
+                    "follow_input": "Sarreraren arabera",
+                    "follow_output": "Irteeraren arabera",
+                    "disabled": "Desgaituta"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ memoria",
+                "state": {
+                    "follow_input": "Sarreraren arabera",
+                    "follow_output": "Irteeraren arabera",
+                    "disabled": "Desgaituta"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed memoria",
+                "state": {
+                    "follow_input": "Sarreraren arabera",
+                    "follow_output": "Irteeraren arabera",
+                    "disabled": "Desgaituta"
+                }
+            },
+            "mode_control": {
+                "name": "Linea-irteeraren modua",
+                "state": {
+                    "preamp": "Aurreanplifikadorea",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Irakurri egoera"},
+            "reconnect": {"name": "Birkonektatu"},
+            "scene_c1": {"name": "Berreskuratu C1 eszena"},
+            "scene_c2": {"name": "Berreskuratu C2 eszena"},
+            "button_a": {"name": "Sakatu urruneko agintearen A botoia"},
+            "button_b": {"name": "Sakatu urruneko agintearen B botoia"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Piztu/itzali"},
+            "mute": {"name": "Mututzea"}
+        },
+        "sensor": {
+            "volume": {"name": "Bolumena"},
+            "headphone_gain": {
+                "name": "Entzungailuen irabazia",
+                "state": {
+                    "low": "Baxua",
+                    "high": "Altua"
+                }
+            },
+            "volume_raw": {"name": "Bolumena (gordina)"},
+            "input": {"name": "Sarrera"},
+            "input_code_raw": {"name": "Sarreraren kodea (gordina)"},
+            "output": {"name": "Irteera"},
+            "output_code_raw": {"name": "Irteeraren kodea (gordina)"},
+            "headphone_gain_code_raw": {"name": "Entzungailuen irabaziaren kodea (gordina)"},
+            "volume_step": {"name": "Bolumen-urratsa"},
+            "volume_memory": {
+                "name": "Bolumen-memoria",
+                "state": {
+                    "follow_input": "Sarreraren arabera",
+                    "follow_output": "Irteeraren arabera",
+                    "disabled": "Desgaituta"
+                }
+            },
+            "output_mode": {
+                "name": "Irteera modua",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Gaitutako sarrerak",
+                "state": {
+                    "none": "Bat ere ez"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Gaitutako irteerak",
+                "state": {
+                    "none": "Bat ere ez"
+                }
+            },
+            "enabled_filters": {
+                "name": "Gaitutako PCM iragazkiak",
+                "state": {
+                    "none": "Bat ere ez"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Gaitutako PEQ zirrikituak",
+                "state": {
+                    "none": "Bat ere ez"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Gaitutako crossfeed aurrezarpenak",
+                "state": {
+                    "none": "Bat ere ez"
+                }
+            },
+            "sampling_rate": {"name": "Laginketa-maiztasuna"},
+            "peq_boost": {"name": "PEQaren gehieneko anplifikazioa"},
+            "control_state": {
+                "name": "Kontrolaren egoera",
+                "state": {
+                    "available": "Erabilgarri",
+                    "disabled": "Aukeretan desgaituta",
+                    "no_connection": "Konexiorik ez",
+                    "confirming": "Berrespenaren zain",
+                    "standby": "Egonean",
+                    "unsupported_firmware": "Probatu gabeko firmwarea",
+                    "unsupported_setting": "Onartzen ez den ezarpena"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX gaituta",
+                "state": {
+                    "off": "Itzalita",
+                    "on": "Piztuta"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth audioa gaituta",
+                "state": {
+                    "off": "Itzalita",
+                    "on": "Piztuta",
+                    "bluetooth_input_only": "Bluetooth sarrera bakarrik"
+                }
+            },
+            "balance_raw": {"name": "Balantzea (gordina)"},
+            "brightness_type_raw": {
+                "name": "Distira mota",
+                "state": {
+                    "low": "Baxua",
+                    "medium": "Ertaina",
+                    "high": "Altua"
+                }
+            },
+            "bt_version_raw": {"name": "BT bertsioa (gordina)"},
+            "convolution_raw": {
+                "name": "Konboluzioa",
+                "state": {
+                    "c1": "C1: Gela txikia",
+                    "c2": "C2: Estudioa"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Crossfeed memoria modua",
+                "state": {
+                    "follow_input": "Sarreraren arabera",
+                    "follow_output": "Irteeraren arabera",
+                    "disabled": "Desgaituta"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Crossfeed aukerak (gordina)"},
+            "crossfeed_type_raw": {
+                "name": "Crossfeed mota",
+                "state": {
+                    "off": "Itzalita",
+                    "c_presets": "C aurrezarpenak",
+                    "s_presets": "S aurrezarpenak"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Korronte zuzenaren detekzioaren sentikortasuna (gordina)"},
+            "dim_screen_timeout_raw": {
+                "name": "Pantaila iluntzeko denbora-muga",
+                "state": {
+                    "never": "Inoiz ez",
+                    "10_seconds": "10 segundo",
+                    "30_seconds": "30 segundo",
+                    "60_seconds": "60 segundo"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Pantaila ilundu mota",
+                "state": {
+                    "show_input_only": "Erakutsi sarrera bakarrik",
+                    "completely_off": "Erabat itzalita"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Pantaila modua",
+                "state": {
+                    "normal": "Normala",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Iragazkia",
+                "state": {
+                    "f_1": "F-1: Fase minimoa (lehenetsia)",
+                    "f_2": "F-2: Fase lineala, jaitsiera azkarra, apodizatzailea",
+                    "f_3": "F-3: Fase lineala, jaitsiera azkarra",
+                    "f_4": "F-4: Fase lineala, jaitsiera azkarra, uhindura txikia",
+                    "f_5": "F-5: Fase lineala, jaitsiera motela",
+                    "f_6": "F-6: Fase minimoa, jaitsiera azkarra",
+                    "f_7": "F-7: Fase minimoa, jaitsiera motela",
+                    "f_8": "F-8: Fase minimoa, jaitsiera motela, sakabanatze txikia"
+                }
+            },
+            "input_option_raw": {
+                "name": "Sarrera-aukera",
+                "state": {
+                    "auto_detect": "Detekzio automatikoa",
+                    "manual_selection": "Eskuzko hautaketa"
+                }
+            },
+            "input_options_raw": {"name": "Sarrera-aukerak (gordina)"},
+            "language_raw": {
+                "name": "Hizkuntza",
+                "state": {
+                    "english": "Ingelesa",
+                    "simplified_chinese": "Txinera sinplifikatua",
+                    "japanese": "Japoniera",
+                    "traditional_chinese": "Txinera tradizionala"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU bertsioa (gordina)"},
+            "mode_raw": {"name": "Modua (gordina)"},
+            "multifunction_double_key_raw": {
+                "name": "Funtzio anitzeko tekla bi aldiz sakatzea",
+                "state": {
+                    "input_select": "Hautatu sarrera",
+                    "output_select": "Hautatu irteera",
+                    "home": "Hasiera",
+                    "brightness": "Distira",
+                    "dim_screen": "Ilundu pantaila",
+                    "mute": "Mututu",
+                    "peq": "PEQ",
+                    "power_trigger": "Pizteko abiarazlea",
+                    "pcm_filter": "PCM iragazkia",
+                    "gain": "Irabazia",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Erreproduzitu/pausatu",
+                    "previous_track": "Aurreko pista"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Funtzio anitzeko tekla",
+                "state": {
+                    "input_select": "Hautatu sarrera",
+                    "output_select": "Hautatu irteera",
+                    "home": "Hasiera",
+                    "brightness": "Distira",
+                    "dim_screen": "Ilundu pantaila",
+                    "mute": "Mututu",
+                    "peq": "PEQ",
+                    "power_trigger": "Pizteko abiarazlea",
+                    "pcm_filter": "PCM iragazkia",
+                    "gain": "Irabazia",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Erreproduzitu/pausatu",
+                    "previous_track": "Aurreko pista"
+                }
+            },
+            "output_options_raw": {"name": "Irteera-aukerak (gordina)"},
+            "pcm_options_raw": {"name": "PCM aukerak (gordina)"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ memoria modua",
+                "state": {
+                    "follow_input": "Sarreraren arabera",
+                    "follow_output": "Irteeraren arabera",
+                    "disabled": "Desgaituta"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ aukerak (gordina)"},
+            "polarity_raw": {
+                "name": "Polaritatea",
+                "state": {
+                    "normal": "Normala",
+                    "inverted": "Alderantzikatua"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Pizteko abiarazlea",
+                "state": {
+                    "signal": "Seinalea",
+                    "12v": "12V",
+                    "off": "Itzalita"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Urruneko agintearen A teklaren funtzioa",
+                "state": {
+                    "input_select": "Hautatu sarrera",
+                    "output_select": "Hautatu irteera",
+                    "home": "Hasiera",
+                    "brightness": "Distira",
+                    "dim_screen": "Ilundu pantaila",
+                    "mute": "Mututu",
+                    "peq": "PEQ",
+                    "power_trigger": "Pizteko abiarazlea",
+                    "pcm_filter": "PCM iragazkia",
+                    "gain": "Irabazia",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Erreproduzitu/pausatu",
+                    "previous_track": "Aurreko pista"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Urruneko agintearen B teklaren funtzioa",
+                "state": {
+                    "input_select": "Hautatu sarrera",
+                    "output_select": "Hautatu irteera",
+                    "home": "Hasiera",
+                    "brightness": "Distira",
+                    "dim_screen": "Ilundu pantaila",
+                    "mute": "Mututu",
+                    "peq": "PEQ",
+                    "power_trigger": "Pizteko abiarazlea",
+                    "pcm_filter": "PCM iragazkia",
+                    "gain": "Irabazia",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Erreproduzitu/pausatu",
+                    "previous_track": "Aurreko pista"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Urruneko agintea gaituta",
+                "state": {
+                    "off": "Itzalita",
+                    "on": "Piztuta"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Urruneko agintearen mututzea",
+                "state": {
+                    "device_mute": "Gailu osoa",
+                    "input_based": "Sarreraren arabera"
+                }
+            },
+            "sampling_raw": {"name": "Laginketa (gordina)"},
+            "simple_raw": {
+                "name": "Sinplea",
+                "state": {
+                    "s1": "S1: Hobetua",
+                    "s2": "S2: bs2b-Default",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF hautaketa"},
+            "step_raw": {"name": "Urratsa (gordina)"},
+            "theme_raw": {
+                "name": "Gaia",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Laranja",
+                    "peru": "Peru",
+                    "pea_green": "Ilar-berdea",
+                    "dark_khaki": "Kaki iluna",
+                    "rosy_brown": "Marroi arrosakara",
+                    "blue": "Urdina",
+                    "purple_magic": "More magikoa",
+                    "white": "Zuria"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Irteerako trigger-a",
+                "state": {
+                    "follow_power": "Piztearen arabera",
+                    "follow_line_out": "Linea-irteeraren arabera"
+                }
+            },
+            "usb_mode_raw": {"name": "USB modua"},
+            "volume_memory_mode_raw": {"name": "Bolumen-memoriaren modua (gordina)"},
+            "vu_display_mode_raw": {
+                "name": "VU bistaratze modua",
+                "state": {
+                    "all_on": "Dena gaituta",
+                    "normal_page": "Orri normala",
+                    "fft_page": "FFT orria",
+                    "all_off": "Dena desgaituta"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VU neurgailuaren maila"},
+            "xmos_version_raw": {"name": "XMOS bertsioa (gordina)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Beste kontrol bat aktibo dago dagoeneko ({code})"},
+        "active_request": {"message": "Beste egoera-eskaera bat aktibo dago dagoeneko ({code})"},
+        "active_route_disabled": {"message": "Bide aktiboa desgaituta dago: {field}"},
+        "active_transaction": {"message": "Beste transakzio bat aktibo dago dagoeneko ({code})"},
+        "also_cleanup_failed": {"message": "{error}; ezin izan da konexioa behar bezala itxi (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Kontrol-ezaugarriak falta dira edo anbiguoak dira ({code})"},
+        "authorisation_ended": {"message": "Kontrolatzeko baimena amaitu da ({code})"},
+        "balance_step": {"message": "Erabili dezibel erdiko balioak, -9,5 eta 9,5 artean"},
+        "button_changed": {"message": "Botoi honen funtzioa aldatu egin da"},
+        "c_presets_inactive": {"message": "C aurrezarpenak ez daude aktibo"},
+        "characteristic_properties": {"message": "Onartzen ez diren ezaugarri-propietateak ({code})"},
+        "choice_in_use": {"message": "Erabiltzen ari den aukera ezin da desgaitu; aldatu lehenik"},
+        "choice_in_use_unknown": {"message": "Erabiltzen ari den aukera ezezaguna da, beraz ezin da bat ere desgaitu"},
+        "cleanup_failed": {"message": "Ezin izan da konexioa behar bezala itxi ({code})"},
+        "configure_both_limits": {"message": "Konfiguratu irteeren bi bolumen-mugak"},
+        "configure_high_gain_limit": {"message": "Konfiguratu irteera aktiboaren irabazi altuko bolumen-muga"},
+        "configure_limit": {"message": "Konfiguratu irteera aktiboaren bolumen-muga"},
+        "configure_output_limit": {"message": "Konfiguratu irteera honen bolumen-muga: {output}"},
+        "control_busy": {"message": "Gailuaren kontrola ez dago erabilgarri edo lanpetuta dago"},
+        "control_cancelled": {"message": "Kontrol-eskaera bertan behera utzi da"},
+        "control_expired": {"message": "Gailuaren kontrol-eskaera iraungi da"},
+        "control_in_progress": {"message": "Gailuaren beste kontrol-eskaera bat abian da"},
+        "control_unavailable": {"message": "Gailuaren kontrola ez dago erabilgarri"},
+        "dac_action": {"message": "Ekintza hau ez dago egiaztatuta DAC modu finkoan"},
+        "dac_configuration": {"message": "DAC modu finkoan onartzen ez den kontrol-konfigurazioa"},
+        "dac_input_change": {"message": "DAC moduan egiaztatu gabeko sarrera-aldaketa"},
+        "dac_limits": {"message": "DAC moduak 0 dB-ko muga behar du linea-irteeretan, eta balantzea zentratuta"},
+        "dac_output": {"message": "DAC modu finkoan onartzen ez den irteera"},
+        "dac_output_change": {"message": "DAC moduan egiaztatu gabeko irteera-aldaketa"},
+        "dac_requirements": {"message": "DAC moduak USB edo OPT sarrera bat, linea-irteera orekatu bat, irabazi baxua, 0,5 dB-ko urratsak eta bolumen-memoria desgaituta behar ditu"},
+        "dac_setting": {"message": "Ezarpen hau DAC modu finkoan aldatzea ez dago egiaztatuta"},
+        "dac_volume": {"message": "DAC irteera finkoak ez du bolumen-kontrolik"},
+        "device_changed": {"message": "Gailua aldatu egin da eskaera egin zenetik"},
+        "device_disconnected": {"message": "Gailua deskonektatuta ({code})"},
+        "device_unavailable": {"message": "Gailua ez dago erabilgarri ({code})"},
+        "dropped": {"message": "Ez da bidali, aurreko aldaketak huts egin duelako"},
+        "enabled_choices_unknown": {"message": "Gaitutako aukerak ezezagunak dira"},
+        "entry_stopping": {"message": "Gailuaren konfigurazio-sarrera gelditzen ari da"},
+        "expired_before_sending": {"message": "Eskaera bidali aurretik iraungi da, konexioak denbora gehiegi behar izan duelako. Ez da ezer aldatu"},
+        "high_gain_routing": {"message": "Irabazi altuarekin eta bolumen-memoriarekin sarrera edo irteera aldatzea ez dago egiaztatuta"},
+        "inconsistent_identity": {"message": "Konfiguratutako gailuaren identitatea ez da koherentea"},
+        "input_after_dac": {"message": "DAC moduaren ondoren, sarrera-aldaketa automatiko batek bolumen ozenagoa berreskura lezake"},
+        "input_volume_memory": {"message": "Bolumen-memoria sarreraren araberakoa da eta gailuak sarrera automatikoki aldatzen du; horrek bolumen ozenagoa berreskura lezake"},
+        "invalid_response": {"message": "Gailuaren erantzuna ez da baliozkoa ({code})"},
+        "invalid_volume": {"message": "Bolumena ez da baliozkoa"},
+        "keeps_mute": {"message": "Mututzea eskatu da"},
+        "last_choice": {"message": "{entity_id} entitatearen aukera batek gutxienez gaituta jarraitu behar du"},
+        "limit_exceeded": {"message": "Eskatutako bolumenak konfiguratutako gehienekoa gainditzen du"},
+        "loud_change": {"message": "Aldaketa honek maila ozenagoa berreskura dezake: mututu lehenik gailua, edo aldatu integrazioaren aukeretan noiz dauden baimenduta horrelako aldaketak"},
+        "maybe_still_muted": {"message": "Baliteke gailua oraindik mutututa egotea: {error}"},
+        "missing_address": {"message": "Konfiguratutako gailuaren helbidea falta da"},
+        "missing_service": {"message": "Kontrol-zerbitzua falta da ({code})"},
+        "monitoring_failed": {"message": "Monitorizazio iraunkorrak huts egin du ({code})"},
+        "mute_blocks_volume": {"message": "Mututzea eskatu da, beraz bolumena ezin da aldatu"},
+        "mute_or_standby_requested": {"message": "Mututzea edo egonean jartzea eskatu da ({code})"},
+        "mute_requested": {"message": "Mututzea eskatu da, beraz aldaketa hau ez da bidali"},
+        "muted_routing": {"message": "Mutututa dagoela sarrera edo irteera aldatzea ez dago egiaztatuta konfigurazio honetarako"},
+        "muted_wake": {"message": "Gailua mutututa piztea ez dago egiaztatuta konfigurazio honetarako"},
+        "no_choices": {"message": "{entity_id} entitateak ez du gaitzeko aukerarik; hautatu gaitutako sarreren, irteeren, PCM iragazkien, PEQ zirrikituen edo crossfeed aurrezarpenen sentsoreetako bat"},
+        "no_session": {"message": "Ez dago saiorik prest ({code})"},
+        "operation_cancelled": {"message": "Bluetooth eragiketa bertan behera utzi da ({code})"},
+        "previous_cleanup_failed": {"message": "Ezin izan da aurreko konexioa behar bezala itxi ({code})"},
+        "reconciliation_pending": {"message": "Gailuaren egoera egiaztatzen ari da oraindik ({code})"},
+        "response_timeout": {"message": "Gailuak ez du garaiz erantzun ({code})"},
+        "retrieval_active": {"message": "Egoeraren irakurketa aktibo dago oraindik ({code})"},
+        "route_disabled": {"message": "Eskatutako bidea desgaituta dago"},
+        "route_volume_memory": {"message": "Baliteke helburuko bolumena edo irabazia memoriatik berreskuratzea"},
+        "s_presets_inactive": {"message": "S aurrezarpenak ez daude aktibo"},
+        "safety_status_expired": {"message": "Kontrolaren segurtasun-egoera iraungi da ({code})"},
+        "session_changed": {"message": "Saioa aldatu egin da ({code})"},
+        "session_ended": {"message": "Bluetooth saioa amaitu da ({code})"},
+        "session_lost": {"message": "Hasierako saioa galdu da ({code})"},
+        "setting_under_mute": {"message": "Ezarpen hau mutututa dagoela aldatzea ez dago egiaztatuta"},
+        "standby_requested": {"message": "Ez da bidali, gailua egonean jartzea eskatu delako"},
+        "status_deadline": {"message": "Hasierako egoeraren epea gainditu da ({code})"},
+        "status_retrieval_active": {"message": "Egoeraren irakurketa aktibo dago oraindik"},
+        "stays_muted": {"message": "Gailuak mutututa jarraitzen du: {error}"},
+        "too_many_waiting": {"message": "Aldaketa gehiegi daude zain"},
+        "transaction_failed": {"message": "Bluetooth transakzioak huts egin du ({code})"},
+        "transition_not_confirmed": {"message": "Pizteko edo egonean jartzeko aldaketa ez da berretsi ({code})"},
+        "unexpected_model": {"message": "Ustekabeko gailu-modeloa ({code})"},
+        "unexpected_setting": {"message": "Ustekabeko kontrol-ezarpena: {field} (espero zena: {expected}, jasotakoa: {reported})"},
+        "unknown_button_function": {"message": "Botoi honen funtzioa ezezaguna da"},
+        "unknown_choice": {"message": "{entity_id} entitateak ez du aukera hau: {unknown}; erabili hauetako bat: {choices}"},
+        "unknown_level": {"message": "Emaitzako maila ezezaguna da"},
+        "unknown_option": {"message": "{entity_id} entitateak ez du aukera hau: {option}"},
+        "unknown_routes": {"message": "Gaitutako sarrerak edo irteerak ezezagunak dira"},
+        "unknown_setting": {"message": "Uneko ezarpena ezezaguna da"},
+        "unknown_volume": {"message": "Bolumena edo bolumen-urratsa ezezaguna da"},
+        "unknown_volume_step": {"message": "Bolumen-urratsa ezezaguna da"},
+        "unsupported_request": {"message": "Onartzen ez den agindua edo balioa"},
+        "unsupported_setting": {"message": "Onartzen ez den kontrol-ezarpena: {field}"},
+        "verification_failed": {"message": "Kontrolaren egiaztapenak huts egin du ({code})"},
+        "volume_between_steps": {"message": "Uneko bolumena 1 dB-ko bi urratsen artean dago; doitu lehenik"},
+        "volume_expired": {"message": "Bolumen-eskaera iraungi da"},
+        "volume_invalidated": {"message": "Bolumen-eskaera ez da jada baliozkoa"},
+        "volume_not_numeric": {"message": "Bolumenak zenbakizkoa izan behar du"},
+        "volume_outside_step": {"message": "Bolumena 1 dB-ko tartetik kanpo dago"},
+        "volume_range": {"message": "Erabili dezibel erdiko balioak, -99 eta 0 artean"},
+        "volume_step_mismatch": {"message": "Balioa ez dator bat gailuaren bolumen-urratsarekin"},
+        "volume_under_mute": {"message": "Mutututa dagoela bolumena doitzeak gailuaren soinua berriro aktiba dezake"},
+        "volume_unmeasured": {"message": "Bolumena neurtutako tartetik kanpo dago"},
+        "write_capacity": {"message": "Idazteko ahalmena ez da nahikoa ({code})"},
+        "wrong_device": {"message": "Konektatutako gailua ez dator bat hautatutakoarekin ({code})"}
+    }
+}

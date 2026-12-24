@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Konfirmi TOPPING DX5 II",
+                "description": "Ĉu aldoni la DX5 II kun la Bluetooth-adreso {address}? Unue fermu la aplikaĵon TOPPING. Home Assistant nur legas la staton de la aparato, ĝis vi ŝaltas la regadon de la aparato en la opcioj."
+            },
+            "user": {
+                "title": "Elektu TOPPING DX5 II",
+                "description": "Unue fermu la aplikaĵon TOPPING. Home Assistant nur legas la staton de la aparato, ĝis vi ŝaltas la regadon de la aparato en la opcioj.",
+                "data": {
+                    "address": "Aparato"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "La aparato jam estas kontrolata. Atendu momenton kaj reprovu.",
+            "device_unavailable": "La aparato ne disponeblas. Kontrolu, ĉu ĝi estas ŝaltita kaj en la atingo de Bluetooth-prokurilo aŭ -adaptilo.",
+            "incompatible_device": "Ĉi tiu aparato ne respondas kiel DX5 II, aŭ la Bluetooth-konekto ne subtenas la necesajn mesaĝojn. La detaloj estas en la sencimiga protokolo.",
+            "cannot_connect": "Ne eblis konektiĝi, aŭ la konekto perdiĝis. Kontrolu, ĉu la aparato estas ŝaltita kaj en la atingo, ĉu la aplikaĵo TOPPING estas fermita kaj ĉu via Bluetooth-prokurilo havas liberan konekton. Poste reprovu.",
+            "response_timeout": "La aparato ne respondis ĝustatempe. Se ĝi estis sen elektro, konektiĝu al ĝi unufoje per la aplikaĵo TOPPING. Poste fermu la aplikaĵon, kontrolu, ĉu la aparato estas en la atingo, kaj reprovu.",
+            "unsupported_fragmentation": "La aparato sendis respondon, kiun ĉi tiu integriĝo ne komprenas. Se tio okazos denove, raportu ĝin kun sencimiga protokolo.",
+            "invalid_response": "La aparato sendis nevalidan staton. Reprovu. Se tio okazos denove, raportu ĝin kun sencimiga protokolo.",
+            "cleanup_failed": "Ne eblis fermi la Bluetooth-konekton. Atendu minuton kaj reprovu. Se tio ne helpas, restartigu la Bluetooth-prokurilon."
+        },
+        "abort": {
+            "no_adapters": "Neniu Bluetooth-adaptilo kapabla je aktivaj konektoj disponeblas.",
+            "no_devices": "Neniu DX5 II troviĝis. Kontrolu, ĉu ĝi estas ŝaltita kaj en la atingo, kaj ĉu la aplikaĵo TOPPING estas fermita.",
+            "already_configured": "Ĉi tiu aparato jam estas agordita.",
+            "incompatible_device": "La aparato ne estas DX5 II.",
+            "no_connectable_path": "Neniu Bluetooth-prokurilo aŭ -adaptilo en la atingo povas konektiĝi al ĉi tiu aparato."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Agordoj",
+                "description": "La laŭtecaj limoj validas nur por ŝanĝoj faritaj el Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "Monitorado ŝaltita",
+                    "connection_mode": "Konekta reĝimo",
+                    "polling_mode": "Intervalo de enketado",
+                    "control_enabled": "Regado de la aparato",
+                    "loud_changes": "Permesi ŝanĝojn, kiuj povas revoki pli laŭtan nivelon",
+                    "max_volume_hpa_se": "Maksimumo de HPA SE (dB)",
+                    "max_volume_hpa_bal": "Maksimumo de HPA BAL (dB)",
+                    "max_volume_lo_se": "Maksimumo de LO SE (dB)",
+                    "max_volume_lo_bal": "Maksimumo de LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Maksimumo de HPA SE, alta plifortigo (dB)",
+                    "max_volume_hpa_bal_high": "Maksimumo de HPA BAL, alta plifortigo (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Scenoj, laŭteca memoro, la reĝimo de la linia eligo, kaj ŝanĝoj de enigo aŭ eligo kun laŭteca memoro povas revoki nivelon multe super la nuna, ekzemple -12,5 dB anstataŭ -90 dB. Ene de la limoj, la aparato estas silentigita dum la ŝanĝo kaj restas silentigita, se la nova nivelo superas vian maksimumon. Sen protekto, la nova nivelo tuj aŭdeblas."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Enigu valoron de -99 ĝis 0 dB en paŝoj de 0,5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Nova konekto ĉiufoje",
+                "persistent": "Daŭra konekto"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 sekundoj",
+                "30_seconds": "30 sekundoj",
+                "60_seconds": "60 sekundoj"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Nur dum ĝi estas silentigita",
+                "limits": "Iam ajn, ene de la laŭtecaj limoj",
+                "any": "Iam ajn, sen protekto"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Difini la ebligitajn elektojn",
+            "description": "Difinas, kiujn enigojn, eligojn, PCM-filtrilojn, PEQ-lokojn aŭ antaŭagordojn de crossfeed la DX5 II proponas. Celu unu el ĝiaj sensiloj pri ebligitaj elektoj. Bezonas la regadon de la aparato, kaj la uzata elekto devas resti ebligita.",
+            "fields": {
+                "choices": {
+                    "name": "Elektoj",
+                    "description": "Ĉiuj elektoj, kiuj estu ebligitaj. Ĉiu alia elekto de la celata sensilo estas malebligita. Uzu nur elektojn de tiu sensilo, kiuj estas listigitaj en ĝia atributo “choices”."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Regado de silentigo"},
+            "power_control": {"name": "Regado de ŝaltado"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Teleregilo"},
+            "input_options_control": {"name": "Ebligita enigo {choice}"},
+            "output_options_control": {"name": "Ebligita eligo {choice}"},
+            "pcm_options_control": {"name": "Ebligita PCM-filtrilo {choice}"},
+            "peq_options_control": {"name": "Ebligita PEQ {choice}"},
+            "crossfeed_options_control": {"name": "Ebligita crossfeed {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Regado de laŭteco"},
+            "balance_control": {"name": "Balanco"}
+        },
+        "select": {
+            "input_control": {"name": "Regado de enigo"},
+            "output_control": {"name": "Regado de eligo"},
+            "brightness_type_control": {
+                "name": "Heleco de la ekrano",
+                "state": {
+                    "low": "Malalta",
+                    "medium": "Meza",
+                    "high": "Alta"
+                }
+            },
+            "filter_control": {
+                "name": "PCM-filtrilo",
+                "state": {
+                    "f_1": "F-1: Minimuma fazo (defaŭlta)",
+                    "f_2": "F-2: Lineara fazo, rapida malkresko, apodiza",
+                    "f_3": "F-3: Lineara fazo, rapida malkresko",
+                    "f_4": "F-4: Lineara fazo, rapida malkresko, malalta ondeto",
+                    "f_5": "F-5: Lineara fazo, malrapida malkresko",
+                    "f_6": "F-6: Minimuma fazo, rapida malkresko",
+                    "f_7": "F-7: Minimuma fazo, malrapida malkresko",
+                    "f_8": "F-8: Minimuma fazo, malrapida malkresko, malalta dispersio"
+                }
+            },
+            "display_mode_control": {
+                "name": "Ekrana reĝimo",
+                "state": {
+                    "normal": "Normala",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Etoso de la ekrano",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oranĝa",
+                    "peru": "Peru",
+                    "pea_green": "Pizoverda",
+                    "dark_khaki": "Malhela kakio",
+                    "rosy_brown": "Rozbruna",
+                    "blue": "Blua",
+                    "purple_magic": "Magia purpuro",
+                    "white": "Blanka"
+                }
+            },
+            "polarity_control": {
+                "name": "Poluseco",
+                "state": {
+                    "normal": "Normala",
+                    "inverted": "Inversigita"
+                }
+            },
+            "vu_meter_level_control": {"name": "Referenca nivelo de la VU-mezurilo"},
+            "vu_display_mode_control": {
+                "name": "Montrado de la VU-mezurilo",
+                "state": {
+                    "all_on": "Ĉio ŝaltita",
+                    "normal_page": "Normala paĝo",
+                    "fft_page": "FFT-paĝo",
+                    "all_off": "Ĉio malŝaltita"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Tempo ĝis malheligo de la ekrano",
+                "state": {
+                    "never": "Neniam",
+                    "10_seconds": "10 sekundoj",
+                    "30_seconds": "30 sekundoj",
+                    "60_seconds": "60 sekundoj"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Stilo de la malheligita ekrano",
+                "state": {
+                    "show_input_only": "Montri nur la enigon",
+                    "completely_off": "Tute malŝaltita"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Plifortigo de la kapaŭskultiloj",
+                "state": {
+                    "low": "Malalta",
+                    "high": "Alta"
+                }
+            },
+            "step_control": {"name": "Regado de la laŭteca paŝo"},
+            "peq_index_control": {"name": "PEQ-loko"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Malŝaltita",
+                    "c_presets": "Antaŭagordoj C",
+                    "s_presets": "Antaŭagordoj S"
+                }
+            },
+            "convolution_control": {
+                "name": "Antaŭagordo C de crossfeed",
+                "state": {
+                    "c1": "C1: Malgranda ĉambro",
+                    "c2": "C2: Studio"
+                }
+            },
+            "simple_control": {
+                "name": "Antaŭagordo S de crossfeed",
+                "state": {
+                    "s1": "S1: Plibonigita",
+                    "s2": "S2: bs2b-Default",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth-aŭdio",
+                "state": {
+                    "off": "Malŝaltita",
+                    "on": "Ŝaltita",
+                    "bluetooth_input_only": "Nur Bluetooth-enigo"
+                }
+            },
+            "usb_mode_control": {"name": "USB-reĝimo"},
+            "power_trigger_control": {
+                "name": "Ekigilo de ŝaltado",
+                "state": {
+                    "signal": "Signalo",
+                    "12v": "12V",
+                    "off": "Malŝaltita"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Ekigila eligo",
+                "state": {
+                    "follow_power": "Laŭ la ŝaltiteco",
+                    "follow_line_out": "Laŭ la linia eligo"
+                }
+            },
+            "language_control": {
+                "name": "Lingvo de la ekrano",
+                "state": {
+                    "english": "Angla",
+                    "simplified_chinese": "Simpligita ĉina",
+                    "japanese": "Japana",
+                    "traditional_chinese": "Tradicia ĉina"
+                }
+            },
+            "input_option_control": {
+                "name": "Ŝanĝo de enigo",
+                "state": {
+                    "auto_detect": "Aŭtomata detekto",
+                    "manual_selection": "Mana elekto"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF-enigo"},
+            "remote_mute_control": {
+                "name": "Silentigo per teleregilo",
+                "state": {
+                    "device_mute": "Tuta aparato",
+                    "input_based": "Laŭ la enigo"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Funkcio de premo de la turnbutono",
+                "state": {
+                    "input_select": "Elekti enigon",
+                    "output_select": "Elekti eligon",
+                    "home": "Ĉefpaĝo",
+                    "brightness": "Heleco",
+                    "dim_screen": "Malheligi ekranon",
+                    "mute": "Silentigi",
+                    "peq": "PEQ",
+                    "power_trigger": "Ekigilo de ŝaltado",
+                    "pcm_filter": "PCM-filtrilo",
+                    "gain": "Plifortigo",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ludi/paŭzigi",
+                    "previous_track": "Antaŭa trako"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Funkcio de duobla premo de la turnbutono",
+                "state": {
+                    "input_select": "Elekti enigon",
+                    "output_select": "Elekti eligon",
+                    "home": "Ĉefpaĝo",
+                    "brightness": "Heleco",
+                    "dim_screen": "Malheligi ekranon",
+                    "mute": "Silentigi",
+                    "peq": "PEQ",
+                    "power_trigger": "Ekigilo de ŝaltado",
+                    "pcm_filter": "PCM-filtrilo",
+                    "gain": "Plifortigo",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ludi/paŭzigi",
+                    "previous_track": "Antaŭa trako"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Funkcio de la butono A de la teleregilo",
+                "state": {
+                    "input_select": "Elekti enigon",
+                    "output_select": "Elekti eligon",
+                    "home": "Ĉefpaĝo",
+                    "brightness": "Heleco",
+                    "dim_screen": "Malheligi ekranon",
+                    "mute": "Silentigi",
+                    "peq": "PEQ",
+                    "power_trigger": "Ekigilo de ŝaltado",
+                    "pcm_filter": "PCM-filtrilo",
+                    "gain": "Plifortigo",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ludi/paŭzigi",
+                    "previous_track": "Antaŭa trako"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Funkcio de la butono B de la teleregilo",
+                "state": {
+                    "input_select": "Elekti enigon",
+                    "output_select": "Elekti eligon",
+                    "home": "Ĉefpaĝo",
+                    "brightness": "Heleco",
+                    "dim_screen": "Malheligi ekranon",
+                    "mute": "Silentigi",
+                    "peq": "PEQ",
+                    "power_trigger": "Ekigilo de ŝaltado",
+                    "pcm_filter": "PCM-filtrilo",
+                    "gain": "Plifortigo",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ludi/paŭzigi",
+                    "previous_track": "Antaŭa trako"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Regado de la laŭteca memoro",
+                "state": {
+                    "follow_input": "Laŭ la enigo",
+                    "follow_output": "Laŭ la eligo",
+                    "disabled": "Malebligita"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ-memoro",
+                "state": {
+                    "follow_input": "Laŭ la enigo",
+                    "follow_output": "Laŭ la eligo",
+                    "disabled": "Malebligita"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Memoro de crossfeed",
+                "state": {
+                    "follow_input": "Laŭ la enigo",
+                    "follow_output": "Laŭ la eligo",
+                    "disabled": "Malebligita"
+                }
+            },
+            "mode_control": {
+                "name": "Reĝimo de la linia eligo",
+                "state": {
+                    "preamp": "Antaŭamplifilo",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Legi staton"},
+            "reconnect": {"name": "Rekonekti"},
+            "scene_c1": {"name": "Revoki scenon C1"},
+            "scene_c2": {"name": "Revoki scenon C2"},
+            "button_a": {"name": "Premi la butonon A de la teleregilo"},
+            "button_b": {"name": "Premi la butonon B de la teleregilo"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Ŝaltado"},
+            "mute": {"name": "Silentigo"}
+        },
+        "sensor": {
+            "volume": {"name": "Laŭteco"},
+            "headphone_gain": {
+                "name": "Plifortigo de la kapaŭskultiloj",
+                "state": {
+                    "low": "Malalta",
+                    "high": "Alta"
+                }
+            },
+            "volume_raw": {"name": "Laŭteco (kruda)"},
+            "input": {"name": "Enigo"},
+            "input_code_raw": {"name": "Kodo de enigo (kruda)"},
+            "output": {"name": "Eligo"},
+            "output_code_raw": {"name": "Kodo de eligo (kruda)"},
+            "headphone_gain_code_raw": {"name": "Kodo de plifortigo de la kapaŭskultiloj (kruda)"},
+            "volume_step": {"name": "Laŭteca paŝo"},
+            "volume_memory": {
+                "name": "Laŭteca memoro",
+                "state": {
+                    "follow_input": "Laŭ la enigo",
+                    "follow_output": "Laŭ la eligo",
+                    "disabled": "Malebligita"
+                }
+            },
+            "output_mode": {
+                "name": "Eliga reĝimo",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Ebligitaj enigoj",
+                "state": {
+                    "none": "Neniu"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Ebligitaj eligoj",
+                "state": {
+                    "none": "Neniu"
+                }
+            },
+            "enabled_filters": {
+                "name": "Ebligitaj PCM-filtriloj",
+                "state": {
+                    "none": "Neniu"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Ebligitaj PEQ-lokoj",
+                "state": {
+                    "none": "Neniu"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Ebligitaj antaŭagordoj de crossfeed",
+                "state": {
+                    "none": "Neniu"
+                }
+            },
+            "sampling_rate": {"name": "Specimeniga frekvenco"},
+            "peq_boost": {"name": "Maksimuma pliigo de PEQ"},
+            "control_state": {
+                "name": "Stato de la regado",
+                "state": {
+                    "available": "Disponebla",
+                    "disabled": "Malŝaltita en la opcioj",
+                    "no_connection": "Neniu konekto",
+                    "confirming": "Atendas konfirmon",
+                    "standby": "Atendoreĝimo",
+                    "unsupported_firmware": "Neprovita mikroprogramo",
+                    "unsupported_setting": "Nesubtenata agordo"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX ebligita",
+                "state": {
+                    "off": "Malŝaltita",
+                    "on": "Ŝaltita"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth-aŭdio ebligita",
+                "state": {
+                    "off": "Malŝaltita",
+                    "on": "Ŝaltita",
+                    "bluetooth_input_only": "Nur Bluetooth-enigo"
+                }
+            },
+            "balance_raw": {"name": "Balanco (kruda)"},
+            "brightness_type_raw": {
+                "name": "Tipo de heleco",
+                "state": {
+                    "low": "Malalta",
+                    "medium": "Meza",
+                    "high": "Alta"
+                }
+            },
+            "bt_version_raw": {"name": "BT-versio (kruda)"},
+            "convolution_raw": {
+                "name": "Kunfaldo",
+                "state": {
+                    "c1": "C1: Malgranda ĉambro",
+                    "c2": "C2: Studio"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Reĝimo de la memoro de crossfeed",
+                "state": {
+                    "follow_input": "Laŭ la enigo",
+                    "follow_output": "Laŭ la eligo",
+                    "disabled": "Malebligita"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Opcioj de crossfeed (kruda)"},
+            "crossfeed_type_raw": {
+                "name": "Tipo de crossfeed",
+                "state": {
+                    "off": "Malŝaltita",
+                    "c_presets": "Antaŭagordoj C",
+                    "s_presets": "Antaŭagordoj S"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Sentemo de la detekto de kontinua kurento (kruda)"},
+            "dim_screen_timeout_raw": {
+                "name": "Tempolimo de malheligo de la ekrano",
+                "state": {
+                    "never": "Neniam",
+                    "10_seconds": "10 sekundoj",
+                    "30_seconds": "30 sekundoj",
+                    "60_seconds": "60 sekundoj"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Tipo de malheligita ekrano",
+                "state": {
+                    "show_input_only": "Montri nur la enigon",
+                    "completely_off": "Tute malŝaltita"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Ekrana reĝimo",
+                "state": {
+                    "normal": "Normala",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Filtrilo",
+                "state": {
+                    "f_1": "F-1: Minimuma fazo (defaŭlta)",
+                    "f_2": "F-2: Lineara fazo, rapida malkresko, apodiza",
+                    "f_3": "F-3: Lineara fazo, rapida malkresko",
+                    "f_4": "F-4: Lineara fazo, rapida malkresko, malalta ondeto",
+                    "f_5": "F-5: Lineara fazo, malrapida malkresko",
+                    "f_6": "F-6: Minimuma fazo, rapida malkresko",
+                    "f_7": "F-7: Minimuma fazo, malrapida malkresko",
+                    "f_8": "F-8: Minimuma fazo, malrapida malkresko, malalta dispersio"
+                }
+            },
+            "input_option_raw": {
+                "name": "Eniga opcio",
+                "state": {
+                    "auto_detect": "Aŭtomata detekto",
+                    "manual_selection": "Mana elekto"
+                }
+            },
+            "input_options_raw": {"name": "Enigaj opcioj (kruda)"},
+            "language_raw": {
+                "name": "Lingvo",
+                "state": {
+                    "english": "Angla",
+                    "simplified_chinese": "Simpligita ĉina",
+                    "japanese": "Japana",
+                    "traditional_chinese": "Tradicia ĉina"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU-versio (kruda)"},
+            "mode_raw": {"name": "Reĝimo (kruda)"},
+            "multifunction_double_key_raw": {
+                "name": "Duobla premo de la plurfunkcia klavo",
+                "state": {
+                    "input_select": "Elekti enigon",
+                    "output_select": "Elekti eligon",
+                    "home": "Ĉefpaĝo",
+                    "brightness": "Heleco",
+                    "dim_screen": "Malheligi ekranon",
+                    "mute": "Silentigi",
+                    "peq": "PEQ",
+                    "power_trigger": "Ekigilo de ŝaltado",
+                    "pcm_filter": "PCM-filtrilo",
+                    "gain": "Plifortigo",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ludi/paŭzigi",
+                    "previous_track": "Antaŭa trako"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Plurfunkcia klavo",
+                "state": {
+                    "input_select": "Elekti enigon",
+                    "output_select": "Elekti eligon",
+                    "home": "Ĉefpaĝo",
+                    "brightness": "Heleco",
+                    "dim_screen": "Malheligi ekranon",
+                    "mute": "Silentigi",
+                    "peq": "PEQ",
+                    "power_trigger": "Ekigilo de ŝaltado",
+                    "pcm_filter": "PCM-filtrilo",
+                    "gain": "Plifortigo",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ludi/paŭzigi",
+                    "previous_track": "Antaŭa trako"
+                }
+            },
+            "output_options_raw": {"name": "Eligaj opcioj (kruda)"},
+            "pcm_options_raw": {"name": "PCM-opcioj (kruda)"},
+            "peq_memory_mode_raw": {
+                "name": "Reĝimo de la PEQ-memoro",
+                "state": {
+                    "follow_input": "Laŭ la enigo",
+                    "follow_output": "Laŭ la eligo",
+                    "disabled": "Malebligita"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ-opcioj (kruda)"},
+            "polarity_raw": {
+                "name": "Poluseco",
+                "state": {
+                    "normal": "Normala",
+                    "inverted": "Inversigita"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Ekigilo de ŝaltado",
+                "state": {
+                    "signal": "Signalo",
+                    "12v": "12V",
+                    "off": "Malŝaltita"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Funkcio de la klavo A de la teleregilo",
+                "state": {
+                    "input_select": "Elekti enigon",
+                    "output_select": "Elekti eligon",
+                    "home": "Ĉefpaĝo",
+                    "brightness": "Heleco",
+                    "dim_screen": "Malheligi ekranon",
+                    "mute": "Silentigi",
+                    "peq": "PEQ",
+                    "power_trigger": "Ekigilo de ŝaltado",
+                    "pcm_filter": "PCM-filtrilo",
+                    "gain": "Plifortigo",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ludi/paŭzigi",
+                    "previous_track": "Antaŭa trako"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Funkcio de la klavo B de la teleregilo",
+                "state": {
+                    "input_select": "Elekti enigon",
+                    "output_select": "Elekti eligon",
+                    "home": "Ĉefpaĝo",
+                    "brightness": "Heleco",
+                    "dim_screen": "Malheligi ekranon",
+                    "mute": "Silentigi",
+                    "peq": "PEQ",
+                    "power_trigger": "Ekigilo de ŝaltado",
+                    "pcm_filter": "PCM-filtrilo",
+                    "gain": "Plifortigo",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ludi/paŭzigi",
+                    "previous_track": "Antaŭa trako"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Teleregilo ebligita",
+                "state": {
+                    "off": "Malŝaltita",
+                    "on": "Ŝaltita"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Silentigo per teleregilo",
+                "state": {
+                    "device_mute": "Tuta aparato",
+                    "input_based": "Laŭ la enigo"
+                }
+            },
+            "sampling_raw": {"name": "Specimenado (kruda)"},
+            "simple_raw": {
+                "name": "Simpla",
+                "state": {
+                    "s1": "S1: Plibonigita",
+                    "s2": "S2: bs2b-Default",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF-elekto"},
+            "step_raw": {"name": "Paŝo (kruda)"},
+            "theme_raw": {
+                "name": "Etoso",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oranĝa",
+                    "peru": "Peru",
+                    "pea_green": "Pizoverda",
+                    "dark_khaki": "Malhela kakio",
+                    "rosy_brown": "Rozbruna",
+                    "blue": "Blua",
+                    "purple_magic": "Magia purpuro",
+                    "white": "Blanka"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Eliga ekigilo",
+                "state": {
+                    "follow_power": "Laŭ la ŝaltiteco",
+                    "follow_line_out": "Laŭ la linia eligo"
+                }
+            },
+            "usb_mode_raw": {"name": "USB-reĝimo"},
+            "volume_memory_mode_raw": {"name": "Reĝimo de la laŭteca memoro (kruda)"},
+            "vu_display_mode_raw": {
+                "name": "VU-montra reĝimo",
+                "state": {
+                    "all_on": "Ĉio ŝaltita",
+                    "normal_page": "Normala paĝo",
+                    "fft_page": "FFT-paĝo",
+                    "all_off": "Ĉio malŝaltita"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Nivelo de la VU-mezurilo"},
+            "xmos_version_raw": {"name": "XMOS-versio (kruda)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Alia regado jam estas aktiva ({code})"},
+        "active_request": {"message": "Alia peto pri stato jam estas aktiva ({code})"},
+        "active_route_disabled": {"message": "La aktiva vojo estas malebligita: {field}"},
+        "active_transaction": {"message": "Alia transakcio jam estas aktiva ({code})"},
+        "also_cleanup_failed": {"message": "{error}; ne eblis ĝuste fermi la konekton (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Mankantaj aŭ ambiguaj regaj karakterizaĵoj ({code})"},
+        "authorisation_ended": {"message": "La rajtigo por regado finiĝis ({code})"},
+        "balance_step": {"message": "Uzu valorojn en paŝoj de duona decibelo, de -9,5 ĝis 9,5"},
+        "button_changed": {"message": "La funkcio de ĉi tiu butono ŝanĝiĝis"},
+        "c_presets_inactive": {"message": "La antaŭagordoj C ne estas aktivaj"},
+        "characteristic_properties": {"message": "Nesubtenataj ecoj de karakterizaĵo ({code})"},
+        "choice_in_use": {"message": "La uzata elekto ne povas esti malebligita; unue ŝanĝu ĝin"},
+        "choice_in_use_unknown": {"message": "La uzata elekto estas nekonata, do neniu povas esti malebligita"},
+        "cleanup_failed": {"message": "Ne eblis ĝuste fermi la konekton ({code})"},
+        "configure_both_limits": {"message": "Agordu ambaŭ laŭtecajn limojn de la eligoj"},
+        "configure_high_gain_limit": {"message": "Agordu la laŭtecan limon por alta plifortigo de la aktiva eligo"},
+        "configure_limit": {"message": "Agordu la laŭtecan limon de la aktiva eligo"},
+        "configure_output_limit": {"message": "Agordu la laŭtecan limon de {output}"},
+        "control_busy": {"message": "La regado de la aparato ne disponeblas aŭ estas okupata"},
+        "control_cancelled": {"message": "Rega peto nuligita"},
+        "control_expired": {"message": "La peto por regado de la aparato eksvalidiĝis"},
+        "control_in_progress": {"message": "Alia peto por regado de la aparato estas plenumata"},
+        "control_unavailable": {"message": "La regado de la aparato ne disponeblas"},
+        "dac_action": {"message": "Ĉi tiu ago ne estas kontrolita en fiksa DAC-reĝimo"},
+        "dac_configuration": {"message": "Nesubtenata rega agordaro en fiksa DAC-reĝimo"},
+        "dac_input_change": {"message": "Nekontrolita ŝanĝo de enigo en DAC-reĝimo"},
+        "dac_limits": {"message": "La DAC-reĝimo bezonas limon de 0 dB ĉe la liniaj eligoj kaj centritan balancon"},
+        "dac_output": {"message": "Nesubtenata eligo en fiksa DAC-reĝimo"},
+        "dac_output_change": {"message": "Nekontrolita ŝanĝo de eligo en DAC-reĝimo"},
+        "dac_requirements": {"message": "La DAC-reĝimo bezonas enigon USB aŭ OPT, balancitan linian eligon, malaltan plifortigon, paŝojn de 0,5 dB kaj malebligitan laŭtecan memoron"},
+        "dac_setting": {"message": "Ŝanĝo de ĉi tiu agordo en fiksa DAC-reĝimo ne estas kontrolita"},
+        "dac_volume": {"message": "La fiksa DAC-eligo ne havas regadon de laŭteco"},
+        "device_changed": {"message": "La aparato ŝanĝiĝis post la peto"},
+        "device_disconnected": {"message": "Aparato malkonektita ({code})"},
+        "device_unavailable": {"message": "Aparato ne disponeblas ({code})"},
+        "dropped": {"message": "Ne sendita, ĉar la antaŭa ŝanĝo malsukcesis"},
+        "enabled_choices_unknown": {"message": "Nekonataj ebligitaj elektoj"},
+        "entry_stopping": {"message": "La enskribo de la aparato estas haltigata"},
+        "expired_before_sending": {"message": "La peto eksvalidiĝis antaŭ ol ĝi estis sendita, ĉar la konektado daŭris tro longe. Nenio estis ŝanĝita"},
+        "high_gain_routing": {"message": "Ŝanĝo de enigo aŭ eligo kun alta plifortigo kaj laŭteca memoro ne estas kontrolita"},
+        "inconsistent_identity": {"message": "La identeco de la agordita aparato estas nekonsekvenca"},
+        "input_after_dac": {"message": "Post la DAC-reĝimo, aŭtomata ŝanĝo de enigo povus revoki pli laŭtan nivelon"},
+        "input_volume_memory": {"message": "La laŭteca memoro dependas de la enigo, dum la aparato aŭtomate ŝanĝas la enigon, kio povus revoki pli laŭtan nivelon"},
+        "invalid_response": {"message": "Nevalida respondo de la aparato ({code})"},
+        "invalid_volume": {"message": "Nevalida laŭteco"},
+        "keeps_mute": {"message": "Silentigo estis petita"},
+        "last_choice": {"message": "Almenaŭ unu elekto de {entity_id} devas resti ebligita"},
+        "limit_exceeded": {"message": "La petita laŭteco superas la agorditan maksimumon"},
+        "loud_change": {"message": "Ĉi tiu ŝanĝo povas revoki pli laŭtan nivelon: unue silentigu la aparaton, aŭ ŝanĝu en la opcioj de la integriĝo, kiam tiaj ŝanĝoj estas permesataj"},
+        "maybe_still_muted": {"message": "La aparato eble ankoraŭ estas silentigita: {error}"},
+        "missing_address": {"message": "Mankas la adreso de la agordita aparato"},
+        "missing_service": {"message": "Mankas la rega servo ({code})"},
+        "monitoring_failed": {"message": "La daŭra monitorado malsukcesis ({code})"},
+        "mute_blocks_volume": {"message": "Silentigo estis petita, do la laŭteco ne povas ŝanĝiĝi"},
+        "mute_or_standby_requested": {"message": "Silentigo aŭ atendoreĝimo estis petita ({code})"},
+        "mute_requested": {"message": "Silentigo estis petita, do ĉi tiu ŝanĝo ne estis sendita"},
+        "muted_routing": {"message": "Ŝanĝo de enigo aŭ eligo dum silentigo ne estas kontrolita por ĉi tiu agordaro"},
+        "muted_wake": {"message": "Ŝaltado dum silentigo ne estas kontrolita por ĉi tiu agordaro"},
+        "no_choices": {"message": "{entity_id} ne havas elektojn por ebligi; elektu unu el la sensiloj pri ebligitaj enigoj, eligoj, PCM-filtriloj, PEQ-lokoj aŭ antaŭagordoj de crossfeed"},
+        "no_session": {"message": "Neniu preta seanco ({code})"},
+        "operation_cancelled": {"message": "Bluetooth-operacio nuligita ({code})"},
+        "previous_cleanup_failed": {"message": "Ne eblis ĝuste fermi la antaŭan konekton ({code})"},
+        "reconciliation_pending": {"message": "La stato de la aparato ankoraŭ estas kontrolata ({code})"},
+        "response_timeout": {"message": "La aparato ne respondis ĝustatempe ({code})"},
+        "retrieval_active": {"message": "La legado de la stato ankoraŭ estas aktiva ({code})"},
+        "route_disabled": {"message": "La petita vojo estas malebligita"},
+        "route_volume_memory": {"message": "La laŭteco aŭ plifortigo de la celo eble estos revokita el la memoro"},
+        "s_presets_inactive": {"message": "La antaŭagordoj S ne estas aktivaj"},
+        "safety_status_expired": {"message": "La sekureca stato de la regado eksvalidiĝis ({code})"},
+        "session_changed": {"message": "La seanco ŝanĝiĝis ({code})"},
+        "session_ended": {"message": "La Bluetooth-seanco finiĝis ({code})"},
+        "session_lost": {"message": "La komenca seanco perdiĝis ({code})"},
+        "setting_under_mute": {"message": "Ŝanĝo de ĉi tiu agordo dum silentigo ne estas kontrolita"},
+        "standby_requested": {"message": "Ne sendita, ĉar atendoreĝimo estis petita"},
+        "status_deadline": {"message": "La limtempo por la komenca stato estas superita ({code})"},
+        "status_retrieval_active": {"message": "La legado de la stato ankoraŭ estas aktiva"},
+        "stays_muted": {"message": "La aparato restas silentigita: {error}"},
+        "too_many_waiting": {"message": "Tro da ŝanĝoj atendas"},
+        "transaction_failed": {"message": "La Bluetooth-transakcio malsukcesis ({code})"},
+        "transition_not_confirmed": {"message": "Ŝaltado aŭ atendoreĝimo ne konfirmita ({code})"},
+        "unexpected_model": {"message": "Neatendita aparata modelo ({code})"},
+        "unexpected_setting": {"message": "Neatendita rega agordo: {field} (atendita: {expected}, ricevita: {reported})"},
+        "unknown_button_function": {"message": "La funkcio de ĉi tiu butono estas nekonata"},
+        "unknown_choice": {"message": "{entity_id} ne havas la elekton {unknown}; uzu {choices}"},
+        "unknown_level": {"message": "La rezulta nivelo estas nekonata"},
+        "unknown_option": {"message": "{entity_id} ne havas la opcion {option}"},
+        "unknown_routes": {"message": "Nekonataj ebligitaj enigoj aŭ eligoj"},
+        "unknown_setting": {"message": "Nekonata nuna agordo"},
+        "unknown_volume": {"message": "Nekonata laŭteco aŭ laŭteca paŝo"},
+        "unknown_volume_step": {"message": "Nekonata laŭteca paŝo"},
+        "unsupported_request": {"message": "Nesubtenata komando aŭ valoro"},
+        "unsupported_setting": {"message": "Nesubtenata rega agordo: {field}"},
+        "verification_failed": {"message": "La kontrolo de la regado malsukcesis ({code})"},
+        "volume_between_steps": {"message": "La nuna laŭteco estas inter du paŝoj de 1 dB; unue ĝustigu ĝin"},
+        "volume_expired": {"message": "La peto pri laŭteco eksvalidiĝis"},
+        "volume_invalidated": {"message": "La peto pri laŭteco ne plu validas"},
+        "volume_not_numeric": {"message": "La laŭteco devas esti nombro"},
+        "volume_outside_step": {"message": "Laŭteco ekster la intervalo de 1 dB"},
+        "volume_range": {"message": "Uzu valorojn en paŝoj de duona decibelo, de -99 ĝis 0"},
+        "volume_step_mismatch": {"message": "La valoro ne kongruas kun la laŭteca paŝo de la aparato"},
+        "volume_under_mute": {"message": "Ĝustigo de la laŭteco dum silentigo povas reŝalti la sonon de la aparato"},
+        "volume_unmeasured": {"message": "Laŭteco ekster la mezurita intervalo"},
+        "write_capacity": {"message": "Nesufiĉa skriba kapacito ({code})"},
+        "wrong_device": {"message": "La konektita aparato ne kongruas kun la elektita ({code})"}
+    }
+}
