@@ -25,6 +25,7 @@ Describe the purpose and scope. For minor human changes without an issue, set `C
 ## Review
 
 - [ ] Relevant tests, metadata, documentation and dependency pins are consistent.
+- [ ] Changed texts are updated in all languages, and a new meaning has a new key ([translation guide](../docs/translations.md)).
 - [ ] Changes to CI, test requirements and security controls are explained.
 - [ ] The diff contains no private information, credentials or temporary artefacts.
 - [ ] Rebased on current `main`, overlap check re-run, `Files:` and `Interfaces touched:` match the actual diff, and file ownership rules are respected ([file ownership](../docs/agents/parallel-work.md#3-respect-file-ownership)).

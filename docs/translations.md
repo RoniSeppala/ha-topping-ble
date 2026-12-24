@@ -25,6 +25,8 @@ If the English text itself is unclear, [report that](https://github.com/RoniSepp
 
 Each folder has one file per language, named after its code in the [list](#languages), for example `pt-BR.json`. `en.json` is the source.
 
+`tests/unit/test_translations.py` checks that every language is complete: the same keys and placeholders as in English, and no characters that Home Assistant would read as formatting. It cannot see whether a translation still matches a changed English text. A text with a new meaning therefore gets a new key where possible.
+
 If a text is missing, Home Assistant and the cards show it in English. The cards also do this for a text with missing or additional placeholders. They do not use a related language instead: `es-419` needs its own complete file, although `es` exists.
 
 ## Rules

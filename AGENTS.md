@@ -42,6 +42,7 @@ Implementation tasks require explicit maintainer assignment, either directly or 
 - Keep protocol parsing, encoding and device behaviour independent of Home Assistant so they can be tested in isolation.
 - Prefer simple solutions, minimal dependencies, existing repository patterns and small diffs. Add abstractions only for actual requirements.
 - Extend device support only with evidence.
+- A PR that changes a user-facing text updates every language. Give a new meaning a new key ([docs/translations.md](docs/translations.md)).
 
 ## Protocol and hardware safety
 

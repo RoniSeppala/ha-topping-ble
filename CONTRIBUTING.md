@@ -24,6 +24,8 @@ Discuss substantial changes with the project maintainers before implementation. 
 
 Submit focused pull requests that explain the changes and their purpose. Avoid combining unrelated changes or including unrelated improvements. Update relevant documentation and include appropriate tests where applicable.
 
+Every pull request that changes a text of the integration or the cards updates it in all languages, no matter who or what makes the change. Machine translation is fine. Give a text with a new meaning a new key where possible, because the tests find a missing translation, but not an outdated one. The [translation guide](docs/translations.md) has the rules and the glossary. Corrections of a single language are welcome from everybody.
+
 Follow the [development guide](docs/development.md) for environment setup, dependency management and local quality checks. Keep evolving technical documentation in `docs/`.
 
 Several contributors, including AI coding agents, may work at the same time. Each agent implementation task has its own GitHub issue, branch and pull request. The maintainer assigns tasks, and a draft pull request that links the issue (`Closes #N`) makes the assignment visible. Check for existing work before you start. Agents follow the [parallel work rules](docs/agents/parallel-work.md) for assignment, worktrees, publication authority and cleanup.
