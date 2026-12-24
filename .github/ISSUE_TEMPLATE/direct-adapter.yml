@@ -1,0 +1,78 @@
+name: Report on a direct Bluetooth adapter
+description: Tell us whether the integration works with a Bluetooth adapter connected directly to Home Assistant, also if it does
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Thank you for helping. We could only test one direct adapter, so every report helps, whether it works or not.
+
+              If the device changed volume, mute, gain, input or output without a request, disconnect headphones and speakers and use the bug report instead.
+
+              This issue is public. Remove Bluetooth addresses, device names, network details and credentials from everything you attach.
+    - type: dropdown
+      id: result
+      attributes:
+          label: Does it work?
+          options:
+              - "Yes"
+              - Partly, or only sometimes
+              - "No"
+      validations:
+          required: true
+    - type: input
+      id: adapter
+      attributes:
+          label: Bluetooth adapter
+          description: The model of the USB adapter, or the computer if the adapter is built in.
+          placeholder: "Built into a Raspberry Pi 5"
+      validations:
+          required: true
+    - type: dropdown
+      id: installation
+      attributes:
+          label: How is Home Assistant installed?
+          options:
+              - Home Assistant OS
+              - Home Assistant OS in a virtual machine
+              - Container
+              - Other
+      validations:
+          required: true
+    - type: input
+      id: versions
+      attributes:
+          label: Versions of the integration and Home Assistant
+          placeholder: "0.8.0, 2026.12.2"
+      validations:
+          required: true
+    - type: dropdown
+      id: mode
+      attributes:
+          label: Connection mode in the integration options
+          options:
+              - Persistent connection
+              - Fresh connection
+              - Not configured yet
+      validations:
+          required: true
+    - type: dropdown
+      id: proxy
+      attributes:
+          label: Does Home Assistant also have an ESPHome Bluetooth proxy?
+          options:
+              - "No"
+              - "Yes"
+      validations:
+          required: true
+    - type: textarea
+      id: details
+      attributes:
+          label: What did you notice?
+          description: For example, whether setup and control work and how long it has stayed connected. If something does not work, attach the [diagnostics download](https://github.com/RoniSeppala/ha-topping-ble/blob/main/docs/usage.md#diagnostics-download) and any relevant [debug log](https://github.com/RoniSeppala/ha-topping-ble/blob/main/docs/usage.md#diagnostic-logging) lines. Read both before you attach them.
+    - type: checkboxes
+      id: privacy
+      attributes:
+          label: Privacy
+          options:
+              - label: I have removed identifiers, network details and credentials from this report.
+                required: true
