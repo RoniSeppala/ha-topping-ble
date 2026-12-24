@@ -165,7 +165,7 @@ async def press(hass: HomeAssistant, entity_id: str) -> None:
 
 # Entity, option (None for a button), step on the wire and needed settings.
 CASES = [
-    ("volume_memory_mode_control", "Follow input", (376, 0), {}),
+    ("volume_memory_mode_control", "follow_input", (376, 0), {}),
     ("output_control", "LO BAL", (264, 6), {"volume_memory_mode": 1}),
     ("input_control", "OPT", (262, 1), {"volume_memory_mode": 0}),
     ("scene_c1", None, (302, 0), {}),
@@ -317,7 +317,7 @@ async def test_a_failed_step_stops_the_sequence_and_is_never_repeated(
     entity = entity_ids(hass, entry)["volume_memory_mode_control"]
     failed = simulation.clients[-1]
     with pytest.raises(HomeAssistantError, match="may still be muted"):
-        await select(hass, entity, "Follow input")
+        await select(hass, entity, "follow_input")
     assert not entry.runtime_data.control_available
     assert device.sent == sent
     # Only a new status opens control again. Nothing is sent to the device before.
@@ -476,7 +476,7 @@ async def test_a_scene_is_read_after_it_was_applied_completely(
     for key, state in (
         ("input_control", "OPT"),
         ("output_control", "LO BAL"),
-        ("volume_memory_mode_control", "Follow output"),
+        ("volume_memory_mode_control", "follow_output"),
         ("volume", "-55.0"),
     ):
         assert hass.states.is_state(entities[key], state)
@@ -532,11 +532,11 @@ async def test_line_out_mode_needs_a_zero_limit_and_returns(
         device.configure, mode, loud_changes="limits", max_volume_lo_bal=0
     )
     entities = entity_ids(hass, entry)
-    await select(hass, entities["mode_control"], "DAC")
+    await select(hass, entities["mode_control"], "dac")
     assert device.sent == [MUTE, (288, 1), UNMUTE]
-    assert hass.states.is_state(entities["output_mode"], "DAC")
+    assert hass.states.is_state(entities["output_mode"], "dac")
     device.recalled[288] = {"volume": 151}
-    await select(hass, entities["mode_control"], "Preamp")
+    await select(hass, entities["mode_control"], "preamp")
     assert device.sent[3:] == [MUTE, (288, 0), UNMUTE]
     assert hass.states.is_state(entities["volume"], "-75.5")
 
@@ -568,7 +568,7 @@ async def test_the_route_change_after_dac_mode_recalls_a_level(
     device.recalled[change[0]] = {"volume": LOUD}
     entry = await setup_control(device.configure, mode, loud_changes=loud, **LIMITS)
     entities = entity_ids(hass, entry)
-    await select(hass, entities["mode_control"], "Preamp")
+    await select(hass, entities["mode_control"], "preamp")
     await entry.runtime_data.async_set_mute(0)
     await entry.runtime_data.async_set_volume(-76)
     # A reload does not change what the device recalls.
@@ -677,7 +677,7 @@ async def test_line_out_mode_is_refused_without_a_zero_limit(
         device.configure, "fresh", loud_changes="limits", **LIMITS
     )
     with pytest.raises(HomeAssistantError, match="0 dB limit"):
-        await select(hass, entity_ids(hass, entry)["mode_control"], "DAC")
+        await select(hass, entity_ids(hass, entry)["mode_control"], "dac")
     assert device.sent == []
 
 
@@ -751,9 +751,9 @@ async def test_sound_memory_modes_follow_the_rules_of_sound_effects(
         device.events_after = {command: [recalled]}
     else:
         device.changed_after = {command: recalled[1]}
-    await select(hass, entity, "Follow input")
+    await select(hass, entity, "follow_input")
     simulation.clients[-1].expected_setters.append((command, 0))
-    assert hass.states.is_state(entity, "Follow input")
+    assert hass.states.is_state(entity, "follow_input")
     assert entry.runtime_data.control_available
     if command == 392:
         assert entry.runtime_data.data.raw["crossfeed_type"] == 1
@@ -764,7 +764,7 @@ async def test_sound_memory_modes_follow_the_rules_of_sound_effects(
     await entry.runtime_data.async_request_refresh()
     await wait_until(lambda: entry.runtime_data.data.raw["volume"] == 90)
     with pytest.raises(HomeAssistantError, match="maximum"):
-        await select(hass, entity, "Disabled")
+        await select(hass, entity, "disabled")
 
 
 @pytest.mark.usefixtures("without_peq_queries")
@@ -799,7 +799,7 @@ async def test_headphone_output_in_dac_mode_only_offers_the_way_back(
     for key in ("input_control", "output_control", "volume_control", "scene_c1"):
         assert hass.states.is_state(entities[key], "unavailable")
     await entry.runtime_data.async_set_mute(1)
-    await select(hass, entities["mode_control"], "Preamp")
+    await select(hass, entities["mode_control"], "preamp")
     assert device.sent == [MUTE, (288, 0)]
     assert not hass.states.is_state(entities["output_control"], "unavailable")
 
@@ -831,6 +831,6 @@ async def test_the_dialog_offers_the_protected_choice_and_keeps_a_stored_one(
     assert device.sent == []
     with pytest.raises(HomeAssistantError, match="limit"):
         await select(
-            hass, entity_ids(hass, entry)["volume_memory_mode_control"], "Follow input"
+            hass, entity_ids(hass, entry)["volume_memory_mode_control"], "follow_input"
         )
     assert device.sent == []

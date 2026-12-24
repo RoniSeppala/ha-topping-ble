@@ -35,33 +35,33 @@ RECORDED = json.loads(
 )["data"]
 # Labels of the recorded codes, from docs/control-protocol.md.
 RECORDED_LABELS = {
-    "aptx_enable": "On",
-    "audio_bt_enable": "On",
-    "brightness_type": "Medium",
-    "convolution": "C1: Small Room",
-    "crossfeed_memory_mode": "Follow output",
-    "crossfeed_type": "Off",
-    "dim_screen_timeout": "Never",
-    "dim_screen_type": "Show Input Only",
-    "display_mode": "FFT",
-    "filter": "F-1: Minimum Phase (Default)",
-    "input_option": "Manual Selection",
-    "language": "English",
-    "multifunction_double_key": "Brightness",
-    "multifunction_key": "Output Select",
-    "peq_memory_mode": "Follow output",
-    "polarity": "Normal",
-    "power_trigger": "Signal",
-    "remote_a_key_function": "PEQ",
-    "remote_b_key_function": "Dim screen",
-    "remote_enable": "On",
-    "remote_mute": "Device Mute",
-    "simple": "S1: Improved",
+    "aptx_enable": "on",
+    "audio_bt_enable": "on",
+    "brightness_type": "medium",
+    "convolution": "c1",
+    "crossfeed_memory_mode": "follow_output",
+    "crossfeed_type": "off",
+    "dim_screen_timeout": "never",
+    "dim_screen_type": "show_input_only",
+    "display_mode": "fft",
+    "filter": "f_1",
+    "input_option": "manual_selection",
+    "language": "english",
+    "multifunction_double_key": "brightness",
+    "multifunction_key": "output_select",
+    "peq_memory_mode": "follow_output",
+    "polarity": "normal",
+    "power_trigger": "signal",
+    "remote_a_key_function": "peq",
+    "remote_b_key_function": "dim_screen",
+    "remote_enable": "on",
+    "remote_mute": "device_mute",
+    "simple": "s1",
     "spdif_select": "1",
-    "theme": "Blue",
-    "trigger_out": "Follow Power",
+    "theme": "blue",
+    "trigger_out": "follow_power",
     "usb_mode": "UAC 2.0",
-    "vu_display_mode": "All on",
+    "vu_display_mode": "all_on",
     "vu_meter_level": "+4dBu",
 }
 # The numbers behind readable sensors, with the recorded values.
@@ -141,8 +141,8 @@ async def test_raw_sensors_disabled_diagnostic_and_recorded_values(
             assert "code" not in current.attributes
             assert current.name.endswith("(raw)")
     assert state(hass, entities["volume_step"]) == "0.5 dB"
-    assert state(hass, entities["volume_memory"]) == "Follow output"
-    assert state(hass, entities["output_mode"]) == "PRE"
+    assert state(hass, entities["volume_memory"]) == "follow_output"
+    assert state(hass, entities["output_mode"]) == "pre"
     device_name = RECORDED["device_name"]
     assert all(device_name not in state(hass, entity) for entity in entities.values())
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -181,7 +181,7 @@ async def test_code_sensors_are_only_kept_enabled_by_an_upgrade(
                 entity.disabled_by is entity_registry.RegistryEntryDisabler.INTEGRATION
             )
             assert hass.states.get(entity.entity_id) is None
-    for key, value in (("volume", "-73.5"), ("headphone_gain", "Low")):
+    for key, value in (("volume", "-73.5"), ("headphone_gain", "low")):
         assert entities[key].disabled_by is None
         assert entities[key].entity_category is None
         assert state(hass, entities[key]) == value
@@ -195,17 +195,17 @@ async def test_code_sensors_are_only_kept_enabled_by_an_upgrade(
 @pytest.mark.parametrize(
     ("settings", "volume", "gain"),
     [
-        ({"volume": 180, "step": 0, "headphone_gain": 1}, "-90.0", "High"),
-        ({"volume": 90, "step": 1, "headphone_gain": 0}, "-90.0", "Low"),
-        ({"volume": 181, "step": 0}, "-90.5", "Low"),
+        ({"volume": 180, "step": 0, "headphone_gain": 1}, "-90.0", "high"),
+        ({"volume": 90, "step": 1, "headphone_gain": 0}, "-90.0", "low"),
+        ({"volume": 181, "step": 0}, "-90.5", "low"),
         # The loudest and the quietest level, and one step beyond them.
-        ({"volume": 0, "step": 0}, "0.0", "Low"),
-        ({"volume": 198, "step": 0}, "-99.0", "Low"),
-        ({"volume": 199, "step": 0}, "unknown", "Low"),
-        ({"volume": 100, "step": 1}, "unknown", "Low"),
+        ({"volume": 0, "step": 0}, "0.0", "low"),
+        ({"volume": 198, "step": 0}, "-99.0", "low"),
+        ({"volume": 199, "step": 0}, "unknown", "low"),
+        ({"volume": 100, "step": 1}, "unknown", "low"),
         # Without a known step the level is not guessed.
         ({"volume": 100, "step": 2, "headphone_gain": 2}, "unknown", "unknown"),
-        ({"volume": 100, "step": None}, "unknown", "Low"),
+        ({"volume": 100, "step": None}, "unknown", "low"),
     ],
 )
 async def test_volume_and_headphone_gain(
@@ -232,15 +232,15 @@ async def test_volume_and_headphone_gain(
     [
         (
             {"step": 0, "volume_memory_mode": 0, "mode": 0},
-            ("0.5 dB", "Follow input", "PRE"),
+            ("0.5 dB", "follow_input", "pre"),
         ),
         (
             {"step": 1, "volume": 81, "volume_memory_mode": 1, "mode": 0},
-            ("1 dB", "Follow output", "PRE"),
+            ("1 dB", "follow_output", "pre"),
         ),
         (
             {"step": 0, "volume_memory_mode": 2, "mode": 1, "volume": 0},
-            ("0.5 dB", "Disabled", "DAC"),
+            ("0.5 dB", "disabled", "dac"),
         ),
         # Unrecorded codes and invalid types are shown as unknown, not guessed.
         (
@@ -303,8 +303,8 @@ async def test_raw_sensors_missing_or_invalid_values_are_unknown(
     assert invalid is not None
     assert invalid.attributes["code"] is None
     assert state(hass, entities["volume_step"]) == "unknown"
-    assert state(hass, entities["volume_memory"]) == "Follow output"
-    assert state(hass, entities["output_mode"]) == "PRE"
+    assert state(hass, entities["volume_memory"]) == "follow_output"
+    assert state(hass, entities["output_mode"]) == "pre"
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
@@ -429,7 +429,7 @@ async def test_enabled_choices(
     assert entity.entity_category is None
     current = hass.states.get(entity.entity_id)
     assert current is not None
-    expected = "unknown" if enabled is None else ", ".join(enabled) or "None"
+    expected = "unknown" if enabled is None else ", ".join(enabled) or "none"
     assert current.state == expected
     assert current.attributes["enabled"] == enabled
     assert current.attributes["choices"] == CHOICES[key]

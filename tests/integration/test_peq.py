@@ -452,7 +452,7 @@ async def test_a_selected_slot_is_confirmed_with_its_filters(
 @MODES
 @pytest.mark.parametrize(
     "command,key,option",
-    [(378, "peq_memory_mode_control", "Follow input"), (302, "scene_c1", None)],
+    [(378, "peq_memory_mode_control", "follow_input"), (302, "scene_c1", None)],
 )
 async def test_a_recalled_slot_is_read_and_does_not_keep_the_device_muted(
     hass: HomeAssistant,

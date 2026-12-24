@@ -93,86 +93,88 @@ KEY_POWER_TRIGGER = 7
 KEY_GAIN = 9
 KEY_CROSSFEED = 11
 # Functions of the knob and of the two free remote control buttons. The device
-# also reports 15 after a change in its own menu; its label is unknown.
+# also reports 15 after a change in its own menu; its meaning is unknown. Home
+# Assistant translates only options in lower case. The labels of the official app
+# are their English texts in translations/en.json.
 _KEY_FUNCTIONS = {
-    KEY_INPUT: "Input Select",
-    KEY_OUTPUT: "Output Select",
-    2: "Home",
-    3: "Brightness",
-    4: "Dim screen",
-    KEY_MUTE: "Mute",
-    KEY_PEQ: "PEQ",
-    KEY_POWER_TRIGGER: "Power Trigger",
-    8: "PCM Filter",
-    KEY_GAIN: "Gain",
-    KEY_CROSSFEED: "Crossfeed",
-    13: "Play/Pause",
-    14: "Previous Track",
+    KEY_INPUT: "input_select",
+    KEY_OUTPUT: "output_select",
+    2: "home",
+    3: "brightness",
+    4: "dim_screen",
+    KEY_MUTE: "mute",
+    KEY_PEQ: "peq",
+    KEY_POWER_TRIGGER: "power_trigger",
+    8: "pcm_filter",
+    KEY_GAIN: "gain",
+    KEY_CROSSFEED: "crossfeed",
+    13: "play_pause",
+    14: "previous_track",
 }
 
-# Settings that cannot raise the volume, with every value and label of the
-# official app (docs/control-protocol.md, "Setters for the remaining settings").
+# Settings that cannot raise the volume, with every value of the official app
+# (docs/control-protocol.md, "Setters for the remaining settings").
 SETTING_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
-    266: ("audio_bt_enable", {0: "Off", 1: "On", 2: "Bluetooth Input Only"}),
+    266: ("audio_bt_enable", {0: "off", 1: "on", 2: "bluetooth_input_only"}),
     272: ("usb_mode", {0: "UAC 1.0", 1: "UAC 2.0"}),
-    274: ("brightness_type", {0: "Low", 1: "Medium", 2: "High"}),
+    274: ("brightness_type", {0: "low", 1: "medium", 2: "high"}),
     284: (
         "filter",
         {
-            0: "F-1: Minimum Phase (Default)",
-            1: "F-2: Linear Phase Fast Roll-Off Apodizing",
-            2: "F-3: Linear Phase Fast Roll-Off",
-            3: "F-4: Linear Phase Fast Roll-Off Low Ripple",
-            4: "F-5: Linear Phase Slow Roll-Off",
-            5: "F-6: Minimum Phase Fast Roll-Off",
-            6: "F-7: Minimum Phase Slow Roll-Off",
-            7: "F-8: Minimum Phase Slow Roll-Off Low Dispersion",
+            0: "f_1",
+            1: "f_2",
+            2: "f_3",
+            3: "f_4",
+            4: "f_5",
+            5: "f_6",
+            6: "f_7",
+            7: "f_8",
         },
     ),
-    344: ("display_mode", {0: "Normal", 1: "VU", 2: "FFT"}),
+    344: ("display_mode", {0: "normal", 1: "vu", 2: "fft"}),
     346: (
         "theme",
         {
-            0: "Aurora",
-            1: "Orange",
-            2: "Peru",
-            3: "Pea green",
-            4: "Dark khaki",
-            5: "Rosy brown",
-            6: "Blue",
-            7: "Purple magic",
-            8: "White",
+            0: "aurora",
+            1: "orange",
+            2: "peru",
+            3: "pea_green",
+            4: "dark_khaki",
+            5: "rosy_brown",
+            6: "blue",
+            7: "purple_magic",
+            8: "white",
         },
     ),
-    348: ("power_trigger", {0: "Signal", 1: "12V", 2: "Off"}),
+    348: ("power_trigger", {0: "signal", 1: "12v", 2: "off"}),
     356: ("multifunction_key", _KEY_FUNCTIONS),
     358: (
         "language",
         {
-            0: "English",
-            1: "Simplified Chinese",
-            2: "Japanese",
-            3: "Traditional Chinese",
+            0: "english",
+            1: "simplified_chinese",
+            2: "japanese",
+            3: "traditional_chinese",
         },
     ),
-    CMD_INPUT_SWITCHING: ("input_option", {0: "Auto Detect", 1: "Manual Selection"}),
-    368: ("polarity", {0: "Normal", 1: "Inverted"}),
+    CMD_INPUT_SWITCHING: ("input_option", {0: "auto_detect", 1: "manual_selection"}),
+    368: ("polarity", {0: "normal", 1: "inverted"}),
     372: ("vu_meter_level", {0: "+4dBu", 1: "+10dBu"}),
     374: (
         "vu_display_mode",
-        {0: "All on", 1: "Normal page", 2: "FFT page", 3: "All off"},
+        {0: "all_on", 1: "normal_page", 2: "fft_page", 3: "all_off"},
     ),
     380: ("remote_a_key_function", _KEY_FUNCTIONS),
     382: ("remote_b_key_function", _KEY_FUNCTIONS),
     390: ("spdif_select", {0: "1", 1: "2"}),
     403: (
         "dim_screen_timeout",
-        {0: "Never", 10: "10 Seconds", 30: "30 Seconds", 60: "60 Seconds"},
+        {0: "never", 10: "10_seconds", 30: "30_seconds", 60: "60_seconds"},
     ),
-    404: ("dim_screen_type", {0: "Show Input Only", 1: "Completely Off"}),
-    405: ("trigger_out", {0: "Follow Power", 1: "Follow Line Out"}),
+    404: ("dim_screen_type", {0: "show_input_only", 1: "completely_off"}),
+    405: ("trigger_out", {0: "follow_power", 1: "follow_line_out"}),
     406: ("multifunction_double_key", _KEY_FUNCTIONS),
-    CMD_REMOTE_MUTE: ("remote_mute", {0: "Device Mute", 1: "Input-based"}),
+    CMD_REMOTE_MUTE: ("remote_mute", {0: "device_mute", 1: "input_based"}),
 }
 # The same kind of setting with only off and on.
 SETTING_SWITCHES = {CMD_APTX: "aptx_enable", CMD_REMOTE: "remote_enable"}
@@ -182,7 +184,7 @@ _REQUEST_KEYS = dict.fromkeys(SETTING_SWITCHES, "enable")
 
 # Settings that affect loudness and therefore have their own policy.
 LEVEL_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
-    CMD_GAIN: ("headphone_gain", {0: "Low", 1: "High"}),
+    CMD_GAIN: ("headphone_gain", {0: "low", 1: "high"}),
     CMD_STEP: ("step", {0: "0.5 dB", 1: "1 dB"}),
 }
 # Tenths of a decibel: negative is left, positive is right.
@@ -191,22 +193,22 @@ BALANCE_VALUES = range(-95, 96, 5)
 # Sound processing whose effect on loudness cannot be read.
 EFFECT_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
     CMD_PEQ_SLOT: ("peq_index", {slot: f"EQ{slot}" for slot in range(1, 8)}),
-    CMD_CROSSFEED: ("crossfeed_type", {2: "Off", 0: "C presets", 1: "S presets"}),
+    CMD_CROSSFEED: ("crossfeed_type", {2: "off", 0: "c_presets", 1: "s_presets"}),
     CMD_CROSSFEED_CONVOLUTION: (
         "convolution",
-        {0: "C1: Small Room", 1: "C2: Studio"},
+        {0: "c1", 1: "c2"},
     ),
     CMD_CROSSFEED_SIMPLE: (
         "simple",
         {
-            0: "S1: Improved",
-            1: "S2: bs2b-Default",
-            2: "S3: bs2b-ChuMoy",
-            3: "S4: bs2b-JanMeier",
+            0: "s1",
+            1: "s2",
+            2: "s3",
+            3: "s4",
         },
     ),
 }
-# Enabled choices, as a bit mask whose bit number is given for each label. The
+# Enabled choices, as a bit mask whose bit number is given for each name. The
 # app never clears bit 0 of the PEQ and crossfeed masks, which stands for off.
 RANGE_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
     CMD_INPUT_RANGE: ("input_options", INPUT_NAMES),
@@ -218,10 +220,10 @@ RANGE_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
         {1: "C1", 2: "C2", 3: "S1", 4: "S2", 5: "S3", 6: "S4"},
     ),
 }
-_MEMORY_MODES = {0: "Follow input", 1: "Follow output", 2: "Disabled"}
+_MEMORY_MODES = {0: "follow_input", 1: "follow_output", 2: "disabled"}
 # Settings that recall a stored volume, with a safety policy of their own.
 RECALL_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
-    CMD_LINE_OUT: ("mode", {0: "Preamp", 1: "DAC"}),
+    CMD_LINE_OUT: ("mode", {0: "preamp", 1: "dac"}),
     CMD_VOLUME_MEMORY: ("volume_memory_mode", _MEMORY_MODES),
 }
 # Settings that recall stored sound processing, like selecting another PEQ slot.
@@ -229,10 +231,10 @@ MEMORY_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
     CMD_PEQ_MEMORY: ("peq_memory_mode", _MEMORY_MODES),
     CMD_CROSSFEED_MEMORY: ("crossfeed_memory_mode", _MEMORY_MODES),
 }
-# Labels of the official app for settings without a selector.
+# Settings without a selector.
 MONITORED_OPTIONS: dict[str, dict[int, str]] = {
-    "aptx_enable": {0: "Off", 1: "On"},
-    "remote_enable": {0: "Off", 1: "On"},
+    "aptx_enable": {0: "off", 1: "on"},
+    "remote_enable": {0: "off", 1: "on"},
 }
 EFFECT_COMMANDS = (*EFFECT_OPTIONS, *MEMORY_OPTIONS, CMD_PEQ_ENABLE)
 # Reported only by replies and events, never by the full status.

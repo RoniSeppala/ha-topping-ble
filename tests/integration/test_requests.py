@@ -68,7 +68,7 @@ async def hold(
 
 
 CONTROLS: list[tuple[str, int, str, str, int, Callable[..., Any]]] = [
-    ("brightness_type_control", 274, "Medium", "High", HIGH, select),
+    ("brightness_type_control", 274, "medium", "high", HIGH, select),
     ("remote_enable_control", 270, "on", "off", 0, turn),
 ]
 
@@ -137,14 +137,14 @@ async def test_only_the_newest_waiting_value_is_sent(
     first = await hold(device, (274, HIGH), runtime.async_set_setting(274, HIGH))
     second = asyncio.create_task(runtime.async_set_setting(274, MEDIUM))
     await asyncio.sleep(0)
-    assert shown(hass, entity) == ("Medium", True)
+    assert shown(hass, entity) == ("medium", True)
     third = asyncio.create_task(runtime.async_set_setting(274, LOW))
     await asyncio.sleep(0)
-    assert shown(hass, entity) == ("Low", True)
+    assert shown(hass, entity) == ("low", True)
     device.release.set()
     await asyncio.gather(first, second, third)
     assert device.sent == [(274, HIGH), (274, LOW)]
-    assert shown(hass, entity) == ("Low", False)
+    assert shown(hass, entity) == ("low", False)
 
 
 @MODES

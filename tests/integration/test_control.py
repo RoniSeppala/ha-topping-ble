@@ -85,27 +85,27 @@ RANGES = {
     "crossfeed_options": (411, 127),
 }
 SETTING_CASES = [
-    ("brightness_type", 274, "Low", 0),
-    ("filter", 284, "F-8: Minimum Phase Slow Roll-Off Low Dispersion", 7),
-    ("display_mode", 344, "VU", 1),
-    ("theme", 346, "White", 8),
-    ("polarity", 368, "Inverted", 1),
+    ("brightness_type", 274, "low", 0),
+    ("filter", 284, "f_8", 7),
+    ("display_mode", 344, "vu", 1),
+    ("theme", 346, "white", 8),
+    ("polarity", 368, "inverted", 1),
     ("vu_meter_level", 372, "+10dBu", 1),
-    ("vu_display_mode", 374, "All off", 3),
-    ("dim_screen_timeout", 403, "60 Seconds", 60),
-    ("dim_screen_type", 404, "Completely Off", 1),
-    ("audio_bt_enable", 266, "Bluetooth Input Only", 2),
+    ("vu_display_mode", 374, "all_off", 3),
+    ("dim_screen_timeout", 403, "60_seconds", 60),
+    ("dim_screen_type", 404, "completely_off", 1),
+    ("audio_bt_enable", 266, "bluetooth_input_only", 2),
     ("usb_mode", 272, "UAC 1.0", 0),
-    ("power_trigger", 348, "12V", 1),
-    ("trigger_out", 405, "Follow Line Out", 1),
-    ("language", 358, "Traditional Chinese", 3),
-    ("input_option", 362, "Auto Detect", 0),
+    ("power_trigger", 348, "12v", 1),
+    ("trigger_out", 405, "follow_line_out", 1),
+    ("language", 358, "traditional_chinese", 3),
+    ("input_option", 362, "auto_detect", 0),
     ("spdif_select", 390, "2", 1),
-    ("remote_mute", 408, "Input-based", 1),
-    ("multifunction_key", 356, "Previous Track", 14),
-    ("multifunction_double_key", 406, "Input Select", 0),
-    ("remote_a_key_function", 380, "Crossfeed", 11),
-    ("remote_b_key_function", 382, "Play/Pause", 13),
+    ("remote_mute", 408, "input_based", 1),
+    ("multifunction_key", 356, "previous_track", 14),
+    ("multifunction_double_key", 406, "input_select", 0),
+    ("remote_a_key_function", 380, "crossfeed", 11),
+    ("remote_b_key_function", 382, "play_pause", 13),
 ]
 
 
@@ -2419,7 +2419,7 @@ async def test_unexpected_setting_result_stops_control(
     entry = await setup_control(device.configure, mode)
     entity = entity_ids(hass, entry)["display_mode_control"]
     with pytest.raises(HomeAssistantError):
-        await select(hass, entity, "VU")
+        await select(hass, entity, "vu")
     simulation.clients[-1].expected_setters.append((344, 1))
     assert not entry.runtime_data.control_available
     assert hass.states.is_state(entity, "unavailable")
@@ -2703,10 +2703,10 @@ async def test_front_panel_display_changes_update_the_controls(
     entry = await setup_control(device.configure, "persistent")
     entities = entity_ids(hass, entry)
     gatt = simulation.clients[-1]
-    assert hass.states.is_state(entities["display_mode_control"], "FFT")
+    assert hass.states.is_state(entities["display_mode_control"], "fft")
     gatt.emit(event_frame(344, display_mode=0))
     gatt.emit(event_frame(372, vu_meter_level=1))
-    assert hass.states.is_state(entities["display_mode_control"], "Normal")
+    assert hass.states.is_state(entities["display_mode_control"], "normal")
     assert hass.states.is_state(entities["vu_meter_level_control"], "+10dBu")
     # A code without a label is unknown, not guessed.
     gatt.emit(event_frame(344, display_mode=7))
@@ -2754,17 +2754,17 @@ async def test_gain_step_and_balance_are_confirmed(
     assert state is not None
     # The offered maximum leaves room for a 5 dB boost of one channel.
     assert state.attributes["max"] == -85
-    await select(hass, gain, "High")
+    await select(hass, gain, "high")
     await expect(354, 1, volume=180, balance=-50)
     # The high-gain limit is -85 dB: at -90 dB it leaves room for 5 dB, not 5.5 dB.
     with pytest.raises(HomeAssistantError, match="maximum"):
         await set_balance(hass, balance, 5.5)
-    await select(hass, gain, "Low")
+    await select(hass, gain, "low")
     await expect(354, 0, volume=180)
     await set_balance(hass, balance, 0)
     await expect(350, 0, volume=180)
     # Repeating the current values writes nothing.
-    await select(hass, gain, "Low")
+    await select(hass, gain, "low")
     await select(hass, step, "0.5 dB")
     await set_balance(hass, balance, 0)
     assert entry.runtime_data.control_available
@@ -2787,7 +2787,7 @@ async def test_gain_and_balance_without_a_limit_write_nothing(
     entry = await setup_control(device.configure, mode)
     entities = entity_ids(hass, entry)
     with pytest.raises(HomeAssistantError, match="high-gain volume limit"):
-        await select(hass, entities["headphone_gain_control"], "High")
+        await select(hass, entities["headphone_gain_control"], "high")
     with pytest.raises(HomeAssistantError, match="volume limit"):
         await set_balance(hass, entities["balance_control"], 0.5)
     for client in simulation.clients:
@@ -2800,10 +2800,10 @@ async def test_gain_and_balance_without_a_limit_write_nothing(
     [
         ("step_keeps_raw", "step_control", "1 dB", (370, 1)),
         ("ignored_setting", "step_control", "1 dB", (370, 1)),
-        ("setting_changes_volume", "headphone_gain_control", "High", (354, 1)),
-        ("setting_unmutes_or_mutes", "headphone_gain_control", "High", (354, 1)),
+        ("setting_changes_volume", "headphone_gain_control", "high", (354, 1)),
+        ("setting_unmutes_or_mutes", "headphone_gain_control", "high", (354, 1)),
         # Only a step change is known to cause an unsolicited status.
-        ("unsolicited_status", "headphone_gain_control", "High", (354, 1)),
+        ("unsolicited_status", "headphone_gain_control", "high", (354, 1)),
     ],
 )
 async def test_unexpected_level_setting_result_stops_control(
@@ -2968,11 +2968,11 @@ async def test_peq_and_crossfeed_changes_are_confirmed(
     simulation.clients[-1].expected_setters.append((336, 1))
     assert hass.states.is_state(peq, "on" if known else "unknown")
     for entity, option, field, command, value in (
-        ("crossfeed_type_control", "S presets", "crossfeed_type", 396, 1),
-        ("simple_control", "S4: bs2b-JanMeier", "simple", 400, 3),
-        ("crossfeed_type_control", "C presets", "crossfeed_type", 396, 0),
-        ("convolution_control", "C2: Studio", "convolution", 398, 1),
-        ("crossfeed_type_control", "Off", "crossfeed_type", 396, 2),
+        ("crossfeed_type_control", "s_presets", "crossfeed_type", 396, 1),
+        ("simple_control", "s4", "simple", 400, 3),
+        ("crossfeed_type_control", "c_presets", "crossfeed_type", 396, 0),
+        ("convolution_control", "c2", "convolution", 398, 1),
+        ("crossfeed_type_control", "off", "crossfeed_type", 396, 2),
     ):
         await select(hass, entities[entity], option)
         simulation.clients[-1].expected_setters.append((command, value))
@@ -3106,7 +3106,7 @@ async def test_routing_accepts_recalled_peq_and_crossfeed(
     await select(hass, entities["output_control"], "LO BAL")
     simulation.clients[-1].expected_setters.append((264, 6))
     assert entry.runtime_data.control_available
-    assert hass.states.is_state(entities["crossfeed_type_control"], "S presets")
+    assert hass.states.is_state(entities["crossfeed_type_control"], "s_presets")
 
 
 async def test_fresh_step_change_leaves_nothing_for_the_next_connection(
