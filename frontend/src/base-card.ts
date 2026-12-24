@@ -14,7 +14,7 @@ import {
     withValue,
 } from "./entities";
 import { describeNotice } from "./notice";
-import { formatDb, text } from "./text";
+import { DEFAULT_NAME, formatDb, onTextChange, text, useLanguage } from "./text";
 import type { CardConfig, ConfigForm, GridOptions, HassEntity, HomeAssistant } from "./types";
 import { type Value, findOption } from "./values";
 import { type VolumeRange, clampLevel, parseLevel, readStep, readVolume, stepTarget } from "./volume";
@@ -66,6 +66,7 @@ export abstract class BaseCard extends LitElement {
     /** After a cancelled drag, ignore the slider until the next gesture. */
     private _ignoreSlider = false;
     private _releaseTimer: ReturnType<typeof setTimeout> | undefined;
+    private _stopTexts: (() => void) | undefined;
 
     static getConfigForm(): ConfigForm {
         return {
@@ -82,6 +83,7 @@ export abstract class BaseCard extends LitElement {
     }
 
     static getStubConfig(hass: HomeAssistant): Partial<CardConfig> {
+        useLanguage(hass.locale?.language);
         const deviceId = findDevice(hass.entities);
         return deviceId ? { device_id: deviceId } : {};
     }
@@ -124,6 +126,9 @@ export abstract class BaseCard extends LitElement {
         const old = this._hass;
         const wasLive = this._isLive();
         this._hass = hass;
+        if (hass) {
+            useLanguage(hass.locale?.language);
+        }
         if (hass?.connected === false) {
             this._staleStates = hass.states;
         } else if (hass?.states !== this._staleStates) {
@@ -147,8 +152,16 @@ export abstract class BaseCard extends LitElement {
         this.requestUpdate();
     }
 
+    override connectedCallback(): void {
+        super.connectedCallback();
+        this._stopTexts = onTextChange(() => this.requestUpdate());
+        // The texts can have changed while the card was not shown.
+        this.requestUpdate();
+    }
+
     override disconnectedCallback(): void {
         super.disconnectedCallback();
+        this._stopTexts?.();
         this._forgetVolume();
     }
 
@@ -397,7 +410,7 @@ export abstract class BaseCard extends LitElement {
             return nothing;
         }
         const device = config.device_id ? hass.devices[config.device_id] : undefined;
-        const name = config.name || device?.name_by_user || device?.name || text.defaultName;
+        const name = config.name || device?.name_by_user || device?.name || DEFAULT_NAME;
         if (Object.keys(this._ids).length === 0) {
             return html`<ha-card>
                 <div class="content">

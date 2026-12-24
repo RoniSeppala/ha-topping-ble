@@ -139,6 +139,7 @@ describe("committed bundle", () => {
         expect(end).toBeGreaterThan(0);
         const code = bundle.slice(bundle.indexOf("\n") + 1, end);
         expect(code).toContain("topping-ble-card");
-        expect(code).not.toMatch(/\bimport\b|\bfrom\s*["'`]/);
+        // import.meta is only the address of the bundle, next to which the texts are.
+        expect(code).not.toMatch(/\bimport\b(?!\.meta\.url\b)|\bfrom\s*["'`]/);
     });
 });

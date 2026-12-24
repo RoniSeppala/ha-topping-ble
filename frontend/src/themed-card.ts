@@ -6,7 +6,7 @@ import { live } from "lit/directives/live.js";
 import { BaseCard, openWithKey, selectOptions, switchEntity } from "./base-card";
 import { CROSSFEED_PRESETS, type CrossfeedKind, OFF } from "./crossfeed";
 import { BASIC_ROLES, type EntityRole, isPending, withValue } from "./entities";
-import { text } from "./text";
+import { fill, text } from "./text";
 import { themedStyles } from "./themed-styles";
 import type { CardConfig, ConfigForm, HassEntity } from "./types";
 import { PEQ_SLOTS, type Value, choiceName, findOption, isValue, routeIcon } from "./values";
@@ -337,7 +337,7 @@ export abstract class ThemedCard extends BaseCard {
         const own = this._config?.peq_names;
         return this._renderEntityList("peqSlotControl", label, "enabledPeqSlots", (slot) => {
             const name = own?.[slot]?.trim();
-            return name ? text.peqName(name, slot) : this._format("peqSlotControl", slot);
+            return name ? fill(text.peqName, { name, slot }) : this._format("peqSlotControl", slot);
         });
     }
 

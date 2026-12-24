@@ -92,7 +92,7 @@ Tests use the official plugin's temporary Home Assistant configuration directory
 | `tests/integration/test_status_sensors.py` | Labelled, sampling rate and raw read-only status sensors, unknown and invalid values, disabled-by-default diagnostics |
 | `tests/integration/test_control.py` | Opt-in power, volume, mute, input, output, display, filter and polarity controls, coalescing, write audit, expiry, read-only recovery after uncertain control |
 | `tests/integration/test_enabled_choices.py` | The action that sets the enabled choices of a range: exact masks, refusals, waiting and recovery |
-| `tests/integration/test_frontend.py` | Serving and loading the dashboard card, also without a reachable device |
+| `tests/integration/test_frontend.py` | Serving and loading the dashboard card and its texts, also without a reachable device |
 | `tests/integration/test_queue.py` | Changes requested while another one is running: order, replacement, cancellation, mute, standby, limits |
 | `tests/integration/test_diagnostics.py` | Configuration-entry diagnostics download, identifier redaction, unavailable states, zero-I/O and lock-free guarantees |
 
@@ -110,6 +110,8 @@ npm test
 ```
 
 The build writes `custom_components/topping_ble/frontend/topping-ble-card.js`, one minified ES module that contains Lit. The licence of Lit is next to it in `LICENSE-lit.txt`. The bundle is committed because the Marketplace installs the repository files as they are. Never edit it by hand: rebuild it after every change to the source or dependencies, and commit both together. CI rebuilds it and fails if the result differs. The tests also read the committed bundle, so build before you test.
+
+The texts of the cards are in `custom_components/topping_ble/frontend/translations/`, one JSON file per language. `en.json` is the source and part of the bundle, so rebuild after changing it. The card loads the file of the user's language when it is needed, and shows the English text for everything that is missing or unusable. Values are put into placeholders such as `{name}`, which every language has to keep. Read `text` when something is rendered, never when a module is loaded, because the language can change later.
 
 Every direct dependency in `frontend/package.json` has an exact version, and `frontend/package-lock.json` records the complete resolution. For an approved upgrade, check the version against its upstream source, edit `package.json`, run `npm install --ignore-scripts` with the npm version that comes with the selected Node.js, and rebuild. Never edit the lockfile by hand. No dependency needs its installation script, so leave them disabled.
 

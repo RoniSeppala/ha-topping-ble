@@ -11,7 +11,7 @@ import {
     renderSwitch,
     withPeqNames,
 } from "./themed-card";
-import { text } from "./text";
+import { fill, text } from "./text";
 import type { CardConfig, ConfigForm, GridOptions } from "./types";
 import { choiceName, isValue } from "./values";
 import { type VolumeRange, clampLevel, stepTarget } from "./volume";
@@ -430,7 +430,7 @@ export class ToppingBleExpandedCard extends ThemedCard {
             <ha-icon icon="mdi:brightness-6" aria-hidden="true"></ha-icon>
             <div class="titles">
                 <div class="panel-label">${text.display}</div>
-                ${theme ? html`<div class="subtitle">${text.theme(this._format("themeControl", theme))}</div>` : nothing}
+                ${theme ? html`<div class="subtitle">${fill(text.theme, { name: this._format("themeControl", theme) })}</div>` : nothing}
             </div>
             ${this._renderChoices(
                 "segments",

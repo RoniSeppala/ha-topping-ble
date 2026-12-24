@@ -102,7 +102,8 @@ export const themedStyles = css`
         align-items: center;
         box-sizing: border-box;
         max-width: 100%;
-        padding: 0 10px 0 8px;
+        padding-block: 0;
+        padding-inline: 8px 10px;
         border-radius: 10px;
         background: var(--surface);
         color: var(--text-secondary);
@@ -392,7 +393,8 @@ export const themedStyles = css`
         width: 100%;
         min-width: 0;
         height: 38px;
-        padding: 0 30px 0 12px;
+        padding-block: 0;
+        padding-inline: 12px 30px;
         border: 1px solid var(--line);
         border-radius: 10px;
         appearance: none;
@@ -406,6 +408,13 @@ export const themedStyles = css`
         font: inherit;
         text-overflow: ellipsis;
         cursor: pointer;
+    }
+
+    select:dir(rtl) {
+        background-position:
+            12px 16px,
+            17px 16px,
+            0 0;
     }
 
     select:disabled {
@@ -614,6 +623,8 @@ export const themedStyles = css`
     }
 
     .curve {
+        /* Frequencies rise from left to right in every language. */
+        direction: ltr;
         position: relative;
         margin: 0;
         padding: 6px 8px 4px;
@@ -694,7 +705,8 @@ export const themedStyles = css`
 
     .chip {
         height: 34px;
-        padding: 0 14px 0 10px;
+        padding-block: 0;
+        padding-inline: 10px 14px;
         border-radius: 17px;
         background: var(--surface);
         font-size: 13px;
@@ -827,7 +839,8 @@ export const themedStyles = css`
     }
 
     .step.muteControl {
-        padding: 0 18px 0 14px;
+        padding-block: 0;
+        padding-inline: 14px 18px;
         font-size: 13px;
         letter-spacing: 0.04em;
         text-transform: uppercase;

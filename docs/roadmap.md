@@ -163,6 +163,7 @@ Decide first:
 - v0.7.0 [accepted on the physical device](verification.md#v070-acceptance-sessions) in both connection modes, through a Windows PC and through an ESPHome proxy.
 - Native Bluetooth adapter test (1.26, [#155](https://github.com/RoniSeppala/ha-topping-ble/issues/155)): it [did not work](verification.md#native-adapter-session-v070) through the GATT client of BlueZ, and the causes are known.
 - Bluetooth adapters connected directly (1.27, [#164](https://github.com/RoniSeppala/ha-topping-ble/issues/164)): [supported](verification.md#local-adapter-session-v080) without the GATT client of BlueZ, tested with one adapter.
+- The cards load their texts in the language of the user ([#175](https://github.com/RoniSeppala/ha-topping-ble/issues/175), [PR 191](https://github.com/RoniSeppala/ha-topping-ble/pull/191)). The languages follow in [Phase 4](#phase-4-polish-before-10).
 - Pictures of all cards in the README and on a [separate page](cards.md).
 - Setup error and troubleshooting for a DAC that does not answer after it was without power ([#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158)).
 - Agents clean up on their own when a task is done, and report it afterwards ([PR 169](https://github.com/RoniSeppala/ha-topping-ble/pull/169)).

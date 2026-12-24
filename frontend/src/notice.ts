@@ -1,7 +1,7 @@
 /** Explains in plain language why something cannot be controlled. */
 
 import { type EntityRole, withValue } from "./entities";
-import { text } from "./text";
+import { fill, text } from "./text";
 import type { HassEntity } from "./types";
 import { isValue } from "./values";
 import { readVolume } from "./volume";
@@ -22,7 +22,7 @@ export function describeNotice(
     if (controlState && code !== "available") {
         const detail = controlState.attributes["detail"];
         if (code === "unsupported_setting" && typeof detail === "string" && detail) {
-            return text.unsupportedSetting(detail);
+            return fill(text.unsupportedSetting, { detail });
         }
         return Object.hasOwn(text.controlState, code ?? "")
             ? text.controlState[code ?? ""]

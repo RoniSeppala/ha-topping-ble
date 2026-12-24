@@ -1,111 +1,116 @@
-/** Every text that the card shows or announces, in British English. */
+/**
+ * Every text that the cards show or announce. English is built in. The other languages
+ * are files next to the card, and the one of the user is loaded when it is needed.
+ */
 
-export const text = {
-    defaultName: "TOPPING DX5 II",
-    unknown: "Unknown",
-    unconfirmed: "Waiting for confirmation",
+import english from "../../custom_components/topping_ble/frontend/translations/en.json";
 
-    power: "Power",
-    powerOn: "On",
-    powerOff: "Standby",
+interface Texts {
+    [key: string]: string | Texts;
+}
 
-    volume: "Volume",
-    volumeUp: "Increase volume",
-    volumeDown: "Decrease volume",
-
-    mute: "Mute",
-    muted: "Muted",
-    muteUnknown: "Mute: Unknown",
-
-    input: "Input",
-    output: "Output",
-
-    card: { name: "TOPPING BLE", description: "Controls a TOPPING DX5 II." },
-    compactCard: {
-        name: "TOPPING BLE compact",
-        description: "Power, volume, input and output in little space.",
-    },
-    mediumCard: {
-        name: "TOPPING BLE medium",
-        description: "Adds the PEQ with its curve, high gain and crossfeed.",
-    },
-    expandedCard: {
-        name: "TOPPING BLE expanded",
-        description: "A full control panel with a volume dial, sound and display settings.",
-    },
-
-    subtitle: "DAC & Headphone Amp",
-    online: "Online",
-    offline: "Not connected",
-    preamp: "Preamp",
-    dacMode: "DAC mode",
-    unavailable: "Unavailable",
-
-    tuning: "Audio tuning",
-    sound: "Sound & DSP",
-    peq: "PEQ",
-    peqProfile: "PEQ profile",
-    preset: "Preset",
-    on: "On",
-    off: "Off",
-    curve: "Calculated PEQ curve",
-    curveOf: (highest: string, lowest: string) =>
-        `Calculated PEQ curve, between ${lowest} and ${highest}`,
-    left: "Left",
-    right: "Right",
-    gain: "Gain",
-    highGain: "High gain",
-    crossfeed: "Crossfeed",
-    filter: "PCM filter",
-    display: "Display",
-    theme: (name: string) => `${name} theme`,
-    brightness: "Display brightness",
-    peqName: (name: string, slot: string) => `${name} (${slot})`,
-    peqNames: "Names of the PEQ slots",
-
-    choices: "Choices on the device",
-    choicesHint:
-        "Only the marked choices are offered on this card, and by the knob and the remote control.",
-    choiceInUse: "This choice is in use, so it cannot be turned off",
-    choiceGroups: {
-        enabledInputs: "Inputs",
-        enabledOutputs: "Outputs",
-        enabledPeqSlots: "PEQ slots",
-        enabledFilters: "PCM filters",
-        enabledCrossfeed: "Crossfeed presets",
-    },
-
-    form: { device_id: "Device", name: "Name" } as Record<string, string>,
-
-    hint: {
-        noDevice: "Select a TOPPING device in the settings of this card.",
-        notFound: "The selected device was not found, or it has no TOPPING BLE entities.",
-    },
-
-    notice: {
-        disconnected: "There is no connection to Home Assistant. The values can be out of date.",
-        unreachable: "Monitoring is turned off, or the device cannot be reached.",
-        muted: "The volume cannot be changed while the device is muted.",
-        fixedVolume: "The volume is fixed, because the line out mode is DAC.",
-        noLimit:
-            "The volume can only be turned down until you set a maximum volume in the options of TOPPING BLE.",
-        unavailable: "Some controls are not available at the moment.",
-        unknownState: "The device cannot be controlled at the moment.",
-    },
-
+type English = Omit<typeof english, "form" | "controlState"> & {
+    form: Record<string, string>;
     /** Reasons by the code of the Control state sensor. */
-    controlState: {
-        disabled: "To control the device, turn on “Device control” in the options of TOPPING BLE.",
-        no_connection: "There is no connection to the device.",
-        confirming: "Waiting for the device to confirm a change.",
-        standby: "The device is in standby. Turn it on to use the other controls.",
-        unsupported_firmware: "Control has not been tested with the firmware of this device, so it stays off.",
-        unsupported_setting: "Control is not supported with the present settings of the device.",
-    } as Record<string, string>,
-
-    unsupportedSetting: (detail: string) =>
-        `Control is not supported with the present settings of the device: ${detail}`,
+    controlState: Record<string, string>;
 };
+
+/** The name of a device without one. Names are the same in every language. */
+export const DEFAULT_NAME = "TOPPING DX5 II";
+
+/** The texts in the present language. Read them when they are shown, never before. */
+export const text: English = translate(english, undefined);
+
+/** The address that this module was loaded from. */
+const CARD = new URL(import.meta.url);
+
+/** How long to wait before a file that could not be loaded is requested again. */
+const RETRY_MS = 30_000;
+
+let wanted = "en";
+let retryAt = Infinity;
+let newestRequest = 0;
+const listeners = new Set<() => void>();
+
+/** Call a function after every change of the texts. Returns how to stop that. */
+export function onTextChange(listener: () => void): () => void {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+}
+
+/** Change the texts to a language of Home Assistant, unless that has happened already. */
+export function useLanguage(language: string | undefined): void {
+    // The language becomes part of an address.
+    const tag = language && /^[a-z]+(-[a-z0-9]+)*$/i.test(language) ? language : "en";
+    if (tag === wanted && Date.now() < retryAt) {
+        return;
+    }
+    wanted = tag;
+    retryAt = Infinity;
+    void loadTexts(tag);
+}
+
+async function loadTexts(tag: string): Promise<void> {
+    const request = ++newestRequest;
+    let translation: unknown;
+    let failed = false;
+    if (tag !== "en") {
+        try {
+            // With the version of the card, so that an update also loads new texts.
+            const response = await fetch(new URL(`translations/${tag}.json${CARD.search}`, CARD));
+            if (response.ok) {
+                translation = await response.json();
+            } else {
+                // A missing file stays missing until the next update.
+                failed = response.status !== 404;
+            }
+        } catch {
+            failed = true;
+        }
+    }
+    // The language can have changed again in the meantime, even back to this one.
+    if (request !== newestRequest) {
+        return;
+    }
+    retryAt = failed ? Date.now() + RETRY_MS : Infinity;
+    Object.assign(text, translate(english, translation));
+    for (const listener of listeners) {
+        listener();
+    }
+}
+
+/** The English texts, replaced by every usable text of a translation. */
+function translate<T extends object>(base: T, translation: unknown): T {
+    return Object.fromEntries(
+        Object.entries(base).map(([key, value]) => {
+            const own = isTexts(translation) && Object.hasOwn(translation, key) ? translation[key] : undefined;
+            if (typeof value !== "string") {
+                return [key, translate(value, own)];
+            }
+            return [key, isUsable(own, value) ? own : value];
+        }),
+    ) as T;
+}
+
+function isTexts(value: unknown): value is Texts {
+    return typeof value === "object" && value !== null;
+}
+
+/** A text without a value that belongs in it would hide something. */
+function isUsable(own: unknown, base: string): own is string {
+    return typeof own === "string" && own.trim() !== "" && placeholders(own) === placeholders(base);
+}
+
+function placeholders(template: string): string {
+    return [...new Set(template.match(/\{\w+\}/g))].sort().join();
+}
+
+/** Put values into a text. The result is only text, so it is never read as HTML. */
+export function fill(template: string, values: Record<string, string>): string {
+    return template.replace(/\{(\w+)\}/g, (placeholder, key: string) =>
+        Object.hasOwn(values, key) ? (values[key] as string) : placeholder,
+    );
+}
 
 /** Format a level in decibels, with a real minus sign. */
 export function formatDb(value: number, step: number | undefined, language?: string): string {
