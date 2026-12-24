@@ -584,6 +584,30 @@ async def test_unanswered_queries_make_the_slot_unknown(
     assert hass.states.is_state(entities["peq_boost"], "0.0")
 
 
+async def test_names_are_dropped_when_the_device_is_not_asked_any_more(
+    hass: HomeAssistant, setup_control: SetupControl
+) -> None:
+    device = PeqDevice()
+    entry = await setup_control(device.configure, "fresh")
+    boost = entity_ids(hass, entry)["peq_boost"]
+    await known_slot(entry, 1)
+
+    def has_names() -> bool:
+        state = hass.states.get(boost)
+        assert state is not None
+        return "names" in state.attributes
+
+    device.answer = False
+    # The names are kept while the integration still asks.
+    for expected in (True, True, False):
+        await entry.runtime_data.async_refresh()
+        assert has_names() is expected
+    queries = device.queries
+    await entry.runtime_data.async_refresh()
+    assert device.queries == queries
+    assert not has_names()
+
+
 @MODES
 async def test_a_slot_recalled_late_is_read_after_it_took_effect(
     hass: HomeAssistant, mode: str, setup_control: SetupControl

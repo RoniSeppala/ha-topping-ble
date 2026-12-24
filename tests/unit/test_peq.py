@@ -237,6 +237,13 @@ def test_boost_is_an_upper_bound_of_the_filter_response() -> None:
         # Marks, embeddings, overrides and isolates that change the direction.
         ("a\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202eb", "ab"),
         ("a\u2066\u2067\u2068\u2069b", "ab"),
+        # Joiners, which Persian and combined emoji need between two characters.
+        ("\u0645\u06cc\u200c\u062e\u0648", "\u0645\u06cc\u200c\u062e\u0648"),
+        ("👩\u200d🚀", "👩\u200d🚀"),
+        ("\u200da\u200c \u200d b\u200c", "a b"),
+        ("a\u200c\u202e\u200d\u200cb", "a\u200cb"),
+        ("\u200c\u200d", None),
+        ("x" * 63 + "\u200dy", "x" * 63),
         # Half of a pair, which cannot be encoded.
         ("a\ud800b", "ab"),
         ("x" * 64, "x" * 64),

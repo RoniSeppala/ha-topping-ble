@@ -169,4 +169,5 @@ Decide first:
 - Persistent mode recovers from an unexpected internal error without a reload ([#170](https://github.com/RoniSeppala/ha-topping-ble/issues/170), simulated, [PR 184](https://github.com/RoniSeppala/ha-topping-ble/pull/184)).
 - Translatable options, states and error messages ([#174](https://github.com/RoniSeppala/ha-topping-ble/issues/174), [PR 187](https://github.com/RoniSeppala/ha-topping-ble/pull/187); [#176](https://github.com/RoniSeppala/ha-topping-ble/issues/176), [PR 190](https://github.com/RoniSeppala/ha-topping-ble/pull/190)).
 - Report form for Bluetooth adapters connected directly, and the [settled decisions](#settled-decisions) ([PR 186](https://github.com/RoniSeppala/ha-topping-ble/pull/186)).
+- Names of the PEQ profiles disappear when they can be outdated, and keep the characters that join letters and emoji ([#206](https://github.com/RoniSeppala/ha-topping-ble/issues/206), simulated).
 - Preview releases up to v0.7.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
