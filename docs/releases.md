@@ -7,12 +7,12 @@ Policy: [CONTRIBUTING.md](../CONTRIBUTING.md#release-policy). [GitHub Releases](
 | Step | Who |
 | --- | --- |
 | Recommend version and release type, with reasons, and name everything that was [not tested](#features-that-were-not-tested) | Agent |
-| Decide timing, version and type, and allow or refuse each untested feature | Maintainer |
+| Decide content, timing, version and type, and allow or refuse each untested feature | Maintainer |
 | Prepare the release PR (versions, lockfile, notes) | Agent |
 | Review and merge the release PR | Maintainer |
 | Verify the merged commit and create the draft | Agent |
 | Review the evidence and publish or promote | Maintainer |
-| Verify the public release | Agent |
+| Verify the public release, close its milestone and prepare the next one | Agent |
 
 Physical hardware testing needs the maintainer's supervision (see [hardware-testing.md](hardware-testing.md)). Report physical and simulated results separately.
 
@@ -35,18 +35,20 @@ An unchanged preview can be promoted to a regular release once those extra check
 2. **Look for another way first:** a test in the maintainer's own Home Assistant, a report from a user, or leaving the feature for a later release. If it has to be released to be tested, prefer a pre-release.
 3. **Test what is possible.** Simulated tests are always required, and a supervised test with the real device wherever it can be done. A missing test in a real Home Assistant is no reason to skip the others.
 4. **Ask for permission.** Name each feature, what was tested instead, what could go wrong and the release type. Permission is valid only for the features, version and release type that it names. Merging a pull request, or an earlier exception, is not permission.
-5. **Record it** in [untested.md](untested.md), the one list of everything that was not tested there, and in the release pull request.
+5. **Record it** in the pull request of the feature. The release pull request adds it to [untested.md](untested.md#keeping-the-list), the one list of everything that was not tested there.
 6. **Tell the users** in the [release notes](#release-notes), and in the README if they would run into it. Ask for reports.
 
 Without permission, leave the feature out of the release. An exception never changes the safety rules in [AGENTS.md](../AGENTS.md#hard-rules-never-break) and [CONTRIBUTING.md](../CONTRIBUTING.md#hardware-safety): a command that was never verified on the device is not released, and hardware tests stay supervised.
 
 ## Prepare the release
 
-1. Review published releases, tags and `main`. Compare the changes with [untested.md](untested.md) and add what is missing. Recommend a version and release type ([Semantic Versioning](https://semver.org/), see the policy), and ask for the permissions that are still missing.
-2. After the maintainer agrees, branch from `main`. Set the same numeric version in `custom_components/topping_ble/manifest.json` and `pyproject.toml`. Run `uv lock` and check the `uv.lock` diff changes only the project version. Check the Marketplace metadata and user documentation against the actual candidate.
-3. Write the release notes from the actual source, tests and recorded hardware results.
-4. Run the checks in [development.md](development.md), review the full diff, open the release PR and monitor CI.
-5. After the maintainer merges, take the full SHA of the merge commit on `main`. Confirm `CI required` passed for that exact commit, and review its advisory dependency audit. If anything needs changing, make a new PR.
+1. Check the [milestone](agents/parallel-work.md#milestones) of the release. Create it if it is missing, for example for a patch release. The maintainer decides about each issue that is still open, apart from the one for the release itself: finish it first, or move it to another milestone. Add closed issues that are missing.
+2. Review published releases, tags and `main`. Go through the descriptions of all pull requests since the last release, and add everything that was not tested to [untested.md](untested.md). Recommend a version and release type ([Semantic Versioning](https://semver.org/), see the policy), and ask for the permissions that are still missing.
+3. After the maintainer agrees, branch from `main`. Set the same numeric version in `custom_components/topping_ble/manifest.json` and `pyproject.toml`. Run `uv lock` and check the `uv.lock` diff changes only the project version. Check the Marketplace metadata and user documentation against the actual candidate.
+4. Write the release notes from the actual source, tests and recorded hardware results.
+5. Bring the [roadmap](roadmap.md#how-to-update-this-file) up to date with the milestone. Task pull requests do not edit it.
+6. Run the checks in [development.md](development.md), review the full diff, open the release PR and monitor CI.
+7. After the maintainer merges, take the full SHA of the merge commit on `main`. Confirm `CI required` passed for that exact commit, and review its advisory dependency audit. If anything needs changing, make a new PR.
 
 ## Release notes
 
@@ -96,6 +98,16 @@ The maintainer reviews the draft and publishes it. Afterwards the agent checks t
 - the Marketplace can select and download it in an authorised isolated environment (with **Include pre-releases** for a preview).
 
 Record any check that could not be done.
+
+Then close the milestone, and make sure that the next release has one with a description, no due date and the issues from the roadmap:
+
+```shell
+gh api repos/RoniSeppala/ha-topping-ble/milestones --jq '.[] | [.number, .title, .open_issues, .closed_issues] | @tsv'
+gh api --method PATCH repos/RoniSeppala/ha-topping-ble/milestones/<number> -f state=closed
+gh api repos/RoniSeppala/ha-topping-ble/milestones -f title=vX.Y.Z -f description="<goal in one or two sentences>"
+```
+
+A milestone with open issues stays open until the maintainer has decided where they go. If the release becomes a regular one later, its milestone stays closed.
 
 ## If a release is defective
 

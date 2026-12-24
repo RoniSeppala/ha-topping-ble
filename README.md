@@ -221,6 +221,7 @@ To remove the integration, delete the TOPPING BLE entry in **Settings > Devices 
 - [Report a bug or request a feature](https://github.com/RoniSeppala/ha-topping-ble/issues/new/choose). Please attach the [diagnostics download](docs/usage.md#diagnostics-download).
 - [Tell us how a direct Bluetooth adapter works for you](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=direct-adapter.yml), also if everything is fine.
 - [Report a mistake in a language](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=translation.yml), also in English.
+- See [what comes next](https://github.com/RoniSeppala/ha-topping-ble/milestones) and the [plan behind it](docs/roadmap.md).
 - To help with code, tests or documentation, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 This is an independent community project. It is not affiliated with or endorsed by TOPPING, Home Assistant or ESPHome. Available under the [MIT License](LICENSE).

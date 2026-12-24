@@ -43,6 +43,7 @@ This is the one list of everything that is released, or about to be, without a r
 
 ## Keeping the list
 
-- **Add a row** in the pull request that adds or changes the feature, if it will not be tested in a real Home Assistant before it is merged.
+- **Name it in the pull request** that adds or changes the feature, under Verification: what was not tested in a real Home Assistant, what was tested instead, and what is missing. Do not edit this list there, because the pull requests would conflict here.
+- **Add the rows in the release pull request**, from the descriptions of all pull requests since the last release.
 - **Permission** names who allowed the release, when, and for which version and release type. Leave it as "Not given" until the maintainer has said so.
 - **Remove a row** in the pull request that records the test in [verification.md](verification.md). A report from a user counts if it names the versions, the connection and what was tried. Link the report there.

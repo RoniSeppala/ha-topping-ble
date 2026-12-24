@@ -1,6 +1,6 @@
 # Development roadmap
 
-Use this when: choosing what to work on next, planning a task, or finishing one. It says what comes next and in which release. Finished work is only [noted at the end](#done). Protocol facts, test results and safety rules are in the documents it links to.
+Use this when: choosing what to work on next, planning a task, or preparing a release. It says what comes next, in which order and why. **How far a release is, shows its [milestone](https://github.com/RoniSeppala/ha-topping-ble/milestones)**, which is always up to date. Finished work is only [noted at the end](#done). Protocol facts, test results and safety rules are in the documents it links to.
 
 ## End goal
 
@@ -15,21 +15,21 @@ Until then, do not describe the integration as one for the DX5 II only, and keep
 
 ## How to update this file
 
-Agents and people both maintain this file. It is exempt from the overlap checks in [parallel work](agents/parallel-work.md#3-respect-file-ownership), so any PR may edit it.
+Only two kinds of PRs edit this file: [release PRs](releases.md#prepare-the-release), and tasks about the roadmap itself. Other PRs [leave it alone](agents/parallel-work.md#6-handoff), because otherwise they all conflict here.
 
-- **The phases follow the releases.** Phase 1 is the next minor release, phase 2 is v1.0.0, and the far term is everything after that. When a release is published, its tasks go to [Done](#done), and phase 1 becomes the next release. Its content is the decision of the maintainer.
-- **A task that starts** gets `in progress (#PR)` after its name. **A finished task** is removed from its phase in the same PR, and gets one line under Done.
-- **New tasks** go to the phase where they belong, with the goal in one line and a link to the issue. Tasks in phase 1 also say what is needed and when they are finished. Later ones stay short.
+- **The roadmap has the plan, the milestones have the state.** Goals, order, reasons and decisions belong here. Tasks, their steps and their progress belong in the issues of the [milestone](agents/parallel-work.md#milestones). Do not repeat them here.
+- **The phases follow the releases.** Phase 1 is the next minor release, phase 2 is v1.0.0, and the far term is everything after that. Each release has a milestone, the far term has none. The maintainer decides the content.
+- **In the release PR,** move the closed issues of the milestone to [Done](#done), and make the next release phase 1. Compare the phase with its milestone, so that both name the same tasks.
+- **A task in phase 1** has one line with its goal and a link to its issue. Later phases may have plans without an issue. They get one when the work comes closer.
 - **Hardware** means a supervised session with the DX5 II ([hardware testing](agents/parallel-work.md#5-hardware-testing)).
-- Link evidence instead of repeating it. Progress, commands and blockers belong in the PR.
-- On a rebase conflict in this file, keep both sides and check that every task is listed once.
+- Link evidence instead of repeating it. Progress, commands and blockers belong in the issue or PR.
 
 ## Next steps
 
 The maintainer decided this order on 24 December 2026, after v0.9.0 was prepared as a pre-release:
 
 1. **Prepare offline:** a test Home Assistant on a Linux computer with a Bluetooth adapter, as in the [test of v0.8.0](verification.md#local-adapter-session-v080), and a written plan for each supervised session. Only WSL was used so far, so native Linux is new.
-2. **Supervised sessions with the DX5 II:** [test v0.9.0](#test-v090-with-the-real-device), record the commands for [PEQ filter editing](#peq-filter-editing), and examine [a DAC that was without power](#a-dac-that-was-without-power). These need the device, but not the maintainer's own Home Assistant.
+2. **Supervised sessions with the DX5 II:** test v0.9.0 ([#222](https://github.com/RoniSeppala/ha-topping-ble/issues/222)), record the commands for PEQ filter editing ([#223](https://github.com/RoniSeppala/ha-topping-ble/issues/223)), examine a DAC that was without power ([#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158)), and record the live level ([#224](https://github.com/RoniSeppala/ha-topping-ble/issues/224)).
 3. **Build v0.10.0** from the recordings, test it with the device, and publish it as a pre-release.
 4. **Test the newest version in the maintainer's own Home Assistant**, starting with the update from v0.8.0. Each version contains the earlier ones, so older pre-releases need no test of their own and stay pre-releases.
 5. **Make exactly that version the regular release**, as [releases.md](releases.md) describes.
@@ -38,47 +38,16 @@ The maintainer decided this order on 24 December 2026, after v0.9.0 was prepared
 
 ## Phase 1: v0.10.0
 
-### Test v0.9.0 with the real device
+[Open and finished tasks](https://github.com/RoniSeppala/ha-topping-ble/milestone/2). The steps and the conditions for "finished" are in the issues.
 
-Hardware. v0.9.0 is a pre-release, because most of it was only simulated. The [list of what was not tested](untested.md) has the details. Record results in [verification.md](verification.md). A test installation gives good evidence, but a row leaves the list only after a test in a real Home Assistant.
-
-- Names of the PEQ profiles: their order, a slot without a name, and a renamed profile ([#154](https://github.com/RoniSeppala/ha-topping-ble/issues/154)).
-- The update from v0.8.0, and an automation with a new option value.
-- The options, the cards and an error message in another language, for example Finnish.
-- The dial and remote cards, and the buttons A, B, C1 and C2, with a low volume limit.
-
-Finished when each point has a recorded result with the device. The test in the maintainer's own Home Assistant follows with the [newest version](#next-steps).
-
-### PEQ filter editing
-
-Hardware. Change the filters and the gain of a PEQ slot from Home Assistant. They can already be [read](usage.md#peq-slot-and-filters), but nothing that the app sends to change them has been recorded.
-
-1. Record what the TOPPING app sends for each field, the accepted values, and whether a change is stored at once. Then the same for the names, import and export.
-2. Decide with the maintainer how a change is kept safe, because a filter or gain can make the sound louder and the volume limits [do not count the PEQ](usage.md#maximum-volume-limits).
-3. Decide where it is edited: in a card, with an action, or both.
-4. Add editing first. Import and export of profiles can follow in a later release if they need more work.
-
-Finished when a change is confirmed by reading the filters back, and values outside the recorded ranges are refused.
-
-### A DAC that was without power
-
-Hardware. After the DAC was without power, it may answer Home Assistant only when the TOPPING app [has connected once](usage.md#after-the-dac-was-without-power) ([#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158)).
-
-1. Confirm that the power is the cause, and check whether a short power cut has the same effect.
-2. Find out which message of the app helps.
-3. If it is the [authentication](control-protocol.md#authentication-and-response-correlation), the maintainer decides whether the integration should ever do this, including the legal side and how a secret would be stored. Nothing is implemented before that.
-
-Finished when the cause is known, and there is either a solution or a decision against one.
-
-### More for the cards
-
-- **Live level or spectrum** from the [meter stream](protocol.md#live-meter-stream). Hardware, because one start gave only about 30 seconds of data, and it is not known how to continue it. Check the load on a proxy too, and run it only while a card shows it.
-- **Number format:** the cards should follow the number format of the user's Home Assistant profile. They ignore this setting now. No hardware.
-- **A slider that is held while the level drops:** if the knob or the remote lowers the volume while somebody is turning the dial or moving a volume slider, the card still sends the chosen level, within the volume limit. Decide whether it should let go instead. No hardware.
+- **Test v0.9.0 with the real device** ([#222](https://github.com/RoniSeppala/ha-topping-ble/issues/222), hardware). It is a pre-release, because most of it was only simulated.
+- **PEQ filter editing** ([#223](https://github.com/RoniSeppala/ha-topping-ble/issues/223), hardware). Change the filters and the gain of a PEQ slot from Home Assistant. The maintainer decides how a change is kept safe, because it can make the sound louder.
+- **A DAC that was without power** ([#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158), hardware). Find out why it may answer Home Assistant only after the TOPPING app [has connected once](usage.md#after-the-dac-was-without-power).
+- **More for the cards:** a live level or spectrum ([#224](https://github.com/RoniSeppala/ha-topping-ble/issues/224), hardware), and the number format of the user and a slider that is held while the level drops ([#225](https://github.com/RoniSeppala/ha-topping-ble/issues/225)).
 
 ## Phase 2: v1.0.0
 
-The integration is complete for the DX5 II, tested in everyday use, and does not change in a way that breaks automations.
+The integration is complete for the DX5 II, tested in everyday use, and does not change in a way that breaks automations. Its [milestone](https://github.com/RoniSeppala/ha-topping-ble/milestone/3) gets most of its issues when v0.10.0 is nearly finished.
 
 - **Everything tested:** the [list of what was not tested](untested.md) is empty, or the maintainer has accepted what remains.
 - **Other firmware versions of the DX5 II** ([#150](https://github.com/RoniSeppala/ha-topping-ble/issues/150)): control is allowed only with V2.63, as a precaution, because nothing else was tested. Compare what users report, and decide how a version is added: after a supervised test, or with an option that states the risk. TOPPING offers a downgrade to V2.31, so the maintainer could also test an older version.
@@ -94,7 +63,7 @@ What the official app offers and the integration does not control yet. [Excluded
 
 | Group | Evidence | Planned |
 | --- | --- | --- |
-| PEQ filter editing, import and export of profiles | Not captured | [v0.10.0](#peq-filter-editing) |
+| PEQ filter editing, import and export of profiles | Not captured | v0.10.0 ([#223](https://github.com/RoniSeppala/ha-topping-ble/issues/223)) |
 | Cloud presets, Auto EQ | Not captured. They may need TOPPING's online service | Decision before v1.0.0 |
 
 ## Far term: after v1.0.0
@@ -147,7 +116,7 @@ The maintainer decided these on 24 December 2026. Do not plan or propose them ag
 
 By release. The [release notes](https://github.com/RoniSeppala/ha-topping-ble/releases) say what changed for users, and [verification.md](verification.md) has the test results.
 
-- **[v0.9.0](https://github.com/RoniSeppala/ha-topping-ble/releases/tag/v0.9.0):** all languages of Home Assistant for the integration and the cards ([#175](https://github.com/RoniSeppala/ha-topping-ble/issues/175), [#183](https://github.com/RoniSeppala/ha-topping-ble/issues/183)), fixed option values and translated error messages ([#174](https://github.com/RoniSeppala/ha-topping-ble/issues/174), [#176](https://github.com/RoniSeppala/ha-topping-ble/issues/176)), a dial and a remote card with the buttons A, B, C1 and C2 ([#152](https://github.com/RoniSeppala/ha-topping-ble/issues/152)), one design for all cards ([PR 189](https://github.com/RoniSeppala/ha-topping-ble/pull/189)), names of the PEQ profiles ([#154](https://github.com/RoniSeppala/ha-topping-ble/issues/154), [#206](https://github.com/RoniSeppala/ha-topping-ble/issues/206)), recovery from internal errors ([#170](https://github.com/RoniSeppala/ha-topping-ble/issues/170)), a fix for the volume dial ([#205](https://github.com/RoniSeppala/ha-topping-ble/issues/205)), messages under **Repairs** ([#213](https://github.com/RoniSeppala/ha-topping-ble/issues/213)), a form for mistakes in a language ([#207](https://github.com/RoniSeppala/ha-topping-ble/issues/207)), a review against the [quality scale](quality-scale.md) and the Marketplace requirements ([#211](https://github.com/RoniSeppala/ha-topping-ble/issues/211)), and tests of every language in a browser ([#215](https://github.com/RoniSeppala/ha-topping-ble/issues/215)).
+- **[v0.9.0](https://github.com/RoniSeppala/ha-topping-ble/releases/tag/v0.9.0):** all languages of Home Assistant for the integration and the cards ([#175](https://github.com/RoniSeppala/ha-topping-ble/issues/175), [#183](https://github.com/RoniSeppala/ha-topping-ble/issues/183)), fixed option values and translated error messages ([#174](https://github.com/RoniSeppala/ha-topping-ble/issues/174), [#176](https://github.com/RoniSeppala/ha-topping-ble/issues/176)), a dial and a remote card with the buttons A, B, C1 and C2 ([#152](https://github.com/RoniSeppala/ha-topping-ble/issues/152)), one design for all cards ([PR 189](https://github.com/RoniSeppala/ha-topping-ble/pull/189)), names of the PEQ profiles ([#154](https://github.com/RoniSeppala/ha-topping-ble/issues/154), [#206](https://github.com/RoniSeppala/ha-topping-ble/issues/206)), recovery from internal errors ([#170](https://github.com/RoniSeppala/ha-topping-ble/issues/170)), a fix for the volume dial ([#205](https://github.com/RoniSeppala/ha-topping-ble/issues/205)), messages under **Repairs** ([#213](https://github.com/RoniSeppala/ha-topping-ble/issues/213)), a form for mistakes in a language ([#207](https://github.com/RoniSeppala/ha-topping-ble/issues/207)), a review against the [quality scale](quality-scale.md) and the Marketplace requirements ([#211](https://github.com/RoniSeppala/ha-topping-ble/issues/211)), tests of every language in a browser ([#215](https://github.com/RoniSeppala/ha-topping-ble/issues/215)), and fewer CI runs with a milestone for each release ([#221](https://github.com/RoniSeppala/ha-topping-ble/issues/221)).
 - **[v0.8.0](https://github.com/RoniSeppala/ha-topping-ble/releases/tag/v0.8.0):** Bluetooth adapters connected directly, without the GATT client of BlueZ ([#164](https://github.com/RoniSeppala/ha-topping-ble/issues/164), [#155](https://github.com/RoniSeppala/ha-topping-ble/issues/155)), help for a DAC that does not answer after it was without power ([PR 161](https://github.com/RoniSeppala/ha-topping-ble/pull/161)), and the [list of what was not tested](untested.md) ([PR 167](https://github.com/RoniSeppala/ha-topping-ble/pull/167)).
 - **[v0.7.1](https://github.com/RoniSeppala/ha-topping-ble/releases/tag/v0.7.1):** the first regular release, with the [recorded results](verification.md#v070-acceptance-sessions) of v0.7.0 ([PR 156](https://github.com/RoniSeppala/ha-topping-ble/pull/156)).
 - **[v0.7.0](https://github.com/RoniSeppala/ha-topping-ble/releases/tag/v0.7.0):** compact, medium and expanded cards ([PR 146](https://github.com/RoniSeppala/ha-topping-ble/pull/146)), changes that wait for each other ([PR 142](https://github.com/RoniSeppala/ha-topping-ble/pull/142)), sensors and an action for the enabled choices ([PR 145](https://github.com/RoniSeppala/ha-topping-ble/pull/145)), and the persistent mode as default ([PR 149](https://github.com/RoniSeppala/ha-topping-ble/pull/149)).

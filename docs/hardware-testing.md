@@ -178,7 +178,7 @@ With all physical outputs disconnected and the quiet baseline above, work in eac
 3. Start a brightness change and change **Display theme** at once. Confirm that the second change waits, and that both are carried out in this order.
 4. Confirm that **Control state** shows Standby in standby, No connection while the Bluetooth route is interrupted, and Available afterwards.
 
-What still needs a test is in the [list of untested features](untested.md) and the [roadmap](roadmap.md).
+What still needs a test is in the [list of untested features](untested.md). Planned tests are issues in the [milestones](https://github.com/RoniSeppala/ha-topping-ble/milestones) with the label `hardware`.
 
 Restore the original device settings manually and verify fresh full status, then follow the restoration procedure below.
 
