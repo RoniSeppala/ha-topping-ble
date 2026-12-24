@@ -198,6 +198,8 @@ class WaitingRequest:
     edit: PeqEdit | None = None
     successor: WaitingRequest | None = None
     outcome: asyncio.Future[HomeAssistantError | None] | None = None
+    # The control that carries it out, once it has its turn.
+    intent: ControlIntent | None = None
 
     @property
     def key(self) -> tuple[object, ...]:
@@ -495,10 +497,15 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                     return
             with self._dropping_on_failure():
                 request = self._new_intent(edit.command, 0, waiting.edit)
+            waiting.intent = request
             await self._execute_after(waited, request)
             error = None
         except HomeAssistantError as raised:
             error = raised
+            if waiting.error is not None and raised is not waiting.error:
+                # Revoked while it was running, which has a reason of its own.
+                error = _again(waiting.error)
+                raise error from None
             raise
         except asyncio.CancelledError:
             self._drop_successor(waiting)
@@ -511,12 +518,19 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
     def _drop_successor(self, cancelled: WaitingRequest) -> None:
         """Drop the edit that holds the values of a cancelled one, and what follows.
 
-        This is the same as for a waiting change that was not merged.
+        This is the same as for a waiting change that was not merged. Once a command
+        was sent, the edit is completed.
         """
         last = cancelled
         while last.successor is not None:
             last = last.successor
-        if last is cancelled or last not in self._waiting:
+        if last is cancelled:
+            return
+        if last.intent is not None and self._revoke(last.intent):
+            last.error = translated(HomeAssistantError, DROPPED)
+            self._drop_waiting()
+            return
+        if last not in self._waiting:
             return
         first = self._waiting.index(last)
         for item in self._waiting[first:]:
@@ -1205,6 +1219,13 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 return
             if self._recalls(status, request.command, request.value):
                 raise ProtocolError("state_mismatch", ErrorText("device_changed"))
+            if (
+                request.command == CMD_PEQ_SLOT
+                and depends_on_peq(request.command, request.value)
+                and not self.peq.counted
+            ):
+                # Only the number of an earlier reading is known.
+                raise ProtocolError("policy_rejected", ErrorText("peq_unknown"))
             validate_policy(
                 status,
                 request.command,

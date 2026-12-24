@@ -1,6 +1,7 @@
 """Read-only TOPPING DX5 II settings."""
 
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
@@ -364,6 +365,11 @@ class ToppingPeqBoostSensor(ToppingEntity, SensorEntity):
 
     def edit_of(self, values: Mapping[str, Any], *, preamp: bool) -> PeqEdit:
         """Return the change that an action asks for, or raise what is wrong with it."""
+        edit = self._edit_of(values, preamp=preamp)
+        return replace(edit, profile=self.coordinator.peq.profile(edit.slot))
+
+    def _edit_of(self, values: Mapping[str, Any], *, preamp: bool) -> PeqEdit:
+        """Return the change without the profile that it is meant for."""
         state = self.coordinator.peq.shown
         if (label := values.get("slot")) is not None:
             slot = PEQ_SLOTS.index(label) + 1

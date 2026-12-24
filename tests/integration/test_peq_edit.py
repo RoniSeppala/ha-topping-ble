@@ -575,6 +575,67 @@ async def test_an_unnamed_slot_is_the_one_that_was_shown(
     assert device.log == []
 
 
+def replace_profile(device: EditDevice) -> None:
+    """Delete the active EQ8 while EQ9 is active, which moves EQ9 to its place."""
+    del device.slots[7], device.names[7]
+
+
+def rename_profile(device: EditDevice) -> None:
+    """Put another profile in the place of EQ8, with as many slots as before."""
+    device.names[7] = "Another profile"
+
+
+@MODES
+@pytest.mark.parametrize("change", [replace_profile, rename_profile])
+@pytest.mark.parametrize("named", [True, False])
+async def test_another_profile_with_the_same_number_is_not_changed(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    mode: str,
+    change: Callable[[EditDevice], None],
+    named: bool,
+    setup_control: SetupControl,
+) -> None:
+    device = EditDevice(9)
+    device.peq["peq_index"] = 8
+    _, sensor = await setup(hass, setup_control, device, mode)
+    values: dict[str, object] = {"slot": "EQ8"} if named else {}
+    change(device)
+    before = device.snapshot()
+    if mode == "persistent":
+        # Recorded: the device reports the numbers, but not that a profile moved.
+        gatt = simulation.clients[-1]
+        gatt.emit(event_frame(330, peq_index=9) + event_frame(330, peq_index=8))
+    with pytest.raises(HomeAssistantError) as error:
+        await set_filter(hass, sensor, gain=-5, **values)
+    assert error.value.translation_key == "peq_slot_changed"
+    assert device.log == [] and device.snapshot() == before
+    # The profile that is there now is shown, so it can be changed.
+    await hass.async_block_till_done()
+    assert attributes(hass, sensor)["names"]["EQ8"] == device.names[7]
+    await set_filter(hass, sensor, gain=-5, **values)
+    assert [command for command, _ in device.log] == [326]
+
+
+@MODES
+async def test_a_waiting_edit_follows_the_selection_of_its_slot(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = EditDevice(9)
+    entry, sensor = await setup(hass, setup_control, device, mode)
+    control = entity_ids(hass, entry)["peq_index_control"]
+    first = await pause(device, 330, select(hass, control, "EQ9"))
+    others = await later(
+        set_filter(hass, sensor, slot="EQ9", gain=-5),
+        set_filter(hass, sensor, slot="EQ9", filter=4, gain=-6),
+    )
+    device.release.set()
+    await asyncio.gather(first, *others)
+    assert [command for command, _ in device.log] == [330, 326, 326]
+    stored = device.slots[8]["filters"]["left"]
+    assert (stored[2]["gain"], stored[3]["gain"]) == (-50, -60)
+
+
 @MODES
 async def test_another_slot_between_both_commands_is_refused(
     hass: HomeAssistant, mode: str, setup_control: SetupControl
@@ -1019,10 +1080,95 @@ async def test_cancelling_the_older_call_drops_the_merged_edit(
     assert len(device.log) == 1
 
 
+@pytest.mark.parametrize(
+    ("mode", "command"),
+    # With a persistent connection, the filters were just read for the first edit.
+    [("fresh", 334), ("fresh", 278), ("persistent", 278)],
+)
+async def test_cancelling_the_older_call_ends_the_merged_edit_that_has_started(
+    hass: HomeAssistant, mode: str, command: int, setup_control: SetupControl
+) -> None:
+    device = EditDevice()
+    entry, sensor = await setup(hass, setup_control, device, mode)
+    first = await pause(device, 326, set_filter(hass, sensor, filter=1, gain=-9))
+    older, newer, behind = await later(
+        set_filter(hass, sensor, gain=-5),
+        set_filter(hass, sensor, frequency=1000),
+        set_preamp(hass, sensor, gain=-9),
+    )
+    await settle()
+    # The merged edit has its turn, and reads before it writes.
+    with patch.object(coordinator, "BASELINE_REUSE", 0):
+        device.release.set()
+        await first
+        device.release.clear()
+        device.reached_step.clear()
+        device.paused_at = command
+        await reached(device.reached_step)
+        assert not entry.runtime_data._intent.submitted
+        older.cancel()
+        await settle()
+        device.release.set()
+        results = await asyncio.gather(newer, behind, return_exceptions=True)
+    assert failures(results) == [str(coordinator.DROPPED)] * 2
+    assert len(device.log) == 1
+    # Control goes on.
+    await set_filter(hass, sensor, gain=-7)
+    assert len(device.log) == 2
+
+
+@MODES
+@pytest.mark.parametrize("end", ["cancel", "unload"])
+async def test_an_edit_that_ends_between_both_commands(
+    hass: HomeAssistant, mode: str, end: str, setup_control: SetupControl
+) -> None:
+    device = EditDevice()
+    entry, sensor = await setup(hass, setup_control, device, mode)
+    filters = device.snapshot()[0]["filters"]
+    # The device changes the channel mode, but the reply does not arrive.
+    device.silent_to.add(342)
+    (edit,) = await later(set_filter(hass, sensor, channel="left", gain=-5))
+    await wait_until(lambda: device.log)
+    if end == "cancel":
+        edit.cancel()
+    else:
+        assert await hass.config_entries.async_unload(entry.entry_id)
+    await asyncio.gather(edit, return_exceptions=True)
+    await settle()
+    assert device.edits == [(342, {"channel": 0})]
+    assert device.active["channel"] == 0
+    assert device.active["filters"] == filters
+
+
+@MODES
+async def test_a_channel_reply_after_the_status_expired_and_the_next_edit(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = EditDevice()
+    device.delays[342] = 0.6
+    _, sensor = await setup(hass, setup_control, device, mode)
+    filters = device.snapshot()[0]["filters"]
+    with (
+        patch.object(transport, "CONTROL_STATUS_MAX_AGE", 0.3),
+        pytest.raises(HomeAssistantError),
+    ):
+        await set_filter(hass, sensor, channel="left", gain=-5)
+    assert [command for command, _ in device.log] == [342]
+    assert device.active["channel"] == 0
+    assert device.active["filters"] == filters
+    # The next edit reads the mode and sets the one that it needs.
+    device.delays.clear()
+    await set_filter(hass, sensor, gain=-6)
+    assert device.log[1] == (342, {"channel": 2})
+    assert [command for command, _ in device.log] == [342, 342, 326]
+    assert attributes(hass, sensor)["channels"] == "together"
+
+
 @MODES
 async def test_a_slow_channel_change_does_not_end_a_waiting_edit(
     hass: HomeAssistant, mode: str, setup_control: SetupControl
 ) -> None:
+    # Only persistent mode reuses a status. Fresh mode reads it for every edit.
     device = EditDevice()
     device.delays[342] = 0.4
     _, sensor = await setup(hass, setup_control, device, mode)
@@ -1120,6 +1266,28 @@ async def test_a_slot_deleted_unnoticed_is_not_selected(
     assert attributes(hass, control)["options"][-1] == "EQ8"
     await select(hass, control, "EQ8")
     assert device.log == [(330, {"peq_index": 8})]
+
+
+@MODES
+async def test_an_added_slot_is_not_selected_after_an_unreadable_reply(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = EditDevice(9)
+    entry, _ = await setup(hass, setup_control, device, mode)
+    control = entity_ids(hass, entry)["peq_index_control"]
+    device.readable = False
+    if mode == "persistent":
+        session = entry.runtime_data._persistent_monitor._session
+        session._peq_read_at -= transport.CONTROL_STATUS_MAX_AGE + 1
+    # The old number still says that there are nine.
+    with pytest.raises(HomeAssistantError) as error:
+        await select(hass, control, "EQ9")
+    assert error.value.translation_key == "peq_unknown"
+    assert entry.runtime_data.peq.slots == 9
+    assert device.log == []
+    device.readable = True
+    await select(hass, control, "EQ9")
+    assert device.log == [(330, {"peq_index": 9})]
 
 
 async def test_a_slot_deleted_in_the_app(

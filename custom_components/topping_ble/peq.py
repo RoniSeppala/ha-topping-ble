@@ -93,6 +93,11 @@ class PeqChannel:
         return max(0.0, total)
 
 
+# The name of a slot, or nothing, and how many slots exist. It changes if another
+# profile moves into the slot, unless both have the same name and the number is equal.
+type Profile = tuple[str, int | None]
+
+
 @dataclass(frozen=True)
 class PeqState:
     """The active slot, and the names of the slots, which are the user's own text."""
@@ -106,6 +111,10 @@ class PeqState:
     slots: int | None = None
     # Whether an edit applies to both channels, or None if that is unknown.
     together: bool | None = None
+
+    def profile(self, slot: int) -> Profile:
+        """Return what tells the profile in a slot from others. It must not be logged."""
+        return dict(self.names).get(slot, ""), self.slots
 
     @property
     def settings(self) -> tuple[object, ...]:
@@ -215,6 +224,8 @@ class PeqTracker:
         self.state: PeqState | None = None
         # The filters may no longer be those of the active slot.
         self.stale = True
+        # The last query was answered with a readable number of slots.
+        self.counted = False
         # Consecutive queries without an answer.
         self.failures = 0
         # Slots reported while a query is outstanding.
@@ -239,6 +250,13 @@ class PeqTracker:
     def slots(self) -> int | None:
         """How many slots exist, whichever of them is active, or None if unknown."""
         return None if self.state is None else self.state.slots
+
+    def profile(self, slot: int) -> Profile | None:
+        """Return the profile that was last read in a slot, or None if none was."""
+        state = self.state
+        if state is None or (state.slots is None and self.shown is None):
+            return None
+        return state.profile(slot)
 
     @contextmanager
     def let_pass(self, control: bool) -> Iterator[None]:
@@ -277,12 +295,14 @@ class PeqTracker:
             self.reported.pop("peq_index", None)
         else:
             self.state = state
+            self.counted = state.slots is not None
             self.reported["peq_index"] = state.slot
         self._on_change()
 
     def query(self) -> None:
         """Note which events overtake the reply to the query sent now."""
         self._reported_meanwhile.clear()
+        self.counted = False
 
     def answer(self, state: PeqState | None) -> None:
         """Store a reply, unless the device reported another slot in the meantime."""

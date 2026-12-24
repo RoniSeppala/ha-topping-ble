@@ -2,7 +2,7 @@
 
 import math
 from collections.abc import Mapping
-from dataclasses import dataclass, fields, replace
+from dataclasses import dataclass, field, fields, replace
 
 from .const import CONF_MAX_PEQ_BOOST, DEFAULT_MAX_PEQ_BOOST, PEQ_BOOST_LIMITS
 from .control import validate_policy
@@ -17,6 +17,7 @@ from .peq import (
     UNITY_GAIN,
     PeqChannel,
     PeqState,
+    Profile,
 )
 from .protocol import (
     CMD_PEQ_CHANNEL,
@@ -95,6 +96,8 @@ class PeqEdit:
     # In tenths of a decibel, also for the preamp.
     gain: int | None = None
     q: int | None = None
+    # What was shown in the slot at the time of the request, or None if nothing was.
+    profile: Profile | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if all(
@@ -110,9 +113,9 @@ class PeqEdit:
         return CMD_PEQ_PREAMP if self.filter is None else CMD_PEQ_FILTER
 
     @property
-    def key(self) -> tuple[int, int, int | None]:
+    def key(self) -> tuple[object, ...]:
         """Return what is changed. A newer edit of the same can replace this one."""
-        return self.slot, self.channel, self.filter
+        return self.slot, self.channel, self.filter, self.profile
 
     def followed_by(self, newer: PeqEdit) -> PeqEdit | None:
         """Return both edits as one, or None if that would mean something else."""
@@ -207,6 +210,9 @@ def project_edit(state: PeqState, edit: PeqEdit) -> PeqState:
     if state.slots is not None and edit.slot > state.slots:
         raise _refused(ErrorText("peq_slot_missing"))
     if state.slot != edit.slot:
+        raise _refused(ErrorText("peq_slot_changed"))
+    if edit.profile is not None and edit.profile != state.profile(edit.slot):
+        # The device moves the later profiles up when one is deleted.
         raise _refused(ErrorText("peq_slot_changed"))
     if state.together is None:
         raise _refused(ErrorText("peq_unknown"))

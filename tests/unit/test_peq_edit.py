@@ -3,12 +3,13 @@
 import json
 import math
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 import pytest
 
 from custom_components.topping_ble.control import depends_on_peq, validate_policy
-from custom_components.topping_ble.peq import PeqChannel, PeqState, parse_peq
+from custom_components.topping_ble.peq import PeqChannel, PeqState, Profile, parse_peq
 from custom_components.topping_ble.peq_edit import (
     CHANNELS,
     TYPES,
@@ -631,3 +632,21 @@ def test_a_silent_preamp_is_kept() -> None:
         == "peq_unknown"
     )
     assert json.dumps(data_of(silent, preamp_edit(1, BOTH, gain=-3)))
+
+
+def test_an_edit_belongs_to_the_profile_that_was_shown() -> None:
+    present = replace(slot((PEAKING, 0, 1)), names=((1, "A"), (2, "B")), slots=3)
+    edit = filter_edit(1, BOTH, 1, gain=-1)
+    project_edit(present, edit)
+    project_edit(present, replace(edit, profile=("A", 3)))
+    others: tuple[Profile, ...] = (("B", 3), ("A", 4), ("", 3), ("A", None), ("", None))
+    for shown in others:
+        with pytest.raises(ProtocolError, match="Another PEQ slot"):
+            project_edit(present, replace(edit, profile=shown))
+    # An unnamed profile and one with the same name cannot be told apart.
+    unnamed = replace(present, names=())
+    project_edit(unnamed, replace(edit, profile=unnamed.profile(1)))
+    # Edits that are meant for different profiles are not merged, and names not logged.
+    one, other = (replace(edit, profile=(name, 3)) for name in ("Secret", "B"))
+    assert one.key != other.key
+    assert "Secret" not in repr(one)
