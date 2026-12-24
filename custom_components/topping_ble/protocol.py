@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from .errors import ErrorText
-from .peq import PeqState, parse_peq
+from .peq import SLOTS, UNITY_GAIN, PeqState, parse_peq
 
 _MAGIC = b"\x5e\xc7"
 _SINGLE_FRAME = 0xFFFE
@@ -52,9 +52,12 @@ CMD_STATUS = 278
 CMD_LINE_OUT = 288
 CMD_SCENE_1 = 302
 CMD_SCENE_2 = 304
+CMD_PEQ_FILTER = 326
+CMD_PEQ_PREAMP = 328
 CMD_PEQ_SLOT = 330
 CMD_PEQ_STATE = 334
 CMD_PEQ_ENABLE = 336
+CMD_PEQ_CHANNEL = 342
 CMD_BALANCE = 350
 CMD_GAIN = 354
 CMD_INPUT_SWITCHING = 362
@@ -193,7 +196,7 @@ BALANCE_VALUES = range(-95, 96, 5)
 
 # Sound processing whose effect on loudness cannot be read.
 EFFECT_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
-    CMD_PEQ_SLOT: ("peq_index", {slot: f"EQ{slot}" for slot in range(1, 8)}),
+    CMD_PEQ_SLOT: ("peq_index", {slot: f"EQ{slot}" for slot in range(1, SLOTS + 1)}),
     CMD_CROSSFEED: ("crossfeed_type", {2: "off", 0: "c_presets", 1: "s_presets"}),
     CMD_CROSSFEED_CONVOLUTION: (
         "convolution",
@@ -214,7 +217,7 @@ EFFECT_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
 RANGE_OPTIONS: dict[int, tuple[str, dict[int, str]]] = {
     CMD_INPUT_RANGE: ("input_options", INPUT_NAMES),
     CMD_OUTPUT_RANGE: ("output_options", OUTPUT_NAMES),
-    CMD_PEQ_RANGE: ("peq_options", {slot: f"EQ{slot}" for slot in range(1, 11)}),
+    CMD_PEQ_RANGE: ("peq_options", {slot: f"EQ{slot}" for slot in range(1, SLOTS + 1)}),
     CMD_FILTER_RANGE: ("pcm_options", {code: f"F-{code + 1}" for code in range(8)}),
     CMD_CROSSFEED_RANGE: (
         "crossfeed_options",
@@ -241,6 +244,35 @@ EFFECT_COMMANDS = (*EFFECT_OPTIONS, *MEMORY_OPTIONS, CMD_PEQ_ENABLE)
 # Reported only by replies and events, never by the full status.
 PEQ_COMMANDS = (CMD_PEQ_SLOT, CMD_PEQ_ENABLE)
 PEQ_FIELDS = ("peq_index", "enable")
+
+# Edits of the active slot, with every field in the order of the official app. The
+# reply does not repeat a filter or preamp, so only a query confirms it.
+PEQ_EDIT_COMMANDS = (CMD_PEQ_FILTER, CMD_PEQ_PREAMP)
+_EDITED_CHANNEL = ("l_or_r", range(3))
+# -12 to 12 dB. The app calculates with less precision, and its values must go back
+# as they are: they differed from the exact ones by up to 24.
+_PREAMP_VALUES = range(
+    round(UNITY_GAIN * 10 ** (-12 / 20)) - 24, round(UNITY_GAIN * 10 ** (12 / 20)) + 25
+)
+EDIT_ARGUMENTS: dict[int, tuple[tuple[str, range], ...]] = {
+    CMD_PEQ_FILTER: (
+        ("peq_index", range(SLOTS)),
+        ("fir_index", range(10)),
+        _EDITED_CHANNEL,
+        ("enable", range(2)),
+        ("type", range(1, 6)),
+        ("frequency", range(20, 20_001)),
+        ("gain", range(-120, 121)),
+        ("q_val", range(1_000, 150_001)),
+    ),
+    CMD_PEQ_PREAMP: (
+        ("peq_index", range(SLOTS)),
+        _EDITED_CHANNEL,
+        ("enable", range(2)),
+        ("gain", _PREAMP_VALUES),
+    ),
+    CMD_PEQ_CHANNEL: (("channel", range(3)),),
+}
 
 # The physical endpoints and step-dependent wire interpretation are verified.
 # The stricter step-specific range is checked against the live status.
@@ -307,6 +339,30 @@ class DeviceStatus:
         return OUTPUT_NAMES.get(code)
 
 
+def _is_edit(cmd: int, data: Mapping[str, object]) -> bool:
+    """Whether these are the complete and valid arguments of an edit."""
+    arguments = EDIT_ARGUMENTS.get(cmd)
+    return (
+        arguments is not None
+        and list(data) == [field for field, _ in arguments]
+        and all(
+            type(data[field]) is int and data[field] in values
+            for field, values in arguments
+        )
+    )
+
+
+def _encode(message: Mapping[str, object]) -> bytes:
+    """Return a message as a single frame."""
+    compressed = zlib.compress(
+        json.dumps(message, separators=(",", ":")).encode(), level=9, wbits=-15
+    )
+    body = compressed + zlib.crc32(compressed).to_bytes(4, "big")
+    if len(body) > 255:
+        raise ProtocolError("invalid_length", "Unsupported outgoing frame length")
+    return _HEADER.pack(_MAGIC, _SINGLE_FRAME, len(body)) + body
+
+
 def build_request(cmd: int, session_id: int, data: Mapping[str, object]) -> bytes:
     """Encode only established requests, given by the reported field name."""
     if type(session_id) is not int or not 1 <= session_id <= 65535:
@@ -322,24 +378,20 @@ def build_request(cmd: int, session_id: int, data: Mapping[str, object]) -> byte
                 and type(data[CONTROL_ARGUMENTS[cmd][0]]) is int
                 and data[CONTROL_ARGUMENTS[cmd][0]] in CONTROL_ARGUMENTS[cmd][1]
             )
+            or _is_edit(cmd, data)
         )
     ):
         raise ProtocolError("invalid_command", "Unsupported command or arguments")
-    message = {
-        "cmd": cmd,
-        "type": 0,
-        "session_id": session_id,
-        "errcode": 0,
-        "errmsg": "",
-        "data": {_REQUEST_KEYS.get(cmd, field): data[field] for field in data},
-    }
-    compressed = zlib.compress(
-        json.dumps(message, separators=(",", ":")).encode(), level=9, wbits=-15
+    return _encode(
+        {
+            "cmd": cmd,
+            "type": 0,
+            "session_id": session_id,
+            "errcode": 0,
+            "errmsg": "",
+            "data": {_REQUEST_KEYS.get(cmd, field): data[field] for field in data},
+        }
     )
-    body = compressed + zlib.crc32(compressed).to_bytes(4, "big")
-    if len(body) > 255:
-        raise ProtocolError("invalid_length", "Unsupported outgoing frame length")
-    return _HEADER.pack(_MAGIC, _SINGLE_FRAME, len(body)) + body
 
 
 # Control is restricted to the firmware and setting codes established during
@@ -682,9 +734,62 @@ class PeqReply:
     state: PeqState | None
 
 
+@dataclass(frozen=True)
+class InputLevel:
+    """The signal at the input in dBFS, before PEQ, mute and volume."""
+
+    left: int
+    right: int
+    bands: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class KeepAlive:
+    """The question of the device whether to continue the stream of input levels."""
+
+    session_id: int
+    sequence: int
+
+
+type LiveMessage = InputLevel | KeepAlive
 type Message = (
-    DeviceStatus | StatusEvent | CommandAcknowledgement | UnrecognisedEvent | PeqReply
+    DeviceStatus
+    | StatusEvent
+    | CommandAcknowledgement
+    | UnrecognisedEvent
+    | PeqReply
+    | LiveMessage
 )
+
+# The first bytes of every recorded level frame.
+_METER_PREFIX = bytes.fromhex("9c010200")
+_METER = struct.Struct("<8x2h30b4x")
+# Quieter signals are shown with this value too.
+LEVEL_MINIMUM = -60
+
+
+def _parse_level(content: bytes) -> InputLevel | None:
+    """Read a level frame, or return None if it has another content."""
+    if not content.startswith(_METER_PREFIX):
+        return None
+    left, right, *bands = (
+        max(LEVEL_MINIMUM, min(0, value)) for value in _METER.unpack(content)
+    )
+    return InputLevel(left, right, tuple(bands))
+
+
+def build_keepalive_answer(message: KeepAlive) -> bytes:
+    """Encode the answer, which repeats the message with another type."""
+    return _encode(
+        {
+            "cmd": CMD_KEEPALIVE,
+            "type": 1,
+            "session_id": message.session_id,
+            "errcode": 0,
+            "errmsg": "",
+            "data": {"seq": message.sequence},
+        }
+    )
 
 
 class PersistentDecoder:
@@ -704,6 +809,8 @@ class PersistentDecoder:
         self._leftovers = 0
         # PEQ queries that are no longer waited for, by session identifier.
         self.abandoned: set[object] = set()
+        # Whether somebody wants the input levels, and what keeps them coming.
+        self.live = False
 
     @property
     def assembly_generation(self) -> int:
@@ -767,7 +874,9 @@ class PersistentDecoder:
         self._next_sequence = None
         return complete
 
-    def _messages(self, notification: bytes | bytearray) -> Iterator[dict[str, object]]:
+    def _messages(
+        self, notification: bytes | bytearray
+    ) -> Iterator[dict[str, object] | LiveMessage]:
         """Decode complete envelopes, preserving any partial assembly."""
         self._notifications += 1
         self._received += len(notification)
@@ -792,11 +901,13 @@ class PersistentDecoder:
             body = bytes(self._buffer[_HEADER.size : size])
             del self._buffer[:size]
             if header == _METER_HEADER:
-                # Levels are not used. A skipped frame completes the pending data
-                # unless a numbered message is still waiting for its next part.
-                _checked_content(body)
+                # It completes the pending data unless a numbered message is still
+                # waiting for its next part.
+                level = _parse_level(_checked_content(body))
                 if self._next_sequence is None:
                     self._generation += 1
+                if self.live and level is not None:
+                    yield level
                 continue
             if leftover:
                 self._leftovers += 1
@@ -825,6 +936,9 @@ class PersistentDecoder:
                     raise ProtocolError(
                         "invalid_envelope", "Invalid unsolicited envelope"
                     )
+                if self.live:
+                    assert isinstance(message["session_id"], int)
+                    yield KeepAlive(message["session_id"], data["seq"])
                 continue
             if message["type"] != 1 or not isinstance(data, dict):
                 raise ProtocolError("invalid_envelope", "Invalid response envelope")
@@ -842,6 +956,9 @@ class PersistentDecoder:
         """Validate the entire notification before dispatching its messages."""
         results: list[Message] = []
         for message in self._messages(notification):
+            if isinstance(message, (InputLevel, KeepAlive)):
+                results.append(message)
+                continue
             cmd = message["cmd"]
             assert isinstance(cmd, int)
             if cmd == CMD_STATUS and message["session_id"] != 0:
@@ -875,6 +992,8 @@ class PersistentDecoder:
                 if command == CMD_PEQ_ENABLE and arguments is not None:
                     # The setter takes 0 or 1 and the reply holds a Boolean.
                     arguments = {"enable": bool(arguments["enable"])}
+                elif command in PEQ_EDIT_COMMANDS and arguments is not None:
+                    arguments, expected_keys = {}, set()
                 if (
                     cmd != command
                     or command == CMD_STATUS

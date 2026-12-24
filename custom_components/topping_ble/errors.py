@@ -140,6 +140,26 @@ MESSAGES = {
     "volume_step_mismatch": "Target does not match the device volume step",
     "volume_under_mute": "Volume adjustment under mute can unmute the device",
     "volume_unmeasured": "Volume outside measured range",
+    # Refusals of a PEQ edit.
+    "no_peq": (
+        "{entity_id} has no PEQ to change; select the sensor “PEQ maximum boost”"
+    ),
+    "peq_boost_exceeded": (
+        "This change would raise the PEQ boost to {boost} dB. The integration options "
+        "allow at most {maximum} dB, so nothing was changed"
+    ),
+    "peq_boost_unknown": (
+        "The PEQ boost after this change would be unknown, so nothing was changed"
+    ),
+    "peq_channels_differ": (
+        "The left and the right channel differ, so change only one of them at a time"
+    ),
+    "peq_filter_gain": "Low-pass and high-pass filters have no gain",
+    "peq_nothing": "Give at least one value to change",
+    "peq_range": "{field} must be from {minimum} to {maximum}",
+    "peq_slot_changed": "Another PEQ slot is active, so nothing was changed",
+    "peq_slot_missing": "The device does not have this PEQ slot",
+    "peq_unknown": "The present PEQ filters are unknown, so nothing was changed",
     # Setup of the entry.
     "inconsistent_identity": "Configured device identity is inconsistent",
     "missing_address": "Missing configured device address",

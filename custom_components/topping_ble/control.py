@@ -5,6 +5,7 @@ from decimal import Decimal, InvalidOperation
 
 from .const import CONF_LOUD_CHANGES, LOUD_ANY, LOUD_LIMITS
 from .errors import ErrorText
+from .peq import DEFAULT_SLOTS
 from .protocol import (
     ACTION_COMMANDS,
     CMD_BALANCE,
@@ -24,6 +25,7 @@ from .protocol import (
     CMD_PEQ_ENABLE,
     CMD_PEQ_MEMORY,
     CMD_PEQ_RANGE,
+    CMD_PEQ_SLOT,
     CMD_POWER,
     CMD_STEP,
     CMD_VOLUME,
@@ -37,6 +39,7 @@ from .protocol import (
     KEY_PEQ,
     OUTPUT_NAMES,
     PEQ_COMMANDS,
+    PEQ_EDIT_COMMANDS,
     PLAIN_COMMANDS,
     RANGE_OPTIONS,
     ROUTING_COMMANDS,
@@ -158,7 +161,7 @@ def validate_setting_context(status: DeviceStatus, command: int) -> None:
             raise ProtocolError("policy_rejected", ErrorText("unknown_button_function"))
         return
     if (
-        command not in PEQ_COMMANDS
+        command not in (*PEQ_COMMANDS, *PEQ_EDIT_COMMANDS)
         and type(status.raw.get(CONTROL_ARGUMENTS[command][0])) is not int
     ):
         raise ProtocolError("policy_rejected", ErrorText("unknown_setting"))
@@ -231,8 +234,8 @@ def _is_loud(status: DeviceStatus, command: int) -> bool:
 
 
 def depends_on_peq(command: int) -> bool:
-    """Whether the checks of a command need the present PEQ slot."""
-    return command == CMD_PEQ_RANGE
+    """Whether the checks of a command need the present PEQ slot or filters."""
+    return command in (CMD_PEQ_RANGE, *PEQ_EDIT_COMMANDS)
 
 
 def recalls_peq(status: DeviceStatus, command: int) -> bool:
@@ -397,14 +400,18 @@ def validate_policy(
     options: Mapping[str, object],
     *,
     peq_index: object = None,
+    peq_slots: int | None = None,
     left_dac: bool = False,
 ) -> None:
     """Check the live, verified configuration and applicable volume ceiling.
 
-    The status does not hold the PEQ slot, so it is given separately if known. The
-    boost of a slot does not count: a limit applies to the displayed volume.
+    The status does not hold the PEQ slot and the number of slots, so they are given
+    separately if known. The boost of a slot does not count: a limit applies to the
+    displayed volume.
     """
     validate_request(command, value)
+    if command == CMD_PEQ_SLOT and value > (peq_slots or DEFAULT_SLOTS):
+        raise ProtocolError("policy_rejected", ErrorText("peq_slot_missing"))
     if command in (CMD_LINE_OUT, CMD_VOLUME_MEMORY, *ACTION_COMMANDS):
         # Only validate_recall() knows how to handle an unknown resulting level.
         raise ProtocolError("policy_rejected", ErrorText("unknown_level"))

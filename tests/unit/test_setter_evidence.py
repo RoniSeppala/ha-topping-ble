@@ -316,6 +316,10 @@ def test_offered_settings_have_complete_evidence() -> None:
                 value: label.replace(" ", ": ", 1) if ":" not in label else label
                 for value, label in captured.items()
             }
+        if command == 330:
+            # EQ8 was captured later, and is checked in test_peq_edit.py. EQ9 and
+            # EQ10 follow the same numbering, but were not sent.
+            labels = {slot: label for slot, label in labels.items() if slot < 8}
         # The app writes "0.5dB"; the existing volume step sensor uses "0.5 dB".
         assert {
             value: label.replace(" dB", "dB")
@@ -378,8 +382,12 @@ def test_requests_and_replies_match_the_captured_frames() -> None:
         ) == [CommandAcknowledgement(record["cmd"], session_id)]
     # Balance was captured for some values and sent directly for all of them.
     assert checked.pop(350) <= set(CONTROL_ARGUMENTS[350][1])
+    # EQ8 was captured later, and is checked in test_peq_edit.py. EQ9 and EQ10 follow
+    # the same numbering, but were not sent.
+    assert checked.pop(330) == set(CONTROL_ARGUMENTS[330][1]) - {8, 9, 10}
     assert checked == {
-        command: set(CONTROL_ARGUMENTS[command][1]) for command in IMPLEMENTED - {350}
+        command: set(CONTROL_ARGUMENTS[command][1])
+        for command in IMPLEMENTED - {330, 350}
     }
 
 
