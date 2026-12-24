@@ -35,6 +35,10 @@
         "name": "TOPPING BLE pilot",
         "description": "Działa jak pilot, z przyciskami A, B, C1 i C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Pokazuje i zmienia filtry aktywnego slotu PEQ oraz pokazuje poziom wejściowy."
+    },
     "offline": "Brak połączenia",
     "unavailable": "Niedostępny",
     "tuning": "Strojenie dźwięku",
@@ -76,9 +80,44 @@
         "enabledFilters": "Filtry PCM",
         "enabledCrossfeed": "Presety crossfeed"
     },
+    "close": "Zamknij",
+    "peqEditor": {
+        "open": "Edytuj filtry",
+        "channel": "Kanał",
+        "both": "Lewy i prawy",
+        "differ": "Lewy i prawy kanał różnią się, więc naraz można zmieniać tylko jeden z nich.",
+        "filters": "Filtry",
+        "preamp": "Preamp",
+        "filterName": "Filtr {number}",
+        "type": "Typ",
+        "types": {
+            "peaking": "Szczytowy",
+            "low_pass": "Dolnoprzepustowy",
+            "high_pass": "Górnoprzepustowy",
+            "low_shelf": "Dolnopółkowy",
+            "high_shelf": "Górnopółkowy"
+        },
+        "frequency": "Częstotliwość",
+        "gain": "Wzmocnienie",
+        "boost": "Możliwe podbicie: {boost}. Dozwolone: {maximum}.",
+        "refused": "Ta zmiana nie jest wysyłana, ponieważ jej możliwe podbicie przekroczyłoby dozwolone {maximum} lub nie jest znane.",
+        "invalid": "Wpisz liczbę od {lowest} do {highest}.",
+        "unknown": "Filtry aktywnego slotu PEQ nie są znane.",
+        "outdated": "Aby zmieniać filtry, zaktualizuj TOPPING BLE. Jeśli to już zrobiono, uruchom ponownie Home Assistant.",
+        "dacMode": "Nie można zmieniać PEQ, gdy tryb wyjścia liniowego to DAC.",
+        "failed": "Zmiana nie została potwierdzona. Karta pokazuje wartości ostatnio zgłoszone przez urządzenie."
+    },
+    "inputLevel": {
+        "title": "Poziom wejściowy",
+        "hint": "Sygnał przed PEQ, wyciszeniem i regulacją głośności.",
+        "waiting": "Oczekiwanie na urządzenie",
+        "freshConnection": "Poziom wejściowy wymaga stałego połączenia. Możesz wybrać „Stałe połączenie” w opcjach TOPPING BLE.",
+        "noData": "Urządzenie nie wysyła w tej chwili poziomu wejściowego."
+    },
     "form": {
         "device_id": "Urządzenie",
-        "name": "Nazwa"
+        "name": "Nazwa",
+        "level": "Pokaż poziom wejściowy"
     },
     "hint": {
         "noDevice": "Wybierz urządzenie TOPPING w ustawieniach tej karty.",

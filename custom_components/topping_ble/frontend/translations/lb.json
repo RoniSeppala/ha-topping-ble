@@ -35,6 +35,10 @@
         "name": "TOPPING BLE Télécommande",
         "description": "Funktionéiert wéi eng Télécommande, mat de Knäppercher A, B, C1 an C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Weist an ännert d’Filtere vum aktive PEQ-Slot a weist den Entréesniveau."
+    },
     "offline": "Net verbonnen",
     "unavailable": "Net erreechbar",
     "tuning": "Klangupassung",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM-Filteren",
         "enabledCrossfeed": "Crossfeed-Virastellungen"
     },
+    "close": "Zoumaachen",
+    "peqEditor": {
+        "open": "Filteren änneren",
+        "channel": "Kanal",
+        "both": "Lénks a riets",
+        "differ": "De lénken an de rietse Kanal sinn ënnerschiddlech, dofir kanns du nëmmen ee vun hinnen op eemol änneren.",
+        "filters": "Filteren",
+        "preamp": "Preamp",
+        "filterName": "Filter {number}",
+        "type": "Typ",
+        "types": {
+            "peaking": "Peaking",
+            "low_pass": "Déifpass",
+            "high_pass": "Héichpass",
+            "low_shelf": "Low-Shelf",
+            "high_shelf": "High-Shelf"
+        },
+        "frequency": "Frequenz",
+        "gain": "Verstäerkung",
+        "boost": "Méigleche Boost: {boost}. Erlaabt: {maximum}.",
+        "refused": "Dës Ännerung gëtt net geschéckt, well hire méigleche Boost iwwer dem erlaabte Wäert vun {maximum} wier oder net bekannt ass.",
+        "invalid": "Gëff eng Zuel vun {lowest} bis {highest} an.",
+        "unknown": "D’Filtere vum aktive PEQ-Slot sinn net bekannt.",
+        "outdated": "Fir d’Filteren z’änneren, aktualiséier TOPPING BLE. Wann s du dat scho gemaach hues, start den Home Assistant nei.",
+        "dacMode": "De PEQ kann net geännert ginn, soulaang de Line-Out-Modus DAC ass.",
+        "failed": "D’Ännerung gouf net bestätegt. D’Kaart weist d’Wäerter, déi den Apparat als lescht gemellt huet."
+    },
+    "inputLevel": {
+        "title": "Entréesniveau",
+        "hint": "D’Signal virum PEQ, der Stommschaltung an der Lautstäerkt.",
+        "waiting": "Waarden op den Apparat",
+        "freshConnection": "Fir den Entréesniveau brauch et déi dauerhaft Verbindung. Du kanns „Dauerhaft Verbindung“ an den Optioune vun TOPPING BLE auswielen.",
+        "noData": "Den Apparat schéckt de Moment keen Entréesniveau."
+    },
     "form": {
         "device_id": "Apparat",
-        "name": "Numm"
+        "name": "Numm",
+        "level": "Entréesniveau weisen"
     },
     "hint": {
         "noDevice": "Wiel an den Astellunge vun dëser Kaart en TOPPING-Apparat aus.",

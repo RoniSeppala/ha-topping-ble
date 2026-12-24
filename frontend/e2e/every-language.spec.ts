@@ -4,7 +4,9 @@ import { type Page, expect, test } from "@playwright/test";
 
 import {
     AWAKE,
+    CHANNEL,
     SOUND,
+    fakeEditor,
     listLanguages,
     saveDashboard,
     setStates,
@@ -12,7 +14,7 @@ import {
     waitForHass,
 } from "./helpers";
 
-const CARDS = ["", "compact-", "medium-", "expanded-", "dial-", "remote-"].map(
+const CARDS = ["", "compact-", "medium-", "expanded-", "dial-", "remote-", "peq-"].map(
     (name) => `topping-ble-${name}card`,
 );
 const MUTED: typeof AWAKE = {
@@ -42,15 +44,19 @@ const UNREACHABLE: typeof AWAKE = Object.fromEntries(
  * Describe every text of the cards that a user could not read, or not as intended. Lists
  * are left out: they shorten a long name, also in English, and show all of it when open.
  */
-async function findProblems(page: Page): Promise<string[]> {
-    return page.evaluate(async (cards) => {
+async function findProblems(
+    page: Page,
+    cards = CARDS,
+    part: "ha-card" | "dialog" = "ha-card",
+): Promise<string[]> {
+    return page.evaluate(async ([cards, part]) => {
         // The new size and states are drawn.
         await new Promise((resolve) => setTimeout(resolve, 60));
         await new Promise((resolve) => requestAnimationFrame(resolve));
         const found: string[] = [];
         for (const name of cards) {
             const root = document.querySelector("home-assistant")?.shadowRoot && findCard(document, name);
-            const frame = root?.shadowRoot?.querySelector("ha-card");
+            const frame = root?.shadowRoot?.querySelector(part);
             if (!root?.shadowRoot || !frame) {
                 found.push(`${name}: missing`);
                 continue;
@@ -59,7 +65,7 @@ async function findProblems(page: Page): Promise<string[]> {
                 found.push(`${name.slice(12)}: ${problem}: ${text.trim()}`);
             const outer = frame.getBoundingClientRect();
             const texts: { text: string; lines: DOMRect[]; parent: Element }[] = [];
-            const walker = document.createTreeWalker(root.shadowRoot, NodeFilter.SHOW_TEXT);
+            const walker = document.createTreeWalker(frame, NodeFilter.SHOW_TEXT);
             for (let node = walker.nextNode(); node; node = walker.nextNode()) {
                 const parent = node.parentElement;
                 const text = node.textContent ?? "";
@@ -116,7 +122,7 @@ async function findProblems(page: Page): Promise<string[]> {
                         report("covers another text", `${one.text.trim()} / ${other.text}`);
                     }
                 }
-                for (const control of root.shadowRoot?.querySelectorAll("button, select") ?? []) {
+                for (const control of frame.querySelectorAll("button, select, .exact, .track")) {
                     if (
                         !control.contains(one.parent) &&
                         control.checkVisibility({ visibilityProperty: true }) &&
@@ -141,12 +147,13 @@ async function findProblems(page: Page): Promise<string[]> {
             }
             return undefined;
         }
-    }, CARDS);
+    }, [cards, part] as const);
 }
 
 test("shows every card in every language", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "The texts are the same in every browser");
-    test.setTimeout(300_000);
+    test.setTimeout(600_000);
+    await fakeEditor(page);
     await page.goto("/profile");
     await waitForHass(page);
     await saveDashboard(page, CARDS.map((type) => ({ type: `custom:${type}` })));
@@ -155,9 +162,21 @@ test("shows every card in every language", async ({ page, browserName }) => {
     await expect(page.locator("#ha-launch-screen")).toHaveCount(0);
     const languages = await listLanguages(page);
     const problems: string[] = [];
-    const states = { awake: {}, muted: MUTED, standby: STANDBY, unreachable: UNREACHABLE };
     await setStates(page, { ...AWAKE, ...SOUND });
     await page.locator("topping-ble-expanded-card summary").click();
+    await expect(page.locator("topping-ble-peq-card .meter-state")).toHaveCount(0);
+    const boost = SOUND["sensor.peq_boost"] as [string, Record<string, unknown>];
+    const differs = { ...CHANNEL, gain_db: -5 };
+    const states: Record<string, typeof AWAKE> = {
+        awake: {},
+        muted: {
+            ...MUTED,
+            // Both channels differ, and one more text explains it.
+            "sensor.peq_boost": [boost[0], { ...boost[1], right: differs }],
+        },
+        standby: STANDBY,
+        unreachable: UNREACHABLE,
+    };
     for (const [state, change] of Object.entries(states)) {
         await setStates(page, { ...AWAKE, ...SOUND, ...change });
         for (const language of languages) {
@@ -174,6 +193,45 @@ test("shows every card in every language", async ({ page, browserName }) => {
                     });
                 }
             }
+        }
+    }
+    expect(problems).toEqual([]);
+});
+
+test("shows the editor in every language", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "The texts are the same in every browser");
+    test.setTimeout(600_000);
+    await page.goto("/profile");
+    await waitForHass(page);
+    await setStates(page, { ...AWAKE, ...SOUND });
+    // The first card tells when the texts of a language have arrived.
+    const types = ["topping-ble-expanded-card", "topping-ble-card"];
+    await saveDashboard(page, types.map((type) => ({ type: `custom:${type}` })));
+    await page.goto("/card-test/0");
+    await waitForHass(page);
+    await expect(page.locator("#ha-launch-screen")).toHaveCount(0);
+    const languages = await listLanguages(page);
+    const card = page.locator("topping-ble-expanded-card");
+    await card.locator(".open-editor").click();
+    // Too much boost and a wrong number bring the longest texts.
+    const gain = card.locator(".gain .exact");
+    await gain.fill("12");
+    await gain.press("Enter");
+    await expect(card.locator("dialog .editor-status")).toContainText("6.0 dB");
+    await gain.fill("99");
+    await gain.press("Enter");
+    await expect(card.locator(".invalid")).toBeVisible();
+    const problems: string[] = [];
+    for (const language of languages) {
+        await showLanguage(page, language);
+        for (const width of [1280, 320]) {
+            await page.setViewportSize({ width, height: 1400 });
+            const found = await findProblems(page, [types[0] as string], "dialog");
+            problems.push(...found.map((text) => `${language}, ${width}: ${text}`));
+            await page.screenshot({
+                path: `screenshots/languages/${language}-${width}-editor.png`,
+                scale: "css",
+            });
         }
     }
     expect(problems).toEqual([]);

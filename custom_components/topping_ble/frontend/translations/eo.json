@@ -35,6 +35,10 @@
         "name": "TOPPING BLE teleregilo",
         "description": "Funkcias kiel teleregilo, kun la butonoj A, B, C1 kaj C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Montras kaj ŝanĝas la filtrilojn de la aktiva PEQ-loko, kaj montras la enigan nivelon."
+    },
     "offline": "Ne konektita",
     "unavailable": "Ne disponebla",
     "tuning": "Aŭdia agordado",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM-filtriloj",
         "enabledCrossfeed": "Antaŭagordoj de crossfeed"
     },
+    "close": "Fermi",
+    "peqEditor": {
+        "open": "Redakti filtrilojn",
+        "channel": "Kanalo",
+        "both": "Maldekstra kaj dekstra",
+        "differ": "La maldekstra kaj la dekstra kanaloj malsamas, do vi povas ŝanĝi nur unu el ili samtempe.",
+        "filters": "Filtriloj",
+        "preamp": "Preamp",
+        "filterName": "Filtrilo {number}",
+        "type": "Tipo",
+        "types": {
+            "peaking": "Pinta",
+            "low_pass": "Malaltpasa",
+            "high_pass": "Altpasa",
+            "low_shelf": "Malalta breto",
+            "high_shelf": "Alta breto"
+        },
+        "frequency": "Frekvenco",
+        "gain": "Plifortigo",
+        "boost": "Ebla pliigo: {boost}. Permesata: {maximum}.",
+        "refused": "Ĉi tiu ŝanĝo ne estas sendata, ĉar ĝia ebla pliigo estus super la permesata {maximum}, aŭ ne estas konata.",
+        "invalid": "Enigu nombron de {lowest} ĝis {highest}.",
+        "unknown": "La filtriloj de la aktiva PEQ-loko ne estas konataj.",
+        "outdated": "Por ŝanĝi la filtrilojn, ĝisdatigu TOPPING BLE. Se vi jam faris tion, restartigu Home Assistant.",
+        "dacMode": "La PEQ ne ŝanĝeblas, dum la reĝimo de la linia eligo estas DAC.",
+        "failed": "La ŝanĝo ne estis konfirmita. La karto montras la valorojn, kiujn la aparato raportis laste."
+    },
+    "inputLevel": {
+        "title": "Eniga nivelo",
+        "hint": "La signalo antaŭ PEQ, silentigo kaj laŭteco.",
+        "waiting": "Atendante la aparaton",
+        "freshConnection": "La eniga nivelo bezonas la opcion “Daŭra konekto”. Vi povas elekti ĝin en la opcioj de TOPPING BLE.",
+        "noData": "La aparato nuntempe ne sendas enigan nivelon."
+    },
     "form": {
         "device_id": "Aparato",
-        "name": "Nomo"
+        "name": "Nomo",
+        "level": "Montri la enigan nivelon"
     },
     "hint": {
         "noDevice": "Elektu aparaton TOPPING en la agordoj de ĉi tiu karto.",

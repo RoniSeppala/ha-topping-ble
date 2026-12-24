@@ -35,6 +35,10 @@
         "name": "TOPPING BLE afstandbeheerder",
         "description": "Werk soos ’n afstandbeheerder, met die knoppies A, B, C1 en C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Wys en verander die filters van die aktiewe PEQ-gleuf, en wys die insetvlak."
+    },
     "offline": "Nie gekoppel nie",
     "unavailable": "Nie beskikbaar nie",
     "tuning": "Klankverstelling",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM-filters",
         "enabledCrossfeed": "Crossfeed-voorinstellings"
     },
+    "close": "Maak toe",
+    "peqEditor": {
+        "open": "Wysig filters",
+        "channel": "Kanaal",
+        "both": "Links en regs",
+        "differ": "Die linker- en die regterkanaal verskil, daarom kan jy net een op ’n slag verander.",
+        "filters": "Filters",
+        "preamp": "Preamp",
+        "filterName": "Filter {number}",
+        "type": "Tipe",
+        "types": {
+            "peaking": "Piek",
+            "low_pass": "Laagdeurlaat",
+            "high_pass": "Hoogdeurlaat",
+            "low_shelf": "Lae rak",
+            "high_shelf": "Hoë rak"
+        },
+        "frequency": "Frekwensie",
+        "gain": "Versterking",
+        "boost": "Moontlike verhoging: {boost}. Toegelaat: {maximum}.",
+        "refused": "Hierdie verandering word nie gestuur nie, omdat die moontlike verhoging daarvan bo die toegelate {maximum} sou wees, of nie bekend is nie.",
+        "invalid": "Voer ’n getal van {lowest} tot {highest} in.",
+        "unknown": "Die filters van die aktiewe PEQ-gleuf is nie bekend nie.",
+        "outdated": "Om die filters te verander, werk TOPPING BLE by. As jy dit reeds gedoen het, herbegin Home Assistant.",
+        "dacMode": "Die PEQ kan nie verander word terwyl die lynuitsetmodus DAC is nie.",
+        "failed": "Die verandering is nie bevestig nie. Die kaart wys die waardes wat die toestel laaste gerapporteer het."
+    },
+    "inputLevel": {
+        "title": "Insetvlak",
+        "hint": "Die sein voor PEQ, demp en volume.",
+        "waiting": "Wag vir die toestel",
+        "freshConnection": "Die insetvlak benodig die blywende verbinding. Jy kan dit in die opsies van TOPPING BLE kies.",
+        "noData": "Die toestel stuur tans nie ’n insetvlak nie."
+    },
     "form": {
         "device_id": "Toestel",
-        "name": "Naam"
+        "name": "Naam",
+        "level": "Wys die insetvlak"
     },
     "hint": {
         "noDevice": "Kies ’n TOPPING-toestel in die instellings van hierdie kaart.",

@@ -35,6 +35,10 @@
         "name": "TOPPING BLE kawalan jauh",
         "description": "Berfungsi seperti alat kawalan jauh, dengan butang A, B, C1 dan C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Menunjukkan dan mengubah penapis slot PEQ yang aktif, serta menunjukkan aras input."
+    },
     "offline": "Tidak disambungkan",
     "unavailable": "Tidak tersedia",
     "tuning": "Penalaan audio",
@@ -76,9 +80,44 @@
         "enabledFilters": "Penapis PCM",
         "enabledCrossfeed": "Pratetap crossfeed"
     },
+    "close": "Tutup",
+    "peqEditor": {
+        "open": "Edit penapis",
+        "channel": "Saluran",
+        "both": "Kiri dan kanan",
+        "differ": "Saluran kiri dan kanan berbeza, jadi anda hanya boleh mengubah satu daripadanya pada satu masa.",
+        "filters": "Penapis",
+        "preamp": "Preamp",
+        "filterName": "Penapis {number}",
+        "type": "Jenis",
+        "types": {
+            "peaking": "Puncak",
+            "low_pass": "Laluan rendah",
+            "high_pass": "Laluan tinggi",
+            "low_shelf": "Low shelf",
+            "high_shelf": "High shelf"
+        },
+        "frequency": "Frekuensi",
+        "gain": "Gain",
+        "boost": "Kemungkinan penguatan: {boost}. Dibenarkan: {maximum}.",
+        "refused": "Perubahan ini tidak dihantar, kerana kemungkinan penguatannya akan melebihi {maximum} yang dibenarkan, atau tidak diketahui.",
+        "invalid": "Masukkan nombor dari {lowest} hingga {highest}.",
+        "unknown": "Penapis slot PEQ yang aktif tidak diketahui.",
+        "outdated": "Untuk mengubah penapis, kemas kini TOPPING BLE. Jika anda sudah berbuat demikian, mulakan semula Home Assistant.",
+        "dacMode": "PEQ tidak boleh diubah semasa mod line out ialah DAC.",
+        "failed": "Perubahan tidak disahkan. Kad menunjukkan nilai yang terakhir dilaporkan oleh peranti."
+    },
+    "inputLevel": {
+        "title": "Aras input",
+        "hint": "Isyarat sebelum PEQ, senyap dan kelantangan.",
+        "waiting": "Menunggu peranti",
+        "freshConnection": "Aras input memerlukan sambungan berterusan. Anda boleh memilih “Sambungan berterusan” dalam opsyen TOPPING BLE.",
+        "noData": "Peranti tidak menghantar aras input pada masa ini."
+    },
     "form": {
         "device_id": "Peranti",
-        "name": "Nama"
+        "name": "Nama",
+        "level": "Tunjukkan aras input"
     },
     "hint": {
         "noDevice": "Pilih peranti TOPPING dalam tetapan kad ini.",

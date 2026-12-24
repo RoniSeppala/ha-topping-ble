@@ -35,6 +35,10 @@
         "name": "TOPPING BLE telecomandă",
         "description": "Funcționează ca o telecomandă, cu butoanele A, B, C1 și C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Afișează și modifică filtrele slotului PEQ activ și afișează nivelul de intrare."
+    },
     "offline": "Neconectat",
     "unavailable": "Indisponibil",
     "tuning": "Reglaje audio",
@@ -76,9 +80,44 @@
         "enabledFilters": "Filtre PCM",
         "enabledCrossfeed": "Presetări crossfeed"
     },
+    "close": "Închide",
+    "peqEditor": {
+        "open": "Editează filtrele",
+        "channel": "Canal",
+        "both": "Stânga și dreapta",
+        "differ": "Canalele stâng și drept diferă, așa că puteți modifica doar unul dintre ele odată.",
+        "filters": "Filtre",
+        "preamp": "Preamp",
+        "filterName": "Filtrul {number}",
+        "type": "Tip",
+        "types": {
+            "peaking": "Clopot",
+            "low_pass": "Trece-jos",
+            "high_pass": "Trece-sus",
+            "low_shelf": "Low shelf",
+            "high_shelf": "High shelf"
+        },
+        "frequency": "Frecvență",
+        "gain": "Amplificare",
+        "boost": "Accentuare posibilă: {boost}. Permis: {maximum}.",
+        "refused": "Această modificare nu este trimisă, deoarece accentuarea ei posibilă ar depăși valoarea permisă de {maximum} sau nu este cunoscută.",
+        "invalid": "Introduceți un număr de la {lowest} la {highest}.",
+        "unknown": "Filtrele slotului PEQ activ nu sunt cunoscute.",
+        "outdated": "Pentru a modifica filtrele, actualizați TOPPING BLE. Dacă ați făcut deja acest lucru, reporniți Home Assistant.",
+        "dacMode": "PEQ nu poate fi modificat cât timp modul ieșirii de linie este DAC.",
+        "failed": "Modificarea nu a fost confirmată. Cardul afișează valorile raportate ultima dată de dispozitiv."
+    },
+    "inputLevel": {
+        "title": "Nivel de intrare",
+        "hint": "Semnalul dinaintea PEQ, a dezactivării sunetului și a volumului.",
+        "waiting": "Se așteaptă dispozitivul",
+        "freshConnection": "Nivelul de intrare necesită conexiunea persistentă. Puteți alege „Conexiune persistentă” în opțiunile TOPPING BLE.",
+        "noData": "Dispozitivul nu trimite momentan un nivel de intrare."
+    },
     "form": {
         "device_id": "Dispozitiv",
-        "name": "Nume"
+        "name": "Nume",
+        "level": "Afișează nivelul de intrare"
     },
     "hint": {
         "noDevice": "Selectați un dispozitiv TOPPING în setările acestui card.",

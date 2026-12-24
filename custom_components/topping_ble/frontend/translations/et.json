@@ -35,6 +35,10 @@
         "name": "TOPPING BLE, pult",
         "description": "Töötab nagu kaugjuhtimispult, nuppudega A, B, C1 ja C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Näitab ja muudab aktiivse PEQ pesa filtreid ning näitab sisendi taset."
+    },
     "offline": "Pole ühendatud",
     "unavailable": "Pole saadaval",
     "tuning": "Heli häälestus",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM-filtrid",
         "enabledCrossfeed": "Crossfeedi eelseaded"
     },
+    "close": "Sulge",
+    "peqEditor": {
+        "open": "Muuda filtreid",
+        "channel": "Kanal",
+        "both": "Vasak ja parem",
+        "differ": "Vasak ja parem kanal erinevad, seega saad korraga muuta ainult üht neist.",
+        "filters": "Filtrid",
+        "preamp": "Preamp",
+        "filterName": "Filter {number}",
+        "type": "Tüüp",
+        "types": {
+            "peaking": "Tippfilter",
+            "low_pass": "Madalpääs",
+            "high_pass": "Kõrgpääs",
+            "low_shelf": "Madal shelf",
+            "high_shelf": "Kõrge shelf"
+        },
+        "frequency": "Sagedus",
+        "gain": "Võimendus",
+        "boost": "Võimalik tõste: {boost}. Lubatud: {maximum}.",
+        "refused": "Seda muudatust ei saadeta, sest selle võimalik tõste oleks üle lubatud {maximum} või pole teada.",
+        "invalid": "Sisesta arv vahemikus {lowest} kuni {highest}.",
+        "unknown": "Aktiivse PEQ pesa filtrid pole teada.",
+        "outdated": "Filtrite muutmiseks uuenda TOPPING BLE. Kui oled seda juba teinud, taaskäivita Home Assistant.",
+        "dacMode": "PEQ-d ei saa muuta, kui liiniväljundi režiim on DAC.",
+        "failed": "Muudatust ei kinnitatud. Kaart näitab väärtusi, mille seade viimati teatas."
+    },
+    "inputLevel": {
+        "title": "Sisendi tase",
+        "hint": "Signaal enne PEQ-d, vaigistust ja helitugevust.",
+        "waiting": "Seadme ootamine",
+        "freshConnection": "Sisendi taseme jaoks on vaja valikut „Püsiühendus“. Saad selle valida TOPPING BLE seadetes.",
+        "noData": "Seade ei saada praegu sisendi taset."
+    },
     "form": {
         "device_id": "Seade",
-        "name": "Nimi"
+        "name": "Nimi",
+        "level": "Näita sisendi taset"
     },
     "hint": {
         "noDevice": "Vali selle kaardi seadetes TOPPINGu seade.",

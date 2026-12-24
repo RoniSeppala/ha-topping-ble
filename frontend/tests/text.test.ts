@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import english from "../../custom_components/topping_ble/frontend/translations/en.json";
 import type { BaseCard } from "../src/base-card";
-import { fill, formatDb, onTextChange, text, useLanguage } from "../src/text";
+import { fill, formatDb, onTextChange, parseNumber, text, useLanguage } from "../src/text";
 import "../src/topping-ble-card";
 import { DEVICE, createHass } from "./helpers";
 
@@ -205,7 +205,7 @@ describe("placeholders", () => {
 
 it("keeps the sign of a level readable from right to left", () => {
     // The number format puts a direction mark before the minus sign.
-    expect(formatDb(-60, 1, "he")).toBe("\u200e−60\u00a0dB");
+    expect(formatDb(-60, 1, { language: "he" })).toBe("\u200e−60\u00a0dB");
 });
 
 describe("a card", () => {
@@ -260,5 +260,37 @@ describe("a card", () => {
         await vi.waitFor(() => expect(entry?.name).toBe("TOPPING BLE suomeksi"));
         document.documentElement.lang = "en";
         await vi.waitFor(() => expect(entry?.name).toBe("TOPPING BLE"));
+    });
+});
+
+describe("parseNumber", () => {
+    const comma = { language: "de", number_format: "language" };
+    it.each<[string, Parameters<typeof parseNumber>[1], number | undefined]>([
+        ["1000", undefined, 1000],
+        [" 1,250 ", { language: "en" }, 1250],
+        ["1,250.5", { language: "en" }, 1250.5],
+        ["0,125", { language: "en" }, 0.125],
+        ["1,25", { language: "en" }, 1.25],
+        ["1.250", comma, 1250],
+        ["1.25", comma, 1.25],
+        ["1,5", comma, 1.5],
+        ["12 500", { language: "fr" }, 12500],
+        ["1.250", { language: "en" }, 1.25],
+        ["−3.5", undefined, -3.5],
+        ["-0", undefined, 0],
+        ["+2", undefined, 2],
+        ["١٢٫٥", { language: "ar-EG" }, 12.5],
+        ["۱۲۵۰", { language: "fa" }, 1250],
+        ["", undefined, undefined],
+        ["-", undefined, undefined],
+        ["1.2.3", undefined, undefined],
+        ["1,25,000", { language: "en" }, undefined],
+        ["1e3", undefined, undefined],
+        ["Infinity", undefined, undefined],
+        ["1,250", { language: "en", number_format: "none" }, 1.25],
+        ["0x10", undefined, undefined],
+        ["10 Hz", undefined, undefined],
+    ])("reads %j", (typed, locale, value) => {
+        expect(parseNumber(typed, locale)).toBe(value);
     });
 });

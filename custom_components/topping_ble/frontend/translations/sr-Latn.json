@@ -35,6 +35,10 @@
         "name": "TOPPING BLE daljinski",
         "description": "Radi kao daljinski upravljač, sa tasterima A, B, C1 i C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Prikazuje i menja filtere aktivnog PEQ slota i prikazuje ulazni nivo."
+    },
     "offline": "Nije povezano",
     "unavailable": "Nedostupno",
     "tuning": "Podešavanje zvuka",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM filteri",
         "enabledCrossfeed": "Crossfeed preseti"
     },
+    "close": "Zatvori",
+    "peqEditor": {
+        "open": "Izmeni filtere",
+        "channel": "Kanal",
+        "both": "Levi i desni",
+        "differ": "Levi i desni kanal se razlikuju, pa možete menjati samo jedan po jedan.",
+        "filters": "Filteri",
+        "preamp": "Pretpojačanje",
+        "filterName": "Filter {number}",
+        "type": "Tip",
+        "types": {
+            "peaking": "Zvonasti",
+            "low_pass": "Niskopropusni",
+            "high_pass": "Visokopropusni",
+            "low_shelf": "Niski šelf",
+            "high_shelf": "Visoki šelf"
+        },
+        "frequency": "Frekvencija",
+        "gain": "Pojačanje",
+        "boost": "Moguće pojačanje: {boost}. Dozvoljeno: {maximum}.",
+        "refused": "Ova promena se ne šalje jer bi njeno moguće pojačanje bilo iznad dozvoljenog ({maximum}) ili nije poznato.",
+        "invalid": "Unesite broj od {lowest} do {highest}.",
+        "unknown": "Filteri aktivnog PEQ slota nisu poznati.",
+        "outdated": "Da biste menjali filtere, ažurirajte TOPPING BLE. Ako ste to već uradili, ponovo pokrenite Home Assistant.",
+        "dacMode": "PEQ ne može da se menja dok je režim linijskog izlaza DAC.",
+        "failed": "Promena nije potvrđena. Kartica prikazuje vrednosti koje je uređaj poslednje prijavio."
+    },
+    "inputLevel": {
+        "title": "Ulazni nivo",
+        "hint": "Signal pre PEQ-a, isključivanja zvuka i jačine zvuka.",
+        "waiting": "Čeka se uređaj",
+        "freshConnection": "Za ulazni nivo potrebna je trajna veza. Možete je izabrati u opcijama za TOPPING BLE.",
+        "noData": "Uređaj trenutno ne šalje ulazni nivo."
+    },
     "form": {
         "device_id": "Uređaj",
-        "name": "Naziv"
+        "name": "Naziv",
+        "level": "Prikaži ulazni nivo"
     },
     "hint": {
         "noDevice": "Izaberite TOPPING uređaj u podešavanjima ove kartice.",

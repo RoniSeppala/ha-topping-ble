@@ -35,6 +35,10 @@
         "name": "TOPPING BLE afstandsbediening",
         "description": "Werkt als een afstandsbediening, met de knoppen A, B, C1 en C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Toont en wijzigt de filters van het actieve PEQ-slot en toont het ingangsniveau."
+    },
     "offline": "Niet verbonden",
     "unavailable": "Niet beschikbaar",
     "tuning": "Geluidsafstelling",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM-filters",
         "enabledCrossfeed": "Crossfeedpresets"
     },
+    "close": "Sluiten",
+    "peqEditor": {
+        "open": "Filters bewerken",
+        "channel": "Kanaal",
+        "both": "Links en rechts",
+        "differ": "Het linker- en rechterkanaal verschillen, dus je kunt er maar één tegelijk wijzigen.",
+        "filters": "Filters",
+        "preamp": "Preamp",
+        "filterName": "Filter {number}",
+        "type": "Type",
+        "types": {
+            "peaking": "Peaking",
+            "low_pass": "Laagdoorlaat",
+            "high_pass": "Hoogdoorlaat",
+            "low_shelf": "Low shelf",
+            "high_shelf": "High shelf"
+        },
+        "frequency": "Frequentie",
+        "gain": "Versterking",
+        "boost": "Mogelijke boost: {boost}. Toegestaan: {maximum}.",
+        "refused": "Deze wijziging wordt niet verzonden, omdat de mogelijke boost boven de toegestane {maximum} zou uitkomen of niet bekend is.",
+        "invalid": "Voer een getal van {lowest} tot en met {highest} in.",
+        "unknown": "De filters van het actieve PEQ-slot zijn niet bekend.",
+        "outdated": "Werk TOPPING BLE bij om de filters te wijzigen. Heb je dat al gedaan, start dan Home Assistant opnieuw.",
+        "dacMode": "De PEQ kan niet worden gewijzigd zolang de lijnuitgangsmodus DAC is.",
+        "failed": "De wijziging is niet bevestigd. De kaart toont de waarden die het apparaat het laatst heeft gemeld."
+    },
+    "inputLevel": {
+        "title": "Ingangsniveau",
+        "hint": "Het signaal vóór PEQ, dempen en volume.",
+        "waiting": "Wachten op het apparaat",
+        "freshConnection": "Voor het ingangsniveau is de permanente verbinding nodig. Je kunt “Permanente verbinding” kiezen in de opties van TOPPING BLE.",
+        "noData": "Het apparaat verzendt op dit moment geen ingangsniveau."
+    },
     "form": {
         "device_id": "Apparaat",
-        "name": "Naam"
+        "name": "Naam",
+        "level": "Ingangsniveau tonen"
     },
     "hint": {
         "noDevice": "Selecteer een TOPPING-apparaat in de instellingen van deze kaart.",

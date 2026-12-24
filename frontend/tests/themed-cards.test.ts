@@ -11,6 +11,7 @@ import {
     type Changes,
     DEVICE,
     type FakeHass,
+    OPENS_EDITOR,
     OTHER_DEVICE,
     SOUND_KEYS,
     choose,
@@ -167,7 +168,7 @@ describe.each(TYPES)("%s", (type) => {
         expect(textOf(card, ".status")).toBe("Standby");
         expect(textOf(card, ".notice")).toContain("The device is in standby");
         const usable = all(card, "button, input, select").filter(
-            (item) => !(item as HTMLButtonElement).disabled,
+            (item) => !(item as HTMLButtonElement).disabled && !item.matches(OPENS_EDITOR),
         );
         expect(usable).toEqual([find(card, ".powerControl")]);
         expect(has(card, "[role=slider]")).toBe(false);
@@ -203,7 +204,7 @@ describe.each(TYPES)("%s", (type) => {
         await card.updateComplete;
         expect(textOf(card, ".notice")).toContain("no connection to Home Assistant");
         for (const item of all(card, "button, input, select")) {
-            expect((item as HTMLButtonElement).disabled).toBe(true);
+            expect((item as HTMLButtonElement).disabled).toBe(!item.matches(OPENS_EDITOR));
             item.click();
         }
         expect(has(card, "input, [role=slider]")).toBe(false);
@@ -298,6 +299,27 @@ describe("status", () => {
             const card = await open(createFullHass(changes), type);
             expect(textOf(card, ".status").replace("\u00a0", " ")).toBe(expected);
         }
+    });
+});
+
+describe("number format", () => {
+    it.each(ALL)("of the profile is used by %s, also after a change", async (type) => {
+        const hass = createFullHass({ "sensor.sampling_rate": { state: "44.1" } });
+        hass.locale = { language: "en", number_format: "language" };
+        const card = await open(hass, type);
+        expect(textOf(card, ".level")).toBe("−35.5 dB");
+        expect(textOf(card, ".status")).toContain("44.1");
+        card.hass = { ...hass, locale: { language: "en", number_format: "decimal_comma" } };
+        await card.updateComplete;
+        expect(textOf(card, ".level")).toBe("−35,5 dB");
+        expect(textOf(card, ".status")).toContain("44,1");
+    });
+
+    it("of the profile is used by the curve", async () => {
+        const hass = createFullHass();
+        hass.locale = { language: "en", number_format: "decimal_comma" };
+        const card = await open(hass, MEDIUM);
+        expect(find(card, ".curve svg").getAttribute("aria-label")).toContain("−2,0\u00a0dB");
     });
 });
 
@@ -776,6 +798,24 @@ describe.each([MEDIUM, EXPANDED])("PEQ of %s", (type) => {
         expect(labels(card, "#peqSlotControl option")).toEqual(["EQ1", "HD 650 (EQ2)"]);
     });
 
+    it("offers the slots above EQ7, with their names", async () => {
+        const slots = ["EQ1", "EQ8", "EQ9", "EQ10"];
+        const hass = createFullHass({
+            "select.peq_index_control": { state: "EQ10", attributes: { options: slots } },
+            "sensor.enabled_peq_slots": { attributes: { enabled: slots, choices: slots } },
+            "sensor.peq_boost": { attributes: { names: { EQ8: "Bright" } } },
+        });
+        const card = await open(hass, type, { peq_names: { EQ10: "HD 650" } });
+        expect(labels(card, "#peqSlotControl option")).toEqual([
+            "EQ1",
+            "Bright (EQ8)",
+            "EQ9",
+            "HD 650 (EQ10)",
+        ]);
+        await choose(card, "peqSlotControl", "EQ8");
+        expect(calls(hass)).toEqual([selected("select.peq_index_control", "EQ8")]);
+    });
+
     it("shows a name from the device only as text", async () => {
         const name = "<img src=x onerror=alert(1)>";
         const card = await open(
@@ -809,7 +849,8 @@ describe.each([MEDIUM, EXPANDED])("PEQ of %s", (type) => {
         ["text", "must list names"],
         [["HD 650"], "must list names"],
         [null, "must list names"],
-        [{ EQ8: "Other" }, "unknown slot EQ8"],
+        [{ EQ0: "Other" }, "unknown slot EQ0"],
+        [{ EQ11: "Other" }, "unknown slot EQ11"],
         [{ EQ1: 5 }, "The name of EQ1"],
     ])("rejects the names %j", (own, message) => {
         const card = document.createElement(type) as BaseCard;
@@ -832,7 +873,7 @@ describe.each([MEDIUM, EXPANDED])("PEQ of %s", (type) => {
         const section = form.schema[2] as { title: string; schema: { name: string }[] };
         expect(section.title).toBe("Names of the PEQ slots");
         expect(section.schema.map((field) => form.computeLabel(field))).toEqual(
-            ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7"],
+            ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7", "EQ8", "EQ9", "EQ10"],
         );
     });
 });
@@ -1088,6 +1129,40 @@ describe.each([EXPANDED, DIAL])("dial of %s", (type) => {
         await settle(card);
         expect(hass.callService).not.toHaveBeenCalled();
         expect(textOf(card, ".level")).toBe("−80.0 dB");
+    });
+
+    it("lets go if the level rises elsewhere, until the handle is taken again", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        pointer(find(card, ".grip"), "pointerdown", at(share(-60)));
+        turn(share(-60), share(-65));
+        await update(card, { [VOLUME]: { state: "-50" } });
+        expect(textOf(card, ".level")).toBe("−50.0 dB");
+        turn(share(-65), share(-70));
+        pointer(window, "pointerup");
+        await settle(card);
+        expect(hass.callService).not.toHaveBeenCalled();
+        pointer(find(card, ".grip"), "pointerdown", at(share(-50)));
+        turn(share(-50), share(-55));
+        pointer(window, "pointerup");
+        expect(sentLevels(hass)).toEqual([-55]);
+    });
+
+    it("ignores a key that is still held after it let go", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        const repeat = () =>
+            find(card, ".slider").dispatchEvent(
+                new KeyboardEvent("keydown", { key: "ArrowUp", repeat: true, bubbles: true }),
+            );
+        await key(card, "keydown", "ArrowUp");
+        repeat();
+        await update(card, { [VOLUME]: { state: "-70" } });
+        repeat();
+        repeat();
+        await key(card, "keyup", "ArrowUp");
+        expect(hass.callService).not.toHaveBeenCalled();
+        expect(textOf(card, ".level")).toBe("−70.0 dB");
     });
 
     it("does not repeat a refused step when the handle is released", async () => {

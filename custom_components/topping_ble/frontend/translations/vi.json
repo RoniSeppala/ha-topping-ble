@@ -35,6 +35,10 @@
         "name": "TOPPING BLE điều khiển từ xa",
         "description": "Hoạt động như điều khiển từ xa, với các nút A, B, C1 và C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Hiển thị và thay đổi các bộ lọc của khe PEQ đang dùng, và hiển thị mức đầu vào."
+    },
     "offline": "Không kết nối",
     "unavailable": "Không khả dụng",
     "tuning": "Tinh chỉnh âm thanh",
@@ -76,9 +80,44 @@
         "enabledFilters": "Bộ lọc PCM",
         "enabledCrossfeed": "Cài sẵn crossfeed"
     },
+    "close": "Đóng",
+    "peqEditor": {
+        "open": "Sửa bộ lọc",
+        "channel": "Kênh",
+        "both": "Trái và phải",
+        "differ": "Kênh trái và kênh phải khác nhau, nên mỗi lần bạn chỉ có thể thay đổi một kênh.",
+        "filters": "Bộ lọc",
+        "preamp": "Preamp",
+        "filterName": "Bộ lọc {number}",
+        "type": "Loại",
+        "types": {
+            "peaking": "Đỉnh",
+            "low_pass": "Thông thấp",
+            "high_pass": "Thông cao",
+            "low_shelf": "Shelf thấp",
+            "high_shelf": "Shelf cao"
+        },
+        "frequency": "Tần số",
+        "gain": "Gain",
+        "boost": "Mức tăng có thể có: {boost}. Cho phép: {maximum}.",
+        "refused": "Thay đổi này không được gửi đi, vì mức tăng có thể có của nó sẽ cao hơn mức cho phép {maximum}, hoặc không xác định được.",
+        "invalid": "Nhập một số từ {lowest} đến {highest}.",
+        "unknown": "Không xác định được các bộ lọc của khe PEQ đang dùng.",
+        "outdated": "Để thay đổi bộ lọc, hãy cập nhật TOPPING BLE. Nếu bạn đã cập nhật, hãy khởi động lại Home Assistant.",
+        "dacMode": "Không thể thay đổi PEQ khi chế độ đầu ra line là DAC.",
+        "failed": "Thay đổi không được xác nhận. Thẻ hiển thị các giá trị mà thiết bị báo gần nhất."
+    },
+    "inputLevel": {
+        "title": "Mức đầu vào",
+        "hint": "Tín hiệu trước PEQ, tắt tiếng và âm lượng.",
+        "waiting": "Đang chờ thiết bị",
+        "freshConnection": "Mức đầu vào cần kết nối liên tục. Bạn có thể chọn trong tùy chọn của TOPPING BLE.",
+        "noData": "Hiện thiết bị không gửi mức đầu vào."
+    },
     "form": {
         "device_id": "Thiết bị",
-        "name": "Tên"
+        "name": "Tên",
+        "level": "Hiển thị mức đầu vào"
     },
     "hint": {
         "noDevice": "Hãy chọn một thiết bị TOPPING trong cài đặt của thẻ này.",

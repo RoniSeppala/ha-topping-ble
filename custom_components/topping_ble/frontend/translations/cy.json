@@ -35,6 +35,10 @@
         "name": "TOPPING BLE teclyn rheoli o bell",
         "description": "Yn gweithio fel teclyn rheoli o bell, gyda’r botymau A, B, C1 a C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Yn dangos ac yn newid hidlyddion y slot PEQ gweithredol, ac yn dangos lefel y mewnbwn."
+    },
     "offline": "Heb ei chysylltu",
     "unavailable": "Ddim ar gael",
     "tuning": "Tiwnio sain",
@@ -76,9 +80,44 @@
         "enabledFilters": "Hidlyddion PCM",
         "enabledCrossfeed": "Rhagosodiadau crossfeed"
     },
+    "close": "Cau",
+    "peqEditor": {
+        "open": "Golygu’r hidlyddion",
+        "channel": "Sianel",
+        "both": "Chwith a de",
+        "differ": "Mae’r sianel chwith a’r sianel dde’n wahanol, felly dim ond un ohonynt y gallwch ei newid ar y tro.",
+        "filters": "Hidlyddion",
+        "preamp": "Preamp",
+        "filterName": "Hidlydd {number}",
+        "type": "Math",
+        "types": {
+            "peaking": "Brig",
+            "low_pass": "Pasio isel",
+            "high_pass": "Pasio uchel",
+            "low_shelf": "Silff isel",
+            "high_shelf": "Silff uchel"
+        },
+        "frequency": "Amledd",
+        "gain": "Cynnydd",
+        "boost": "Hwb posibl: {boost}. Caniateir: {maximum}.",
+        "refused": "Nid yw’r newid hwn yn cael ei anfon, oherwydd byddai’r hwb posibl ohono yn uwch na’r {maximum} a ganiateir, neu nid yw’n hysbys.",
+        "invalid": "Rhowch rif o {lowest} i {highest}.",
+        "unknown": "Nid yw hidlyddion y slot PEQ gweithredol yn hysbys.",
+        "outdated": "I newid yr hidlyddion, diweddarwch TOPPING BLE. Os ydych eisoes wedi gwneud hynny, ailgychwynnwch Home Assistant.",
+        "dacMode": "Ni ellir newid y PEQ tra mai DAC yw modd yr allbwn llinell.",
+        "failed": "Ni chadarnhawyd y newid. Mae’r cerdyn yn dangos y gwerthoedd a adroddodd y ddyfais ddiwethaf."
+    },
+    "inputLevel": {
+        "title": "Lefel y mewnbwn",
+        "hint": "Y signal cyn PEQ, tewi ac uchder sain.",
+        "waiting": "Yn aros am y ddyfais",
+        "freshConnection": "Mae angen y cysylltiad parhaus ar gyfer lefel y mewnbwn. Gallwch ei ddewis yn newisiadau TOPPING BLE.",
+        "noData": "Nid yw’r ddyfais yn anfon lefel mewnbwn ar hyn o bryd."
+    },
     "form": {
         "device_id": "Dyfais",
-        "name": "Enw"
+        "name": "Enw",
+        "level": "Dangos lefel y mewnbwn"
     },
     "hint": {
         "noDevice": "Dewiswch ddyfais TOPPING yng ngosodiadau’r cerdyn hwn.",

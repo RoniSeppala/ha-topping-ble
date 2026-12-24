@@ -35,6 +35,10 @@
         "name": "TOPPING BLE comando",
         "description": "Funciona como um comando à distância, com os botões A, B, C1 e C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Mostra e altera os filtros da ranhura de PEQ ativa e mostra o nível de entrada."
+    },
     "offline": "Sem ligação",
     "unavailable": "Indisponível",
     "tuning": "Ajuste de áudio",
@@ -76,9 +80,44 @@
         "enabledFilters": "Filtros PCM",
         "enabledCrossfeed": "Predefinições de crossfeed"
     },
+    "close": "Fechar",
+    "peqEditor": {
+        "open": "Editar filtros",
+        "channel": "Canal",
+        "both": "Esquerda e direita",
+        "differ": "Os canais esquerdo e direito são diferentes, por isso só pode alterar um deles de cada vez.",
+        "filters": "Filtros",
+        "preamp": "Preamp",
+        "filterName": "Filtro {number}",
+        "type": "Tipo",
+        "types": {
+            "peaking": "Pico",
+            "low_pass": "Passa-baixo",
+            "high_pass": "Passa-alto",
+            "low_shelf": "Low shelf",
+            "high_shelf": "High shelf"
+        },
+        "frequency": "Frequência",
+        "gain": "Ganho",
+        "boost": "Reforço possível: {boost}. Permitido: {maximum}.",
+        "refused": "Esta alteração não é enviada, porque o seu reforço possível ficaria acima do permitido de {maximum}, ou não é conhecido.",
+        "invalid": "Introduza um número de {lowest} a {highest}.",
+        "unknown": "Os filtros da ranhura de PEQ ativa não são conhecidos.",
+        "outdated": "Para alterar os filtros, atualize o TOPPING BLE. Se já o fez, reinicie o Home Assistant.",
+        "dacMode": "Não é possível alterar o PEQ enquanto o modo da saída de linha for DAC.",
+        "failed": "A alteração não foi confirmada. O cartão mostra os valores que o dispositivo comunicou por último."
+    },
+    "inputLevel": {
+        "title": "Nível de entrada",
+        "hint": "O sinal antes do PEQ, do silenciamento e do volume.",
+        "waiting": "A aguardar o dispositivo",
+        "freshConnection": "O nível de entrada precisa da ligação permanente. Pode escolher «Ligação permanente» nas opções do TOPPING BLE.",
+        "noData": "De momento, o dispositivo não está a enviar o nível de entrada."
+    },
     "form": {
         "device_id": "Dispositivo",
-        "name": "Nome"
+        "name": "Nome",
+        "level": "Mostrar o nível de entrada"
     },
     "hint": {
         "noDevice": "Selecione um dispositivo TOPPING nas definições deste cartão.",

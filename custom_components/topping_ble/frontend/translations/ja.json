@@ -35,6 +35,10 @@
         "name": "TOPPING BLE リモコン",
         "description": "ボタンA、B、C1、C2を備え、リモコンのように使えます。"
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "使用中のPEQスロットのフィルターを表示・変更し、入力レベルを表示します。"
+    },
     "offline": "接続されていません",
     "unavailable": "利用不可",
     "tuning": "音質調整",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCMフィルター",
         "enabledCrossfeed": "クロスフィードプリセット"
     },
+    "close": "閉じる",
+    "peqEditor": {
+        "open": "フィルターを編集",
+        "channel": "チャンネル",
+        "both": "左右",
+        "differ": "左右のチャンネルが異なるため、一度に変更できるのは片方だけです。",
+        "filters": "フィルター",
+        "preamp": "プリアンプ",
+        "filterName": "フィルター{number}",
+        "type": "タイプ",
+        "types": {
+            "peaking": "ピーキング",
+            "low_pass": "ローパス",
+            "high_pass": "ハイパス",
+            "low_shelf": "ローシェルフ",
+            "high_shelf": "ハイシェルフ"
+        },
+        "frequency": "周波数",
+        "gain": "ゲイン",
+        "boost": "想定されるブースト: {boost}。許容値: {maximum}。",
+        "refused": "想定されるブーストが許容値の{maximum}を超えるか、不明なため、この変更は送信されません。",
+        "invalid": "{lowest}から{highest}までの数値を入力してください。",
+        "unknown": "使用中のPEQスロットのフィルターは不明です。",
+        "outdated": "フィルターを変更するには、TOPPING BLEを更新してください。すでに更新した場合は、Home Assistantを再起動してください。",
+        "dacMode": "ライン出力モードがDACの間は、PEQを変更できません。",
+        "failed": "変更は確認されませんでした。カードには、デバイスが最後に報告した値が表示されています。"
+    },
+    "inputLevel": {
+        "title": "入力レベル",
+        "hint": "PEQ、ミュート、音量を適用する前の信号です。",
+        "waiting": "デバイスを待っています",
+        "freshConnection": "入力レベルには常時接続が必要です。TOPPING BLEのオプションで選択できます。",
+        "noData": "現在、デバイスは入力レベルを送信していません。"
+    },
     "form": {
         "device_id": "デバイス",
-        "name": "名前"
+        "name": "名前",
+        "level": "入力レベルを表示"
     },
     "hint": {
         "noDevice": "このカードの設定でTOPPINGデバイスを選択してください。",

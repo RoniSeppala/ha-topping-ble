@@ -35,6 +35,10 @@
         "name": "TOPPING BLE telekomandë",
         "description": "Funksionon si telekomandë, me butonat A, B, C1 dhe C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Shfaq dhe ndryshon filtrat e slotit aktiv PEQ dhe shfaq nivelin e hyrjes."
+    },
     "offline": "I palidhur",
     "unavailable": "I padisponueshëm",
     "tuning": "Rregullimi i audios",
@@ -76,9 +80,44 @@
         "enabledFilters": "Filtrat PCM",
         "enabledCrossfeed": "Paracaktimet crossfeed"
     },
+    "close": "Mbyll",
+    "peqEditor": {
+        "open": "Ndrysho filtrat",
+        "channel": "Kanali",
+        "both": "Majtas dhe djathtas",
+        "differ": "Kanali i majtë dhe i djathtë ndryshojnë, prandaj mund të ndryshoni vetëm njërin prej tyre në të njëjtën kohë.",
+        "filters": "Filtrat",
+        "preamp": "Preamp",
+        "filterName": "Filtri {number}",
+        "type": "Lloji",
+        "types": {
+            "peaking": "Me kulm",
+            "low_pass": "Kalim i ulët",
+            "high_pass": "Kalim i lartë",
+            "low_shelf": "Shelf i ulët",
+            "high_shelf": "Shelf i lartë"
+        },
+        "frequency": "Frekuenca",
+        "gain": "Përforcimi",
+        "boost": "Theksimi i mundshëm: {boost}. I lejuar: {maximum}.",
+        "refused": "Ky ndryshim nuk dërgohet, sepse theksimi i tij i mundshëm do të ishte mbi {maximum} të lejuar, ose nuk dihet.",
+        "invalid": "Shkruani një numër nga {lowest} deri në {highest}.",
+        "unknown": "Filtrat e slotit aktiv PEQ nuk dihen.",
+        "outdated": "Për të ndryshuar filtrat, përditësoni TOPPING BLE. Nëse e keni bërë tashmë këtë, rinisni Home Assistant.",
+        "dacMode": "PEQ nuk mund të ndryshohet kur mënyra e daljes së linjës është DAC.",
+        "failed": "Ndryshimi nuk u konfirmua. Karta shfaq vlerat që pajisja raportoi për herë të fundit."
+    },
+    "inputLevel": {
+        "title": "Niveli i hyrjes",
+        "hint": "Sinjali para PEQ, heshtjes dhe volumit.",
+        "waiting": "Në pritje të pajisjes",
+        "freshConnection": "Niveli i hyrjes ka nevojë për lidhjen e përhershme. Mund ta zgjidhni te opsionet e TOPPING BLE.",
+        "noData": "Pajisja nuk po dërgon nivel hyrjeje për momentin."
+    },
     "form": {
         "device_id": "Pajisja",
-        "name": "Emri"
+        "name": "Emri",
+        "level": "Shfaq nivelin e hyrjes"
     },
     "hint": {
         "noDevice": "Zgjidhni një pajisje TOPPING te cilësimet e kësaj karte.",

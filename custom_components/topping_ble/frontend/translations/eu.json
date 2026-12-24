@@ -35,6 +35,10 @@
         "name": "TOPPING BLE urruneko agintea",
         "description": "Urruneko aginte baten moduan funtzionatzen du, A, B, C1 eta C2 botoiekin."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "PEQ zirrikitu aktiboaren iragazkiak erakusten eta aldatzen ditu, eta sarrera-maila erakusten du."
+    },
     "offline": "Ez dago konektatuta",
     "unavailable": "Ez dago erabilgarri",
     "tuning": "Audio-doikuntza",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM iragazkiak",
         "enabledCrossfeed": "Crossfeed aurrezarpenak"
     },
+    "close": "Itxi",
+    "peqEditor": {
+        "open": "Editatu iragazkiak",
+        "channel": "Kanala",
+        "both": "Ezkerra eta eskuina",
+        "differ": "Ezkerreko eta eskuineko kanalak desberdinak dira, beraz, aldiko bakarra alda dezakezu.",
+        "filters": "Iragazkiak",
+        "preamp": "Preamp",
+        "filterName": "{number}. iragazkia",
+        "type": "Mota",
+        "types": {
+            "peaking": "Gailurra",
+            "low_pass": "Behe-paseko",
+            "high_pass": "Goi-paseko",
+            "low_shelf": "Behe shelf",
+            "high_shelf": "Goi shelf"
+        },
+        "frequency": "Maiztasuna",
+        "gain": "Irabazia",
+        "boost": "Anplifikazio posiblea: {boost}. Baimendua: {maximum}.",
+        "refused": "Aldaketa hau ez da bidaltzen, haren anplifikazio posiblea baimendutakoa ({maximum}) baino handiagoa litzatekeelako, edo ez delako ezagutzen.",
+        "invalid": "Idatzi zenbaki bat, gutxienez {lowest} eta gehienez {highest}.",
+        "unknown": "PEQ zirrikitu aktiboaren iragazkiak ez dira ezagutzen.",
+        "outdated": "Iragazkiak aldatzeko, eguneratu TOPPING BLE. Dagoeneko egin baduzu, berrabiarazi Home Assistant.",
+        "dacMode": "PEQa ezin da aldatu linea-irteeraren modua DAC den bitartean.",
+        "failed": "Aldaketa ez da berretsi. Txartelak gailuak azkenekoz jakinarazitako balioak erakusten ditu."
+    },
+    "inputLevel": {
+        "title": "Sarrera-maila",
+        "hint": "Seinalea PEQaren, mututzearen eta bolumenaren aurretik.",
+        "waiting": "Gailuaren zain",
+        "freshConnection": "Sarrera-mailak «Konexio iraunkorra» aukera behar du. TOPPING BLEren aukeretan hauta dezakezu.",
+        "noData": "Gailua ez da une honetan sarrera-mailarik bidaltzen ari."
+    },
     "form": {
         "device_id": "Gailua",
-        "name": "Izena"
+        "name": "Izena",
+        "level": "Erakutsi sarrera-maila"
     },
     "hint": {
         "noDevice": "Hautatu TOPPING gailu bat txartel honen ezarpenetan.",

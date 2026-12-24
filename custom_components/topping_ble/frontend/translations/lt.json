@@ -35,6 +35,10 @@
         "name": "TOPPING BLE pultas",
         "description": "Veikia kaip nuotolinio valdymo pultas su mygtukais A, B, C1 ir C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Rodo ir keičia aktyvios PEQ vietos filtrus ir rodo įvesties lygį."
+    },
     "offline": "Neprijungta",
     "unavailable": "Nepasiekiama",
     "tuning": "Garso derinimas",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM filtrai",
         "enabledCrossfeed": "Crossfeed išankstiniai nustatymai"
     },
+    "close": "Uždaryti",
+    "peqEditor": {
+        "open": "Redaguoti filtrus",
+        "channel": "Kanalas",
+        "both": "Kairė ir dešinė",
+        "differ": "Kairysis ir dešinysis kanalai skiriasi, todėl vienu metu galite keisti tik vieną iš jų.",
+        "filters": "Filtrai",
+        "preamp": "Preamp",
+        "filterName": "Filtras {number}",
+        "type": "Tipas",
+        "types": {
+            "peaking": "Smailinis",
+            "low_pass": "Žemųjų pralaidumo",
+            "high_pass": "Aukštųjų pralaidumo",
+            "low_shelf": "Low shelf",
+            "high_shelf": "High shelf"
+        },
+        "frequency": "Dažnis",
+        "gain": "Stiprinimas",
+        "boost": "Galimas pakėlimas: {boost}. Leidžiama: {maximum}.",
+        "refused": "Šis pakeitimas nesiunčiamas, nes galimas jo pakėlimas viršytų leidžiamą {maximum} arba nėra žinomas.",
+        "invalid": "Įveskite skaičių nuo {lowest} iki {highest}.",
+        "unknown": "Aktyvios PEQ vietos filtrai nežinomi.",
+        "outdated": "Norėdami keisti filtrus, atnaujinkite TOPPING BLE. Jei tai jau padarėte, paleiskite Home Assistant iš naujo.",
+        "dacMode": "PEQ negalima keisti, kol linijinės išvesties režimas yra DAC.",
+        "failed": "Pakeitimas nepatvirtintas. Kortelėje rodomos reikšmės, kurias prietaisas pranešė paskutinį kartą."
+    },
+    "inputLevel": {
+        "title": "Įvesties lygis",
+        "hint": "Signalas prieš PEQ, nutildymą ir garsumo reguliavimą.",
+        "waiting": "Laukiama prietaiso",
+        "freshConnection": "Įvesties lygiui reikia nuolatinio ryšio. TOPPING BLE parinktyse galite pasirinkti „Nuolatinis ryšys“.",
+        "noData": "Šiuo metu prietaisas nesiunčia įvesties lygio."
+    },
     "form": {
         "device_id": "Prietaisas",
-        "name": "Pavadinimas"
+        "name": "Pavadinimas",
+        "level": "Rodyti įvesties lygį"
     },
     "hint": {
         "noDevice": "Šios kortelės nustatymuose pasirinkite TOPPING prietaisą.",

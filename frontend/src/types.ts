@@ -1,5 +1,7 @@
 /** The parts of the Home Assistant frontend API that the card uses. */
 
+import type { Locale } from "./text";
+
 export interface HassEntity {
     entity_id: string;
     state: string;
@@ -25,9 +27,17 @@ export interface HomeAssistant {
     states: Record<string, HassEntity | undefined>;
     entities: Record<string, RegistryEntity | undefined>;
     devices: Record<string, RegistryDevice | undefined>;
-    locale?: { language: string };
+    locale?: Locale;
     /** The state of an entity, or another one that it could have, in the user's language. */
     formatEntityState(entity: HassEntity, state?: string): string;
+    /** Missing only in tests. */
+    connection?: {
+        subscribeMessage(
+            callback: (event: unknown) => void,
+            message: { type: string; entity_id: string },
+            options?: { resubscribe?: boolean },
+        ): Promise<() => unknown>;
+    };
     callService(
         domain: string,
         service: string,
@@ -40,7 +50,7 @@ export interface CardConfig {
     type: string;
     device_id?: string;
     name?: string;
-    /** Own names of the PEQ slots, by EQ1 to EQ7. */
+    /** Own names of the PEQ slots, by EQ1 to EQ10. */
     peq_names?: Record<string, string>;
     [key: string]: unknown;
 }
@@ -53,6 +63,7 @@ export interface GridOptions {
 export interface FormField {
     name: string;
     required?: boolean;
+    default?: unknown;
     selector: Record<string, unknown>;
 }
 

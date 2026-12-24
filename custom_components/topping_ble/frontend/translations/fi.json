@@ -35,6 +35,10 @@
         "name": "TOPPING BLE, kaukosäädin",
         "description": "Toimii kuin kaukosäädin, painikkeina A, B, C1 ja C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Näyttää aktiivisen PEQ-paikan suodattimet ja muuttaa niitä sekä näyttää tulotason."
+    },
     "offline": "Ei yhteyttä",
     "unavailable": "Ei saatavilla",
     "tuning": "Äänen viritys",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM-suodattimet",
         "enabledCrossfeed": "Crossfeed-esiasetukset"
     },
+    "close": "Sulje",
+    "peqEditor": {
+        "open": "Muokkaa suodattimia",
+        "channel": "Kanava",
+        "both": "Vasen ja oikea",
+        "differ": "Vasen ja oikea kanava eroavat toisistaan, joten voit muuttaa vain yhtä niistä kerrallaan.",
+        "filters": "Suodattimet",
+        "preamp": "Esivahvistus",
+        "filterName": "Suodatin {number}",
+        "type": "Tyyppi",
+        "types": {
+            "peaking": "Huippu",
+            "low_pass": "Alipäästö",
+            "high_pass": "Ylipäästö",
+            "low_shelf": "Alahylly",
+            "high_shelf": "Ylähylly"
+        },
+        "frequency": "Taajuus",
+        "gain": "Vahvistus",
+        "boost": "Mahdollinen korostus: {boost}. Sallittu: {maximum}.",
+        "refused": "Tätä muutosta ei lähetetä, koska sen mahdollinen korostus ylittäisi sallitun rajan {maximum} tai ei ole tiedossa.",
+        "invalid": "Anna luku, joka on vähintään {lowest} ja enintään {highest}.",
+        "unknown": "Aktiivisen PEQ-paikan suodattimia ei tiedetä.",
+        "outdated": "Päivitä TOPPING BLE, jotta voit muuttaa suodattimia. Jos olet jo tehnyt sen, käynnistä Home Assistant uudelleen.",
+        "dacMode": "PEQ:ta ei voi muuttaa, kun linjalähdön tila on DAC.",
+        "failed": "Muutosta ei vahvistettu. Kortti näyttää laitteen viimeksi ilmoittamat arvot."
+    },
+    "inputLevel": {
+        "title": "Tulotaso",
+        "hint": "Signaali ennen PEQ:ta, mykistystä ja äänenvoimakkuutta.",
+        "waiting": "Odotetaan laitetta",
+        "freshConnection": "Tulotaso vaatii pysyvän yhteyden. Voit valita sen TOPPING BLE:n asetuksissa.",
+        "noData": "Laite ei tällä hetkellä lähetä tulotasoa."
+    },
     "form": {
         "device_id": "Laite",
-        "name": "Nimi"
+        "name": "Nimi",
+        "level": "Näytä tulotaso"
     },
     "hint": {
         "noDevice": "Valitse TOPPING-laite tämän kortin asetuksissa.",

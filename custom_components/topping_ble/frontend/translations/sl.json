@@ -35,6 +35,10 @@
         "name": "TOPPING BLE daljinec",
         "description": "Deluje kot daljinski upravljalnik z gumbi A, B, C1 in C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Prikazuje in spreminja filtre aktivnega mesta PEQ ter prikazuje vhodno raven."
+    },
     "offline": "Ni povezano",
     "unavailable": "Ni na voljo",
     "tuning": "Uglaševanje zvoka",
@@ -76,9 +80,44 @@
         "enabledFilters": "Filtri PCM",
         "enabledCrossfeed": "Prednastavitve crossfeed"
     },
+    "close": "Zapri",
+    "peqEditor": {
+        "open": "Uredi filtre",
+        "channel": "Kanal",
+        "both": "Levi in desni",
+        "differ": "Levi in desni kanal se razlikujeta, zato lahko naenkrat spreminjate samo enega.",
+        "filters": "Filtri",
+        "preamp": "Predojačenje",
+        "filterName": "Filter {number}",
+        "type": "Vrsta",
+        "types": {
+            "peaking": "Zvonasti",
+            "low_pass": "Nizkoprepustni",
+            "high_pass": "Visokoprepustni",
+            "low_shelf": "Nizki shelf",
+            "high_shelf": "Visoki shelf"
+        },
+        "frequency": "Frekvenca",
+        "gain": "Ojačenje",
+        "boost": "Možno ojačenje: {boost}. Dovoljeno: {maximum}.",
+        "refused": "Ta sprememba se ne pošlje, ker bi bilo njeno možno ojačenje nad dovoljenim ({maximum}) ali ni znano.",
+        "invalid": "Vnesite število od {lowest} do {highest}.",
+        "unknown": "Filtri aktivnega mesta PEQ niso znani.",
+        "outdated": "Za spreminjanje filtrov posodobite TOPPING BLE. Če ste to že storili, znova zaženite Home Assistant.",
+        "dacMode": "PEQ ni mogoče spreminjati, dokler je način linijskega izhoda DAC.",
+        "failed": "Sprememba ni bila potrjena. Kartica prikazuje vrednosti, ki jih je naprava nazadnje sporočila."
+    },
+    "inputLevel": {
+        "title": "Vhodna raven",
+        "hint": "Signal pred PEQ, utišanjem in glasnostjo.",
+        "waiting": "Čakanje na napravo",
+        "freshConnection": "Za vhodno raven je potrebna trajna povezava. Izberete jo lahko v možnostih za TOPPING BLE.",
+        "noData": "Naprava trenutno ne pošilja vhodne ravni."
+    },
     "form": {
         "device_id": "Naprava",
-        "name": "Naziv"
+        "name": "Naziv",
+        "level": "Prikaži vhodno raven"
     },
     "hint": {
         "noDevice": "Izberite napravo TOPPING v nastavitvah te kartice.",

@@ -35,6 +35,10 @@
         "name": "TOPPING BLE ôfstânsbetsjinning",
         "description": "Wurket as in ôfstânsbetsjinning, mei de knoppen A, B, C1 en C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Toant en feroaret de filters fan it aktive PEQ-slot, en toant it yngongsnivo."
+    },
     "offline": "Net ferbûn",
     "unavailable": "Net beskikber",
     "tuning": "Lûdsôfstelling",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM-filters",
         "enabledCrossfeed": "Crossfeed-foarynstellingen"
     },
+    "close": "Slute",
+    "peqEditor": {
+        "open": "Filters bewurkje",
+        "channel": "Kanaal",
+        "both": "Links en rjochts",
+        "differ": "It linker en it rjochter kanaal ferskille, dus jo kinne mar ien tagelyk feroarje.",
+        "filters": "Filters",
+        "preamp": "Preamp",
+        "filterName": "Filter {number}",
+        "type": "Type",
+        "types": {
+            "peaking": "Piek",
+            "low_pass": "Leechtrochlit",
+            "high_pass": "Heechtrochlit",
+            "low_shelf": "Leech shelf",
+            "high_shelf": "Heech shelf"
+        },
+        "frequency": "Frekwinsje",
+        "gain": "Fersterking",
+        "boost": "Mooglike boost: {boost}. Tastien: {maximum}.",
+        "refused": "Dizze feroaring wurdt net ferstjoerd, om’t de mooglike boost boppe de tastiene {maximum} komme soe, of net bekend is.",
+        "invalid": "Fier in getal yn fan {lowest} oant {highest}.",
+        "unknown": "De filters fan it aktive PEQ-slot binne net bekend.",
+        "outdated": "Wurkje TOPPING BLE by om de filters te feroarjen. As jo dat al dien hawwe, start Home Assistant dan opnij.",
+        "dacMode": "De PEQ kin net feroare wurde salang’t de modus fan de line-útgong DAC is.",
+        "failed": "De feroaring is net befêstige. De kaart toant de wearden dy’t it apparaat it lêst trochjûn hat."
+    },
+    "inputLevel": {
+        "title": "Yngongsnivo",
+        "hint": "It sinjaal foar PEQ, dôvjen en folume.",
+        "waiting": "Wachtsje op it apparaat",
+        "freshConnection": "Foar it yngongsnivo is de fêste ferbining nedich. Jo kinne dy kieze yn de opsjes fan TOPPING BLE.",
+        "noData": "It apparaat stjoert op it stuit gjin yngongsnivo."
+    },
     "form": {
         "device_id": "Apparaat",
-        "name": "Namme"
+        "name": "Namme",
+        "level": "Yngongsnivo toane"
     },
     "hint": {
         "noDevice": "Kies in TOPPING-apparaat yn de ynstellingen fan dizze kaart.",

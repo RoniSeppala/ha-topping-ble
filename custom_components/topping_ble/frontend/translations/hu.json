@@ -35,6 +35,10 @@
         "name": "TOPPING BLE távirányító",
         "description": "Úgy működik, mint egy távirányító, A, B, C1 és C2 gombbal."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Megjeleníti és módosítja az aktív PEQ-tárhely szűrőit, valamint mutatja a bemeneti szintet."
+    },
     "offline": "Nincs csatlakoztatva",
     "unavailable": "Nem elérhető",
     "tuning": "Hangzás beállítása",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM-szűrők",
         "enabledCrossfeed": "Crossfeed-előbeállítások"
     },
+    "close": "Bezárás",
+    "peqEditor": {
+        "open": "Szűrők szerkesztése",
+        "channel": "Csatorna",
+        "both": "Bal és jobb",
+        "differ": "A bal és a jobb csatorna eltér, ezért egyszerre csak az egyiket módosíthatja.",
+        "filters": "Szűrők",
+        "preamp": "Előerősítés",
+        "filterName": "{number}. szűrő",
+        "type": "Típus",
+        "types": {
+            "peaking": "Csúcs",
+            "low_pass": "Aluláteresztő",
+            "high_pass": "Felüláteresztő",
+            "low_shelf": "Alsó polc",
+            "high_shelf": "Felső polc"
+        },
+        "frequency": "Frekvencia",
+        "gain": "Erősítés",
+        "boost": "Lehetséges kiemelés: {boost}. Megengedett: {maximum}.",
+        "refused": "Ez a módosítás nem kerül elküldésre, mert a lehetséges kiemelése a megengedett {maximum} fölött lenne, vagy nem ismert.",
+        "invalid": "Adjon meg egy számot {lowest} és {highest} között.",
+        "unknown": "Az aktív PEQ-tárhely szűrői nem ismertek.",
+        "outdated": "A szűrők módosításához frissítse a TOPPING BLE-t. Ha ezt már megtette, indítsa újra a Home Assistantot.",
+        "dacMode": "A PEQ nem módosítható, amíg a vonalkimenet módja DAC.",
+        "failed": "A módosítás nem lett megerősítve. A kártya az eszköz által utoljára jelentett értékeket mutatja."
+    },
+    "inputLevel": {
+        "title": "Bemeneti szint",
+        "hint": "A jel a PEQ, a némítás és a hangerő előtt.",
+        "waiting": "Várakozás az eszközre",
+        "freshConnection": "A bemeneti szinthez állandó kapcsolat szükséges. Ezt a TOPPING BLE opcióiban választhatja ki.",
+        "noData": "Az eszköz jelenleg nem küld bemeneti szintet."
+    },
     "form": {
         "device_id": "Eszköz",
-        "name": "Elnevezés"
+        "name": "Elnevezés",
+        "level": "Bemeneti szint megjelenítése"
     },
     "hint": {
         "noDevice": "Válasszon egy TOPPING eszközt a kártya beállításaiban.",

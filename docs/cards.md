@@ -22,7 +22,7 @@ Also the PEQ with its curve, high gain and crossfeed.
 
 ## TOPPING BLE expanded
 
-A full control panel, also with the buttons A, B, C1 and C2 of the remote control. In the first picture, **Choices on the device** is open.
+A full control panel, also with the buttons A, B, C1 and C2 of the remote control. **Edit filters** opens the editor of the PEQ card in a window. In the first picture, **Choices on the device** is open.
 
 <img src="images/card-light-expanded.png" alt="The expanded card in a light theme" width="400" align="top"> <img src="images/card-dark-expanded.png" alt="The expanded card in a dark theme" width="400" align="top">
 
@@ -37,3 +37,9 @@ A large volume dial with power and mute.
 Works like a remote control: large volume buttons, power, mute, input and output, and the buttons A, B, C1 and C2.
 
 <img src="images/card-light-remote.png" alt="The remote card in a light theme" width="400" align="top"> <img src="images/card-dark-remote.png" alt="The remote card in a dark theme" width="400" align="top">
+
+## TOPPING BLE PEQ
+
+Shows and changes the filters of the active PEQ slot, and shows the level at the input.
+
+<img src="images/card-light-peq.png" alt="The PEQ card in a light theme" width="400" align="top"> <img src="images/card-dark-peq.png" alt="The PEQ card in a dark theme" width="400" align="top">

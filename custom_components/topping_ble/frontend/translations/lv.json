@@ -35,6 +35,10 @@
         "name": "TOPPING BLE pults",
         "description": "Darbojas kā tālvadības pults ar pogām A, B, C1 un C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Parāda un maina aktīvās PEQ vietas filtrus un parāda ieejas līmeni."
+    },
     "offline": "Nav savienota",
     "unavailable": "Nepieejama",
     "tuning": "Skaņas regulēšana",
@@ -76,9 +80,44 @@
         "enabledFilters": "PCM filtri",
         "enabledCrossfeed": "Crossfeed priekšiestatījumi"
     },
+    "close": "Aizvērt",
+    "peqEditor": {
+        "open": "Rediģēt filtrus",
+        "channel": "Kanāls",
+        "both": "Kreisais un labais",
+        "differ": "Kreisais un labais kanāls atšķiras, tāpēc vienlaikus varat mainīt tikai vienu no tiem.",
+        "filters": "Filtri",
+        "preamp": "Preamp",
+        "filterName": "Filtrs {number}",
+        "type": "Veids",
+        "types": {
+            "peaking": "Zvanveida",
+            "low_pass": "Zemfrekvenču caurlaides",
+            "high_pass": "Augstfrekvenču caurlaides",
+            "low_shelf": "Zemo plaukts",
+            "high_shelf": "Augsto plaukts"
+        },
+        "frequency": "Frekvence",
+        "gain": "Pastiprinājums",
+        "boost": "Iespējamais kāpinājums: {boost}. Atļauts: {maximum}.",
+        "refused": "Šī izmaiņa netiek nosūtīta, jo tās iespējamais kāpinājums pārsniegtu atļauto {maximum} vai nav zināms.",
+        "invalid": "Ievadiet skaitli no {lowest} līdz {highest}.",
+        "unknown": "Aktīvās PEQ vietas filtri nav zināmi.",
+        "outdated": "Lai mainītu filtrus, atjauniniet TOPPING BLE. Ja to jau izdarījāt, restartējiet Home Assistant.",
+        "dacMode": "PEQ nevar mainīt, kamēr līnijas izejas režīms ir DAC.",
+        "failed": "Izmaiņa netika apstiprināta. Kartītē redzamas vērtības, ko ierīce paziņoja pēdējās."
+    },
+    "inputLevel": {
+        "title": "Ieejas līmenis",
+        "hint": "Signāls pirms PEQ, apklusināšanas un skaļuma regulēšanas.",
+        "waiting": "Gaida ierīci",
+        "freshConnection": "Ieejas līmenim ir nepieciešams pastāvīgs savienojums. TOPPING BLE opcijās varat izvēlēties „Pastāvīgs savienojums”.",
+        "noData": "Pašlaik ierīce nesūta ieejas līmeni."
+    },
     "form": {
         "device_id": "Ierīce",
-        "name": "Nosaukums"
+        "name": "Nosaukums",
+        "level": "Rādīt ieejas līmeni"
     },
     "hint": {
         "noDevice": "Izvēlieties TOPPING ierīci šīs kartītes iestatījumos.",

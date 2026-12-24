@@ -35,6 +35,10 @@
         "name": "TOPPING BLE telecomando",
         "description": "Funziona come un telecomando, con i pulsanti A, B, C1 e C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Mostra e modifica i filtri dello slot PEQ attivo, e mostra il livello di ingresso."
+    },
     "offline": "Non connesso",
     "unavailable": "Non disponibile",
     "tuning": "Regolazione audio",
@@ -76,9 +80,44 @@
         "enabledFilters": "Filtri PCM",
         "enabledCrossfeed": "Preimpostazioni crossfeed"
     },
+    "close": "Chiudi",
+    "peqEditor": {
+        "open": "Modifica filtri",
+        "channel": "Canale",
+        "both": "Sinistra e destra",
+        "differ": "I canali sinistro e destro sono diversi, quindi puoi modificarne solo uno alla volta.",
+        "filters": "Filtri",
+        "preamp": "Preamp",
+        "filterName": "Filtro {number}",
+        "type": "Tipo",
+        "types": {
+            "peaking": "Campana",
+            "low_pass": "Passa-basso",
+            "high_pass": "Passa-alto",
+            "low_shelf": "Shelf bassi",
+            "high_shelf": "Shelf alti"
+        },
+        "frequency": "Frequenza",
+        "gain": "Guadagno",
+        "boost": "Amplificazione possibile: {boost}. Consentita: {maximum}.",
+        "refused": "Questa modifica non viene inviata, perché la sua amplificazione possibile supererebbe i {maximum} consentiti, oppure non è nota.",
+        "invalid": "Inserisci un numero da {lowest} a {highest}.",
+        "unknown": "I filtri dello slot PEQ attivo non sono noti.",
+        "outdated": "Per modificare i filtri, aggiorna TOPPING BLE. Se l’hai già fatto, riavvia Home Assistant.",
+        "dacMode": "Il PEQ non può essere modificato finché la modalità dell’uscita di linea è DAC.",
+        "failed": "La modifica non è stata confermata. La scheda mostra gli ultimi valori comunicati dal dispositivo."
+    },
+    "inputLevel": {
+        "title": "Livello di ingresso",
+        "hint": "Il segnale prima di PEQ, silenziamento e volume.",
+        "waiting": "In attesa del dispositivo",
+        "freshConnection": "Il livello di ingresso richiede la connessione permanente. Puoi sceglierla nelle opzioni di TOPPING BLE.",
+        "noData": "Al momento il dispositivo non invia un livello di ingresso."
+    },
     "form": {
         "device_id": "Dispositivo",
-        "name": "Nome"
+        "name": "Nome",
+        "level": "Mostra il livello di ingresso"
     },
     "hint": {
         "noDevice": "Seleziona un dispositivo TOPPING nelle impostazioni di questa scheda.",

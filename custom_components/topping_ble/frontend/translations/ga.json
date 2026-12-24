@@ -35,6 +35,10 @@
         "name": "TOPPING BLE cianrialtán",
         "description": "Oibríonn sé mar chianrialtán, leis na cnaipí A, B, C1 agus C2."
     },
+    "peqCard": {
+        "name": "TOPPING BLE PEQ",
+        "description": "Taispeánann agus athraíonn sé scagairí an tsliotáin PEQ ghníomhaigh, agus taispeánann sé an leibhéal ionchuir."
+    },
     "offline": "Gan cheangal",
     "unavailable": "Níl fáil air",
     "tuning": "Tiúnadh fuaime",
@@ -76,9 +80,44 @@
         "enabledFilters": "Scagairí PCM",
         "enabledCrossfeed": "Réamhshocruithe crossfeed"
     },
+    "close": "Dún",
+    "peqEditor": {
+        "open": "Cuir scagairí in eagar",
+        "channel": "Cainéal",
+        "both": "Ar chlé agus ar dheis",
+        "differ": "Tá difríocht idir an cainéal clé agus an cainéal deas, mar sin ní féidir leat ach ceann amháin acu a athrú san am.",
+        "filters": "Scagairí",
+        "preamp": "Réamh-mhéadú",
+        "filterName": "Scagaire {number}",
+        "type": "Cineál",
+        "types": {
+            "peaking": "Buaic",
+            "low_pass": "Íseal-phas",
+            "high_pass": "Ard-phas",
+            "low_shelf": "Seilf íseal",
+            "high_shelf": "Seilf ard"
+        },
+        "frequency": "Minicíocht",
+        "gain": "Gnóthachan",
+        "boost": "Treisiú féideartha: {boost}. Ceadaithe: {maximum}.",
+        "refused": "Ní sheoltar an t-athrú seo, toisc go mbeadh an treisiú féideartha a bhaineann leis os cionn an {maximum} atá ceadaithe, nó toisc nach eol é.",
+        "invalid": "Iontráil uimhir ó {lowest} go {highest}.",
+        "unknown": "Ní eol scagairí an tsliotáin PEQ ghníomhaigh.",
+        "outdated": "Chun na scagairí a athrú, nuashonraigh TOPPING BLE. Má tá sé sin déanta agat cheana, atosaigh Home Assistant.",
+        "dacMode": "Ní féidir an PEQ a athrú nuair is DAC mód an aschuir líne.",
+        "failed": "Níor deimhníodh an t-athrú. Taispeánann an cárta na luachanna a thuairiscigh an gléas go deireanach."
+    },
+    "inputLevel": {
+        "title": "Leibhéal ionchuir",
+        "hint": "An comhartha roimh PEQ, balbhú agus toirt.",
+        "waiting": "Ag fanacht leis an ngléas",
+        "freshConnection": "Tá an nasc buan ag teastáil don leibhéal ionchuir. Is féidir leat é a roghnú i roghanna TOPPING BLE.",
+        "noData": "Níl leibhéal ionchuir á sheoladh ag an ngléas faoi láthair."
+    },
     "form": {
         "device_id": "Gléas",
-        "name": "Ainm"
+        "name": "Ainm",
+        "level": "Taispeáin an leibhéal ionchuir"
     },
     "hint": {
         "noDevice": "Roghnaigh gléas TOPPING i socruithe an chárta seo.",

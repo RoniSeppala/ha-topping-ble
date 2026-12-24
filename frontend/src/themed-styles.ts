@@ -156,7 +156,7 @@ export const themedStyles = css`
     }
 
     /* A change that the device has not confirmed yet. */
-    [aria-busy="true"]:is(button, select, .level, .bar) {
+    [aria-busy="true"]:is(button, select, .level, .bar, .exact) {
         animation: unconfirmed 1.2s ease-in-out infinite alternate;
     }
 
@@ -167,7 +167,7 @@ export const themedStyles = css`
     }
 
     @media (prefers-reduced-motion: reduce) {
-        [aria-busy="true"]:is(button, select, .level, .bar) {
+        [aria-busy="true"]:is(button, select, .level, .bar, .exact) {
             opacity: 0.65;
             animation: none;
         }
@@ -570,6 +570,8 @@ export const themedStyles = css`
     }
 
     .curve .line {
+        /* Not like the rows of buttons with the same name. */
+        display: inline;
         fill: none;
         stroke: var(--accent);
         stroke-linejoin: round;
@@ -618,6 +620,362 @@ export const themedStyles = css`
 
     .curve .bottom {
         inset-block-end: 18px;
+    }
+
+    .plot {
+        position: relative;
+    }
+
+    .curve.large svg {
+        height: 190px;
+        overflow: hidden;
+    }
+
+    .curve .scale.at {
+        inset-inline-start: 0;
+        inset-block-start: calc(100% * var(--y));
+        translate: 0 -50%;
+        pointer-events: none;
+    }
+
+    .curve line.chosen {
+        stroke: var(--accent);
+        stroke-dasharray: 2 3;
+        vector-effect: non-scaling-stroke;
+    }
+
+    /* The finger needs more room than the point that it touches. */
+    .mark {
+        position: absolute;
+        inset-inline-start: calc(100% * var(--x));
+        inset-block-start: calc(100% * var(--y));
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        translate: -50% -50%;
+        cursor: pointer;
+    }
+
+    .mark span {
+        display: grid;
+        place-items: center;
+        width: 16px;
+        height: 16px;
+        border: 1px solid var(--accent);
+        border-radius: 50%;
+        background: var(--card-background-color, #fff);
+        color: var(--text);
+        font-size: 10px;
+        line-height: 1;
+    }
+
+    .mark.chosen {
+        z-index: 1;
+    }
+
+    .mark.chosen span {
+        width: 20px;
+        height: 20px;
+        background: var(--accent);
+        color: var(--on-accent);
+    }
+
+    /* The editor of the PEQ filters */
+
+    .editor {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .editor p {
+        margin: 0;
+    }
+
+    /* It stays on the page for screen readers, but takes no room without a text. */
+    .editor-status:not(:has(p)) {
+        margin-top: -14px;
+    }
+
+    .open-editor + .editor-status:not(:has(p)) {
+        margin-top: 0;
+    }
+
+    .editor-status p {
+        overflow-wrap: anywhere;
+        margin: 0;
+        padding: 8px 12px;
+        border-inline-start: 4px solid var(--accent);
+        font-size: 13px;
+        line-height: 18px;
+    }
+
+    .channel .subtitle {
+        margin-top: 6px;
+    }
+
+    .filters {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .filters button {
+        gap: 4px;
+        height: 34px;
+        padding: 0 4px;
+        border-radius: 10px;
+        background: var(--surface);
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+    }
+
+    .filters .preamp {
+        grid-column: 1 / -1;
+    }
+
+    .filters small {
+        font-size: 11px;
+        font-weight: 400;
+    }
+
+    .filters .is-off {
+        color: var(--text-secondary);
+        text-decoration: line-through;
+    }
+
+    .filters button[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--on-accent);
+    }
+
+    .panel.filter {
+        gap: 12px;
+    }
+
+    .filter-name {
+        font-weight: 500;
+    }
+
+    .value {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 4px 12px;
+    }
+
+    .value > select {
+        width: auto;
+        max-width: 100%;
+    }
+
+    .number {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        /* The unit is behind the number in every language, as on the device. */
+        direction: ltr;
+    }
+
+    .exact {
+        width: 84px;
+        height: 34px;
+        padding: 0 8px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+        cursor: text;
+    }
+
+    .exact[aria-invalid="true"] {
+        border-color: var(--error-color, #db4437);
+    }
+
+    .unit {
+        width: 18px;
+        color: var(--text-secondary);
+        font-size: 12px;
+    }
+
+    .invalid {
+        color: var(--error-color, #db4437);
+    }
+
+    .track {
+        --grip: 20px;
+        grid-column: 1 / -1;
+        width: 100%;
+        height: 28px;
+        border-radius: 14px;
+        /* Values rise from left to right in every language, like the curve. */
+        direction: ltr;
+    }
+
+    .track::-webkit-slider-runnable-track {
+        height: 6px;
+        border-radius: 3px;
+        background: linear-gradient(var(--accent), var(--accent)) no-repeat
+            color-mix(in srgb, var(--text) 18%, transparent);
+        background-size: calc(var(--grip) / 2 + (100% - var(--grip)) * var(--share)) 100%;
+    }
+
+    .track::-moz-range-track {
+        height: 6px;
+        border-radius: 3px;
+        background: linear-gradient(var(--accent), var(--accent)) no-repeat
+            color-mix(in srgb, var(--text) 18%, transparent);
+        background-size: calc(var(--grip) / 2 + (100% - var(--grip)) * var(--share)) 100%;
+    }
+
+    .track::-webkit-slider-thumb {
+        appearance: none;
+        box-sizing: border-box;
+        width: var(--grip);
+        height: var(--grip);
+        margin-top: -7px;
+        border: 3px solid var(--accent);
+        border-radius: 50%;
+        background: var(--card-background-color, #fff);
+    }
+
+    .track::-moz-range-thumb {
+        box-sizing: border-box;
+        width: var(--grip);
+        height: var(--grip);
+        border: 3px solid var(--accent);
+        border-radius: 50%;
+        background: var(--card-background-color, #fff);
+    }
+
+    input:disabled {
+        opacity: 0.5;
+        cursor: default;
+    }
+
+    .boost.refused .subtitle {
+        color: var(--text);
+        font-weight: 500;
+    }
+
+    .refusal {
+        padding: 6px 12px;
+        border-inline-start: 4px solid var(--warning);
+        font-size: 13px;
+        line-height: 18px;
+    }
+
+    .open-editor {
+        width: 100%;
+        min-height: 32px;
+        font-weight: 500;
+    }
+
+    .panels + .edit-peq,
+    .edit-peq + .panels {
+        margin-top: 8px;
+    }
+
+    dialog {
+        box-sizing: border-box;
+        width: min(560px, calc(100vw - 16px));
+        max-width: none;
+        max-height: calc(100dvh - 32px);
+        padding: 0;
+        overflow: auto;
+        border: none;
+        border-radius: var(--ha-card-border-radius, 12px);
+        background: var(--ha-card-background, var(--card-background-color, #fff));
+        color: var(--text);
+    }
+
+    dialog::backdrop {
+        background: rgb(0 0 0 / 50%);
+    }
+
+    /* The input level */
+
+    .input-level .subtitle,
+    .meter-state {
+        margin: 0 0 8px;
+    }
+
+    .meters {
+        /* Frequencies rise from left to right in every language. */
+        direction: ltr;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .idle .meters {
+        opacity: 0.45;
+    }
+
+    .meter-row {
+        display: grid;
+        grid-template-columns: 14px minmax(0, 1fr) 68px;
+        align-items: center;
+        gap: 8px;
+        color: var(--text-secondary);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        line-height: 16px;
+    }
+
+    .meter-value {
+        text-align: end;
+        white-space: nowrap;
+    }
+
+    .meter {
+        --level: 0;
+        overflow: hidden;
+        border-radius: 3px;
+        background: var(--surface);
+    }
+
+    .meter > div {
+        height: 8px;
+        background: var(--accent);
+        transform: scaleX(var(--level));
+        transform-origin: left;
+    }
+
+    .bands {
+        display: flex;
+        gap: 2px;
+        height: 64px;
+    }
+
+    .bands .meter {
+        flex: 1;
+        border-radius: 2px;
+    }
+
+    .bands .meter > div {
+        height: 100%;
+        transform: scaleY(var(--level));
+        transform-origin: bottom;
+    }
+
+    .band-names {
+        position: relative;
+        height: 14px;
+        color: var(--text-secondary);
+        font-size: 10px;
+        line-height: 14px;
+    }
+
+    .band-names span {
+        position: absolute;
+        left: calc(100% * var(--at));
+        translate: calc(-100% * var(--at));
     }
 
     .chips {

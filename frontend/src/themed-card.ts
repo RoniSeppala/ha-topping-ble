@@ -6,7 +6,8 @@ import { live } from "lit/directives/live.js";
 import { BaseCard, openWithKey, selectOptions, switchEntity } from "./base-card";
 import { CROSSFEED_PRESETS, type CrossfeedKind, OFF } from "./crossfeed";
 import { BASIC_ROLES, type EntityRole, isPending, withValue } from "./entities";
-import { fill, text } from "./text";
+import { PeqEditor } from "./peq-editor";
+import { fill, formatNumber, text } from "./text";
 import { themedStyles } from "./themed-styles";
 import type { CardConfig, ConfigForm, HassEntity } from "./types";
 import { PEQ_SLOTS, type Value, choiceName, findOption, isValue, routeIcon } from "./values";
@@ -111,20 +112,11 @@ export abstract class ThemedCard extends BaseCard {
         const input = this._value(role);
         const parts = [
             input === undefined ? undefined : this._format(role, input),
-            rate === undefined ? undefined : `${this._number(rate)}\u00a0kHz`,
+            rate === undefined ? undefined : `${formatNumber(rate, 0, 2, this.hass?.locale)}\u00a0kHz`,
         ]
             .filter(Boolean)
             .join(" · ");
         return parts || text.on;
-    }
-
-    private _number(value: number): string {
-        try {
-            return new Intl.NumberFormat(this.hass?.locale?.language).format(value);
-        } catch {
-            // The language is not a valid tag.
-            return String(value);
-        }
     }
 
     /** The same on every card: icon, name, status line and power button. */
@@ -454,11 +446,15 @@ export abstract class ThemedCard extends BaseCard {
     }
 
     protected _renderPeqList(label: string): TemplateResult {
-        const own = this._config?.peq_names;
-        return this._renderEntityList("peqSlotControl", label, "enabledPeqSlots", (slot) => {
-            const name = own?.[slot]?.trim() || this._profileName(slot);
-            return name ? fill(text.peqName, { name, slot }) : this._format("peqSlotControl", slot);
-        });
+        return this._renderEntityList("peqSlotControl", label, "enabledPeqSlots", (slot) =>
+            this._slotName(slot),
+        );
+    }
+
+    /** The name of a slot in the lists, for example "Timeless II (EQ1)". */
+    protected _slotName(slot: string): string {
+        const name = this._config?.peq_names?.[slot]?.trim() || this._profileName(slot);
+        return name ? fill(text.peqName, { name, slot }) : this._format("peqSlotControl", slot);
     }
 
     /** The name of a PEQ profile on the device, which is free text of the user. */
@@ -469,6 +465,18 @@ export abstract class ThemedCard extends BaseCard {
                 ? (names as Record<string, unknown>)[slot]
                 : undefined;
         return typeof name === "string" ? name.trim() : undefined;
+    }
+
+    /** The editor of the filters, which works in every card in the same way. */
+    protected _createEditor(): PeqEditor {
+        return new PeqEditor({
+            hass: () => this.hass,
+            isLive: () => this._isLive(),
+            entity: (role) => this._entity(role),
+            has: (role) => this._has(role),
+            requestUpdate: () => this.requestUpdate(),
+            renderList: (...options) => this._renderList(...options),
+        });
     }
 
     protected _renderFilterList(): TemplateResult {

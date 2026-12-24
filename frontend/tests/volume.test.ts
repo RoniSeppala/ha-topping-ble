@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDb } from "../src/text";
+import { formatDb, formatNumber } from "../src/text";
 import { clampLevel, readVolume, stepTarget } from "../src/volume";
 
 function read(state: string, attributes: Record<string, unknown>) {
@@ -110,6 +110,37 @@ describe("the level text", () => {
         [-35.5, 0.5, "not a language", "−35.5\u00a0dB"],
         [0, 0.5, "en-GB", "0.0\u00a0dB"],
     ])("formats %d with step %s in %s", (value, step, language, expected) => {
-        expect(formatDb(value, step, language)).toBe(expected);
+        expect(formatDb(value, step, { language })).toBe(expected);
+    });
+
+    // What the frontend of Home Assistant 2026.12.2 shows for each setting of the profile.
+    it.each([
+        ["language", "de", "−1.234,5", "1.234,57"],
+        ["comma_decimal", "de", "−1,234.5", "1,234.57"],
+        ["decimal_comma", "en", "−1.234,5", "1.234,57"],
+        ["space_comma", "en", "−1\u202f234,5", "1\u202f234,57"],
+        ["quote_decimal", "en", "−1'234.5", "1'234.57"],
+        ["none", "de", "−1234.5", "1234.57"],
+        ["something new", "de", "−1.234,5", "1.234,57"],
+        [undefined, "de", "−1.234,5", "1.234,57"],
+        ["none", "not a language", "−1234.5", "1234.57"],
+    ])("follows the number format %s of a user with %s", (number_format, language, db, number) => {
+        const locale = { language, ...(number_format && { number_format }) };
+        // The kind of apostrophe depends on the version of the language data.
+        expect(formatDb(-1234.5, 0.5, locale).replace("’", "'")).toBe(`${db}\u00a0dB`);
+        expect(formatNumber(1234.567, 0, 2, locale).replace("’", "'")).toBe(number);
+    });
+
+    it.each([[{ language: "de", number_format: "system" }], [undefined]])(
+        "uses the format of the browser for %j",
+        (locale) => {
+            const browser = new Intl.NumberFormat(undefined, { minimumFractionDigits: 1 });
+            expect(formatDb(1234.5, 0.5, locale)).toBe(`${browser.format(1234.5)}\u00a0dB`);
+        },
+    );
+
+    it("shows no sign for what is rounded to zero", () => {
+        expect(formatDb(-0.04, undefined, { language: "en" })).toBe("0.0\u00a0dB");
+        expect(formatDb(-0.05, undefined, { language: "en" })).toBe("−0.1\u00a0dB");
     });
 });

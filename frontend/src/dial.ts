@@ -76,8 +76,8 @@ export abstract class DialCard extends ThemedCard {
                       aria-valuenow=${shown}
                       aria-valuetext=${level}
                       aria-busy=${pending ? "true" : "false"}
-                      @keydown=${this._pressKey}
-                      @keyup=${this._releaseKey}
+                      @keydown=${this._turnByKey}
+                      @keyup=${this._releaseTurnKey}
                       @blur=${this._leaveDial}
                   >
                       ${picture}
@@ -115,6 +115,7 @@ export abstract class DialCard extends ThemedCard {
         const top = Math.max(range.ceiling, shown);
         const position = top > range.min ? (shown - range.min) / (top - range.min) : 0;
         this._turn = { pointer: event.pointerId, angle, position };
+        this._takeHold();
         this._drag = { value: shown, top, range, start: this._drag?.start ?? shown };
         window.addEventListener("pointermove", this._moveTurn);
         window.addEventListener("pointerup", this._finishTurn);
@@ -190,7 +191,7 @@ export abstract class DialCard extends ThemedCard {
     }
 
     /** Keys move the handle, and the level is sent when the key is released. */
-    private _pressKey(event: KeyboardEvent): void {
+    private _turnByKey(event: KeyboardEvent): void {
         const steps = {
             ArrowUp: 1,
             ArrowRight: 1,
@@ -207,6 +208,13 @@ export abstract class DialCard extends ThemedCard {
         if (this._turn || !range || shown === undefined) {
             return;
         }
+        if (!this._drag) {
+            if (event.repeat) {
+                // The dial let go, or the key was pressed somewhere else.
+                return;
+            }
+            this._takeHold();
+        }
         const direction = steps > 0 ? 1 : -1;
         let value = shown;
         for (let i = 0; i < Math.abs(steps); i++) {
@@ -218,7 +226,7 @@ export abstract class DialCard extends ThemedCard {
         this._drag = { value, top, range: frozen, start };
     }
 
-    private _releaseKey(event: KeyboardEvent): void {
+    private _releaseTurnKey(event: KeyboardEvent): void {
         if (!this._turn && this._drag && /^(Arrow|Page)/.test(event.key)) {
             this._releaseVolume();
         }

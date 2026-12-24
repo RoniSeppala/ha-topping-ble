@@ -112,16 +112,91 @@ export function fill(template: string, values: Record<string, string>): string {
     );
 }
 
-/** Format a level in decibels, with a real minus sign. */
-export function formatDb(value: number, step: number | undefined, language?: string): string {
-    const digits = step !== undefined && Number.isInteger(step) && Number.isInteger(value) ? 0 : 1;
-    const options = { minimumFractionDigits: digits, maximumFractionDigits: digits };
-    let number: string;
+/** Which numbers a user of Home Assistant wants to see, from hass.locale. */
+export interface Locale {
+    language: string;
+    number_format?: string;
+}
+
+/** The locales of a number format, as the frontend of Home Assistant chooses them. */
+function numberLocales({ language, number_format: format }: Locale): string | string[] | undefined {
+    switch (format) {
+        case "comma_decimal":
+            return ["en-US", "en"];
+        case "decimal_comma":
+            return ["de", "es", "it"];
+        case "space_comma":
+            return ["fr", "sv", "cs"];
+        case "quote_decimal":
+            return ["de-CH"];
+        case "none":
+            return "en-US";
+        case "system":
+            return undefined;
+        default:
+            return language;
+    }
+}
+
+function numberFormat(locale: Locale | undefined, options: Intl.NumberFormatOptions): Intl.NumberFormat {
+    const all = locale?.number_format === "none" ? { ...options, useGrouping: false } : options;
     try {
-        number = new Intl.NumberFormat(language, options).format(value);
+        return new Intl.NumberFormat(locale && numberLocales(locale), all);
     } catch {
         // The language is not a valid tag.
-        number = new Intl.NumberFormat("en-GB", options).format(value);
+        return new Intl.NumberFormat("en-GB", all);
     }
-    return `${number.replace("-", "−")}\u00a0dB`;
+}
+
+/** Format a number as the user has chosen it in the profile, with a real minus sign. */
+export function formatNumber(
+    value: number,
+    minDigits: number,
+    maxDigits: number,
+    locale?: Locale,
+    more: Intl.NumberFormatOptions = {},
+): string {
+    const format = numberFormat(locale, {
+        ...more,
+        minimumFractionDigits: minDigits,
+        maximumFractionDigits: maxDigits,
+    });
+    // A small negative number that is shown as zero has no sign.
+    const zero = value <= 0 && format.format(-value) === format.format(0);
+    return format.format(zero ? 0 : value).replace("-", "−");
+}
+
+/**
+ * Read a number that a user typed: in the own format, or with a point or comma for the
+ * decimals. Digits in groups of three are read as such only with the user's separator.
+ */
+export function parseNumber(typed: string, locale?: Locale): number | undefined {
+    const format = numberFormat(locale, { useGrouping: true });
+    const digits = Array.from({ length: 10 }, (_, digit) => format.format(digit));
+    const group = format.formatToParts(1234567).find(({ type }) => type === "group")?.value;
+    let plain = [...typed.trim()]
+        .map((sign) => (digits.includes(sign) ? String(digits.indexOf(sign)) : sign))
+        .join("")
+        // Marks for the direction of the text, and the ways to write a minus sign.
+        .replace(/[\u061c\u200e\u200f]/g, "")
+        .replace(/^[−–]/, "-")
+        .replace("٫", ".");
+    const space = (value: string) => value.replace(/[\s\u00a0\u202f]/g, " ").replace("’", "'");
+    const parts = group ? space(plain).split(space(group)) : [];
+    const [first = "", ...others] = parts;
+    const last = others.at(-1) ?? "";
+    if (
+        /^[-+]?[1-9]\d{0,2}$/.test(first) &&
+        others.slice(0, -1).every((part) => /^\d{3}$/.test(part)) &&
+        /^\d{3}([.,]\d+)?$/.test(last)
+    ) {
+        plain = parts.join("");
+    }
+    return /^[-+]?(\d+([.,]\d*)?|[.,]\d+)$/.test(plain) ? Number(plain.replace(",", ".")) + 0 : undefined;
+}
+
+/** Format a level in decibels. */
+export function formatDb(value: number, step: number | undefined, locale?: Locale): string {
+    const digits = step !== undefined && Number.isInteger(step) && Number.isInteger(value) ? 0 : 1;
+    return `${formatNumber(value, digits, digits, locale)}\u00a0dB`;
 }
