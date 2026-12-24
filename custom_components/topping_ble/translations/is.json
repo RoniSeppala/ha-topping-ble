@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Staðfesta TOPPING DX5 II",
+                "description": "Viltu bæta við DX5 II með Bluetooth-vistfangið {address}? Lokaðu TOPPING-forritinu fyrst. Home Assistant les aðeins stöðu tækisins þar til þú kveikir á stýringu tækis í valkostunum."
+            },
+            "user": {
+                "title": "Veldu TOPPING DX5 II",
+                "description": "Lokaðu TOPPING-forritinu fyrst. Home Assistant les aðeins stöðu tækisins þar til þú kveikir á stýringu tækis í valkostunum.",
+                "data": {
+                    "address": "Tæki"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Nú þegar er verið að athuga tækið. Bíddu augnablik og reyndu aftur.",
+            "device_unavailable": "Tækið er ekki tiltækt. Athugaðu hvort kveikt er á því og hvort það er innan drægis Bluetooth-milliþjóns eða Bluetooth-millistykkis.",
+            "incompatible_device": "Þetta tæki svarar ekki eins og DX5 II, eða Bluetooth-tengingin styður ekki skilaboðin sem þarf. Nánari upplýsingar eru í villuleitarskránni.",
+            "cannot_connect": "Ekki tókst að tengjast, eða tengingin rofnaði. Athugaðu hvort kveikt er á tækinu og það innan drægis, hvort TOPPING-forritið er lokað og hvort Bluetooth-milliþjónninn er með lausa tengingu. Reyndu svo aftur.",
+            "response_timeout": "Tækið svaraði ekki í tæka tíð. Ef það hefur verið án rafmagns skaltu tengjast því einu sinni með TOPPING-forritinu. Lokaðu svo forritinu, athugaðu hvort tækið er innan drægis og reyndu aftur.",
+            "unsupported_fragmentation": "Tækið sendi svar sem þessi samþætting skilur ekki. Ef þetta gerist aftur skaltu tilkynna það og láta villuleitarskrá fylgja.",
+            "invalid_response": "Tækið sendi ógilda stöðu. Reyndu aftur. Ef þetta gerist aftur skaltu tilkynna það og láta villuleitarskrá fylgja.",
+            "cleanup_failed": "Ekki tókst að loka Bluetooth-tengingunni. Bíddu í eina mínútu og reyndu aftur. Ef það hjálpar ekki skaltu endurræsa Bluetooth-milliþjóninn."
+        },
+        "abort": {
+            "no_adapters": "Ekkert Bluetooth-millistykki sem ræður við virkar tengingar er tiltækt.",
+            "no_devices": "Ekkert DX5 II fannst. Athugaðu hvort kveikt er á því og það innan drægis, og hvort TOPPING-forritið er lokað.",
+            "already_configured": "Þetta tæki er þegar uppsett.",
+            "incompatible_device": "Tækið er ekki DX5 II.",
+            "no_connectable_path": "Ekkert Bluetooth-millistykki og enginn Bluetooth-milliþjónn innan drægis getur tengst þessu tæki."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Stillingar",
+                "description": "Hljóðstyrksmörk gilda aðeins um breytingar sem eru gerðar frá Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "Vöktun virk",
+                    "connection_mode": "Tengihamur",
+                    "polling_mode": "Tími milli fyrirspurna",
+                    "control_enabled": "Stýring tækis",
+                    "loud_changes": "Leyfa breytingar sem geta kallað fram hærri hljóðstyrk",
+                    "max_volume_hpa_se": "Hámarkshljóðstyrkur HPA SE (dB)",
+                    "max_volume_hpa_bal": "Hámarkshljóðstyrkur HPA BAL (dB)",
+                    "max_volume_lo_se": "Hámarkshljóðstyrkur LO SE (dB)",
+                    "max_volume_lo_bal": "Hámarkshljóðstyrkur LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Hámarkshljóðstyrkur HPA SE, há mögnun (dB)",
+                    "max_volume_hpa_bal_high": "Hámarkshljóðstyrkur HPA BAL, há mögnun (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Senur, hljóðstyrksminni, hamur línuúttaks og skipti á inntaki eða úttaki með hljóðstyrksminni geta kallað fram mun hærri hljóðstyrk en þann sem nú er, til dæmis -12,5 dB í stað -90 dB. Innan markanna er tækið þaggað meðan á breytingunni stendur og helst þaggað ef nýi hljóðstyrkurinn er yfir hámarkinu þínu. Án varnar heyrist nýi hljóðstyrkurinn strax."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Sláðu inn gildi frá -99 til 0 dB í 0,5 dB þrepum."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Ný tenging í hvert sinn",
+                "persistent": "Viðvarandi tenging"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 sekúndur",
+                "30_seconds": "30 sekúndur",
+                "60_seconds": "60 sekúndur"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Aðeins meðan tækið er þaggað",
+                "limits": "Hvenær sem er, innan hljóðstyrksmarka",
+                "any": "Hvenær sem er, án varnar"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Stilla virka kosti",
+            "description": "Stillir hvaða inntök, úttök, PCM-síur, PEQ-hólf eða crossfeed-forstillingar DX5 II býður upp á. Veldu einn af skynjurum tækisins fyrir virka kosti. Krefst stýringar tækis, og kosturinn sem er í notkun verður að vera áfram virkur.",
+            "fields": {
+                "choices": {
+                    "name": "Kostir",
+                    "description": "Allir kostir sem eiga að vera virkir. Allir aðrir kostir valda skynjarans verða óvirkir. Notaðu aðeins kosti þess skynjara, en þeir eru taldir upp í eigindinni choices."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Stýring þöggunar"},
+            "power_control": {"name": "Aflstýring"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Fjarstýring"},
+            "input_options_control": {"name": "Virkt inntak {choice}"},
+            "output_options_control": {"name": "Virkt úttak {choice}"},
+            "pcm_options_control": {"name": "Virk PCM-sía {choice}"},
+            "peq_options_control": {"name": "Virkt PEQ-hólf {choice}"},
+            "crossfeed_options_control": {"name": "Virk crossfeed-forstilling {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Stýring hljóðstyrks"},
+            "balance_control": {"name": "Jafnvægi"}
+        },
+        "select": {
+            "input_control": {"name": "Stýring inntaks"},
+            "output_control": {"name": "Stýring úttaks"},
+            "brightness_type_control": {
+                "name": "Birtustig skjás",
+                "state": {
+                    "low": "Lágt",
+                    "medium": "Miðlungs",
+                    "high": "Hátt"
+                }
+            },
+            "filter_control": {
+                "name": "PCM-sía",
+                "state": {
+                    "f_1": "F-1: Lágmarksfasi (sjálfgefið)",
+                    "f_2": "F-2: Línulegur fasi, hröð deyfing, apodizing",
+                    "f_3": "F-3: Línulegur fasi, hröð deyfing",
+                    "f_4": "F-4: Línulegur fasi, hröð deyfing, lítil gára",
+                    "f_5": "F-5: Línulegur fasi, hæg deyfing",
+                    "f_6": "F-6: Lágmarksfasi, hröð deyfing",
+                    "f_7": "F-7: Lágmarksfasi, hæg deyfing",
+                    "f_8": "F-8: Lágmarksfasi, hæg deyfing, lítil tvístrun"
+                }
+            },
+            "display_mode_control": {
+                "name": "Skjáhamur",
+                "state": {
+                    "normal": "Venjulegur",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Þema skjás",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Appelsínugult",
+                    "peru": "Peru",
+                    "pea_green": "Ertugrænt",
+                    "dark_khaki": "Dökkt kakí",
+                    "rosy_brown": "Rósabrúnt",
+                    "blue": "Blátt",
+                    "purple_magic": "Fjólubláir töfrar",
+                    "white": "Hvítt"
+                }
+            },
+            "polarity_control": {
+                "name": "Pólun",
+                "state": {
+                    "normal": "Venjuleg",
+                    "inverted": "Viðsnúin"
+                }
+            },
+            "vu_meter_level_control": {"name": "Viðmiðunarstyrkur VU-mælis"},
+            "vu_display_mode_control": {
+                "name": "Birting VU-mælis",
+                "state": {
+                    "all_on": "Kveikt á öllu",
+                    "normal_page": "Venjuleg síða",
+                    "fft_page": "FFT-síða",
+                    "all_off": "Slökkt á öllu"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Bið fyrir skjádimmingu",
+                "state": {
+                    "never": "Aldrei",
+                    "10_seconds": "10 sekúndur",
+                    "30_seconds": "30 sekúndur",
+                    "60_seconds": "60 sekúndur"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Útlit skjádimmingar",
+                "state": {
+                    "show_input_only": "Sýna aðeins inntak",
+                    "completely_off": "Alveg slökkt"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Mögnun heyrnartóla",
+                "state": {
+                    "low": "Lág",
+                    "high": "Há"
+                }
+            },
+            "step_control": {"name": "Stýring hljóðstyrksþreps"},
+            "peq_index_control": {"name": "PEQ-hólf"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Slökkt",
+                    "c_presets": "C-forstillingar",
+                    "s_presets": "S-forstillingar"
+                }
+            },
+            "convolution_control": {
+                "name": "C-forstilling crossfeed",
+                "state": {
+                    "c1": "C1: Lítið herbergi",
+                    "c2": "C2: Hljóðver"
+                }
+            },
+            "simple_control": {
+                "name": "S-forstilling crossfeed",
+                "state": {
+                    "s1": "S1: Endurbætt",
+                    "s2": "S2: bs2b-sjálfgefið",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth-hljóð",
+                "state": {
+                    "off": "Slökkt",
+                    "on": "Kveikt",
+                    "bluetooth_input_only": "Aðeins Bluetooth-inntak"
+                }
+            },
+            "usb_mode_control": {"name": "USB-hamur"},
+            "power_trigger_control": {
+                "name": "Kveikjumerki",
+                "state": {
+                    "signal": "Merki",
+                    "12v": "12V",
+                    "off": "Slökkt"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Kveikjumerkisúttak",
+                "state": {
+                    "follow_power": "Fylgja aflstöðu",
+                    "follow_line_out": "Fylgja línuúttaki"
+                }
+            },
+            "language_control": {
+                "name": "Tungumál skjás",
+                "state": {
+                    "english": "Enska",
+                    "simplified_chinese": "Einfölduð kínverska",
+                    "japanese": "Japanska",
+                    "traditional_chinese": "Hefðbundin kínverska"
+                }
+            },
+            "input_option_control": {
+                "name": "Skipting inntaks",
+                "state": {
+                    "auto_detect": "Sjálfvirk greining",
+                    "manual_selection": "Handvirkt val"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF-inntak"},
+            "remote_mute_control": {
+                "name": "Þöggun með fjarstýringu",
+                "state": {
+                    "device_mute": "Þagga tækið",
+                    "input_based": "Eftir inntaki"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Aðgerð þegar ýtt er á snúningshnapp",
+                "state": {
+                    "input_select": "Velja inntak",
+                    "output_select": "Velja úttak",
+                    "home": "Aðalsíða",
+                    "brightness": "Birtustig",
+                    "dim_screen": "Dimma skjá",
+                    "mute": "Þagga",
+                    "peq": "PEQ",
+                    "power_trigger": "Kveikjumerki",
+                    "pcm_filter": "PCM-sía",
+                    "gain": "Mögnun",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Spila/hlé",
+                    "previous_track": "Fyrra lag"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Aðgerð þegar tvíýtt er á snúningshnapp",
+                "state": {
+                    "input_select": "Velja inntak",
+                    "output_select": "Velja úttak",
+                    "home": "Aðalsíða",
+                    "brightness": "Birtustig",
+                    "dim_screen": "Dimma skjá",
+                    "mute": "Þagga",
+                    "peq": "PEQ",
+                    "power_trigger": "Kveikjumerki",
+                    "pcm_filter": "PCM-sía",
+                    "gain": "Mögnun",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Spila/hlé",
+                    "previous_track": "Fyrra lag"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Aðgerð hnapps A á fjarstýringu",
+                "state": {
+                    "input_select": "Velja inntak",
+                    "output_select": "Velja úttak",
+                    "home": "Aðalsíða",
+                    "brightness": "Birtustig",
+                    "dim_screen": "Dimma skjá",
+                    "mute": "Þagga",
+                    "peq": "PEQ",
+                    "power_trigger": "Kveikjumerki",
+                    "pcm_filter": "PCM-sía",
+                    "gain": "Mögnun",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Spila/hlé",
+                    "previous_track": "Fyrra lag"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Aðgerð hnapps B á fjarstýringu",
+                "state": {
+                    "input_select": "Velja inntak",
+                    "output_select": "Velja úttak",
+                    "home": "Aðalsíða",
+                    "brightness": "Birtustig",
+                    "dim_screen": "Dimma skjá",
+                    "mute": "Þagga",
+                    "peq": "PEQ",
+                    "power_trigger": "Kveikjumerki",
+                    "pcm_filter": "PCM-sía",
+                    "gain": "Mögnun",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Spila/hlé",
+                    "previous_track": "Fyrra lag"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Stýring hljóðstyrksminnis",
+                "state": {
+                    "follow_input": "Fylgja inntaki",
+                    "follow_output": "Fylgja úttaki",
+                    "disabled": "Óvirkt"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ-minni",
+                "state": {
+                    "follow_input": "Fylgja inntaki",
+                    "follow_output": "Fylgja úttaki",
+                    "disabled": "Óvirkt"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed-minni",
+                "state": {
+                    "follow_input": "Fylgja inntaki",
+                    "follow_output": "Fylgja úttaki",
+                    "disabled": "Óvirkt"
+                }
+            },
+            "mode_control": {
+                "name": "Hamur línuúttaks",
+                "state": {
+                    "preamp": "Formagnari",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Sækja stöðu"},
+            "reconnect": {"name": "Endurtengja"},
+            "scene_c1": {"name": "Kalla fram senu C1"},
+            "scene_c2": {"name": "Kalla fram senu C2"},
+            "button_a": {"name": "Ýta á hnapp A á fjarstýringu"},
+            "button_b": {"name": "Ýta á hnapp B á fjarstýringu"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Afl"},
+            "mute": {"name": "Þaggað"}
+        },
+        "sensor": {
+            "volume": {"name": "Hljóðstyrkur"},
+            "headphone_gain": {
+                "name": "Mögnun heyrnartóla",
+                "state": {
+                    "low": "Lág",
+                    "high": "Há"
+                }
+            },
+            "volume_raw": {"name": "Hljóðstyrkur (hrágildi)"},
+            "input": {"name": "Inntak"},
+            "input_code_raw": {"name": "Inntakskóði (hrágildi)"},
+            "output": {"name": "Úttak"},
+            "output_code_raw": {"name": "Úttakskóði (hrágildi)"},
+            "headphone_gain_code_raw": {"name": "Kóði fyrir mögnun heyrnartóla (hrágildi)"},
+            "volume_step": {"name": "Hljóðstyrksþrep"},
+            "volume_memory": {
+                "name": "Hljóðstyrksminni",
+                "state": {
+                    "follow_input": "Fylgja inntaki",
+                    "follow_output": "Fylgja úttaki",
+                    "disabled": "Óvirkt"
+                }
+            },
+            "output_mode": {
+                "name": "Úttakshamur",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Virk inntök",
+                "state": {
+                    "none": "Engin"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Virk úttök",
+                "state": {
+                    "none": "Engin"
+                }
+            },
+            "enabled_filters": {
+                "name": "Virkar PCM-síur",
+                "state": {
+                    "none": "Engar"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Virk PEQ-hólf",
+                "state": {
+                    "none": "Engin"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Virkar crossfeed-forstillingar",
+                "state": {
+                    "none": "Engar"
+                }
+            },
+            "sampling_rate": {"name": "Söfnunartíðni"},
+            "peq_boost": {"name": "Mesta PEQ-hækkun"},
+            "control_state": {
+                "name": "Staða stýringar",
+                "state": {
+                    "available": "Tiltæk",
+                    "disabled": "Slökkt í valkostum",
+                    "no_connection": "Engin tenging",
+                    "confirming": "Beðið eftir staðfestingu",
+                    "standby": "Biðstaða",
+                    "unsupported_firmware": "Óprófaður fastbúnaður",
+                    "unsupported_setting": "Óstudd stilling"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "Virkjun aptX",
+                "state": {
+                    "off": "Slökkt",
+                    "on": "Kveikt"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Virkjun Bluetooth-hljóðs",
+                "state": {
+                    "off": "Slökkt",
+                    "on": "Kveikt",
+                    "bluetooth_input_only": "Aðeins Bluetooth-inntak"
+                }
+            },
+            "balance_raw": {"name": "Jafnvægi (hrágildi)"},
+            "brightness_type_raw": {
+                "name": "Gerð birtustigs",
+                "state": {
+                    "low": "Lágt",
+                    "medium": "Miðlungs",
+                    "high": "Hátt"
+                }
+            },
+            "bt_version_raw": {"name": "BT-útgáfa (hrágildi)"},
+            "convolution_raw": {
+                "name": "Földun",
+                "state": {
+                    "c1": "C1: Lítið herbergi",
+                    "c2": "C2: Hljóðver"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Hamur crossfeed-minnis",
+                "state": {
+                    "follow_input": "Fylgja inntaki",
+                    "follow_output": "Fylgja úttaki",
+                    "disabled": "Óvirkt"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Crossfeed-valkostir (hrágildi)"},
+            "crossfeed_type_raw": {
+                "name": "Gerð crossfeed",
+                "state": {
+                    "off": "Slökkt",
+                    "c_presets": "C-forstillingar",
+                    "s_presets": "S-forstillingar"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Næmi jafnstraumsskynjunar (hrágildi)"},
+            "dim_screen_timeout_raw": {
+                "name": "Tímamörk skjádimmingar",
+                "state": {
+                    "never": "Aldrei",
+                    "10_seconds": "10 sekúndur",
+                    "30_seconds": "30 sekúndur",
+                    "60_seconds": "60 sekúndur"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Gerð skjádimmingar",
+                "state": {
+                    "show_input_only": "Sýna aðeins inntak",
+                    "completely_off": "Alveg slökkt"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Skjáhamur",
+                "state": {
+                    "normal": "Venjulegur",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Sía",
+                "state": {
+                    "f_1": "F-1: Lágmarksfasi (sjálfgefið)",
+                    "f_2": "F-2: Línulegur fasi, hröð deyfing, apodizing",
+                    "f_3": "F-3: Línulegur fasi, hröð deyfing",
+                    "f_4": "F-4: Línulegur fasi, hröð deyfing, lítil gára",
+                    "f_5": "F-5: Línulegur fasi, hæg deyfing",
+                    "f_6": "F-6: Lágmarksfasi, hröð deyfing",
+                    "f_7": "F-7: Lágmarksfasi, hæg deyfing",
+                    "f_8": "F-8: Lágmarksfasi, hæg deyfing, lítil tvístrun"
+                }
+            },
+            "input_option_raw": {
+                "name": "Inntaksvalkostur",
+                "state": {
+                    "auto_detect": "Sjálfvirk greining",
+                    "manual_selection": "Handvirkt val"
+                }
+            },
+            "input_options_raw": {"name": "Inntaksvalkostir (hrágildi)"},
+            "language_raw": {
+                "name": "Tungumál",
+                "state": {
+                    "english": "Enska",
+                    "simplified_chinese": "Einfölduð kínverska",
+                    "japanese": "Japanska",
+                    "traditional_chinese": "Hefðbundin kínverska"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU-útgáfa (hrágildi)"},
+            "mode_raw": {"name": "Hamur (hrágildi)"},
+            "multifunction_double_key_raw": {
+                "name": "Fjölnotahnappur, tvíýting",
+                "state": {
+                    "input_select": "Velja inntak",
+                    "output_select": "Velja úttak",
+                    "home": "Aðalsíða",
+                    "brightness": "Birtustig",
+                    "dim_screen": "Dimma skjá",
+                    "mute": "Þagga",
+                    "peq": "PEQ",
+                    "power_trigger": "Kveikjumerki",
+                    "pcm_filter": "PCM-sía",
+                    "gain": "Mögnun",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Spila/hlé",
+                    "previous_track": "Fyrra lag"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Fjölnotahnappur",
+                "state": {
+                    "input_select": "Velja inntak",
+                    "output_select": "Velja úttak",
+                    "home": "Aðalsíða",
+                    "brightness": "Birtustig",
+                    "dim_screen": "Dimma skjá",
+                    "mute": "Þagga",
+                    "peq": "PEQ",
+                    "power_trigger": "Kveikjumerki",
+                    "pcm_filter": "PCM-sía",
+                    "gain": "Mögnun",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Spila/hlé",
+                    "previous_track": "Fyrra lag"
+                }
+            },
+            "output_options_raw": {"name": "Úttaksvalkostir (hrágildi)"},
+            "pcm_options_raw": {"name": "PCM-valkostir (hrágildi)"},
+            "peq_memory_mode_raw": {
+                "name": "Hamur PEQ-minnis",
+                "state": {
+                    "follow_input": "Fylgja inntaki",
+                    "follow_output": "Fylgja úttaki",
+                    "disabled": "Óvirkt"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ-valkostir (hrágildi)"},
+            "polarity_raw": {
+                "name": "Pólun",
+                "state": {
+                    "normal": "Venjuleg",
+                    "inverted": "Viðsnúin"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Kveikjumerki",
+                "state": {
+                    "signal": "Merki",
+                    "12v": "12V",
+                    "off": "Slökkt"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Fjarstýring, aðgerð hnapps A",
+                "state": {
+                    "input_select": "Velja inntak",
+                    "output_select": "Velja úttak",
+                    "home": "Aðalsíða",
+                    "brightness": "Birtustig",
+                    "dim_screen": "Dimma skjá",
+                    "mute": "Þagga",
+                    "peq": "PEQ",
+                    "power_trigger": "Kveikjumerki",
+                    "pcm_filter": "PCM-sía",
+                    "gain": "Mögnun",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Spila/hlé",
+                    "previous_track": "Fyrra lag"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Fjarstýring, aðgerð hnapps B",
+                "state": {
+                    "input_select": "Velja inntak",
+                    "output_select": "Velja úttak",
+                    "home": "Aðalsíða",
+                    "brightness": "Birtustig",
+                    "dim_screen": "Dimma skjá",
+                    "mute": "Þagga",
+                    "peq": "PEQ",
+                    "power_trigger": "Kveikjumerki",
+                    "pcm_filter": "PCM-sía",
+                    "gain": "Mögnun",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Spila/hlé",
+                    "previous_track": "Fyrra lag"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Virkjun fjarstýringar",
+                "state": {
+                    "off": "Slökkt",
+                    "on": "Kveikt"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Þöggun með fjarstýringu",
+                "state": {
+                    "device_mute": "Þagga tækið",
+                    "input_based": "Eftir inntaki"
+                }
+            },
+            "sampling_raw": {"name": "Söfnun (hrágildi)"},
+            "simple_raw": {
+                "name": "Einfalt",
+                "state": {
+                    "s1": "S1: Endurbætt",
+                    "s2": "S2: bs2b-sjálfgefið",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF-val"},
+            "step_raw": {"name": "Þrep (hrágildi)"},
+            "theme_raw": {
+                "name": "Þema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Appelsínugult",
+                    "peru": "Peru",
+                    "pea_green": "Ertugrænt",
+                    "dark_khaki": "Dökkt kakí",
+                    "rosy_brown": "Rósabrúnt",
+                    "blue": "Blátt",
+                    "purple_magic": "Fjólubláir töfrar",
+                    "white": "Hvítt"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Kveikjumerki út",
+                "state": {
+                    "follow_power": "Fylgja aflstöðu",
+                    "follow_line_out": "Fylgja línuúttaki"
+                }
+            },
+            "usb_mode_raw": {"name": "USB-hamur"},
+            "volume_memory_mode_raw": {"name": "Hamur hljóðstyrksminnis (hrágildi)"},
+            "vu_display_mode_raw": {
+                "name": "VU-birtingarhamur",
+                "state": {
+                    "all_on": "Kveikt á öllu",
+                    "normal_page": "Venjuleg síða",
+                    "fft_page": "FFT-síða",
+                    "all_off": "Slökkt á öllu"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Styrkur VU-mælis"},
+            "xmos_version_raw": {"name": "XMOS-útgáfa (hrágildi)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Önnur stýring er í gangi ({code})"},
+        "active_request": {"message": "Önnur stöðubeiðni er í gangi ({code})"},
+        "active_route_disabled": {"message": "Virka merkjaleiðin er óvirk: {field}"},
+        "active_transaction": {"message": "Önnur færsla er í gangi ({code})"},
+        "also_cleanup_failed": {"message": "{error}; auk þess tókst ekki að loka tengingunni rétt (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Stýrieigindir vantar eða þær eru tvíræðar ({code})"},
+        "authorisation_ended": {"message": "Heimild til stýringar er fallin úr gildi ({code})"},
+        "balance_step": {"message": "Notaðu gildi í hálfs desíbels þrepum frá -9,5 til 9,5"},
+        "button_changed": {"message": "Aðgerð þessa hnapps hefur breyst"},
+        "c_presets_inactive": {"message": "C-forstillingarnar eru ekki virkar"},
+        "characteristic_properties": {"message": "Óstuddir eiginleikar eigindar ({code})"},
+        "choice_in_use": {"message": "Ekki er hægt að gera kostinn sem er í notkun óvirkan; skiptu fyrst um kost"},
+        "choice_in_use_unknown": {"message": "Ekki er vitað hvaða kostur er í notkun og því er ekki hægt að gera neinn óvirkan"},
+        "cleanup_failed": {"message": "Ekki tókst að loka tengingunni rétt ({code})"},
+        "configure_both_limits": {"message": "Stilltu hljóðstyrksmörk beggja úttaka"},
+        "configure_high_gain_limit": {"message": "Stilltu hljóðstyrksmörk virka úttaksins fyrir háa mögnun"},
+        "configure_limit": {"message": "Stilltu hljóðstyrksmörk virka úttaksins"},
+        "configure_output_limit": {"message": "Stilltu hljóðstyrksmörk fyrir úttak: {output}"},
+        "control_busy": {"message": "Stýring tækis er ekki tiltæk eða er upptekin"},
+        "control_cancelled": {"message": "Hætt var við stýribeiðnina"},
+        "control_expired": {"message": "Beiðni um stýringu tækis er útrunnin"},
+        "control_in_progress": {"message": "Önnur beiðni um stýringu tækis er í vinnslu"},
+        "control_unavailable": {"message": "Stýring tækis er ekki tiltæk"},
+        "dac_action": {"message": "Þessi aðgerð hefur ekki verið sannreynd í DAC-ham með föstum hljóðstyrk"},
+        "dac_configuration": {"message": "Óstudd uppsetning fyrir stýringu í DAC-ham með föstum hljóðstyrk"},
+        "dac_input_change": {"message": "Skipti á inntaki í DAC-ham hafa ekki verið sannreynd"},
+        "dac_limits": {"message": "DAC-hamur krefst 0 dB marka á línuúttökunum og jafnvægis í miðju"},
+        "dac_output": {"message": "Óstutt úttak í DAC-ham með föstum hljóðstyrk"},
+        "dac_output_change": {"message": "Skipti á úttaki í DAC-ham hafa ekki verið sannreynd"},
+        "dac_requirements": {"message": "DAC-hamur krefst USB- eða OPT-inntaks, balanseraðs línuúttaks, lágrar mögnunar, 0,5 dB þrepa og óvirks hljóðstyrksminnis"},
+        "dac_setting": {"message": "Breyting á þessari stillingu í DAC-ham með föstum hljóðstyrk hefur ekki verið sannreynd"},
+        "dac_volume": {"message": "Hljóðstyrkur úttaksins er fastur í DAC-ham og ekki er hægt að stýra honum"},
+        "device_changed": {"message": "Tækið hefur breyst síðan beiðnin var gerð"},
+        "device_disconnected": {"message": "Tækið aftengdist ({code})"},
+        "device_unavailable": {"message": "Tækið er ekki tiltækt ({code})"},
+        "dropped": {"message": "Ekki sent, því breytingin á undan mistókst"},
+        "enabled_choices_unknown": {"message": "Virkir kostir eru óþekktir"},
+        "entry_stopping": {"message": "Verið er að stöðva samþættingarfærslu tækisins"},
+        "expired_before_sending": {"message": "Beiðnin rann út áður en hún var send, því tengingin tók of langan tíma. Engu var breytt"},
+        "high_gain_routing": {"message": "Skipti á merkjaleið með hárri mögnun og hljóðstyrksminni hafa ekki verið sannreynd"},
+        "inconsistent_identity": {"message": "Auðkenni uppsetta tækisins stemmir ekki"},
+        "input_after_dac": {"message": "Eftir DAC-ham gætu sjálfvirk skipti á inntaki kallað fram hærri hljóðstyrk"},
+        "input_volume_memory": {"message": "Hljóðstyrksminnið fylgir inntakinu meðan tækið skiptir sjálfkrafa um inntak, og það gæti kallað fram hærri hljóðstyrk"},
+        "invalid_response": {"message": "Ógilt svar frá tækinu ({code})"},
+        "invalid_volume": {"message": "Ógildur hljóðstyrkur"},
+        "keeps_mute": {"message": "Beðið var um þöggun"},
+        "last_choice": {"message": "Minnst einn kostur verður að vera áfram virkur: {entity_id}"},
+        "limit_exceeded": {"message": "Umbeðinn hljóðstyrkur er yfir stilltum hámarkshljóðstyrk"},
+        "loud_change": {"message": "Þessi breyting getur kallað fram hærri hljóðstyrk: þaggaðu tækið fyrst, eða stilltu í valkostum samþættingarinnar hvenær slíkar breytingar eru leyfðar"},
+        "maybe_still_muted": {"message": "Tækið gæti enn verið þaggað: {error}"},
+        "missing_address": {"message": "Vistfang uppsetta tækisins vantar"},
+        "missing_service": {"message": "Stýriþjónustu vantar ({code})"},
+        "monitoring_failed": {"message": "Vöktun með viðvarandi tengingu mistókst ({code})"},
+        "mute_blocks_volume": {"message": "Beðið var um þöggun og því er ekki hægt að breyta hljóðstyrknum"},
+        "mute_or_standby_requested": {"message": "Beðið var um þöggun eða biðstöðu ({code})"},
+        "mute_requested": {"message": "Beðið var um þöggun og því var þessi breyting ekki send"},
+        "muted_routing": {"message": "Skipti á merkjaleið meðan tækið er þaggað hafa ekki verið sannreynd fyrir þessa uppsetningu"},
+        "muted_wake": {"message": "Ekki hefur verið sannreynt fyrir þessa uppsetningu að kveikja á tækinu úr biðstöðu meðan það er þaggað"},
+        "no_choices": {"message": "{entity_id} er ekki með neina kosti til að virkja; veldu einn af skynjurunum fyrir virk inntök, virk úttök, virkar PCM-síur, virk PEQ-hólf eða virkar crossfeed-forstillingar"},
+        "no_session": {"message": "Engin lota er tilbúin ({code})"},
+        "operation_cancelled": {"message": "Hætt var við Bluetooth-aðgerðina ({code})"},
+        "previous_cleanup_failed": {"message": "Ekki tókst að loka fyrri tengingu rétt ({code})"},
+        "reconciliation_pending": {"message": "Samræming á stöðu tækisins er eftir ({code})"},
+        "response_timeout": {"message": "Tækið svaraði ekki í tæka tíð ({code})"},
+        "retrieval_active": {"message": "Enn er verið að sækja stöðuna ({code})"},
+        "route_disabled": {"message": "Umbeðna merkjaleiðin er óvirk"},
+        "route_volume_memory": {"message": "Hljóðstyrkur eða mögnun á nýju merkjaleiðinni gæti verið kölluð fram úr minni"},
+        "s_presets_inactive": {"message": "S-forstillingarnar eru ekki virkar"},
+        "safety_status_expired": {"message": "Öryggisstaða stýringar er útrunnin ({code})"},
+        "session_changed": {"message": "Lotan hefur breyst ({code})"},
+        "session_ended": {"message": "Bluetooth-lotunni lauk ({code})"},
+        "session_lost": {"message": "Fyrsta lotan rofnaði ({code})"},
+        "setting_under_mute": {"message": "Breyting á þessari stillingu meðan tækið er þaggað hefur ekki verið sannreynd"},
+        "standby_requested": {"message": "Ekki sent, því beðið var um biðstöðu"},
+        "status_deadline": {"message": "Fresturinn til að fá fyrstu stöðu rann út ({code})"},
+        "status_retrieval_active": {"message": "Enn er verið að sækja stöðuna"},
+        "stays_muted": {"message": "Tækið helst þaggað: {error}"},
+        "too_many_waiting": {"message": "Of margar breytingar bíða"},
+        "transaction_failed": {"message": "Bluetooth-færslan mistókst ({code})"},
+        "transition_not_confirmed": {"message": "Ekki var staðfest að kveikt hefði verið á tækinu eða það sett í biðstöðu ({code})"},
+        "unexpected_model": {"message": "Óvænt gerð tækis ({code})"},
+        "unexpected_setting": {"message": "Óvænt stilling fyrir stýringu: {field} (vænt gildi: {expected}, tilkynnt gildi: {reported})"},
+        "unknown_button_function": {"message": "Aðgerð þessa hnapps er óþekkt"},
+        "unknown_choice": {"message": "{entity_id} er ekki með kostinn {unknown}; þessir eru í boði: {choices}"},
+        "unknown_level": {"message": "Ekki er vitað hver hljóðstyrkurinn yrði"},
+        "unknown_option": {"message": "{entity_id} er ekki með valkostinn {option}"},
+        "unknown_routes": {"message": "Virkir valkostir merkjaleiða eru óþekktir"},
+        "unknown_setting": {"message": "Núverandi stilling er óþekkt"},
+        "unknown_volume": {"message": "Hljóðstyrkur eða hljóðstyrksþrep er óþekkt"},
+        "unknown_volume_step": {"message": "Hljóðstyrksþrepið er óþekkt"},
+        "unsupported_request": {"message": "Óstudd skipun eða óstutt gildi"},
+        "unsupported_setting": {"message": "Óstudd stilling fyrir stýringu: {field}"},
+        "verification_failed": {"message": "Ekki tókst að sannreyna stýringuna ({code})"},
+        "volume_between_steps": {"message": "Núverandi hljóðstyrkur er á milli tveggja 1 dB þrepa; breyttu honum fyrst"},
+        "volume_expired": {"message": "Beiðni um hljóðstyrk er útrunnin"},
+        "volume_invalidated": {"message": "Beiðni um hljóðstyrk gildir ekki lengur"},
+        "volume_not_numeric": {"message": "Hljóðstyrkur verður að vera tala"},
+        "volume_outside_step": {"message": "Hljóðstyrkurinn er utan sviðsins fyrir 1 dB þrep"},
+        "volume_range": {"message": "Notaðu gildi í hálfs desíbels þrepum frá -99 til 0"},
+        "volume_step_mismatch": {"message": "Markgildið passar ekki við hljóðstyrksþrep tækisins"},
+        "volume_under_mute": {"message": "Ef hljóðstyrk er breytt meðan tækið er þaggað getur hljóðið komið aftur á"},
+        "volume_unmeasured": {"message": "Hljóðstyrkurinn er utan mælda sviðsins"},
+        "write_capacity": {"message": "Ónóg skrifgeta ({code})"},
+        "wrong_device": {"message": "Tengda tækið er ekki það sem var valið ({code})"}
+    }
+}

@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "TOPPING DX5 II confirméieren",
+                "description": "Den DX5 II mat der Bluetooth-Adress {address} dobäisetzen? Maach fir d’éischt d’TOPPING-App zou. Den Home Assistant liest nëmmen de Status vum Apparat, bis s du an den Optiounen d’Apparatsteierung aktivéiers."
+            },
+            "user": {
+                "title": "TOPPING DX5 II auswielen",
+                "description": "Maach fir d’éischt d’TOPPING-App zou. Den Home Assistant liest nëmmen de Status vum Apparat, bis s du an den Optiounen d’Apparatsteierung aktivéiers.",
+                "data": {
+                    "address": "Apparat"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Den Apparat gëtt schonn iwwerpréift. Waart ee Moment a probéier nach eng Kéier.",
+            "device_unavailable": "Den Apparat ass net erreechbar. Kuck no, ob en ugeschalt ass an ob en a Reechwäit vun engem Bluetooth-Proxy oder -Adapter ass.",
+            "incompatible_device": "Dësen Apparat äntwert net wéi en DX5 II, oder d’Bluetooth-Verbindung ënnerstëtzt déi néideg Messagen net. D’Detailer stinn am Debug-Log.",
+            "cannot_connect": "D’Verbindung konnt net opgebaut ginn oder gouf ënnerbrach. Kuck no, ob den Apparat ugeschalt an a Reechwäit ass, ob d’TOPPING-App zou ass an ob däi Bluetooth-Proxy eng fräi Verbindung huet. Probéier dann nach eng Kéier.",
+            "response_timeout": "Den Apparat huet net zäiteg geäntwert. Wann en ouni Stroum war, verbann dech eemol mat der TOPPING-App. Maach dann d’App zou, kuck no, ob den Apparat a Reechwäit ass, a probéier nach eng Kéier.",
+            "unsupported_fragmentation": "Den Apparat huet eng Äntwert geschéckt, déi dës Integratioun net versteet. Wann dat nach eng Kéier geschitt, mell et mat engem Debug-Log.",
+            "invalid_response": "Den Apparat huet en ongëltege Status geschéckt. Probéier nach eng Kéier. Wann dat nach eng Kéier geschitt, mell et mat engem Debug-Log.",
+            "cleanup_failed": "D’Bluetooth-Verbindung konnt net zougemaach ginn. Waart eng Minutt a probéier nach eng Kéier. Wann dat net hëlleft, start de Bluetooth-Proxy nei."
+        },
+        "abort": {
+            "no_adapters": "Et ass kee Bluetooth-Adapter disponibel, deen aktiv Verbindungen ënnerstëtzt.",
+            "no_devices": "Et gouf keen DX5 II fonnt. Kuck no, ob en ugeschalt an a Reechwäit ass an ob d’TOPPING-App zou ass.",
+            "already_configured": "Dësen Apparat ass scho konfiguréiert.",
+            "incompatible_device": "Den Apparat ass keen DX5 II.",
+            "no_connectable_path": "Kee Bluetooth-Proxy oder -Adapter a Reechwäit ka sech mat dësem Apparat verbannen."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Astellungen",
+                "description": "D’Lautstäerktlimitte gëllen nëmme fir Ännerungen, déi vum Home Assistant aus gemaach ginn.",
+                "data": {
+                    "monitoring_enabled": "Iwwerwaachung aktivéiert",
+                    "connection_mode": "Verbindungsmodus",
+                    "polling_mode": "Offrointervall",
+                    "control_enabled": "Apparatsteierung",
+                    "loud_changes": "Ännerungen erlaben, déi e méi haarde Pegel opruffe kënnen",
+                    "max_volume_hpa_se": "Maximum fir HPA SE (dB)",
+                    "max_volume_hpa_bal": "Maximum fir HPA BAL (dB)",
+                    "max_volume_lo_se": "Maximum fir LO SE (dB)",
+                    "max_volume_lo_bal": "Maximum fir LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Maximum fir HPA SE, héich Verstäerkung (dB)",
+                    "max_volume_hpa_bal_high": "Maximum fir HPA BAL, héich Verstäerkung (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Zeenen, de Lautstäerktspäicher, de Line-Out-Modus an d’Wiessele vun der Entrée oder der Sortie mat Lautstäerktspäicher kënnen e Pegel opruffen, dee wäit iwwer deem aktuelle läit, zum Beispill -12,5 dB amplaz -90 dB. Bannent de Limitte gëtt den Apparat während der Ännerung stommgeschalt a bleift stommgeschalt, wann den neie Pegel iwwer dengem Maximum läit. Ouni Schutz héiert een den neie Pegel direkt."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Gëff e Wäert tëscht -99 an 0 dB a Schrëtt vun 0,5 an."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "All Kéier eng nei Verbindung",
+                "persistent": "Dauerhaft Verbindung"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 Sekonnen",
+                "30_seconds": "30 Sekonnen",
+                "60_seconds": "60 Sekonnen"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Nëmme wann den Apparat stommgeschalt ass",
+                "limits": "Zu all Moment, bannent de Lautstäerktlimitten",
+                "any": "Zu all Moment, ouni Schutz"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Aktivéiert Choixe festleeën",
+            "description": "Leet fest, wéi eng Entréeën, Sortien, PCM-Filteren, PEQ-Slots oder Crossfeed-Virastellungen den DX5 II ubitt. Wiel als Zil ee vu senge Sensore fir aktivéiert Choixen. Brauch d’Apparatsteierung, an de Choix, dee grad benotzt gëtt, muss aktivéiert bleiwen.",
+            "fields": {
+                "choices": {
+                    "name": "Choixen",
+                    "description": "All d’Choixen, déi aktivéiert solle sinn. All anere Choix vum gewielte Sensor gëtt desaktivéiert. Benotz nëmme Choixe vun dësem Sensor, déi a sengem Attribut „choices“ opgelëscht sinn."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Steierung vun der Stommschaltung"},
+            "power_control": {"name": "Un/Aus-Steierung"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Télécommande"},
+            "input_options_control": {"name": "Entrée {choice} aktivéiert"},
+            "output_options_control": {"name": "Sortie {choice} aktivéiert"},
+            "pcm_options_control": {"name": "PCM-Filter {choice} aktivéiert"},
+            "peq_options_control": {"name": "PEQ-Slot {choice} aktivéiert"},
+            "crossfeed_options_control": {"name": "Crossfeed-Virastellung {choice} aktivéiert"}
+        },
+        "number": {
+            "volume_control": {"name": "Steierung vun der Lautstäerkt"},
+            "balance_control": {"name": "Balance"}
+        },
+        "select": {
+            "input_control": {"name": "Steierung vun der Entrée"},
+            "output_control": {"name": "Steierung vun der Sortie"},
+            "brightness_type_control": {
+                "name": "Hellegkeet vum Ecran",
+                "state": {
+                    "low": "Niddreg",
+                    "medium": "Mëttel",
+                    "high": "Héich"
+                }
+            },
+            "filter_control": {
+                "name": "PCM-Filter",
+                "state": {
+                    "f_1": "F-1: Minimal Phas (Standard)",
+                    "f_2": "F-2: Linear Phas, steil Flank, Apodizing",
+                    "f_3": "F-3: Linear Phas, steil Flank",
+                    "f_4": "F-4: Linear Phas, steil Flank, kleng Welligkeet",
+                    "f_5": "F-5: Linear Phas, flaach Flank",
+                    "f_6": "F-6: Minimal Phas, steil Flank",
+                    "f_7": "F-7: Minimal Phas, flaach Flank",
+                    "f_8": "F-8: Minimal Phas, flaach Flank, kleng Dispersioun"
+                }
+            },
+            "display_mode_control": {
+                "name": "Modus vum Ecran",
+                "state": {
+                    "normal": "Normal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Thema vum Ecran",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Orange",
+                    "peru": "Peru",
+                    "pea_green": "Ierbsegréng",
+                    "dark_khaki": "Donkelkhaki",
+                    "rosy_brown": "Rosabrong",
+                    "blue": "Blo",
+                    "purple_magic": "Mof Magie",
+                    "white": "Wäiss"
+                }
+            },
+            "polarity_control": {
+                "name": "Polaritéit",
+                "state": {
+                    "normal": "Normal",
+                    "inverted": "Ëmgedréint"
+                }
+            },
+            "vu_meter_level_control": {"name": "Referenzpegel vum VU-Meter"},
+            "vu_display_mode_control": {
+                "name": "Affichage vum VU-Meter",
+                "state": {
+                    "all_on": "Alles un",
+                    "normal_page": "Normal Säit",
+                    "fft_page": "FFT-Säit",
+                    "all_off": "Alles aus"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Ecran verdonkelen: Verzögerung",
+                "state": {
+                    "never": "Ni",
+                    "10_seconds": "10 Sekonnen",
+                    "30_seconds": "30 Sekonnen",
+                    "60_seconds": "60 Sekonnen"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Ecran verdonkelen: Stil",
+                "state": {
+                    "show_input_only": "Nëmmen d’Entrée weisen",
+                    "completely_off": "Ganz aus"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Kopfhörerverstäerkung",
+                "state": {
+                    "low": "Niddreg",
+                    "high": "Héich"
+                }
+            },
+            "step_control": {"name": "Steierung vum Lautstäerktschrëtt"},
+            "peq_index_control": {"name": "PEQ-Slot"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Aus",
+                    "c_presets": "C-Virastellungen",
+                    "s_presets": "S-Virastellungen"
+                }
+            },
+            "convolution_control": {
+                "name": "Crossfeed-C-Virastellung",
+                "state": {
+                    "c1": "C1: Klenge Raum",
+                    "c2": "C2: Studio"
+                }
+            },
+            "simple_control": {
+                "name": "Crossfeed-S-Virastellung",
+                "state": {
+                    "s1": "S1: Verbessert",
+                    "s2": "S2: bs2b-Standard",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth-Audio",
+                "state": {
+                    "off": "Aus",
+                    "on": "Un",
+                    "bluetooth_input_only": "Nëmme Bluetooth-Entrée"
+                }
+            },
+            "usb_mode_control": {"name": "USB-Modus"},
+            "power_trigger_control": {
+                "name": "Uschalt-Trigger",
+                "state": {
+                    "signal": "Signal",
+                    "12v": "12V",
+                    "off": "Aus"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Trigger-Sortie",
+                "state": {
+                    "follow_power": "Dem Un/Aus-Zoustand follegen",
+                    "follow_line_out": "Dem Line-Out follegen"
+                }
+            },
+            "language_control": {
+                "name": "Sprooch vum Ecran",
+                "state": {
+                    "english": "Englesch",
+                    "simplified_chinese": "Vereinfacht Chinesesch",
+                    "japanese": "Japanesch",
+                    "traditional_chinese": "Traditionellt Chinesesch"
+                }
+            },
+            "input_option_control": {
+                "name": "Ëmschalte vun der Entrée",
+                "state": {
+                    "auto_detect": "Automatesch Erkennung",
+                    "manual_selection": "Manuell Auswiel"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF-Entrée"},
+            "remote_mute_control": {
+                "name": "Stommschaltung mat der Télécommande",
+                "state": {
+                    "device_mute": "Apparat stommschalten",
+                    "input_based": "Pro Entrée"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Funktioun beim Drécke vum Dréiknapp",
+                "state": {
+                    "input_select": "Entrée auswielen",
+                    "output_select": "Sortie auswielen",
+                    "home": "Startsäit",
+                    "brightness": "Hellegkeet",
+                    "dim_screen": "Ecran verdonkelen",
+                    "mute": "Stommschalten",
+                    "peq": "PEQ",
+                    "power_trigger": "Uschalt-Trigger",
+                    "pcm_filter": "PCM-Filter",
+                    "gain": "Verstäerkung",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ofspillen/Paus",
+                    "previous_track": "Viregt Stéck"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Funktioun beim duebelen Drécke vum Dréiknapp",
+                "state": {
+                    "input_select": "Entrée auswielen",
+                    "output_select": "Sortie auswielen",
+                    "home": "Startsäit",
+                    "brightness": "Hellegkeet",
+                    "dim_screen": "Ecran verdonkelen",
+                    "mute": "Stommschalten",
+                    "peq": "PEQ",
+                    "power_trigger": "Uschalt-Trigger",
+                    "pcm_filter": "PCM-Filter",
+                    "gain": "Verstäerkung",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ofspillen/Paus",
+                    "previous_track": "Viregt Stéck"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Funktioun vum Knäppchen A vun der Télécommande",
+                "state": {
+                    "input_select": "Entrée auswielen",
+                    "output_select": "Sortie auswielen",
+                    "home": "Startsäit",
+                    "brightness": "Hellegkeet",
+                    "dim_screen": "Ecran verdonkelen",
+                    "mute": "Stommschalten",
+                    "peq": "PEQ",
+                    "power_trigger": "Uschalt-Trigger",
+                    "pcm_filter": "PCM-Filter",
+                    "gain": "Verstäerkung",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ofspillen/Paus",
+                    "previous_track": "Viregt Stéck"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Funktioun vum Knäppche B vun der Télécommande",
+                "state": {
+                    "input_select": "Entrée auswielen",
+                    "output_select": "Sortie auswielen",
+                    "home": "Startsäit",
+                    "brightness": "Hellegkeet",
+                    "dim_screen": "Ecran verdonkelen",
+                    "mute": "Stommschalten",
+                    "peq": "PEQ",
+                    "power_trigger": "Uschalt-Trigger",
+                    "pcm_filter": "PCM-Filter",
+                    "gain": "Verstäerkung",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ofspillen/Paus",
+                    "previous_track": "Viregt Stéck"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Steierung vum Lautstäerktspäicher",
+                "state": {
+                    "follow_input": "Der Entrée follegen",
+                    "follow_output": "Der Sortie follegen",
+                    "disabled": "Desaktivéiert"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ-Späicher",
+                "state": {
+                    "follow_input": "Der Entrée follegen",
+                    "follow_output": "Der Sortie follegen",
+                    "disabled": "Desaktivéiert"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed-Späicher",
+                "state": {
+                    "follow_input": "Der Entrée follegen",
+                    "follow_output": "Der Sortie follegen",
+                    "disabled": "Desaktivéiert"
+                }
+            },
+            "mode_control": {
+                "name": "Line-Out-Modus",
+                "state": {
+                    "preamp": "Virverstäerker",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Status ofruffen"},
+            "reconnect": {"name": "Nei verbannen"},
+            "scene_c1": {"name": "Zeen C1 opruffen"},
+            "scene_c2": {"name": "Zeen C2 opruffen"},
+            "button_a": {"name": "Knäppchen A vun der Télécommande drécken"},
+            "button_b": {"name": "Knäppche B vun der Télécommande drécken"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Un/Aus"},
+            "mute": {"name": "Stommschaltung"}
+        },
+        "sensor": {
+            "volume": {"name": "Lautstäerkt"},
+            "headphone_gain": {
+                "name": "Kopfhörerverstäerkung",
+                "state": {
+                    "low": "Niddreg",
+                    "high": "Héich"
+                }
+            },
+            "volume_raw": {"name": "Lautstäerkt (Réiwäert)"},
+            "input": {"name": "Entrée"},
+            "input_code_raw": {"name": "Code vun der Entrée (Réiwäert)"},
+            "output": {"name": "Sortie"},
+            "output_code_raw": {"name": "Code vun der Sortie (Réiwäert)"},
+            "headphone_gain_code_raw": {"name": "Code vun der Kopfhörerverstäerkung (Réiwäert)"},
+            "volume_step": {"name": "Lautstäerktschrëtt"},
+            "volume_memory": {
+                "name": "Lautstäerktspäicher",
+                "state": {
+                    "follow_input": "Der Entrée follegen",
+                    "follow_output": "Der Sortie follegen",
+                    "disabled": "Desaktivéiert"
+                }
+            },
+            "output_mode": {
+                "name": "Modus vun der Sortie",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Aktivéiert Entréeën",
+                "state": {
+                    "none": "Keng"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Aktivéiert Sortien",
+                "state": {
+                    "none": "Keng"
+                }
+            },
+            "enabled_filters": {
+                "name": "Aktivéiert PCM-Filteren",
+                "state": {
+                    "none": "Keng"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Aktivéiert PEQ-Slots",
+                "state": {
+                    "none": "Keng"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Aktivéiert Crossfeed-Virastellungen",
+                "state": {
+                    "none": "Keng"
+                }
+            },
+            "sampling_rate": {"name": "Samplingfrequenz"},
+            "peq_boost": {"name": "Maximale PEQ-Boost"},
+            "control_state": {
+                "name": "Status vun der Steierung",
+                "state": {
+                    "available": "Disponibel",
+                    "disabled": "An den Optiounen ausgeschalt",
+                    "no_connection": "Keng Verbindung",
+                    "confirming": "Waarden op eng Bestätegung",
+                    "standby": "Standby",
+                    "unsupported_firmware": "Net getest Firmware",
+                    "unsupported_setting": "Net ënnerstëtzt Astellung"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX aktivéiert",
+                "state": {
+                    "off": "Aus",
+                    "on": "Un"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth-Audio aktivéiert",
+                "state": {
+                    "off": "Aus",
+                    "on": "Un",
+                    "bluetooth_input_only": "Nëmme Bluetooth-Entrée"
+                }
+            },
+            "balance_raw": {"name": "Balance (Réiwäert)"},
+            "brightness_type_raw": {
+                "name": "Typ vun der Hellegkeet",
+                "state": {
+                    "low": "Niddreg",
+                    "medium": "Mëttel",
+                    "high": "Héich"
+                }
+            },
+            "bt_version_raw": {"name": "BT-Versioun (Réiwäert)"},
+            "convolution_raw": {
+                "name": "Convolutioun",
+                "state": {
+                    "c1": "C1: Klenge Raum",
+                    "c2": "C2: Studio"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Modus vum Crossfeed-Späicher",
+                "state": {
+                    "follow_input": "Der Entrée follegen",
+                    "follow_output": "Der Sortie follegen",
+                    "disabled": "Desaktivéiert"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Crossfeed-Optiounen (Réiwäert)"},
+            "crossfeed_type_raw": {
+                "name": "Crossfeed-Typ",
+                "state": {
+                    "off": "Aus",
+                    "c_presets": "C-Virastellungen",
+                    "s_presets": "S-Virastellungen"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Empfindlechkeet vun der DC-Erkennung (Réiwäert)"},
+            "dim_screen_timeout_raw": {
+                "name": "Ecran verdonkelen: Zäitlimitt",
+                "state": {
+                    "never": "Ni",
+                    "10_seconds": "10 Sekonnen",
+                    "30_seconds": "30 Sekonnen",
+                    "60_seconds": "60 Sekonnen"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Ecran verdonkelen: Typ",
+                "state": {
+                    "show_input_only": "Nëmmen d’Entrée weisen",
+                    "completely_off": "Ganz aus"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Modus vum Ecran",
+                "state": {
+                    "normal": "Normal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Filter",
+                "state": {
+                    "f_1": "F-1: Minimal Phas (Standard)",
+                    "f_2": "F-2: Linear Phas, steil Flank, Apodizing",
+                    "f_3": "F-3: Linear Phas, steil Flank",
+                    "f_4": "F-4: Linear Phas, steil Flank, kleng Welligkeet",
+                    "f_5": "F-5: Linear Phas, flaach Flank",
+                    "f_6": "F-6: Minimal Phas, steil Flank",
+                    "f_7": "F-7: Minimal Phas, flaach Flank",
+                    "f_8": "F-8: Minimal Phas, flaach Flank, kleng Dispersioun"
+                }
+            },
+            "input_option_raw": {
+                "name": "Optioun vun der Entrée",
+                "state": {
+                    "auto_detect": "Automatesch Erkennung",
+                    "manual_selection": "Manuell Auswiel"
+                }
+            },
+            "input_options_raw": {"name": "Optioune vun den Entréeën (Réiwäert)"},
+            "language_raw": {
+                "name": "Sprooch",
+                "state": {
+                    "english": "Englesch",
+                    "simplified_chinese": "Vereinfacht Chinesesch",
+                    "japanese": "Japanesch",
+                    "traditional_chinese": "Traditionellt Chinesesch"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU-Versioun (Réiwäert)"},
+            "mode_raw": {"name": "Modus (Réiwäert)"},
+            "multifunction_double_key_raw": {
+                "name": "Multifunktiounsknapp, duebelt Drécken",
+                "state": {
+                    "input_select": "Entrée auswielen",
+                    "output_select": "Sortie auswielen",
+                    "home": "Startsäit",
+                    "brightness": "Hellegkeet",
+                    "dim_screen": "Ecran verdonkelen",
+                    "mute": "Stommschalten",
+                    "peq": "PEQ",
+                    "power_trigger": "Uschalt-Trigger",
+                    "pcm_filter": "PCM-Filter",
+                    "gain": "Verstäerkung",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ofspillen/Paus",
+                    "previous_track": "Viregt Stéck"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Multifunktiounsknapp",
+                "state": {
+                    "input_select": "Entrée auswielen",
+                    "output_select": "Sortie auswielen",
+                    "home": "Startsäit",
+                    "brightness": "Hellegkeet",
+                    "dim_screen": "Ecran verdonkelen",
+                    "mute": "Stommschalten",
+                    "peq": "PEQ",
+                    "power_trigger": "Uschalt-Trigger",
+                    "pcm_filter": "PCM-Filter",
+                    "gain": "Verstäerkung",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ofspillen/Paus",
+                    "previous_track": "Viregt Stéck"
+                }
+            },
+            "output_options_raw": {"name": "Optioune vun de Sortien (Réiwäert)"},
+            "pcm_options_raw": {"name": "PCM-Optiounen (Réiwäert)"},
+            "peq_memory_mode_raw": {
+                "name": "Modus vum PEQ-Späicher",
+                "state": {
+                    "follow_input": "Der Entrée follegen",
+                    "follow_output": "Der Sortie follegen",
+                    "disabled": "Desaktivéiert"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ-Optiounen (Réiwäert)"},
+            "polarity_raw": {
+                "name": "Polaritéit",
+                "state": {
+                    "normal": "Normal",
+                    "inverted": "Ëmgedréint"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Uschalt-Trigger",
+                "state": {
+                    "signal": "Signal",
+                    "12v": "12V",
+                    "off": "Aus"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Télécommande: Funktioun vum Knäppchen A",
+                "state": {
+                    "input_select": "Entrée auswielen",
+                    "output_select": "Sortie auswielen",
+                    "home": "Startsäit",
+                    "brightness": "Hellegkeet",
+                    "dim_screen": "Ecran verdonkelen",
+                    "mute": "Stommschalten",
+                    "peq": "PEQ",
+                    "power_trigger": "Uschalt-Trigger",
+                    "pcm_filter": "PCM-Filter",
+                    "gain": "Verstäerkung",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ofspillen/Paus",
+                    "previous_track": "Viregt Stéck"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Télécommande: Funktioun vum Knäppche B",
+                "state": {
+                    "input_select": "Entrée auswielen",
+                    "output_select": "Sortie auswielen",
+                    "home": "Startsäit",
+                    "brightness": "Hellegkeet",
+                    "dim_screen": "Ecran verdonkelen",
+                    "mute": "Stommschalten",
+                    "peq": "PEQ",
+                    "power_trigger": "Uschalt-Trigger",
+                    "pcm_filter": "PCM-Filter",
+                    "gain": "Verstäerkung",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Ofspillen/Paus",
+                    "previous_track": "Viregt Stéck"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Télécommande aktivéiert",
+                "state": {
+                    "off": "Aus",
+                    "on": "Un"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Stommschaltung mat der Télécommande",
+                "state": {
+                    "device_mute": "Apparat stommschalten",
+                    "input_based": "Pro Entrée"
+                }
+            },
+            "sampling_raw": {"name": "Sampling (Réiwäert)"},
+            "simple_raw": {
+                "name": "Einfach",
+                "state": {
+                    "s1": "S1: Verbessert",
+                    "s2": "S2: bs2b-Standard",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF-Auswiel"},
+            "step_raw": {"name": "Schrëtt (Réiwäert)"},
+            "theme_raw": {
+                "name": "Thema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Orange",
+                    "peru": "Peru",
+                    "pea_green": "Ierbsegréng",
+                    "dark_khaki": "Donkelkhaki",
+                    "rosy_brown": "Rosabrong",
+                    "blue": "Blo",
+                    "purple_magic": "Mof Magie",
+                    "white": "Wäiss"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Trigger-Out",
+                "state": {
+                    "follow_power": "Dem Un/Aus-Zoustand follegen",
+                    "follow_line_out": "Dem Line-Out follegen"
+                }
+            },
+            "usb_mode_raw": {"name": "USB-Modus"},
+            "volume_memory_mode_raw": {"name": "Modus vum Lautstäerktspäicher (Réiwäert)"},
+            "vu_display_mode_raw": {
+                "name": "Modus vum VU-Affichage",
+                "state": {
+                    "all_on": "Alles un",
+                    "normal_page": "Normal Säit",
+                    "fft_page": "FFT-Säit",
+                    "all_off": "Alles aus"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Pegel vum VU-Meter"},
+            "xmos_version_raw": {"name": "XMOS-Versioun (Réiwäert)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Eng aner Steierung ass aktiv ({code})"},
+        "active_request": {"message": "Eng aner Statusoffro ass aktiv ({code})"},
+        "active_route_disabled": {"message": "Den aktive Signalwee ass desaktivéiert: {field}"},
+        "active_transaction": {"message": "Eng aner Transaktioun ass aktiv ({code})"},
+        "also_cleanup_failed": {"message": "{error}; Ofbau vun der Verbindung feelgeschloen (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "D’Charakteristike fir d’Steierung feelen oder sinn net eendeiteg ({code})"},
+        "authorisation_ended": {"message": "Autorisatioun fir d’Steierung eriwwer ({code})"},
+        "balance_step": {"message": "Benotz Wäerter tëscht -9,5 an 9,5 a Schrëtt vun 0,5 dB"},
+        "button_changed": {"message": "D’Funktioun vun dësem Knäppchen huet geännert"},
+        "c_presets_inactive": {"message": "D’C-Virastellunge sinn net aktiv"},
+        "characteristic_properties": {"message": "Net ënnerstëtzt Eegeschafte vun der Charakteristik ({code})"},
+        "choice_in_use": {"message": "De Choix, dee grad benotzt gëtt, kann net desaktivéiert ginn; wiessel fir d’éischt op en aneren"},
+        "choice_in_use_unknown": {"message": "De Choix, dee grad benotzt gëtt, ass onbekannt, dofir ka keen desaktivéiert ginn"},
+        "cleanup_failed": {"message": "Ofbau vun der Verbindung feelgeschloen ({code})"},
+        "configure_both_limits": {"message": "Lee d’Lautstäerktlimitte vu béide Sortië fest"},
+        "configure_high_gain_limit": {"message": "Lee d’Lautstäerktlimitt vun der aktiver Sortie fir héich Verstäerkung fest"},
+        "configure_limit": {"message": "Lee d’Lautstäerktlimitt vun der aktiver Sortie fest"},
+        "configure_output_limit": {"message": "Lee d’Lautstäerktlimitt fir {output} fest"},
+        "control_busy": {"message": "D’Apparatsteierung ass net disponibel oder beschäftegt"},
+        "control_cancelled": {"message": "Steierungsufro ofgebrach"},
+        "control_expired": {"message": "Ufro un d’Apparatsteierung ofgelaf"},
+        "control_in_progress": {"message": "Eng aner Ufro un d’Apparatsteierung leeft grad"},
+        "control_unavailable": {"message": "D’Apparatsteierung ass net disponibel"},
+        "dac_action": {"message": "Dës Aktioun ass am DAC-Modus mat fixer Lautstäerkt net gepréift"},
+        "dac_configuration": {"message": "Net ënnerstëtzt Konfiguratioun vun der Steierung am DAC-Modus mat fixer Lautstäerkt"},
+        "dac_input_change": {"message": "Net gepréifte Wiessel vun der Entrée am DAC-Modus"},
+        "dac_limits": {"message": "Den DAC-Modus brauch eng Lautstäerktlimitt vun 0 dB fir d’Line-Sortien an eng zentréiert Balance"},
+        "dac_output": {"message": "Net ënnerstëtzt Sortie am DAC-Modus mat fixer Lautstäerkt"},
+        "dac_output_change": {"message": "Net gepréifte Wiessel vun der Sortie am DAC-Modus"},
+        "dac_requirements": {"message": "Den DAC-Modus brauch eng USB- oder OPT-Entrée, eng symmetresch Line-Sortie, niddreg Verstäerkung, 0,5-dB-Schrëtt an en desaktivéierte Lautstäerktspäicher"},
+        "dac_setting": {"message": "D’Ännere vun dëser Astellung ass am DAC-Modus mat fixer Lautstäerkt net gepréift"},
+        "dac_volume": {"message": "D’DAC-Sortie mat fixer Lautstäerkt huet keng Steierung vun der Lautstäerkt"},
+        "device_changed": {"message": "Den Zoustand vum Apparat huet zanter der Ufro geännert"},
+        "device_disconnected": {"message": "Verbindung mam Apparat getrennt ({code})"},
+        "device_unavailable": {"message": "Apparat net erreechbar ({code})"},
+        "dropped": {"message": "Net geschéckt, well d’Ännerung virdru feelgeschloen ass"},
+        "enabled_choices_unknown": {"message": "Onbekannt aktivéiert Choixen"},
+        "entry_stopping": {"message": "D’Entrée vum Apparat am Home Assistant gëtt grad gestoppt"},
+        "expired_before_sending": {"message": "D’Ufro ass virum Schécken ofgelaf, well den Opbau vun der Verbindung ze laang gedauert huet. Et gouf näischt geännert"},
+        "high_gain_routing": {"message": "D’Ëmschalte vum Signalwee bei héijer Verstäerkung mat Lautstäerktspäicher ass net gepréift"},
+        "inconsistent_identity": {"message": "D’Identitéit vum konfiguréierten Apparat ass widderspréchlech"},
+        "input_after_dac": {"message": "No dem DAC-Modus kéint en automatesche Wiessel vun der Entrée eng méi héich Lautstäerkt restauréieren"},
+        "input_volume_memory": {"message": "De Lautstäerktspäicher follegt der Entrée, während den Apparat d’Entréeën automatesch ëmschalt. Dat kéint eng méi héich Lautstäerkt restauréieren"},
+        "invalid_response": {"message": "Ongëlteg Äntwert vum Apparat ({code})"},
+        "invalid_volume": {"message": "Ongëlteg Lautstäerkt"},
+        "keeps_mute": {"message": "D’Stommschaltung gouf ugefrot"},
+        "last_choice": {"message": "{entity_id}: Op d’mannst ee Choix muss aktivéiert bleiwen"},
+        "limit_exceeded": {"message": "Déi ugefrot Lautstäerkt iwwerschreit de festgeluechte Maximum"},
+        "loud_change": {"message": "Dës Ännerung kann e méi haarde Pegel opruffen: Schalt den Apparat fir d’éischt stomm, oder änner an den Optioune vun der Integratioun, wéini haart Ännerungen erlaabt sinn"},
+        "maybe_still_muted": {"message": "Den Apparat ass vläicht nach stommgeschalt: {error}"},
+        "missing_address": {"message": "D’Adress vum konfiguréierten Apparat feelt"},
+        "missing_service": {"message": "De Service fir d’Steierung feelt ({code})"},
+        "monitoring_failed": {"message": "Dauerhaft Iwwerwaachung feelgeschloen ({code})"},
+        "mute_blocks_volume": {"message": "D’Stommschaltung gouf ugefrot, dofir kann d’Lautstäerkt net geännert ginn"},
+        "mute_or_standby_requested": {"message": "D’Stommschaltung oder de Standby gouf ugefrot ({code})"},
+        "mute_requested": {"message": "D’Stommschaltung gouf ugefrot, dofir gouf dës Ännerung net geschéckt"},
+        "muted_routing": {"message": "D’Ëmschalte vum Signalwee bei Stommschaltung ass fir dës Konfiguratioun net gepréift"},
+        "muted_wake": {"message": "D’Uschalten aus dem Standby bei Stommschaltung ass fir dës Konfiguratioun net gepréift"},
+        "no_choices": {"message": "{entity_id} huet keng Choixen, déi aktivéiert kënne ginn; wiel ee vun de Sensore fir aktivéiert Entréeën, Sortien, PCM-Filteren, PEQ-Slots oder Crossfeed-Virastellungen"},
+        "no_session": {"message": "Keng Sessioun prett ({code})"},
+        "operation_cancelled": {"message": "Bluetooth-Operatioun ofgebrach ({code})"},
+        "previous_cleanup_failed": {"message": "Ofbau vun der viregter Verbindung feelgeschloen ({code})"},
+        "reconciliation_pending": {"message": "Ofgläich vum Zoustand steet nach aus ({code})"},
+        "response_timeout": {"message": "Zäitiwwerschreidung bei der Äntwert vum Apparat ({code})"},
+        "retrieval_active": {"message": "Statusoffro leeft nach ({code})"},
+        "route_disabled": {"message": "Den ugefrote Signalwee ass desaktivéiert"},
+        "route_volume_memory": {"message": "D’Lautstäerkt oder d’Verstäerkung vum Zil kéint aus dem Späicher restauréiert ginn"},
+        "s_presets_inactive": {"message": "D’S-Virastellunge sinn net aktiv"},
+        "safety_status_expired": {"message": "De Sécherheetsstatus fir d’Steierung ass ofgelaf ({code})"},
+        "session_changed": {"message": "D’Sessioun huet geännert ({code})"},
+        "session_ended": {"message": "Bluetooth-Sessioun eriwwer ({code})"},
+        "session_lost": {"message": "Éischt Sessioun verluer ({code})"},
+        "setting_under_mute": {"message": "D’Ännere vun dëser Astellung bei Stommschaltung ass net gepréift"},
+        "standby_requested": {"message": "Net geschéckt, well de Standby ugefrot gouf"},
+        "status_deadline": {"message": "Zäitlimitt fir den éischte Status iwwerschratt ({code})"},
+        "status_retrieval_active": {"message": "D’Statusoffro leeft nach"},
+        "stays_muted": {"message": "Den Apparat bleift stommgeschalt: {error}"},
+        "too_many_waiting": {"message": "Et waarden ze vill Ännerungen"},
+        "transaction_failed": {"message": "Bluetooth-Transaktioun feelgeschloen ({code})"},
+        "transition_not_confirmed": {"message": "Un- oder Ausschalten net bestätegt ({code})"},
+        "unexpected_model": {"message": "Onerwaarte Modell vum Apparat ({code})"},
+        "unexpected_setting": {"message": "Onerwaart Astellung vun der Steierung: {field} (erwaart: {expected}, gemellt: {reported})"},
+        "unknown_button_function": {"message": "D’Funktioun vun dësem Knäppchen ass onbekannt"},
+        "unknown_choice": {"message": "{entity_id} huet kee Choix {unknown}; benotz {choices}"},
+        "unknown_level": {"message": "De resultéierende Pegel ass onbekannt"},
+        "unknown_option": {"message": "{entity_id} huet keng Optioun {option}"},
+        "unknown_routes": {"message": "Onbekannt aktivéiert Signalwee-Optiounen"},
+        "unknown_setting": {"message": "Onbekannt aktuell Astellung"},
+        "unknown_volume": {"message": "Onbekannt Lautstäerkt oder onbekannte Lautstäerktschrëtt"},
+        "unknown_volume_step": {"message": "Onbekannte Lautstäerktschrëtt"},
+        "unsupported_request": {"message": "Net ënnerstëtzte Befeel oder Wäert"},
+        "unsupported_setting": {"message": "Net ënnerstëtzt Astellung vun der Steierung: {field}"},
+        "verification_failed": {"message": "Iwwerpréiwung vun der Steierung feelgeschloen ({code})"},
+        "volume_between_steps": {"message": "Déi aktuell Lautstäerkt läit tëscht zwéi 1-dB-Schrëtt; pass se fir d’éischt un"},
+        "volume_expired": {"message": "Ufro fir d’Lautstäerkt ofgelaf"},
+        "volume_invalidated": {"message": "Ufro fir d’Lautstäerkt ongëlteg ginn"},
+        "volume_not_numeric": {"message": "D’Lautstäerkt muss eng Zuel sinn"},
+        "volume_outside_step": {"message": "Lautstäerkt ausserhalb vum Beräich fir 1-dB-Schrëtt"},
+        "volume_range": {"message": "Benotz Wäerter tëscht -99 an 0 a Schrëtt vun 0,5 dB"},
+        "volume_step_mismatch": {"message": "Den Zilwäert passt net zum Lautstäerktschrëtt vum Apparat"},
+        "volume_under_mute": {"message": "Eng Ännerung vun der Lautstäerkt bei Stommschaltung kann d’Stommschaltung vum Apparat ophiewen"},
+        "volume_unmeasured": {"message": "Lautstäerkt ausserhalb vum gemoossene Beräich"},
+        "write_capacity": {"message": "Net genuch Schreifkapazitéit ({code})"},
+        "wrong_device": {"message": "De verbonnenen Apparat passt net zur Auswiel ({code})"}
+    }
+}

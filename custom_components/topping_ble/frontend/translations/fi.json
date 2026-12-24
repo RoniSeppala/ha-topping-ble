@@ -1,0 +1,105 @@
+{
+    "unknown": "Tuntematon",
+    "unconfirmed": "Odotetaan vahvistusta",
+    "power": "Virta",
+    "powerOff": "Valmiustila",
+    "volume": "Äänenvoimakkuus",
+    "volumeUp": "Lisää äänenvoimakkuutta",
+    "volumeDown": "Vähennä äänenvoimakkuutta",
+    "mute": "Mykistys",
+    "muted": "Mykistetty",
+    "muteUnknown": "Mykistys: tuntematon",
+    "input": "Tulo",
+    "output": "Lähtö",
+    "card": {
+        "name": "TOPPING BLE",
+        "description": "Ohjaa TOPPING DX5 II -laitetta."
+    },
+    "compactCard": {
+        "name": "TOPPING BLE, pieni",
+        "description": "Virta, äänenvoimakkuus, tulo ja lähtö pienessä tilassa."
+    },
+    "mediumCard": {
+        "name": "TOPPING BLE, keskikokoinen",
+        "description": "Lisää PEQ:n käyrineen, suuren vahvistuksen ja crossfeedin."
+    },
+    "expandedCard": {
+        "name": "TOPPING BLE, laaja",
+        "description": "Täysi ohjauspaneeli, jossa on äänenvoimakkuuden säätökiekko sekä ääni- ja näyttöasetukset."
+    },
+    "dialCard": {
+        "name": "TOPPING BLE, säätökiekko",
+        "description": "Suuri äänenvoimakkuuden säätökiekko, virta ja mykistys."
+    },
+    "remoteCard": {
+        "name": "TOPPING BLE, kaukosäädin",
+        "description": "Toimii kuin kaukosäädin, painikkeina A, B, C1 ja C2."
+    },
+    "offline": "Ei yhteyttä",
+    "unavailable": "Ei saatavilla",
+    "tuning": "Äänen viritys",
+    "sound": "Ääni ja DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ-profiili",
+    "preset": "Esiasetus",
+    "on": "Päällä",
+    "off": "Pois",
+    "curve": "Laskettu PEQ-käyrä",
+    "curveOf": "Laskettu PEQ-käyrä, välillä {lowest} ja {highest}",
+    "left": "Vasen",
+    "right": "Oikea",
+    "gain": "Vahvistus",
+    "highGain": "Suuri vahvistus",
+    "crossfeed": "Crossfeed",
+    "filter": "PCM-suodatin",
+    "display": "Näyttö",
+    "theme": "Teema: {name}",
+    "brightness": "Näytön kirkkaus",
+    "peqName": "{name} ({slot})",
+    "peqNames": "PEQ-paikkojen nimet",
+    "actions": {
+        "title": "Kaukosäätimen painikkeet",
+        "scene": "Tilanne",
+        "hint": "Tilanteen palauttaminen kestää noin viisi sekuntia. Painallus voidaan estää, koska se voi palauttaa kovemman tason.",
+        "pressing": "Odotetaan, että laite suorittaa painikkeen toiminnon.",
+        "recalling": "Laite palauttaa tilannetta. Se kestää vähintään viisi sekuntia. Sitä ennen vain mykistys toimii.",
+        "dacMode": "Näitä painikkeita ei voi käyttää, kun linjalähdön tila on DAC.",
+        "unknownFunction": "Painiketta ei voi käyttää, kun sen toiminto ei ole tiedossa."
+    },
+    "choices": "Laitteen vaihtoehdot",
+    "choicesHint": "Vain merkityt vaihtoehdot ovat valittavissa tällä kortilla, nupilla ja kaukosäätimellä.",
+    "choiceInUse": "Tämä vaihtoehto on valittuna, joten sitä ei voi poistaa käytöstä",
+    "choiceGroups": {
+        "enabledInputs": "Tulot",
+        "enabledOutputs": "Lähdöt",
+        "enabledPeqSlots": "PEQ-paikat",
+        "enabledFilters": "PCM-suodattimet",
+        "enabledCrossfeed": "Crossfeed-esiasetukset"
+    },
+    "form": {
+        "device_id": "Laite",
+        "name": "Nimi"
+    },
+    "hint": {
+        "noDevice": "Valitse TOPPING-laite tämän kortin asetuksissa.",
+        "notFound": "Valittua laitetta ei löytynyt, tai sillä ei ole TOPPING BLE -entiteettejä."
+    },
+    "notice": {
+        "disconnected": "Home Assistantiin ei ole yhteyttä. Arvot voivat olla vanhentuneita.",
+        "unreachable": "Seuranta on pois käytöstä, tai laitteeseen ei saada yhteyttä.",
+        "muted": "Äänenvoimakkuutta ei voi muuttaa, kun laite on mykistetty.",
+        "fixedVolume": "Äänenvoimakkuus on kiinteä, koska linjalähdön tila on DAC.",
+        "noLimit": "Äänenvoimakkuutta voi vain pienentää, kunnes asetat suurimman äänenvoimakkuuden TOPPING BLE:n asetuksissa.",
+        "unavailable": "Jotkin säätimet eivät ole juuri nyt käytettävissä.",
+        "unknownState": "Laitetta ei voi juuri nyt ohjata."
+    },
+    "controlState": {
+        "disabled": "Ota ”Laitteen ohjaus” käyttöön TOPPING BLE:n asetuksissa, jotta voit ohjata laitetta.",
+        "no_connection": "Laitteeseen ei ole yhteyttä.",
+        "confirming": "Odotetaan, että laite vahvistaa muutoksen.",
+        "standby": "Laite on valmiustilassa. Kytke se päälle, niin voit käyttää muita säätimiä.",
+        "unsupported_firmware": "Ohjausta ei ole testattu tämän laitteen laiteohjelmistolla, joten se pysyy pois käytöstä.",
+        "unsupported_setting": "Ohjausta ei tueta laitteen nykyisillä asetuksilla."
+    },
+    "unsupportedSetting": "Ohjausta ei tueta laitteen nykyisillä asetuksilla: {detail}"
+}

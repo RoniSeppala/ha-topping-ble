@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Vahvista TOPPING DX5 II",
+                "description": "Lisätäänkö DX5 II, jonka Bluetooth-osoite on {address}? Sulje ensin TOPPING-sovellus. Home Assistant vain lukee laitteen tilaa, kunnes otat laitteen ohjauksen käyttöön asetuksissa."
+            },
+            "user": {
+                "title": "Valitse TOPPING DX5 II",
+                "description": "Sulje ensin TOPPING-sovellus. Home Assistant vain lukee laitteen tilaa, kunnes otat laitteen ohjauksen käyttöön asetuksissa.",
+                "data": {
+                    "address": "Laite"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Laitetta tarkistetaan jo. Odota hetki ja yritä uudelleen.",
+            "device_unavailable": "Laite ei ole saatavilla. Tarkista, että se on päällä ja Bluetooth-välityspalvelimen tai -sovittimen kantaman sisällä.",
+            "incompatible_device": "Tämä laite ei vastaa kuten DX5 II, tai Bluetooth-yhteys ei tue sen tarvitsemia viestejä. Lisätietoja on virheenkorjauslokissa.",
+            "cannot_connect": "Yhteyttä ei voitu muodostaa tai se katkesi. Tarkista, että laite on päällä ja kantaman sisällä, että TOPPING-sovellus on suljettu ja että Bluetooth-välityspalvelimella on vapaa yhteys. Yritä sitten uudelleen.",
+            "response_timeout": "Laite ei vastannut ajoissa. Jos se on ollut ilman virtaa, yhdistä siihen kerran TOPPING-sovelluksella. Sulje sitten sovellus, tarkista, että laite on kantaman sisällä, ja yritä uudelleen.",
+            "unsupported_fragmentation": "Laite lähetti vastauksen, jota tämä integraatio ei ymmärrä. Jos tämä toistuu, ilmoita siitä ja liitä mukaan virheenkorjausloki.",
+            "invalid_response": "Laite lähetti virheellisen tilan. Yritä uudelleen. Jos tämä toistuu, ilmoita siitä ja liitä mukaan virheenkorjausloki.",
+            "cleanup_failed": "Bluetooth-yhteyttä ei voitu sulkea. Odota minuutti ja yritä uudelleen. Jos se ei auta, käynnistä Bluetooth-välityspalvelin uudelleen."
+        },
+        "abort": {
+            "no_adapters": "Saatavilla ei ole Bluetooth-sovitinta, joka pystyy muodostamaan aktiivisia yhteyksiä.",
+            "no_devices": "DX5 II -laitetta ei löytynyt. Tarkista, että se on päällä ja kantaman sisällä ja että TOPPING-sovellus on suljettu.",
+            "already_configured": "Tämä laite on jo määritetty.",
+            "incompatible_device": "Laite ei ole DX5 II.",
+            "no_connectable_path": "Mikään kantaman sisällä oleva Bluetooth-välityspalvelin tai -sovitin ei voi yhdistää tähän laitteeseen."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Asetukset",
+                "description": "Äänenvoimakkuuden rajat koskevat vain Home Assistantista tehtyjä muutoksia.",
+                "data": {
+                    "monitoring_enabled": "Seuranta käytössä",
+                    "connection_mode": "Yhteystapa",
+                    "polling_mode": "Kyselyväli",
+                    "control_enabled": "Laitteen ohjaus",
+                    "loud_changes": "Salli muutokset, jotka voivat palauttaa kovemman tason",
+                    "max_volume_hpa_se": "HPA SE, enintään (dB)",
+                    "max_volume_hpa_bal": "HPA BAL, enintään (dB)",
+                    "max_volume_lo_se": "LO SE, enintään (dB)",
+                    "max_volume_lo_bal": "LO BAL, enintään (dB)",
+                    "max_volume_hpa_se_high": "HPA SE, enintään, suuri vahvistus (dB)",
+                    "max_volume_hpa_bal_high": "HPA BAL, enintään, suuri vahvistus (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Tilanteet, äänenvoimakkuuden muisti, linjalähdön tila sekä tulon tai lähdön vaihto äänenvoimakkuuden muistin ollessa käytössä voivat palauttaa paljon nykyistä kovemman tason, esimerkiksi -12,5 dB eikä -90 dB. Rajojen puitteissa laite mykistetään muutoksen ajaksi, ja se jää mykistetyksi, jos uusi taso ylittää asettamasi enimmäisarvon. Ilman suojausta uusi taso kuuluu heti."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Anna arvo väliltä -99…0 dB puolen desibelin välein."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Uusi yhteys joka kerta",
+                "persistent": "Pysyvä yhteys"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 sekuntia",
+                "30_seconds": "30 sekuntia",
+                "60_seconds": "60 sekuntia"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Vain mykistettynä",
+                "limits": "Milloin tahansa, äänenvoimakkuuden rajojen puitteissa",
+                "any": "Milloin tahansa, ilman suojausta"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Aseta käytössä olevat vaihtoehdot",
+            "description": "Määrittää, mitä tuloja, lähtöjä, PCM-suodattimia, PEQ-paikkoja tai crossfeed-esiasetuksia DX5 II tarjoaa. Valitse kohteeksi jokin sen käytössä olevien vaihtoehtojen antureista. Vaatii laitteen ohjauksen, ja valittuna olevan vaihtoehdon on pysyttävä käytössä.",
+            "fields": {
+                "choices": {
+                    "name": "Vaihtoehdot",
+                    "description": "Kaikki vaihtoehdot, jotka otetaan käyttöön. Kohteena olevan anturin kaikki muut vaihtoehdot poistetaan käytöstä. Käytä vain kyseisen anturin vaihtoehtoja, jotka on lueteltu sen choices-määritteessä."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Mykistyksen ohjaus"},
+            "power_control": {"name": "Virran ohjaus"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Kaukosäädin"},
+            "input_options_control": {"name": "Käytössä oleva tulo {choice}"},
+            "output_options_control": {"name": "Käytössä oleva lähtö {choice}"},
+            "pcm_options_control": {"name": "Käytössä oleva PCM-suodatin {choice}"},
+            "peq_options_control": {"name": "Käytössä oleva PEQ-paikka {choice}"},
+            "crossfeed_options_control": {"name": "Käytössä oleva crossfeed-esiasetus {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Äänenvoimakkuuden säätö"},
+            "balance_control": {"name": "Tasapaino"}
+        },
+        "select": {
+            "input_control": {"name": "Tulon ohjaus"},
+            "output_control": {"name": "Lähdön ohjaus"},
+            "brightness_type_control": {
+                "name": "Näytön kirkkaus",
+                "state": {
+                    "low": "Matala",
+                    "medium": "Keskitaso",
+                    "high": "Korkea"
+                }
+            },
+            "filter_control": {
+                "name": "PCM-suodatin",
+                "state": {
+                    "f_1": "F-1: Minimivaihe (oletus)",
+                    "f_2": "F-2: Lineaarivaihe, jyrkkä rajaus, apodisoiva",
+                    "f_3": "F-3: Lineaarivaihe, jyrkkä rajaus",
+                    "f_4": "F-4: Lineaarivaihe, jyrkkä rajaus, pieni aaltoilu",
+                    "f_5": "F-5: Lineaarivaihe, loiva rajaus",
+                    "f_6": "F-6: Minimivaihe, jyrkkä rajaus",
+                    "f_7": "F-7: Minimivaihe, loiva rajaus",
+                    "f_8": "F-8: Minimivaihe, loiva rajaus, pieni dispersio"
+                }
+            },
+            "display_mode_control": {
+                "name": "Näyttötila",
+                "state": {
+                    "normal": "Normaali",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Näytön teema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oranssi",
+                    "peru": "Peru",
+                    "pea_green": "Herneenvihreä",
+                    "dark_khaki": "Tumma khaki",
+                    "rosy_brown": "Ruusunruskea",
+                    "blue": "Sininen",
+                    "purple_magic": "Violetti taika",
+                    "white": "Valkoinen"
+                }
+            },
+            "polarity_control": {
+                "name": "Polariteetti",
+                "state": {
+                    "normal": "Normaali",
+                    "inverted": "Käänteinen"
+                }
+            },
+            "vu_meter_level_control": {"name": "VU-mittarin vertailutaso"},
+            "vu_display_mode_control": {
+                "name": "VU-mittarin näyttö",
+                "state": {
+                    "all_on": "Kaikki päällä",
+                    "normal_page": "Normaali sivu",
+                    "fft_page": "FFT-sivu",
+                    "all_off": "Kaikki pois"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Näytön himmennyksen viive",
+                "state": {
+                    "never": "Ei koskaan",
+                    "10_seconds": "10 sekuntia",
+                    "30_seconds": "30 sekuntia",
+                    "60_seconds": "60 sekuntia"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Näytön himmennyksen tyyli",
+                "state": {
+                    "show_input_only": "Näytä vain tulo",
+                    "completely_off": "Kokonaan pois"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Kuulokevahvistus",
+                "state": {
+                    "low": "Pieni",
+                    "high": "Suuri"
+                }
+            },
+            "step_control": {"name": "Äänenvoimakkuuden askeleen ohjaus"},
+            "peq_index_control": {"name": "PEQ-paikka"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Pois",
+                    "c_presets": "C-esiasetukset",
+                    "s_presets": "S-esiasetukset"
+                }
+            },
+            "convolution_control": {
+                "name": "Crossfeedin C-esiasetus",
+                "state": {
+                    "c1": "C1: Pieni huone",
+                    "c2": "C2: Studio"
+                }
+            },
+            "simple_control": {
+                "name": "Crossfeedin S-esiasetus",
+                "state": {
+                    "s1": "S1: Paranneltu",
+                    "s2": "S2: bs2b-oletus",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth-ääni",
+                "state": {
+                    "off": "Pois",
+                    "on": "Päällä",
+                    "bluetooth_input_only": "Vain Bluetooth-tulo"
+                }
+            },
+            "usb_mode_control": {"name": "USB-tila"},
+            "power_trigger_control": {
+                "name": "Virran liipaisin",
+                "state": {
+                    "signal": "Signaali",
+                    "12v": "12V",
+                    "off": "Pois"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Liipaisinlähtö",
+                "state": {
+                    "follow_power": "Seuraa virtaa",
+                    "follow_line_out": "Seuraa linjalähtöä"
+                }
+            },
+            "language_control": {
+                "name": "Näytön kieli",
+                "state": {
+                    "english": "Englanti",
+                    "simplified_chinese": "Yksinkertaistettu kiina",
+                    "japanese": "Japani",
+                    "traditional_chinese": "Perinteinen kiina"
+                }
+            },
+            "input_option_control": {
+                "name": "Tulon vaihtaminen",
+                "state": {
+                    "auto_detect": "Automaattinen tunnistus",
+                    "manual_selection": "Manuaalinen valinta"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF-tulo"},
+            "remote_mute_control": {
+                "name": "Kaukosäätimen mykistys",
+                "state": {
+                    "device_mute": "Koko laitteen mykistys",
+                    "input_based": "Tulokohtainen"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Nupin painalluksen toiminto",
+                "state": {
+                    "input_select": "Tulon valinta",
+                    "output_select": "Lähdön valinta",
+                    "home": "Päänäkymä",
+                    "brightness": "Kirkkaus",
+                    "dim_screen": "Näytön himmennys",
+                    "mute": "Mykistys",
+                    "peq": "PEQ",
+                    "power_trigger": "Virran liipaisin",
+                    "pcm_filter": "PCM-suodatin",
+                    "gain": "Vahvistus",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Toista/pysäytä",
+                    "previous_track": "Edellinen kappale"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Nupin kaksoispainalluksen toiminto",
+                "state": {
+                    "input_select": "Tulon valinta",
+                    "output_select": "Lähdön valinta",
+                    "home": "Päänäkymä",
+                    "brightness": "Kirkkaus",
+                    "dim_screen": "Näytön himmennys",
+                    "mute": "Mykistys",
+                    "peq": "PEQ",
+                    "power_trigger": "Virran liipaisin",
+                    "pcm_filter": "PCM-suodatin",
+                    "gain": "Vahvistus",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Toista/pysäytä",
+                    "previous_track": "Edellinen kappale"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Kaukosäätimen painikkeen A toiminto",
+                "state": {
+                    "input_select": "Tulon valinta",
+                    "output_select": "Lähdön valinta",
+                    "home": "Päänäkymä",
+                    "brightness": "Kirkkaus",
+                    "dim_screen": "Näytön himmennys",
+                    "mute": "Mykistys",
+                    "peq": "PEQ",
+                    "power_trigger": "Virran liipaisin",
+                    "pcm_filter": "PCM-suodatin",
+                    "gain": "Vahvistus",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Toista/pysäytä",
+                    "previous_track": "Edellinen kappale"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Kaukosäätimen painikkeen B toiminto",
+                "state": {
+                    "input_select": "Tulon valinta",
+                    "output_select": "Lähdön valinta",
+                    "home": "Päänäkymä",
+                    "brightness": "Kirkkaus",
+                    "dim_screen": "Näytön himmennys",
+                    "mute": "Mykistys",
+                    "peq": "PEQ",
+                    "power_trigger": "Virran liipaisin",
+                    "pcm_filter": "PCM-suodatin",
+                    "gain": "Vahvistus",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Toista/pysäytä",
+                    "previous_track": "Edellinen kappale"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Äänenvoimakkuuden muistin ohjaus",
+                "state": {
+                    "follow_input": "Seuraa tuloa",
+                    "follow_output": "Seuraa lähtöä",
+                    "disabled": "Ei käytössä"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ-muisti",
+                "state": {
+                    "follow_input": "Seuraa tuloa",
+                    "follow_output": "Seuraa lähtöä",
+                    "disabled": "Ei käytössä"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed-muisti",
+                "state": {
+                    "follow_input": "Seuraa tuloa",
+                    "follow_output": "Seuraa lähtöä",
+                    "disabled": "Ei käytössä"
+                }
+            },
+            "mode_control": {
+                "name": "Linjalähdön tila",
+                "state": {
+                    "preamp": "Esivahvistin",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Hae tila"},
+            "reconnect": {"name": "Yhdistä uudelleen"},
+            "scene_c1": {"name": "Palauta tilanne C1"},
+            "scene_c2": {"name": "Palauta tilanne C2"},
+            "button_a": {"name": "Paina kaukosäätimen painiketta A"},
+            "button_b": {"name": "Paina kaukosäätimen painiketta B"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Virta"},
+            "mute": {"name": "Mykistys"}
+        },
+        "sensor": {
+            "volume": {"name": "Äänenvoimakkuus"},
+            "headphone_gain": {
+                "name": "Kuulokevahvistus",
+                "state": {
+                    "low": "Pieni",
+                    "high": "Suuri"
+                }
+            },
+            "volume_raw": {"name": "Äänenvoimakkuus (raaka-arvo)"},
+            "input": {"name": "Tulo"},
+            "input_code_raw": {"name": "Tulon koodi (raaka-arvo)"},
+            "output": {"name": "Lähtö"},
+            "output_code_raw": {"name": "Lähdön koodi (raaka-arvo)"},
+            "headphone_gain_code_raw": {"name": "Kuulokevahvistuksen koodi (raaka-arvo)"},
+            "volume_step": {"name": "Äänenvoimakkuuden askel"},
+            "volume_memory": {
+                "name": "Äänenvoimakkuuden muisti",
+                "state": {
+                    "follow_input": "Seuraa tuloa",
+                    "follow_output": "Seuraa lähtöä",
+                    "disabled": "Ei käytössä"
+                }
+            },
+            "output_mode": {
+                "name": "Lähtötila",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Käytössä olevat tulot",
+                "state": {
+                    "none": "Ei mitään"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Käytössä olevat lähdöt",
+                "state": {
+                    "none": "Ei mitään"
+                }
+            },
+            "enabled_filters": {
+                "name": "Käytössä olevat PCM-suodattimet",
+                "state": {
+                    "none": "Ei mitään"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Käytössä olevat PEQ-paikat",
+                "state": {
+                    "none": "Ei mitään"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Käytössä olevat crossfeed-esiasetukset",
+                "state": {
+                    "none": "Ei mitään"
+                }
+            },
+            "sampling_rate": {"name": "Näytteenottotaajuus"},
+            "peq_boost": {"name": "PEQ:n suurin korostus"},
+            "control_state": {
+                "name": "Ohjauksen tila",
+                "state": {
+                    "available": "Saatavilla",
+                    "disabled": "Poistettu käytöstä asetuksissa",
+                    "no_connection": "Ei yhteyttä",
+                    "confirming": "Odotetaan vahvistusta",
+                    "standby": "Valmiustila",
+                    "unsupported_firmware": "Testaamaton laiteohjelmisto",
+                    "unsupported_setting": "Asetusta ei tueta"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX käytössä",
+                "state": {
+                    "off": "Pois",
+                    "on": "Päällä"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth-ääni käytössä",
+                "state": {
+                    "off": "Pois",
+                    "on": "Päällä",
+                    "bluetooth_input_only": "Vain Bluetooth-tulo"
+                }
+            },
+            "balance_raw": {"name": "Tasapaino (raaka-arvo)"},
+            "brightness_type_raw": {
+                "name": "Kirkkauden tyyppi",
+                "state": {
+                    "low": "Matala",
+                    "medium": "Keskitaso",
+                    "high": "Korkea"
+                }
+            },
+            "bt_version_raw": {"name": "BT-versio (raaka-arvo)"},
+            "convolution_raw": {
+                "name": "Konvoluutio",
+                "state": {
+                    "c1": "C1: Pieni huone",
+                    "c2": "C2: Studio"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Crossfeed-muistin tila",
+                "state": {
+                    "follow_input": "Seuraa tuloa",
+                    "follow_output": "Seuraa lähtöä",
+                    "disabled": "Ei käytössä"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Crossfeed-vaihtoehdot (raaka-arvo)"},
+            "crossfeed_type_raw": {
+                "name": "Crossfeedin tyyppi",
+                "state": {
+                    "off": "Pois",
+                    "c_presets": "C-esiasetukset",
+                    "s_presets": "S-esiasetukset"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "DC-tunnistuksen herkkyys (raaka-arvo)"},
+            "dim_screen_timeout_raw": {
+                "name": "Näytön himmennyksen aikaraja",
+                "state": {
+                    "never": "Ei koskaan",
+                    "10_seconds": "10 sekuntia",
+                    "30_seconds": "30 sekuntia",
+                    "60_seconds": "60 sekuntia"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Näytön himmennyksen tyyppi",
+                "state": {
+                    "show_input_only": "Näytä vain tulo",
+                    "completely_off": "Kokonaan pois"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Näyttötila",
+                "state": {
+                    "normal": "Normaali",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Suodatin",
+                "state": {
+                    "f_1": "F-1: Minimivaihe (oletus)",
+                    "f_2": "F-2: Lineaarivaihe, jyrkkä rajaus, apodisoiva",
+                    "f_3": "F-3: Lineaarivaihe, jyrkkä rajaus",
+                    "f_4": "F-4: Lineaarivaihe, jyrkkä rajaus, pieni aaltoilu",
+                    "f_5": "F-5: Lineaarivaihe, loiva rajaus",
+                    "f_6": "F-6: Minimivaihe, jyrkkä rajaus",
+                    "f_7": "F-7: Minimivaihe, loiva rajaus",
+                    "f_8": "F-8: Minimivaihe, loiva rajaus, pieni dispersio"
+                }
+            },
+            "input_option_raw": {
+                "name": "Tulovaihtoehto",
+                "state": {
+                    "auto_detect": "Automaattinen tunnistus",
+                    "manual_selection": "Manuaalinen valinta"
+                }
+            },
+            "input_options_raw": {"name": "Tulovaihtoehdot (raaka-arvo)"},
+            "language_raw": {
+                "name": "Kieli",
+                "state": {
+                    "english": "Englanti",
+                    "simplified_chinese": "Yksinkertaistettu kiina",
+                    "japanese": "Japani",
+                    "traditional_chinese": "Perinteinen kiina"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU-versio (raaka-arvo)"},
+            "mode_raw": {"name": "Tila (raaka-arvo)"},
+            "multifunction_double_key_raw": {
+                "name": "Monitoimipainikkeen kaksoispainallus",
+                "state": {
+                    "input_select": "Tulon valinta",
+                    "output_select": "Lähdön valinta",
+                    "home": "Päänäkymä",
+                    "brightness": "Kirkkaus",
+                    "dim_screen": "Näytön himmennys",
+                    "mute": "Mykistys",
+                    "peq": "PEQ",
+                    "power_trigger": "Virran liipaisin",
+                    "pcm_filter": "PCM-suodatin",
+                    "gain": "Vahvistus",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Toista/pysäytä",
+                    "previous_track": "Edellinen kappale"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Monitoimipainike",
+                "state": {
+                    "input_select": "Tulon valinta",
+                    "output_select": "Lähdön valinta",
+                    "home": "Päänäkymä",
+                    "brightness": "Kirkkaus",
+                    "dim_screen": "Näytön himmennys",
+                    "mute": "Mykistys",
+                    "peq": "PEQ",
+                    "power_trigger": "Virran liipaisin",
+                    "pcm_filter": "PCM-suodatin",
+                    "gain": "Vahvistus",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Toista/pysäytä",
+                    "previous_track": "Edellinen kappale"
+                }
+            },
+            "output_options_raw": {"name": "Lähtövaihtoehdot (raaka-arvo)"},
+            "pcm_options_raw": {"name": "PCM-vaihtoehdot (raaka-arvo)"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ-muistin tila",
+                "state": {
+                    "follow_input": "Seuraa tuloa",
+                    "follow_output": "Seuraa lähtöä",
+                    "disabled": "Ei käytössä"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ-vaihtoehdot (raaka-arvo)"},
+            "polarity_raw": {
+                "name": "Polariteetti",
+                "state": {
+                    "normal": "Normaali",
+                    "inverted": "Käänteinen"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Virran liipaisin",
+                "state": {
+                    "signal": "Signaali",
+                    "12v": "12V",
+                    "off": "Pois"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Kaukosäätimen A-painikkeen toiminto",
+                "state": {
+                    "input_select": "Tulon valinta",
+                    "output_select": "Lähdön valinta",
+                    "home": "Päänäkymä",
+                    "brightness": "Kirkkaus",
+                    "dim_screen": "Näytön himmennys",
+                    "mute": "Mykistys",
+                    "peq": "PEQ",
+                    "power_trigger": "Virran liipaisin",
+                    "pcm_filter": "PCM-suodatin",
+                    "gain": "Vahvistus",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Toista/pysäytä",
+                    "previous_track": "Edellinen kappale"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Kaukosäätimen B-painikkeen toiminto",
+                "state": {
+                    "input_select": "Tulon valinta",
+                    "output_select": "Lähdön valinta",
+                    "home": "Päänäkymä",
+                    "brightness": "Kirkkaus",
+                    "dim_screen": "Näytön himmennys",
+                    "mute": "Mykistys",
+                    "peq": "PEQ",
+                    "power_trigger": "Virran liipaisin",
+                    "pcm_filter": "PCM-suodatin",
+                    "gain": "Vahvistus",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Toista/pysäytä",
+                    "previous_track": "Edellinen kappale"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Kaukosäädin käytössä",
+                "state": {
+                    "off": "Pois",
+                    "on": "Päällä"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Kaukosäätimen mykistys",
+                "state": {
+                    "device_mute": "Koko laitteen mykistys",
+                    "input_based": "Tulokohtainen"
+                }
+            },
+            "sampling_raw": {"name": "Näytteenotto (raaka-arvo)"},
+            "simple_raw": {
+                "name": "Yksinkertainen",
+                "state": {
+                    "s1": "S1: Paranneltu",
+                    "s2": "S2: bs2b-oletus",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF-valinta"},
+            "step_raw": {"name": "Askel (raaka-arvo)"},
+            "theme_raw": {
+                "name": "Teema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oranssi",
+                    "peru": "Peru",
+                    "pea_green": "Herneenvihreä",
+                    "dark_khaki": "Tumma khaki",
+                    "rosy_brown": "Ruusunruskea",
+                    "blue": "Sininen",
+                    "purple_magic": "Violetti taika",
+                    "white": "Valkoinen"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Liipaisimen lähtö",
+                "state": {
+                    "follow_power": "Seuraa virtaa",
+                    "follow_line_out": "Seuraa linjalähtöä"
+                }
+            },
+            "usb_mode_raw": {"name": "USB-tila"},
+            "volume_memory_mode_raw": {"name": "Äänenvoimakkuuden muistin tila (raaka-arvo)"},
+            "vu_display_mode_raw": {
+                "name": "VU-näyttötila",
+                "state": {
+                    "all_on": "Kaikki päällä",
+                    "normal_page": "Normaali sivu",
+                    "fft_page": "FFT-sivu",
+                    "all_off": "Kaikki pois"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VU-mittarin taso"},
+            "xmos_version_raw": {"name": "XMOS-versio (raaka-arvo)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Toinen ohjaus on käynnissä ({code})"},
+        "active_request": {"message": "Toinen tilapyyntö on käynnissä ({code})"},
+        "active_route_disabled": {"message": "Käytössä oleva reitti ei ole sallittu: {field}"},
+        "active_transaction": {"message": "Toinen tapahtuma on käynnissä ({code})"},
+        "also_cleanup_failed": {"message": "{error}; yhteyden siivous epäonnistui (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Ohjauksen ominaisuudet puuttuvat tai ovat moniselitteisiä ({code})"},
+        "authorisation_ended": {"message": "Ohjauksen valtuutus päättyi ({code})"},
+        "balance_step": {"message": "Käytä puolen desibelin välein arvoja väliltä -9,5…9,5"},
+        "button_changed": {"message": "Tämän painikkeen toiminto on muuttunut"},
+        "c_presets_inactive": {"message": "C-esiasetukset eivät ole käytössä"},
+        "characteristic_properties": {"message": "Ominaisuuden määrityksiä ei tueta ({code})"},
+        "choice_in_use": {"message": "Valittuna olevaa vaihtoehtoa ei voi poistaa käytöstä; vaihda se ensin"},
+        "choice_in_use_unknown": {"message": "Valittuna oleva vaihtoehto ei ole tiedossa, joten mitään ei voi poistaa käytöstä"},
+        "cleanup_failed": {"message": "Yhteyden siivous epäonnistui ({code})"},
+        "configure_both_limits": {"message": "Määritä molempien lähtöjen äänenvoimakkuuden rajat"},
+        "configure_high_gain_limit": {"message": "Määritä käytössä olevan lähdön äänenvoimakkuuden raja suurelle vahvistukselle"},
+        "configure_limit": {"message": "Määritä käytössä olevan lähdön äänenvoimakkuuden raja"},
+        "configure_output_limit": {"message": "Määritä äänenvoimakkuuden raja lähdölle {output}"},
+        "control_busy": {"message": "Laitteen ohjaus ei ole saatavilla tai on varattu"},
+        "control_cancelled": {"message": "Ohjauspyyntö peruttiin"},
+        "control_expired": {"message": "Laitteen ohjauspyyntö vanhentui"},
+        "control_in_progress": {"message": "Toinen laitteen ohjauspyyntö on käynnissä"},
+        "control_unavailable": {"message": "Laitteen ohjaus ei ole saatavilla"},
+        "dac_action": {"message": "Tätä toimintoa ei ole varmistettu kiinteässä DAC-tilassa"},
+        "dac_configuration": {"message": "Kiinteän DAC-tilan ohjausta ei tueta näillä asetuksilla"},
+        "dac_input_change": {"message": "Tulon vaihtoa DAC-tilassa ei ole varmistettu"},
+        "dac_limits": {"message": "DAC-tila vaatii linjalähdöille 0 dB:n rajan ja keskitetyn tasapainon"},
+        "dac_output": {"message": "Lähtöä ei tueta kiinteässä DAC-tilassa"},
+        "dac_output_change": {"message": "Lähdön vaihtoa DAC-tilassa ei ole varmistettu"},
+        "dac_requirements": {"message": "DAC-tila vaatii USB- tai OPT-tulon, balansoidun linjalähdön, pienen vahvistuksen, 0,5 dB:n askeleen ja käytöstä poistetun äänenvoimakkuuden muistin"},
+        "dac_setting": {"message": "Tämän asetuksen muuttamista kiinteässä DAC-tilassa ei ole varmistettu"},
+        "dac_volume": {"message": "Kiinteässä DAC-lähdössä ei ole äänenvoimakkuuden säätöä"},
+        "device_changed": {"message": "Laite on muuttunut pyynnön jälkeen"},
+        "device_disconnected": {"message": "Laitteen yhteys katkesi ({code})"},
+        "device_unavailable": {"message": "Laite ei ole saatavilla ({code})"},
+        "dropped": {"message": "Ei lähetetty, koska edellinen muutos epäonnistui"},
+        "enabled_choices_unknown": {"message": "Käytössä olevat vaihtoehdot eivät ole tiedossa"},
+        "entry_stopping": {"message": "Laitteen integraatiota pysäytetään"},
+        "expired_before_sending": {"message": "Pyyntö vanhentui ennen lähettämistä, koska yhteyden muodostaminen kesti liian kauan. Mitään ei muutettu"},
+        "high_gain_routing": {"message": "Reititystä suurella vahvistuksella ja äänenvoimakkuuden muistilla ei ole varmistettu"},
+        "inconsistent_identity": {"message": "Määritetyn laitteen tunnistetiedot ovat ristiriitaiset"},
+        "input_after_dac": {"message": "DAC-tilan jälkeen automaattinen tulon vaihto voisi palauttaa kovemman äänenvoimakkuuden"},
+        "input_volume_memory": {"message": "Äänenvoimakkuuden muisti seuraa tuloa samalla kun laite vaihtaa tuloja automaattisesti, mikä voisi palauttaa kovemman äänenvoimakkuuden"},
+        "invalid_response": {"message": "Laitteen vastaus on virheellinen ({code})"},
+        "invalid_volume": {"message": "Virheellinen äänenvoimakkuus"},
+        "keeps_mute": {"message": "Mykistystä pyydettiin"},
+        "last_choice": {"message": "Kohteen {entity_id} vaihtoehdoista vähintään yhden on pysyttävä käytössä"},
+        "limit_exceeded": {"message": "Pyydetty äänenvoimakkuus ylittää määritetyn enimmäisarvon"},
+        "loud_change": {"message": "Tämä muutos voi palauttaa kovemman tason: mykistä laite ensin, tai muuta integraation asetuksissa sitä, milloin kovat muutokset sallitaan"},
+        "maybe_still_muted": {"message": "Laite voi olla yhä mykistetty: {error}"},
+        "missing_address": {"message": "Määritetyn laitteen osoite puuttuu"},
+        "missing_service": {"message": "Ohjauspalvelu puuttuu ({code})"},
+        "monitoring_failed": {"message": "Pysyvä seuranta epäonnistui ({code})"},
+        "mute_blocks_volume": {"message": "Mykistystä pyydettiin, joten äänenvoimakkuutta ei voi muuttaa"},
+        "mute_or_standby_requested": {"message": "Mykistystä tai valmiustilaa pyydettiin ({code})"},
+        "mute_requested": {"message": "Mykistystä pyydettiin, joten tätä muutosta ei lähetetty"},
+        "muted_routing": {"message": "Reititystä mykistettynä ei ole varmistettu näillä asetuksilla"},
+        "muted_wake": {"message": "Herättämistä mykistettynä ei ole varmistettu näillä asetuksilla"},
+        "no_choices": {"message": "Kohteella {entity_id} ei ole käyttöön otettavia vaihtoehtoja; valitse jokin käytössä olevien tulojen, lähtöjen, PCM-suodattimien, PEQ-paikkojen tai crossfeed-esiasetusten antureista"},
+        "no_session": {"message": "Valmista istuntoa ei ole ({code})"},
+        "operation_cancelled": {"message": "Bluetooth-toiminto peruttiin ({code})"},
+        "previous_cleanup_failed": {"message": "Edellisen yhteyden siivous epäonnistui ({code})"},
+        "reconciliation_pending": {"message": "Tilan täsmäytys on kesken ({code})"},
+        "response_timeout": {"message": "Laite ei vastannut ajoissa ({code})"},
+        "retrieval_active": {"message": "Tilan haku on yhä käynnissä ({code})"},
+        "route_disabled": {"message": "Pyydetty reitti ei ole käytössä"},
+        "route_volume_memory": {"message": "Kohteen äänenvoimakkuus tai vahvistus saattaa palautua muistista"},
+        "s_presets_inactive": {"message": "S-esiasetukset eivät ole käytössä"},
+        "safety_status_expired": {"message": "Ohjauksen turvallisuustila vanhentui ({code})"},
+        "session_changed": {"message": "Istunto vaihtui ({code})"},
+        "session_ended": {"message": "Bluetooth-istunto päättyi ({code})"},
+        "session_lost": {"message": "Ensimmäinen istunto katkesi ({code})"},
+        "setting_under_mute": {"message": "Tämän asetuksen muuttamista mykistettynä ei ole varmistettu"},
+        "standby_requested": {"message": "Ei lähetetty, koska valmiustilaa pyydettiin"},
+        "status_deadline": {"message": "Ensimmäisen tilan määräaika ylittyi ({code})"},
+        "status_retrieval_active": {"message": "Tilan haku on yhä käynnissä"},
+        "stays_muted": {"message": "Laite pysyy mykistettynä: {error}"},
+        "too_many_waiting": {"message": "Liian monta muutosta odottaa"},
+        "transaction_failed": {"message": "Bluetooth-tapahtuma epäonnistui ({code})"},
+        "transition_not_confirmed": {"message": "Virran tilan muutosta ei vahvistettu ({code})"},
+        "unexpected_model": {"message": "Odottamaton laitemalli ({code})"},
+        "unexpected_setting": {"message": "Odottamaton ohjausasetus: {field} (odotettu {expected}, ilmoitettu {reported})"},
+        "unknown_button_function": {"message": "Tämän painikkeen toiminto ei ole tiedossa"},
+        "unknown_choice": {"message": "Kohteella {entity_id} ei ole vaihtoehtoa {unknown}; käytä jotakin näistä: {choices}"},
+        "unknown_level": {"message": "Tuloksena oleva taso ei ole tiedossa"},
+        "unknown_option": {"message": "Kohteella {entity_id} ei ole vaihtoehtoa {option}"},
+        "unknown_routes": {"message": "Käytössä olevat reititysvaihtoehdot eivät ole tiedossa"},
+        "unknown_setting": {"message": "Nykyinen asetus ei ole tiedossa"},
+        "unknown_volume": {"message": "Äänenvoimakkuus tai sen askel ei ole tiedossa"},
+        "unknown_volume_step": {"message": "Äänenvoimakkuuden askel ei ole tiedossa"},
+        "unsupported_request": {"message": "Komentoa tai arvoa ei tueta"},
+        "unsupported_setting": {"message": "Ohjausasetusta ei tueta: {field}"},
+        "verification_failed": {"message": "Ohjauksen tarkistus epäonnistui ({code})"},
+        "volume_between_steps": {"message": "Nykyinen äänenvoimakkuus on kahden 1 dB:n askeleen välissä; säädä sitä ensin"},
+        "volume_expired": {"message": "Äänenvoimakkuuspyyntö vanhentui"},
+        "volume_invalidated": {"message": "Äänenvoimakkuuspyyntö mitätöitiin"},
+        "volume_not_numeric": {"message": "Äänenvoimakkuuden on oltava luku"},
+        "volume_outside_step": {"message": "Äänenvoimakkuus on 1 dB:n askelten alueen ulkopuolella"},
+        "volume_range": {"message": "Käytä puolen desibelin välein arvoja väliltä -99…0"},
+        "volume_step_mismatch": {"message": "Tavoite ei vastaa laitteen äänenvoimakkuuden askelta"},
+        "volume_under_mute": {"message": "Äänenvoimakkuuden säätäminen mykistettynä voi poistaa laitteen mykistyksen"},
+        "volume_unmeasured": {"message": "Äänenvoimakkuus on mitatun alueen ulkopuolella"},
+        "write_capacity": {"message": "Kirjoituskapasiteetti ei riitä ({code})"},
+        "wrong_device": {"message": "Yhdistetty laite ei vastaa valintaa ({code})"}
+    }
+}

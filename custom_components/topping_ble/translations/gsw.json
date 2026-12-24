@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "TOPPING DX5 II bestätige",
+                "description": "Der DX5 II mit der Bluetooth-Adrässe {address} derzuefüege? Tue zersch d TOPPING-App zue. Home Assistant list nume der Status vom Grät, bis du i de Optione d Grätstüürig aktiviersch."
+            },
+            "user": {
+                "title": "TOPPING DX5 II uswähle",
+                "description": "Tue zersch d TOPPING-App zue. Home Assistant list nume der Status vom Grät, bis du i de Optione d Grätstüürig aktiviersch.",
+                "data": {
+                    "address": "Grät"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Ds Grät wird scho prüeft. Wart e Momänt und probier’s de no einisch.",
+            "device_unavailable": "Ds Grät isch nid verfüegbar. Lueg, öb es yygschaute isch und ir Reichwyti vom ne Bluetooth-Proxy oder -Adapter isch.",
+            "incompatible_device": "Das Grät antwortet nid wie ne DX5 II, oder d Bluetooth-Verbindig ungerstützt di nötige Nachrichte nid. D Details stöh im Debug-Log.",
+            "cannot_connect": "D Verbindig isch nid müglech gsy oder isch verlore gange. Lueg, öb ds Grät yygschaute und ir Reichwyti isch, öb d TOPPING-App zue isch und öb di Bluetooth-Proxy e freii Verbindig het. Probier’s de no einisch.",
+            "response_timeout": "Ds Grät het nid rächtzytig gantwortet. We’s ke Strom het gha, verbind di einisch mit der TOPPING-App. Tue de d App zue, lueg, öb ds Grät ir Reichwyti isch, und probier’s no einisch.",
+            "unsupported_fragmentation": "Ds Grät het en Antwort gschickt, wo di Integration nid versteit. We das wider passiert, mäud’s mit em ne Debug-Log.",
+            "invalid_response": "Ds Grät het e ungüutige Status gschickt. Probier’s no einisch. We das wider passiert, mäud’s mit em ne Debug-Log.",
+            "cleanup_failed": "D Bluetooth-Verbindig het nid chönne zuegmacht wärde. Wart e Minute und probier’s no einisch. We das nid hiuft, start der Bluetooth-Proxy nöi."
+        },
+        "abort": {
+            "no_adapters": "Es isch ke Bluetooth-Adapter verfüegbar, wo aktivi Verbindige ungerstützt.",
+            "no_devices": "Es isch ke DX5 II gfunde worde. Lueg, öb er yygschaute und ir Reichwyti isch und öb d TOPPING-App zue isch.",
+            "already_configured": "Das Grät isch scho konfiguriert.",
+            "incompatible_device": "Ds Grät isch ke DX5 II.",
+            "no_connectable_path": "Ke Bluetooth-Proxy oder -Adapter ir Reichwyti cha sech mit däm Grät verbinde."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Yystellige",
+                "description": "D Lutsterchigränze gäute nume für Änderige, wo vo Home Assistant us gmacht wärde.",
+                "data": {
+                    "monitoring_enabled": "Überwachig aktiviert",
+                    "connection_mode": "Verbindigsmodus",
+                    "polling_mode": "Abfragintervau",
+                    "control_enabled": "Grätstüürig",
+                    "loud_changes": "Änderige erloube, wo ne lütere Pegu chöi abrüefe",
+                    "max_volume_hpa_se": "Maximum für HPA SE (dB)",
+                    "max_volume_hpa_bal": "Maximum für HPA BAL (dB)",
+                    "max_volume_lo_se": "Maximum für LO SE (dB)",
+                    "max_volume_lo_bal": "Maximum für LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Maximum für HPA SE, höchi Verstärkig (dB)",
+                    "max_volume_hpa_bal_high": "Maximum für HPA BAL, höchi Verstärkig (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Szene, der Lutsterchispycher, der Line-Out-Modus und Yygangs- oder Usgangswächsu mit Lutsterchispycher chöi ne Pegu abrüefe, wo wyt über em aktuelle ligt, zum Bischpiu -12,5 dB statt -90 dB. Innerhaub vo de Gränze wird ds Grät während der Änderig stumm gschaltet und blybt stumm gschaltet, we der nöi Pegu über dim Maximum ligt. Ohni Schutz ghört me der nöi Pegu sofort."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Gib e Wärt vo -99 bis 0 dB i Schritte vo 0,5 yy."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Jedes Mau nöii Verbindig",
+                "persistent": "Duurhafti Verbindig"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 Sekunde",
+                "30_seconds": "30 Sekunde",
+                "60_seconds": "60 Sekunde"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Nume solang ds Grät stumm gschaltet isch",
+                "limits": "Jederzyt, innerhaub vo de Lutsterchigränze",
+                "any": "Jederzyt, ohni Schutz"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Aktivierti Uswaumüglechkeite feschtlege",
+            "description": "Leit fescht, weli Yygäng, Usgäng, PCM-Fiuter, PEQ-Slots oder Crossfeed-Voryystellige der DX5 II aabietet. Wäu aus Ziu eine vo sine Sensore für aktivierti Uswaumüglechkeite. Bruucht d Grätstüürig, und d Uswaumüglechkeit, wo bruucht wird, mues aktiviert blybe.",
+            "fields": {
+                "choices": {
+                    "name": "Uswaumüglechkeite",
+                    "description": "Aui Uswaumüglechkeite, wo söue aktiviert sy. Jedi angeri Uswaumüglechkeit vom Ziusensor wird deaktiviert. Bruuch nume Uswaumüglechkeite vo däm Sensor, wo i sim Attribut «choices» ufglischtet sy."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Stummschaltigsstüürig"},
+            "power_control": {"name": "Yy/Us-Stüürig"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Fernbedienig"},
+            "input_options_control": {"name": "Yygang {choice} aktiviert"},
+            "output_options_control": {"name": "Usgang {choice} aktiviert"},
+            "pcm_options_control": {"name": "PCM-Fiuter {choice} aktiviert"},
+            "peq_options_control": {"name": "PEQ-Slot {choice} aktiviert"},
+            "crossfeed_options_control": {"name": "Crossfeed-Voryystellig {choice} aktiviert"}
+        },
+        "number": {
+            "volume_control": {"name": "Lutsterchistüürig"},
+            "balance_control": {"name": "Glychgwicht"}
+        },
+        "select": {
+            "input_control": {"name": "Yygangsstüürig"},
+            "output_control": {"name": "Usgangsstüürig"},
+            "brightness_type_control": {
+                "name": "Displayhäuigkeit",
+                "state": {
+                    "low": "Töif",
+                    "medium": "Mittu",
+                    "high": "Höch"
+                }
+            },
+            "filter_control": {
+                "name": "PCM-Fiuter",
+                "state": {
+                    "f_1": "F-1: Minimauphasig (Standard)",
+                    "f_2": "F-2: Linearphasig, steili Flanke, Apodizing",
+                    "f_3": "F-3: Linearphasig, steili Flanke",
+                    "f_4": "F-4: Linearphasig, steili Flanke, chlyni Wäuigkeit",
+                    "f_5": "F-5: Linearphasig, flachi Flanke",
+                    "f_6": "F-6: Minimauphasig, steili Flanke",
+                    "f_7": "F-7: Minimauphasig, flachi Flanke",
+                    "f_8": "F-8: Minimauphasig, flachi Flanke, chlyni Dispersion"
+                }
+            },
+            "display_mode_control": {
+                "name": "Displaymodus",
+                "state": {
+                    "normal": "Normau",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Displaythema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Orange",
+                    "peru": "Peru",
+                    "pea_green": "Ärbsegrüen",
+                    "dark_khaki": "Dunkukhaki",
+                    "rosy_brown": "Rosabruun",
+                    "blue": "Blau",
+                    "purple_magic": "Lila Magie",
+                    "white": "Wyss"
+                }
+            },
+            "polarity_control": {
+                "name": "Polarität",
+                "state": {
+                    "normal": "Normau",
+                    "inverted": "Invertiert"
+                }
+            },
+            "vu_meter_level_control": {"name": "Referänzpegu vom VU-Meter"},
+            "vu_display_mode_control": {
+                "name": "VU-Meter-Aazeig",
+                "state": {
+                    "all_on": "Aui anne",
+                    "normal_page": "Normali Syte",
+                    "fft_page": "FFT-Syte",
+                    "all_off": "Aui us"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Display dimme: Verzögerig",
+                "state": {
+                    "never": "Nie",
+                    "10_seconds": "10 Sekunde",
+                    "30_seconds": "30 Sekunde",
+                    "60_seconds": "60 Sekunde"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Display dimme: Darstellig",
+                "state": {
+                    "show_input_only": "Nume Yygang aazeige",
+                    "completely_off": "Ganz us"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Chopfhörerverstärkig",
+                "state": {
+                    "low": "Töif",
+                    "high": "Höch"
+                }
+            },
+            "step_control": {"name": "Stüürig vo de Lutsterchischritte"},
+            "peq_index_control": {"name": "PEQ-Slot"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Us",
+                    "c_presets": "C-Voryystellige",
+                    "s_presets": "S-Voryystellige"
+                }
+            },
+            "convolution_control": {
+                "name": "Crossfeed-C-Voryystellig",
+                "state": {
+                    "c1": "C1: Chlyne Ruum",
+                    "c2": "C2: Studio"
+                }
+            },
+            "simple_control": {
+                "name": "Crossfeed-S-Voryystellig",
+                "state": {
+                    "s1": "S1: Verbesseret",
+                    "s2": "S2: bs2b-Standard",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth-Audio",
+                "state": {
+                    "off": "Us",
+                    "on": "Anne",
+                    "bluetooth_input_only": "Nume Bluetooth-Yygang"
+                }
+            },
+            "usb_mode_control": {"name": "USB-Modus"},
+            "power_trigger_control": {
+                "name": "Yyschauttrigger",
+                "state": {
+                    "signal": "Signau",
+                    "12v": "12V",
+                    "off": "Us"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Trigger-Usgang",
+                "state": {
+                    "follow_power": "Em Yy/Us-Zuestand fouge",
+                    "follow_line_out": "Em Line-Out fouge"
+                }
+            },
+            "language_control": {
+                "name": "Displaysprach",
+                "state": {
+                    "english": "Änglisch",
+                    "simplified_chinese": "Vereifachts Chinesisch",
+                    "japanese": "Japanisch",
+                    "traditional_chinese": "Traditionells Chinesisch"
+                }
+            },
+            "input_option_control": {
+                "name": "Yygangsumschautig",
+                "state": {
+                    "auto_detect": "Outomatischi Erchennig",
+                    "manual_selection": "Manuelli Uswau"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF-Yygang"},
+            "remote_mute_control": {
+                "name": "Stummschaltig mit der Fernbedienig",
+                "state": {
+                    "device_mute": "Grät stumm schalte",
+                    "input_based": "Pro Yygang"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Funktion bim Drücke vom Drähchnopf",
+                "state": {
+                    "input_select": "Yygang uswähle",
+                    "output_select": "Usgang uswähle",
+                    "home": "Startsyte",
+                    "brightness": "Häuigkeit",
+                    "dim_screen": "Display dimme",
+                    "mute": "Stumm schalte",
+                    "peq": "PEQ",
+                    "power_trigger": "Yyschauttrigger",
+                    "pcm_filter": "PCM-Fiuter",
+                    "gain": "Verstärkig",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Abspile/Pouse",
+                    "previous_track": "Vorhärigs Stück"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Funktion bim Doppudrücke vom Drähchnopf",
+                "state": {
+                    "input_select": "Yygang uswähle",
+                    "output_select": "Usgang uswähle",
+                    "home": "Startsyte",
+                    "brightness": "Häuigkeit",
+                    "dim_screen": "Display dimme",
+                    "mute": "Stumm schalte",
+                    "peq": "PEQ",
+                    "power_trigger": "Yyschauttrigger",
+                    "pcm_filter": "PCM-Fiuter",
+                    "gain": "Verstärkig",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Abspile/Pouse",
+                    "previous_track": "Vorhärigs Stück"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Funktion vom Chnopf A vor Fernbedienig",
+                "state": {
+                    "input_select": "Yygang uswähle",
+                    "output_select": "Usgang uswähle",
+                    "home": "Startsyte",
+                    "brightness": "Häuigkeit",
+                    "dim_screen": "Display dimme",
+                    "mute": "Stumm schalte",
+                    "peq": "PEQ",
+                    "power_trigger": "Yyschauttrigger",
+                    "pcm_filter": "PCM-Fiuter",
+                    "gain": "Verstärkig",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Abspile/Pouse",
+                    "previous_track": "Vorhärigs Stück"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Funktion vom Chnopf B vor Fernbedienig",
+                "state": {
+                    "input_select": "Yygang uswähle",
+                    "output_select": "Usgang uswähle",
+                    "home": "Startsyte",
+                    "brightness": "Häuigkeit",
+                    "dim_screen": "Display dimme",
+                    "mute": "Stumm schalte",
+                    "peq": "PEQ",
+                    "power_trigger": "Yyschauttrigger",
+                    "pcm_filter": "PCM-Fiuter",
+                    "gain": "Verstärkig",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Abspile/Pouse",
+                    "previous_track": "Vorhärigs Stück"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Stüürig vom Lutsterchispycher",
+                "state": {
+                    "follow_input": "Em Yygang fouge",
+                    "follow_output": "Em Usgang fouge",
+                    "disabled": "Deaktiviert"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ-Spycher",
+                "state": {
+                    "follow_input": "Em Yygang fouge",
+                    "follow_output": "Em Usgang fouge",
+                    "disabled": "Deaktiviert"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed-Spycher",
+                "state": {
+                    "follow_input": "Em Yygang fouge",
+                    "follow_output": "Em Usgang fouge",
+                    "disabled": "Deaktiviert"
+                }
+            },
+            "mode_control": {
+                "name": "Line-Out-Modus",
+                "state": {
+                    "preamp": "Vorverstärker",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Status abrüefe"},
+            "reconnect": {"name": "Nöi verbinde"},
+            "scene_c1": {"name": "Szene C1 abrüefe"},
+            "scene_c2": {"name": "Szene C2 abrüefe"},
+            "button_a": {"name": "Chnopf A vor Fernbedienig drücke"},
+            "button_b": {"name": "Chnopf B vor Fernbedienig drücke"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Yy/Us"},
+            "mute": {"name": "Stummschaltig"}
+        },
+        "sensor": {
+            "volume": {"name": "Lutsterchi"},
+            "headphone_gain": {
+                "name": "Chopfhörerverstärkig",
+                "state": {
+                    "low": "Töif",
+                    "high": "Höch"
+                }
+            },
+            "volume_raw": {"name": "Lutsterchi (Rohwärt)"},
+            "input": {"name": "Yygang"},
+            "input_code_raw": {"name": "Yygangscode (Rohwärt)"},
+            "output": {"name": "Usgang"},
+            "output_code_raw": {"name": "Usgangscode (Rohwärt)"},
+            "headphone_gain_code_raw": {"name": "Code vor Chopfhörerverstärkig (Rohwärt)"},
+            "volume_step": {"name": "Lutsterchischritt"},
+            "volume_memory": {
+                "name": "Lutsterchispycher",
+                "state": {
+                    "follow_input": "Em Yygang fouge",
+                    "follow_output": "Em Usgang fouge",
+                    "disabled": "Deaktiviert"
+                }
+            },
+            "output_mode": {
+                "name": "Usgangsmodus",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Aktivierti Yygäng",
+                "state": {
+                    "none": "Keni"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Aktivierti Usgäng",
+                "state": {
+                    "none": "Keni"
+                }
+            },
+            "enabled_filters": {
+                "name": "Aktivierti PCM-Fiuter",
+                "state": {
+                    "none": "Keni"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Aktivierti PEQ-Slots",
+                "state": {
+                    "none": "Keni"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Aktivierti Crossfeed-Voryystellige",
+                "state": {
+                    "none": "Keni"
+                }
+            },
+            "sampling_rate": {"name": "Abtaschtrate"},
+            "peq_boost": {"name": "Maximali PEQ-Aahebig"},
+            "control_state": {
+                "name": "Status vor Stüürig",
+                "state": {
+                    "available": "Verfüegbar",
+                    "disabled": "I de Optione usgschaute",
+                    "no_connection": "Ke Verbindig",
+                    "confirming": "Warte uf Bestätigung",
+                    "standby": "Standby",
+                    "unsupported_firmware": "Nid teschteti Firmware",
+                    "unsupported_setting": "Nid ungerstützti Yystellig"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX aktiviert",
+                "state": {
+                    "off": "Us",
+                    "on": "Anne"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth-Audio aktiviert",
+                "state": {
+                    "off": "Us",
+                    "on": "Anne",
+                    "bluetooth_input_only": "Nume Bluetooth-Yygang"
+                }
+            },
+            "balance_raw": {"name": "Glychgwicht (Rohwärt)"},
+            "brightness_type_raw": {
+                "name": "Häuigkeitstyp",
+                "state": {
+                    "low": "Töif",
+                    "medium": "Mittu",
+                    "high": "Höch"
+                }
+            },
+            "bt_version_raw": {"name": "BT-Version (Rohwärt)"},
+            "convolution_raw": {
+                "name": "Fautig (Convolution)",
+                "state": {
+                    "c1": "C1: Chlyne Ruum",
+                    "c2": "C2: Studio"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Modus vom Crossfeed-Spycher",
+                "state": {
+                    "follow_input": "Em Yygang fouge",
+                    "follow_output": "Em Usgang fouge",
+                    "disabled": "Deaktiviert"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Crossfeed-Optione (Rohwärt)"},
+            "crossfeed_type_raw": {
+                "name": "Crossfeed-Typ",
+                "state": {
+                    "off": "Us",
+                    "c_presets": "C-Voryystellige",
+                    "s_presets": "S-Voryystellige"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Empfindlechkeit vor DC-Erchennig (Rohwärt)"},
+            "dim_screen_timeout_raw": {
+                "name": "Display dimme: Zytlimite",
+                "state": {
+                    "never": "Nie",
+                    "10_seconds": "10 Sekunde",
+                    "30_seconds": "30 Sekunde",
+                    "60_seconds": "60 Sekunde"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Display dimme: Typ",
+                "state": {
+                    "show_input_only": "Nume Yygang aazeige",
+                    "completely_off": "Ganz us"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Displaymodus",
+                "state": {
+                    "normal": "Normau",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Fiuter",
+                "state": {
+                    "f_1": "F-1: Minimauphasig (Standard)",
+                    "f_2": "F-2: Linearphasig, steili Flanke, Apodizing",
+                    "f_3": "F-3: Linearphasig, steili Flanke",
+                    "f_4": "F-4: Linearphasig, steili Flanke, chlyni Wäuigkeit",
+                    "f_5": "F-5: Linearphasig, flachi Flanke",
+                    "f_6": "F-6: Minimauphasig, steili Flanke",
+                    "f_7": "F-7: Minimauphasig, flachi Flanke",
+                    "f_8": "F-8: Minimauphasig, flachi Flanke, chlyni Dispersion"
+                }
+            },
+            "input_option_raw": {
+                "name": "Yygangsoption",
+                "state": {
+                    "auto_detect": "Outomatischi Erchennig",
+                    "manual_selection": "Manuelli Uswau"
+                }
+            },
+            "input_options_raw": {"name": "Yygangsoptione (Rohwärt)"},
+            "language_raw": {
+                "name": "Sprach",
+                "state": {
+                    "english": "Änglisch",
+                    "simplified_chinese": "Vereifachts Chinesisch",
+                    "japanese": "Japanisch",
+                    "traditional_chinese": "Traditionells Chinesisch"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU-Version (Rohwärt)"},
+            "mode_raw": {"name": "Modus (Rohwärt)"},
+            "multifunction_double_key_raw": {
+                "name": "Multifunktionschnopf, Doppudruck",
+                "state": {
+                    "input_select": "Yygang uswähle",
+                    "output_select": "Usgang uswähle",
+                    "home": "Startsyte",
+                    "brightness": "Häuigkeit",
+                    "dim_screen": "Display dimme",
+                    "mute": "Stumm schalte",
+                    "peq": "PEQ",
+                    "power_trigger": "Yyschauttrigger",
+                    "pcm_filter": "PCM-Fiuter",
+                    "gain": "Verstärkig",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Abspile/Pouse",
+                    "previous_track": "Vorhärigs Stück"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Multifunktionschnopf",
+                "state": {
+                    "input_select": "Yygang uswähle",
+                    "output_select": "Usgang uswähle",
+                    "home": "Startsyte",
+                    "brightness": "Häuigkeit",
+                    "dim_screen": "Display dimme",
+                    "mute": "Stumm schalte",
+                    "peq": "PEQ",
+                    "power_trigger": "Yyschauttrigger",
+                    "pcm_filter": "PCM-Fiuter",
+                    "gain": "Verstärkig",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Abspile/Pouse",
+                    "previous_track": "Vorhärigs Stück"
+                }
+            },
+            "output_options_raw": {"name": "Usgangsoptione (Rohwärt)"},
+            "pcm_options_raw": {"name": "PCM-Optione (Rohwärt)"},
+            "peq_memory_mode_raw": {
+                "name": "Modus vom PEQ-Spycher",
+                "state": {
+                    "follow_input": "Em Yygang fouge",
+                    "follow_output": "Em Usgang fouge",
+                    "disabled": "Deaktiviert"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ-Optione (Rohwärt)"},
+            "polarity_raw": {
+                "name": "Polarität",
+                "state": {
+                    "normal": "Normau",
+                    "inverted": "Invertiert"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Yyschauttrigger",
+                "state": {
+                    "signal": "Signau",
+                    "12v": "12V",
+                    "off": "Us"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Chnopffunktion A vor Fernbedienig",
+                "state": {
+                    "input_select": "Yygang uswähle",
+                    "output_select": "Usgang uswähle",
+                    "home": "Startsyte",
+                    "brightness": "Häuigkeit",
+                    "dim_screen": "Display dimme",
+                    "mute": "Stumm schalte",
+                    "peq": "PEQ",
+                    "power_trigger": "Yyschauttrigger",
+                    "pcm_filter": "PCM-Fiuter",
+                    "gain": "Verstärkig",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Abspile/Pouse",
+                    "previous_track": "Vorhärigs Stück"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Chnopffunktion B vor Fernbedienig",
+                "state": {
+                    "input_select": "Yygang uswähle",
+                    "output_select": "Usgang uswähle",
+                    "home": "Startsyte",
+                    "brightness": "Häuigkeit",
+                    "dim_screen": "Display dimme",
+                    "mute": "Stumm schalte",
+                    "peq": "PEQ",
+                    "power_trigger": "Yyschauttrigger",
+                    "pcm_filter": "PCM-Fiuter",
+                    "gain": "Verstärkig",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Abspile/Pouse",
+                    "previous_track": "Vorhärigs Stück"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Fernbedienig aktiviert",
+                "state": {
+                    "off": "Us",
+                    "on": "Anne"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Stummschaltig mit der Fernbedienig",
+                "state": {
+                    "device_mute": "Grät stumm schalte",
+                    "input_based": "Pro Yygang"
+                }
+            },
+            "sampling_raw": {"name": "Abtaschtig (Rohwärt)"},
+            "simple_raw": {
+                "name": "Eifach",
+                "state": {
+                    "s1": "S1: Verbesseret",
+                    "s2": "S2: bs2b-Standard",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF-Uswau"},
+            "step_raw": {"name": "Schritt (Rohwärt)"},
+            "theme_raw": {
+                "name": "Thema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Orange",
+                    "peru": "Peru",
+                    "pea_green": "Ärbsegrüen",
+                    "dark_khaki": "Dunkukhaki",
+                    "rosy_brown": "Rosabruun",
+                    "blue": "Blau",
+                    "purple_magic": "Lila Magie",
+                    "white": "Wyss"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Trigger-Out",
+                "state": {
+                    "follow_power": "Em Yy/Us-Zuestand fouge",
+                    "follow_line_out": "Em Line-Out fouge"
+                }
+            },
+            "usb_mode_raw": {"name": "USB-Modus"},
+            "volume_memory_mode_raw": {"name": "Modus vom Lutsterchispycher (Rohwärt)"},
+            "vu_display_mode_raw": {
+                "name": "VU-Aazeigmodus",
+                "state": {
+                    "all_on": "Aui anne",
+                    "normal_page": "Normali Syte",
+                    "fft_page": "FFT-Syte",
+                    "all_off": "Aui us"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Pegu vom VU-Meter"},
+            "xmos_version_raw": {"name": "XMOS-Version (Rohwärt)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "En angeri Stüürig isch aktiv ({code})"},
+        "active_request": {"message": "En angeri Statusabfrag isch aktiv ({code})"},
+        "active_route_disabled": {"message": "Der aktiv Signauwäg isch deaktiviert: {field}"},
+        "active_transaction": {"message": "En angeri Transaktion isch aktiv ({code})"},
+        "also_cleanup_failed": {"message": "{error}; Verbindigsabbou gschytteret (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Charakteristike für d Stüürig fähle oder sy nid eidütig ({code})"},
+        "authorisation_ended": {"message": "Berächtigung für d Stüürig beändet ({code})"},
+        "balance_step": {"message": "Bruuch Wärt vo -9,5 bis 9,5 i Schritte vo 0,5 dB"},
+        "button_changed": {"message": "D Funktion vo däm Chnopf het gänderet"},
+        "c_presets_inactive": {"message": "D C-Voryystellige sy nid aktiv"},
+        "characteristic_properties": {"message": "Nid ungerstützti Eigeschafte vor Charakteristik ({code})"},
+        "choice_in_use": {"message": "D Uswaumüglechkeit, wo bruucht wird, cha nid deaktiviert wärde; wächsle zersch zu nere angere"},
+        "choice_in_use_unknown": {"message": "D Uswaumüglechkeit, wo bruucht wird, isch unbekannt, drum cha keni deaktiviert wärde"},
+        "cleanup_failed": {"message": "Verbindigsabbou gschytteret ({code})"},
+        "configure_both_limits": {"message": "Leg d Lutsterchigränze vo beidne Usgäng fescht"},
+        "configure_high_gain_limit": {"message": "Leg d Lutsterchigränze vom aktive Usgang für höchi Verstärkig fescht"},
+        "configure_limit": {"message": "Leg d Lutsterchigränze vom aktive Usgang fescht"},
+        "configure_output_limit": {"message": "Leg d Lutsterchigränze vo {output} fescht"},
+        "control_busy": {"message": "D Grätstüürig isch nid verfüegbar oder bsetzt"},
+        "control_cancelled": {"message": "Stüürigsaafrag abbroche"},
+        "control_expired": {"message": "Aafrag vor Grätstüürig abgloffe"},
+        "control_in_progress": {"message": "En angeri Aafrag vor Grätstüürig louft grad"},
+        "control_unavailable": {"message": "D Grätstüürig isch nid verfüegbar"},
+        "dac_action": {"message": "Die Aktion isch im DAC-Modus mit fixer Lutsterchi nid prüeft"},
+        "dac_configuration": {"message": "Nid ungerstützti Stüürigskonfiguration im DAC-Modus mit fixer Lutsterchi"},
+        "dac_input_change": {"message": "Nid prüefte Yygangswächsu im DAC-Modus"},
+        "dac_limits": {"message": "Der DAC-Modus bruucht e Lutsterchigränze vo 0 dB für d Line-Usgäng und es zentrierts Glychgwicht"},
+        "dac_output": {"message": "Nid ungerstützte Usgang im DAC-Modus mit fixer Lutsterchi"},
+        "dac_output_change": {"message": "Nid prüefte Usgangswächsu im DAC-Modus"},
+        "dac_requirements": {"message": "Der DAC-Modus bruucht e USB- oder OPT-Yygang, e symmetrische Line-Usgang, töifi Verstärkig, 0,5-dB-Schritte und e deaktivierte Lutsterchispycher"},
+        "dac_setting": {"message": "Ds Ändere vo dere Yystellig isch im DAC-Modus mit fixer Lutsterchi nid prüeft"},
+        "dac_volume": {"message": "Der DAC-Usgang mit fixer Lutsterchi het ke Lutsterchistüürig"},
+        "device_changed": {"message": "Der Zuestand vom Grät het sech sit der Aafrag gänderet"},
+        "device_disconnected": {"message": "Verbindig zum Grät trennt ({code})"},
+        "device_unavailable": {"message": "Grät nid verfüegbar ({code})"},
+        "dropped": {"message": "Nid gschickt, wäu d Änderig dervor gschytteret isch"},
+        "enabled_choices_unknown": {"message": "Unbekannti aktivierti Uswaumüglechkeite"},
+        "entry_stopping": {"message": "Der Grätyytrag wird grad beändet"},
+        "expired_before_sending": {"message": "D Aafrag isch vor em Schicke abgloffe, wäu der Verbindigsufbou z lang duuret het. Es isch nüt gänderet worde"},
+        "high_gain_routing": {"message": "Ds Umschaute vom Signauwäg bi höcher Verstärkig mit Lutsterchispycher isch nid prüeft"},
+        "inconsistent_identity": {"message": "D Identität vom konfigurierte Grät isch widersprüchlech"},
+        "input_after_dac": {"message": "Nach em DAC-Modus chönnt en outomatische Yygangswächsu e höcheri Lutsterchi widerhärsteue"},
+        "input_volume_memory": {"message": "Der Lutsterchispycher fougt em Yygang, während ds Grät d Yygäng outomatisch umschautet. Das chönnt e höcheri Lutsterchi widerhärsteue"},
+        "invalid_response": {"message": "Ungüutegi Antwort vom Grät ({code})"},
+        "invalid_volume": {"message": "Ungüutegi Lutsterchi"},
+        "keeps_mute": {"message": "Stummschaltig isch aagforderet worde"},
+        "last_choice": {"message": "Mindischtens ei Uswaumüglechkeit vo {entity_id} mues aktiviert blybe"},
+        "limit_exceeded": {"message": "D aagforderet Lutsterchi isch höcher aus ds feschtgleite Maximum"},
+        "loud_change": {"message": "Die Änderig cha ne lütere Pegu abrüefe: Schalt zersch ds Grät stumm, oder änder i de Optione vor Integration, wenn luti Änderige erloubt sy"},
+        "maybe_still_muted": {"message": "Ds Grät isch villech no stumm gschaltet: {error}"},
+        "missing_address": {"message": "D Adrässe vom konfigurierte Grät fählt"},
+        "missing_service": {"message": "Der Dienst für d Stüürig fählt ({code})"},
+        "monitoring_failed": {"message": "Duurhafti Überwachig gschytteret ({code})"},
+        "mute_blocks_volume": {"message": "Stummschaltig isch aagforderet worde, drum cha d Lutsterchi nid gänderet wärde"},
+        "mute_or_standby_requested": {"message": "Stummschaltig oder Standby isch aagforderet worde ({code})"},
+        "mute_requested": {"message": "Stummschaltig isch aagforderet worde, drum isch die Änderig nid gschickt worde"},
+        "muted_routing": {"message": "Ds Umschaute vom Signauwäg bi Stummschaltig isch für die Konfiguration nid prüeft"},
+        "muted_wake": {"message": "Ds Yyschaute us em Standby bi Stummschaltig isch für die Konfiguration nid prüeft"},
+        "no_choices": {"message": "{entity_id} het ke Uswaumüglechkeite, wo me cha aktiviere; wäu eine vo de Sensore für aktivierti Yygäng, Usgäng, PCM-Fiuter, PEQ-Slots oder Crossfeed-Voryystellige"},
+        "no_session": {"message": "Ke Sitzig parat ({code})"},
+        "operation_cancelled": {"message": "Bluetooth-Vorgang abbroche ({code})"},
+        "previous_cleanup_failed": {"message": "Vorhärige Verbindigsabbou gschytteret ({code})"},
+        "reconciliation_pending": {"message": "Zuestandsabglych steit no us ({code})"},
+        "response_timeout": {"message": "Zytüberschrytig bi der Antwort vom Grät ({code})"},
+        "retrieval_active": {"message": "Statusabruef louft no ({code})"},
+        "route_disabled": {"message": "Der aagforderet Signauwäg isch deaktiviert"},
+        "route_volume_memory": {"message": "D Lutsterchi oder d Verstärkig vom Ziu chönnt us em Spycher widerhärgsteut wärde"},
+        "s_presets_inactive": {"message": "D S-Voryystellige sy nid aktiv"},
+        "safety_status_expired": {"message": "Der Sicherheitsstatus für d Stüürig isch abgloffe ({code})"},
+        "session_changed": {"message": "D Sitzig het gänderet ({code})"},
+        "session_ended": {"message": "Bluetooth-Sitzig beändet ({code})"},
+        "session_lost": {"message": "Erschti Sitzig verlore ({code})"},
+        "setting_under_mute": {"message": "Ds Ändere vo dere Yystellig bi Stummschaltig isch nid prüeft"},
+        "standby_requested": {"message": "Nid gschickt, wäu Standby aagforderet worde isch"},
+        "status_deadline": {"message": "Zytlimite für en erschte Status überschritte ({code})"},
+        "status_retrieval_active": {"message": "Der Statusabruef louft no"},
+        "stays_muted": {"message": "Ds Grät blybt stumm gschaltet: {error}"},
+        "too_many_waiting": {"message": "Es warte z viu Änderige"},
+        "transaction_failed": {"message": "Bluetooth-Transaktion gschytteret ({code})"},
+        "transition_not_confirmed": {"message": "Yy- oder Usschaute nid bestätiget ({code})"},
+        "unexpected_model": {"message": "Unerwartets Grätmodäu ({code})"},
+        "unexpected_setting": {"message": "Unerwarteti Stüürigsyystellig: {field} (erwartet: {expected}, gmäudet: {reported})"},
+        "unknown_button_function": {"message": "D Funktion vo däm Chnopf isch unbekannt"},
+        "unknown_choice": {"message": "{entity_id} het ke Uswaumüglechkeit {unknown}; bruuch {choices}"},
+        "unknown_level": {"message": "Der resultierend Pegu isch unbekannt"},
+        "unknown_option": {"message": "{entity_id} het ke Option {option}"},
+        "unknown_routes": {"message": "Unbekannti aktivierti Signauwägoptione"},
+        "unknown_setting": {"message": "Unbekannti aktuelli Yystellig"},
+        "unknown_volume": {"message": "Unbekannti Lutsterchi oder unbekannte Lutsterchischritt"},
+        "unknown_volume_step": {"message": "Unbekannte Lutsterchischritt"},
+        "unsupported_request": {"message": "Nid ungerstützte Befäu oder Wärt"},
+        "unsupported_setting": {"message": "Nid ungerstützti Stüürigsyystellig: {field}"},
+        "verification_failed": {"message": "Überprüefig vor Stüürig gschytteret ({code})"},
+        "volume_between_steps": {"message": "Di aktuelli Lutsterchi ligt zwüsche zwe 1-dB-Schritte; pass se zersch aa"},
+        "volume_expired": {"message": "Lutsterchiaafrag abgloffe"},
+        "volume_invalidated": {"message": "Lutsterchiaafrag ungüutig worde"},
+        "volume_not_numeric": {"message": "D Lutsterchi mues e Zau sy"},
+        "volume_outside_step": {"message": "Lutsterchi usserhaub vom Beriich für 1-dB-Schritte"},
+        "volume_range": {"message": "Bruuch Wärt vo -99 bis 0 i Schritte vo 0,5 dB"},
+        "volume_step_mismatch": {"message": "Der Ziuwärt passt nid zum Lutsterchischritt vom Grät"},
+        "volume_under_mute": {"message": "E Änderig vor Lutsterchi bi Stummschaltig cha d Stummschaltig vom Grät ufhäbe"},
+        "volume_unmeasured": {"message": "Lutsterchi usserhaub vom gmässene Beriich"},
+        "write_capacity": {"message": "Z weni Schrybkapazität ({code})"},
+        "wrong_device": {"message": "Ds verbundene Grät passt nid zur Uswau ({code})"}
+    }
+}

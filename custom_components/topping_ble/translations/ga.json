@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Deimhnigh TOPPING DX5 II",
+                "description": "Ar mhaith leat an DX5 II leis an seoladh Bluetooth {address} a chur leis? Dún an aip TOPPING ar dtús. Ní léann Home Assistant ach stádas an ghléis, go dtí go gcumasaíonn tú “Rialú gléis” sna roghanna."
+            },
+            "user": {
+                "title": "Roghnaigh TOPPING DX5 II",
+                "description": "Dún an aip TOPPING ar dtús. Ní léann Home Assistant ach stádas an ghléis, go dtí go gcumasaíonn tú “Rialú gléis” sna roghanna.",
+                "data": {
+                    "address": "Gléas"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Tá an gléas á sheiceáil cheana féin. Fan nóiméad agus déan iarracht arís.",
+            "device_unavailable": "Níl an gléas ar fáil. Seiceáil go bhfuil sé ar siúl agus laistigh de raon seachfhreastalaí Bluetooth nó cuibheora.",
+            "incompatible_device": "Ní fhreagraíonn an gléas seo mar a dhéanfadh DX5 II, nó ní thacaíonn an nasc Bluetooth leis na teachtaireachtaí atá de dhíth air. Tá na sonraí sa loga dífhabhtaithe.",
+            "cannot_connect": "Níorbh fhéidir nascadh, nó cailleadh an nasc. Seiceáil go bhfuil an gléas ar siúl agus laistigh de raon, go bhfuil an aip TOPPING dúnta agus go bhfuil nasc saor ag do sheachfhreastalaí Bluetooth. Ansin déan iarracht arís.",
+            "response_timeout": "Níor fhreagair an gléas in am. Má bhí sé gan chumhacht, ceangail leis uair amháin tríd an aip TOPPING. Ansin dún an aip, seiceáil go bhfuil an gléas laistigh de raon agus déan iarracht arís.",
+            "unsupported_fragmentation": "Sheol an gléas freagra nach dtuigeann an comhtháthú seo. Má tharlaíonn sé seo arís, tuairiscigh é le loga dífhabhtaithe.",
+            "invalid_response": "Sheol an gléas stádas neamhbhailí. Déan iarracht arís. Má tharlaíonn sé seo arís, tuairiscigh é le loga dífhabhtaithe.",
+            "cleanup_failed": "Níorbh fhéidir an nasc Bluetooth a dhúnadh. Fan nóiméad agus déan iarracht arís. Mura gcabhraíonn sé sin, atosaigh an seachfhreastalaí Bluetooth."
+        },
+        "abort": {
+            "no_adapters": "Níl aon chuibheoir Bluetooth ar fáil atá in ann naisc ghníomhacha a dhéanamh.",
+            "no_devices": "Níor aimsíodh aon DX5 II. Seiceáil go bhfuil sé ar siúl agus laistigh de raon, agus go bhfuil an aip TOPPING dúnta.",
+            "already_configured": "Tá an gléas seo cumraithe cheana féin.",
+            "incompatible_device": "Ní DX5 II an gléas.",
+            "no_connectable_path": "Ní féidir le haon seachfhreastalaí Bluetooth ná cuibheoir laistigh de raon nascadh leis an ngléas seo."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Socruithe",
+                "description": "Ní bhaineann na teorainneacha toirte ach le hathruithe a dhéantar ó Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "Monatóireacht ar siúl",
+                    "connection_mode": "Mód nasctha",
+                    "polling_mode": "Eatramh nuashonraithe",
+                    "control_enabled": "Rialú gléis",
+                    "loud_changes": "Ceadaigh athruithe ar féidir leo leibhéal níos airde a athlódáil",
+                    "max_volume_hpa_se": "Uastoirt HPA SE (dB)",
+                    "max_volume_hpa_bal": "Uastoirt HPA BAL (dB)",
+                    "max_volume_lo_se": "Uastoirt LO SE (dB)",
+                    "max_volume_lo_bal": "Uastoirt LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Uastoirt HPA SE, gnóthachan ard (dB)",
+                    "max_volume_hpa_bal_high": "Uastoirt HPA BAL, gnóthachan ard (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Is féidir le radharcanna, leis an gcuimhne toirte, le mód an aschuir líne, agus le hathruithe ionchuir nó aschuir le cuimhne toirte, leibhéal i bhfad os cionn an leibhéil reatha a athlódáil, mar shampla -12.5 dB in ionad -90 dB. Laistigh de na teorainneacha, balbhaítear an gléas le linn an athraithe agus fanann sé balbhaithe má tá an leibhéal nua os cionn d’uastoirte. Gan chosaint, cloistear an leibhéal nua láithreach."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Cuir isteach luach ó -99 go 0 dB i gcéimeanna 0.5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Nasc nua",
+                "persistent": "Nasc buan"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 soicind",
+                "30_seconds": "30 soicind",
+                "60_seconds": "60 soicind"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Nuair atá an gléas balbhaithe amháin",
+                "limits": "Am ar bith, laistigh de na teorainneacha toirte",
+                "any": "Am ar bith, gan chosaint"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Socraigh na roghanna cumasaithe",
+            "description": "Socraíonn sé seo na hionchuir, na haschuir, na scagairí PCM, na sliotáin PEQ nó na réamhshocruithe crossfeed a thairgeann an DX5 II. Dírigh ar cheann dá bhraiteoirí le haghaidh roghanna cumasaithe. Ní mór “Rialú gléis” a bheith ar siúl, agus ní mór don rogha atá in úsáid fanacht cumasaithe.",
+            "fields": {
+                "choices": {
+                    "name": "Roghanna",
+                    "description": "Gach rogha atá le cumasú. Díchumasaítear gach rogha eile de chuid an bhraiteora a roghnaíodh. Ná húsáid ach roghanna an bhraiteora sin, atá liostaithe ina aitreabúid “choices”."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Rialú balbhaithe"},
+            "power_control": {"name": "Rialú cumhachta"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Cianrialtán"},
+            "input_options_control": {"name": "Ionchur cumasaithe {choice}"},
+            "output_options_control": {"name": "Aschur cumasaithe {choice}"},
+            "pcm_options_control": {"name": "Scagaire PCM cumasaithe {choice}"},
+            "peq_options_control": {"name": "Sliotán PEQ cumasaithe {choice}"},
+            "crossfeed_options_control": {"name": "Réamhshocrú crossfeed cumasaithe {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Rialú toirte"},
+            "balance_control": {"name": "Cothromaíocht"}
+        },
+        "select": {
+            "input_control": {"name": "Rialú ionchuir"},
+            "output_control": {"name": "Rialú aschuir"},
+            "brightness_type_control": {
+                "name": "Gile an scáileáin",
+                "state": {
+                    "low": "Íseal",
+                    "medium": "Meánach",
+                    "high": "Ard"
+                }
+            },
+            "filter_control": {
+                "name": "Scagaire PCM",
+                "state": {
+                    "f_1": "F-1: Íosphas (réamhshocraithe)",
+                    "f_2": "F-2: Pas líneach, roll-off tapa, apodizing",
+                    "f_3": "F-3: Pas líneach, roll-off tapa",
+                    "f_4": "F-4: Pas líneach, roll-off tapa, cuilithín íseal",
+                    "f_5": "F-5: Pas líneach, roll-off mall",
+                    "f_6": "F-6: Íosphas, roll-off tapa",
+                    "f_7": "F-7: Íosphas, roll-off mall",
+                    "f_8": "F-8: Íosphas, roll-off mall, scaipeadh íseal"
+                }
+            },
+            "display_mode_control": {
+                "name": "Mód taispeána",
+                "state": {
+                    "normal": "Gnáth",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Téama an scáileáin",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oráiste",
+                    "peru": "Peru",
+                    "pea_green": "Glas pise",
+                    "dark_khaki": "Caicí dorcha",
+                    "rosy_brown": "Donn rósach",
+                    "blue": "Gorm",
+                    "purple_magic": "Draíocht chorcra",
+                    "white": "Bán"
+                }
+            },
+            "polarity_control": {
+                "name": "Polaraíocht",
+                "state": {
+                    "normal": "Gnáth",
+                    "inverted": "Inbhéartaithe"
+                }
+            },
+            "vu_meter_level_control": {"name": "Leibhéal tagartha an mhéadair VU"},
+            "vu_display_mode_control": {
+                "name": "Taispeáint an mhéadair VU",
+                "state": {
+                    "all_on": "Gach rud ar siúl",
+                    "normal_page": "Gnáthleathanach",
+                    "fft_page": "Leathanach FFT",
+                    "all_off": "Gach rud as"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Moill roimh dhorchú an scáileáin",
+                "state": {
+                    "never": "Riamh",
+                    "10_seconds": "10 soicind",
+                    "30_seconds": "30 soicind",
+                    "60_seconds": "60 soicind"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Stíl dhorchú an scáileáin",
+                "state": {
+                    "show_input_only": "Taispeáin an t-ionchur amháin",
+                    "completely_off": "As go hiomlán"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Gnóthachan cluasán",
+                "state": {
+                    "low": "Íseal",
+                    "high": "Ard"
+                }
+            },
+            "step_control": {"name": "Rialú céime toirte"},
+            "peq_index_control": {"name": "Sliotán PEQ"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "As",
+                    "c_presets": "Réamhshocruithe C",
+                    "s_presets": "Réamhshocruithe S"
+                }
+            },
+            "convolution_control": {
+                "name": "Réamhshocrú C crossfeed",
+                "state": {
+                    "c1": "C1: Seomra beag",
+                    "c2": "C2: Stiúideo"
+                }
+            },
+            "simple_control": {
+                "name": "Réamhshocrú S crossfeed",
+                "state": {
+                    "s1": "S1: Feabhsaithe",
+                    "s2": "S2: bs2b, réamhshocraithe",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Fuaim Bluetooth",
+                "state": {
+                    "off": "As",
+                    "on": "Ar siúl",
+                    "bluetooth_input_only": "Ionchur Bluetooth amháin"
+                }
+            },
+            "usb_mode_control": {"name": "Mód USB"},
+            "power_trigger_control": {
+                "name": "Truicear cumhachta",
+                "state": {
+                    "signal": "Comhartha",
+                    "12v": "12V",
+                    "off": "As"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Aschur truicir",
+                "state": {
+                    "follow_power": "Lean an chumhacht",
+                    "follow_line_out": "Lean an t-aschur líne"
+                }
+            },
+            "language_control": {
+                "name": "Teanga an scáileáin",
+                "state": {
+                    "english": "Béarla",
+                    "simplified_chinese": "Sínis shimplithe",
+                    "japanese": "Seapáinis",
+                    "traditional_chinese": "Sínis thraidisiúnta"
+                }
+            },
+            "input_option_control": {
+                "name": "Athrú ionchuir",
+                "state": {
+                    "auto_detect": "Brath uathoibríoch",
+                    "manual_selection": "Roghnú de láimh"
+                }
+            },
+            "spdif_select_control": {"name": "Ionchur S/PDIF"},
+            "remote_mute_control": {
+                "name": "Balbhú leis an gcianrialtán",
+                "state": {
+                    "device_mute": "Balbhú an ghléis",
+                    "input_based": "De réir ionchuir"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Feidhm bhrú an mhurláin",
+                "state": {
+                    "input_select": "Roghnú ionchuir",
+                    "output_select": "Roghnú aschuir",
+                    "home": "Príomhleathanach",
+                    "brightness": "Gile",
+                    "dim_screen": "Dorchú an scáileáin",
+                    "mute": "Balbhú",
+                    "peq": "PEQ",
+                    "power_trigger": "Truicear cumhachta",
+                    "pcm_filter": "Scagaire PCM",
+                    "gain": "Gnóthachan",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Seinn/sos",
+                    "previous_track": "An rian roimhe seo"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Feidhm bhrú dhúbailte an mhurláin",
+                "state": {
+                    "input_select": "Roghnú ionchuir",
+                    "output_select": "Roghnú aschuir",
+                    "home": "Príomhleathanach",
+                    "brightness": "Gile",
+                    "dim_screen": "Dorchú an scáileáin",
+                    "mute": "Balbhú",
+                    "peq": "PEQ",
+                    "power_trigger": "Truicear cumhachta",
+                    "pcm_filter": "Scagaire PCM",
+                    "gain": "Gnóthachan",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Seinn/sos",
+                    "previous_track": "An rian roimhe seo"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Feidhm chnaipe A an chianrialtáin",
+                "state": {
+                    "input_select": "Roghnú ionchuir",
+                    "output_select": "Roghnú aschuir",
+                    "home": "Príomhleathanach",
+                    "brightness": "Gile",
+                    "dim_screen": "Dorchú an scáileáin",
+                    "mute": "Balbhú",
+                    "peq": "PEQ",
+                    "power_trigger": "Truicear cumhachta",
+                    "pcm_filter": "Scagaire PCM",
+                    "gain": "Gnóthachan",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Seinn/sos",
+                    "previous_track": "An rian roimhe seo"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Feidhm chnaipe B an chianrialtáin",
+                "state": {
+                    "input_select": "Roghnú ionchuir",
+                    "output_select": "Roghnú aschuir",
+                    "home": "Príomhleathanach",
+                    "brightness": "Gile",
+                    "dim_screen": "Dorchú an scáileáin",
+                    "mute": "Balbhú",
+                    "peq": "PEQ",
+                    "power_trigger": "Truicear cumhachta",
+                    "pcm_filter": "Scagaire PCM",
+                    "gain": "Gnóthachan",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Seinn/sos",
+                    "previous_track": "An rian roimhe seo"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Rialú cuimhne toirte",
+                "state": {
+                    "follow_input": "Lean an t-ionchur",
+                    "follow_output": "Lean an t-aschur",
+                    "disabled": "Díchumasaithe"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "Cuimhne PEQ",
+                "state": {
+                    "follow_input": "Lean an t-ionchur",
+                    "follow_output": "Lean an t-aschur",
+                    "disabled": "Díchumasaithe"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Cuimhne crossfeed",
+                "state": {
+                    "follow_input": "Lean an t-ionchur",
+                    "follow_output": "Lean an t-aschur",
+                    "disabled": "Díchumasaithe"
+                }
+            },
+            "mode_control": {
+                "name": "Mód an aschuir líne",
+                "state": {
+                    "preamp": "Réamhaimplitheoir",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Faigh an stádas"},
+            "reconnect": {"name": "Athcheangail"},
+            "scene_c1": {"name": "Athlódáil radharc C1"},
+            "scene_c2": {"name": "Athlódáil radharc C2"},
+            "button_a": {"name": "Brúigh cnaipe A an chianrialtáin"},
+            "button_b": {"name": "Brúigh cnaipe B an chianrialtáin"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Cumhacht"},
+            "mute": {"name": "Balbhaithe"}
+        },
+        "sensor": {
+            "volume": {"name": "Toirt"},
+            "headphone_gain": {
+                "name": "Gnóthachan cluasán",
+                "state": {
+                    "low": "Íseal",
+                    "high": "Ard"
+                }
+            },
+            "volume_raw": {"name": "Toirt (amhluach)"},
+            "input": {"name": "Ionchur"},
+            "input_code_raw": {"name": "Cód ionchuir (amhluach)"},
+            "output": {"name": "Aschur"},
+            "output_code_raw": {"name": "Cód aschuir (amhluach)"},
+            "headphone_gain_code_raw": {"name": "Cód gnóthachain cluasán (amhluach)"},
+            "volume_step": {"name": "Céim toirte"},
+            "volume_memory": {
+                "name": "Cuimhne toirte",
+                "state": {
+                    "follow_input": "Lean an t-ionchur",
+                    "follow_output": "Lean an t-aschur",
+                    "disabled": "Díchumasaithe"
+                }
+            },
+            "output_mode": {
+                "name": "Mód aschuir",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Ionchuir chumasaithe",
+                "state": {
+                    "none": "Dada"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Aschuir chumasaithe",
+                "state": {
+                    "none": "Dada"
+                }
+            },
+            "enabled_filters": {
+                "name": "Scagairí PCM cumasaithe",
+                "state": {
+                    "none": "Dada"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Sliotáin PEQ chumasaithe",
+                "state": {
+                    "none": "Dada"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Réamhshocruithe crossfeed cumasaithe",
+                "state": {
+                    "none": "Dada"
+                }
+            },
+            "sampling_rate": {"name": "Ráta samplála"},
+            "peq_boost": {"name": "Treisiú uasta PEQ"},
+            "control_state": {
+                "name": "Staid rialaithe",
+                "state": {
+                    "available": "Ar fáil",
+                    "disabled": "Múchta sna roghanna",
+                    "no_connection": "Gan nasc",
+                    "confirming": "Ag fanacht le deimhniú",
+                    "standby": "Fuireachas",
+                    "unsupported_firmware": "Dochtearraí gan tástáil",
+                    "unsupported_setting": "Socrú nach dtacaítear leis"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "Cumasú aptX",
+                "state": {
+                    "off": "As",
+                    "on": "Ar siúl"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Cumasú fuaime Bluetooth",
+                "state": {
+                    "off": "As",
+                    "on": "Ar siúl",
+                    "bluetooth_input_only": "Ionchur Bluetooth amháin"
+                }
+            },
+            "balance_raw": {"name": "Cothromaíocht (amhluach)"},
+            "brightness_type_raw": {
+                "name": "Cineál gile",
+                "state": {
+                    "low": "Íseal",
+                    "medium": "Meánach",
+                    "high": "Ard"
+                }
+            },
+            "bt_version_raw": {"name": "Leagan BT (amhluach)"},
+            "convolution_raw": {
+                "name": "Convolution",
+                "state": {
+                    "c1": "C1: Seomra beag",
+                    "c2": "C2: Stiúideo"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Mód cuimhne crossfeed",
+                "state": {
+                    "follow_input": "Lean an t-ionchur",
+                    "follow_output": "Lean an t-aschur",
+                    "disabled": "Díchumasaithe"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Roghanna crossfeed (amhluach)"},
+            "crossfeed_type_raw": {
+                "name": "Cineál crossfeed",
+                "state": {
+                    "off": "As",
+                    "c_presets": "Réamhshocruithe C",
+                    "s_presets": "Réamhshocruithe S"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Íogaireacht bhraite DC (amhluach)"},
+            "dim_screen_timeout_raw": {
+                "name": "Teorainn ama dhorchú an scáileáin",
+                "state": {
+                    "never": "Riamh",
+                    "10_seconds": "10 soicind",
+                    "30_seconds": "30 soicind",
+                    "60_seconds": "60 soicind"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Cineál dhorchú an scáileáin",
+                "state": {
+                    "show_input_only": "Taispeáin an t-ionchur amháin",
+                    "completely_off": "As go hiomlán"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Mód taispeána",
+                "state": {
+                    "normal": "Gnáth",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Scagaire",
+                "state": {
+                    "f_1": "F-1: Íosphas (réamhshocraithe)",
+                    "f_2": "F-2: Pas líneach, roll-off tapa, apodizing",
+                    "f_3": "F-3: Pas líneach, roll-off tapa",
+                    "f_4": "F-4: Pas líneach, roll-off tapa, cuilithín íseal",
+                    "f_5": "F-5: Pas líneach, roll-off mall",
+                    "f_6": "F-6: Íosphas, roll-off tapa",
+                    "f_7": "F-7: Íosphas, roll-off mall",
+                    "f_8": "F-8: Íosphas, roll-off mall, scaipeadh íseal"
+                }
+            },
+            "input_option_raw": {
+                "name": "Modh roghnaithe ionchuir",
+                "state": {
+                    "auto_detect": "Brath uathoibríoch",
+                    "manual_selection": "Roghnú de láimh"
+                }
+            },
+            "input_options_raw": {"name": "Roghanna ionchuir (amhluach)"},
+            "language_raw": {
+                "name": "Teanga",
+                "state": {
+                    "english": "Béarla",
+                    "simplified_chinese": "Sínis shimplithe",
+                    "japanese": "Seapáinis",
+                    "traditional_chinese": "Sínis thraidisiúnta"
+                }
+            },
+            "mcu_version_raw": {"name": "Leagan MCU (amhluach)"},
+            "mode_raw": {"name": "Mód (amhluach)"},
+            "multifunction_double_key_raw": {
+                "name": "Cnaipe ilfheidhmeach, brú dúbailte",
+                "state": {
+                    "input_select": "Roghnú ionchuir",
+                    "output_select": "Roghnú aschuir",
+                    "home": "Príomhleathanach",
+                    "brightness": "Gile",
+                    "dim_screen": "Dorchú an scáileáin",
+                    "mute": "Balbhú",
+                    "peq": "PEQ",
+                    "power_trigger": "Truicear cumhachta",
+                    "pcm_filter": "Scagaire PCM",
+                    "gain": "Gnóthachan",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Seinn/sos",
+                    "previous_track": "An rian roimhe seo"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Cnaipe ilfheidhmeach",
+                "state": {
+                    "input_select": "Roghnú ionchuir",
+                    "output_select": "Roghnú aschuir",
+                    "home": "Príomhleathanach",
+                    "brightness": "Gile",
+                    "dim_screen": "Dorchú an scáileáin",
+                    "mute": "Balbhú",
+                    "peq": "PEQ",
+                    "power_trigger": "Truicear cumhachta",
+                    "pcm_filter": "Scagaire PCM",
+                    "gain": "Gnóthachan",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Seinn/sos",
+                    "previous_track": "An rian roimhe seo"
+                }
+            },
+            "output_options_raw": {"name": "Roghanna aschuir (amhluach)"},
+            "pcm_options_raw": {"name": "Roghanna PCM (amhluach)"},
+            "peq_memory_mode_raw": {
+                "name": "Mód cuimhne PEQ",
+                "state": {
+                    "follow_input": "Lean an t-ionchur",
+                    "follow_output": "Lean an t-aschur",
+                    "disabled": "Díchumasaithe"
+                }
+            },
+            "peq_options_raw": {"name": "Roghanna PEQ (amhluach)"},
+            "polarity_raw": {
+                "name": "Polaraíocht",
+                "state": {
+                    "normal": "Gnáth",
+                    "inverted": "Inbhéartaithe"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Truicear cumhachta",
+                "state": {
+                    "signal": "Comhartha",
+                    "12v": "12V",
+                    "off": "As"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Cianrialtán: feidhm chnaipe A",
+                "state": {
+                    "input_select": "Roghnú ionchuir",
+                    "output_select": "Roghnú aschuir",
+                    "home": "Príomhleathanach",
+                    "brightness": "Gile",
+                    "dim_screen": "Dorchú an scáileáin",
+                    "mute": "Balbhú",
+                    "peq": "PEQ",
+                    "power_trigger": "Truicear cumhachta",
+                    "pcm_filter": "Scagaire PCM",
+                    "gain": "Gnóthachan",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Seinn/sos",
+                    "previous_track": "An rian roimhe seo"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Cianrialtán: feidhm chnaipe B",
+                "state": {
+                    "input_select": "Roghnú ionchuir",
+                    "output_select": "Roghnú aschuir",
+                    "home": "Príomhleathanach",
+                    "brightness": "Gile",
+                    "dim_screen": "Dorchú an scáileáin",
+                    "mute": "Balbhú",
+                    "peq": "PEQ",
+                    "power_trigger": "Truicear cumhachta",
+                    "pcm_filter": "Scagaire PCM",
+                    "gain": "Gnóthachan",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Seinn/sos",
+                    "previous_track": "An rian roimhe seo"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Cumasú an chianrialtáin",
+                "state": {
+                    "off": "As",
+                    "on": "Ar siúl"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Balbhú leis an gcianrialtán",
+                "state": {
+                    "device_mute": "Balbhú an ghléis",
+                    "input_based": "De réir ionchuir"
+                }
+            },
+            "sampling_raw": {"name": "Sampláil (amhluach)"},
+            "simple_raw": {
+                "name": "Simplí",
+                "state": {
+                    "s1": "S1: Feabhsaithe",
+                    "s2": "S2: bs2b, réamhshocraithe",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "Roghnú S/PDIF"},
+            "step_raw": {"name": "Céim (amhluach)"},
+            "theme_raw": {
+                "name": "Téama",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oráiste",
+                    "peru": "Peru",
+                    "pea_green": "Glas pise",
+                    "dark_khaki": "Caicí dorcha",
+                    "rosy_brown": "Donn rósach",
+                    "blue": "Gorm",
+                    "purple_magic": "Draíocht chorcra",
+                    "white": "Bán"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Truicear amach",
+                "state": {
+                    "follow_power": "Lean an chumhacht",
+                    "follow_line_out": "Lean an t-aschur líne"
+                }
+            },
+            "usb_mode_raw": {"name": "Mód USB"},
+            "volume_memory_mode_raw": {"name": "Mód cuimhne toirte (amhluach)"},
+            "vu_display_mode_raw": {
+                "name": "Mód taispeána VU",
+                "state": {
+                    "all_on": "Gach rud ar siúl",
+                    "normal_page": "Gnáthleathanach",
+                    "fft_page": "Leathanach FFT",
+                    "all_off": "Gach rud as"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Leibhéal an mhéadair VU"},
+            "xmos_version_raw": {"name": "Leagan XMOS (amhluach)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Tá rialú eile gníomhach ({code})"},
+        "active_request": {"message": "Tá iarratas stádais eile gníomhach ({code})"},
+        "active_route_disabled": {"message": "Tá an bealach gníomhach díchumasaithe: {field}"},
+        "active_transaction": {"message": "Tá idirbheart eile gníomhach ({code})"},
+        "also_cleanup_failed": {"message": "{error}; theip ar ghlanadh an naisc (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Saintréithe rialaithe ar iarraidh nó débhríoch ({code})"},
+        "authorisation_ended": {"message": "Tháinig deireadh leis an údarú rialaithe ({code})"},
+        "balance_step": {"message": "Úsáid luachanna i gcéimeanna 0.5 dB, ó -9.5 go 9.5"},
+        "button_changed": {"message": "Tá feidhm an chnaipe seo athraithe"},
+        "c_presets_inactive": {"message": "Níl na réamhshocruithe C gníomhach"},
+        "characteristic_properties": {"message": "Airíonna saintréithe nach dtacaítear leo ({code})"},
+        "choice_in_use": {"message": "Ní féidir an rogha atá in úsáid a dhíchumasú; athraigh í ar dtús"},
+        "choice_in_use_unknown": {"message": "Ní fios cén rogha atá in úsáid, mar sin ní féidir aon cheann a dhíchumasú"},
+        "cleanup_failed": {"message": "Theip ar ghlanadh an naisc ({code})"},
+        "configure_both_limits": {"message": "Cumraigh na teorainneacha toirte don dá aschur"},
+        "configure_high_gain_limit": {"message": "Cumraigh teorainn toirte an aschuir ghníomhaigh do ghnóthachan ard"},
+        "configure_limit": {"message": "Cumraigh teorainn toirte an aschuir ghníomhaigh"},
+        "configure_output_limit": {"message": "Cumraigh an teorainn toirte le haghaidh {output}"},
+        "control_busy": {"message": "Níl rialú gléis ar fáil nó tá sé gnóthach"},
+        "control_cancelled": {"message": "Cealaíodh an t-iarratas rialaithe"},
+        "control_expired": {"message": "Chuaigh an t-iarratas ar rialú gléis in éag"},
+        "control_in_progress": {"message": "Tá iarratas eile ar rialú gléis ar siúl"},
+        "control_unavailable": {"message": "Níl rialú gléis ar fáil"},
+        "dac_action": {"message": "Níor fíoraíodh an gníomh seo sa mhód DAC seasta"},
+        "dac_configuration": {"message": "Cumraíocht rialaithe nach dtacaítear léi sa mhód DAC seasta"},
+        "dac_input_change": {"message": "Níor fíoraíodh an t-athrú ionchuir DAC seo"},
+        "dac_limits": {"message": "Don mhód DAC, teastaíonn teorainn 0 dB ar na haschuir líne agus cothromaíocht láraithe"},
+        "dac_output": {"message": "Aschur nach dtacaítear leis sa mhód DAC seasta"},
+        "dac_output_change": {"message": "Níor fíoraíodh an t-athrú aschuir DAC seo"},
+        "dac_requirements": {"message": "Don mhód DAC, teastaíonn ionchur USB nó OPT, aschur líne cothromaithe, gnóthachan íseal, céimeanna 0.5 dB agus an chuimhne toirte a bheith díchumasaithe"},
+        "dac_setting": {"message": "Níor fíoraíodh athrú an tsocraithe seo sa mhód DAC seasta"},
+        "dac_volume": {"message": "Níl aon rialú toirte ag aschur DAC seasta"},
+        "device_changed": {"message": "Tá an gléas athraithe ó rinneadh an t-iarratas"},
+        "device_disconnected": {"message": "Tá an gléas dícheangailte ({code})"},
+        "device_unavailable": {"message": "Níl an gléas ar fáil ({code})"},
+        "dropped": {"message": "Níor seoladh é, toisc gur theip ar an athrú a bhí roimhe"},
+        "enabled_choices_unknown": {"message": "Ní fios cad iad na roghanna cumasaithe"},
+        "entry_stopping": {"message": "Tá iontráil an ghléis á stopadh"},
+        "expired_before_sending": {"message": "Chuaigh an t-iarratas in éag sular seoladh é, toisc gur thóg an nasc rófhada. Níor athraíodh aon rud"},
+        "high_gain_routing": {"message": "Níor fíoraíodh ródú le gnóthachan ard agus cuimhne toirte"},
+        "inconsistent_identity": {"message": "Tá aitheantas an ghléis chumraithe neamhréireach"},
+        "input_after_dac": {"message": "Tar éis an mhóid DAC, d’fhéadfadh athrú uathoibríoch ionchuir toirt níos airde a athlódáil"},
+        "input_volume_memory": {"message": "Leanann an chuimhne toirte an t-ionchur fad is a athraíonn an gléas ionchuir go huathoibríoch, rud a d’fhéadfadh toirt níos airde a athlódáil"},
+        "invalid_response": {"message": "Freagra neamhbhailí ón ngléas ({code})"},
+        "invalid_volume": {"message": "Toirt neamhbhailí"},
+        "keeps_mute": {"message": "Iarradh balbhú"},
+        "last_choice": {"message": "Ní mór do rogha amháin ar a laghad de {entity_id} fanacht cumasaithe"},
+        "limit_exceeded": {"message": "Sáraíonn an toirt a iarradh an uastoirt chumraithe"},
+        "loud_change": {"message": "Is féidir leis an athrú seo leibhéal níos airde a athlódáil: balbhaigh an gléas ar dtús, nó athraigh cathain a cheadaítear athruithe den sórt seo i roghanna an chomhtháthaithe"},
+        "maybe_still_muted": {"message": "B’fhéidir go bhfuil an gléas fós balbhaithe: {error}"},
+        "missing_address": {"message": "Tá seoladh an ghléis chumraithe ar iarraidh"},
+        "missing_service": {"message": "Seirbhís rialaithe ar iarraidh ({code})"},
+        "monitoring_failed": {"message": "Theip ar an monatóireacht bhuan ({code})"},
+        "mute_blocks_volume": {"message": "Iarradh balbhú, mar sin ní féidir an toirt a athrú"},
+        "mute_or_standby_requested": {"message": "Iarradh balbhú nó fuireachas ({code})"},
+        "mute_requested": {"message": "Iarradh balbhú, mar sin níor seoladh an t-athrú seo"},
+        "muted_routing": {"message": "Níor fíoraíodh ródú agus an gléas balbhaithe don chumraíocht seo"},
+        "muted_wake": {"message": "Níor fíoraíodh múscailt ón bhfuireachas agus an gléas balbhaithe don chumraíocht seo"},
+        "no_choices": {"message": "Níl roghanna ar bith le cumasú ag {entity_id}; roghnaigh ceann de na braiteoirí do na hionchuir, na haschuir, na scagairí PCM, na sliotáin PEQ nó na réamhshocruithe crossfeed atá cumasaithe"},
+        "no_session": {"message": "Níl aon seisiún réidh ann ({code})"},
+        "operation_cancelled": {"message": "Cealaíodh an oibríocht Bluetooth ({code})"},
+        "previous_cleanup_failed": {"message": "Theip ar ghlanadh an naisc roimhe seo ({code})"},
+        "reconciliation_pending": {"message": "Réiteach staide ar feitheamh ({code})"},
+        "response_timeout": {"message": "Níor fhreagair an gléas in am ({code})"},
+        "retrieval_active": {"message": "Tá an stádas fós á fháil ({code})"},
+        "route_disabled": {"message": "Tá an bealach a iarradh díchumasaithe"},
+        "route_volume_memory": {"message": "D’fhéadfaí toirt nó gnóthachan an bhealaigh nua a athlódáil ón gcuimhne"},
+        "s_presets_inactive": {"message": "Níl na réamhshocruithe S gníomhach"},
+        "safety_status_expired": {"message": "Chuaigh stádas sábháilteachta an rialaithe in éag ({code})"},
+        "session_changed": {"message": "D’athraigh an seisiún ({code})"},
+        "session_ended": {"message": "Tháinig deireadh leis an seisiún Bluetooth ({code})"},
+        "session_lost": {"message": "Cailleadh an seisiún tosaigh ({code})"},
+        "setting_under_mute": {"message": "Níor fíoraíodh athrú an tsocraithe seo agus an gléas balbhaithe"},
+        "standby_requested": {"message": "Níor seoladh é, toisc gur iarradh fuireachas"},
+        "status_deadline": {"message": "Sáraíodh an spriocam don stádas tosaigh ({code})"},
+        "status_retrieval_active": {"message": "Tá an stádas fós á fháil"},
+        "stays_muted": {"message": "Fanann an gléas balbhaithe: {error}"},
+        "too_many_waiting": {"message": "Tá an iomarca athruithe ag fanacht"},
+        "transaction_failed": {"message": "Theip ar an idirbheart Bluetooth ({code})"},
+        "transition_not_confirmed": {"message": "Níor deimhníodh an t-athrú cumhachta ({code})"},
+        "unexpected_model": {"message": "Samhail ghléis gan choinne ({code})"},
+        "unexpected_setting": {"message": "Socrú rialaithe gan choinne: {field} (luach ionchais: {expected}, luach tuairiscithe: {reported})"},
+        "unknown_button_function": {"message": "Ní fios cén fheidhm atá ag an gcnaipe seo"},
+        "unknown_choice": {"message": "Níl an rogha {unknown} ag {entity_id}; úsáid {choices}"},
+        "unknown_level": {"message": "Ní fios cén leibhéal a bheidh ann"},
+        "unknown_option": {"message": "Níl an rogha {option} ag {entity_id}"},
+        "unknown_routes": {"message": "Ní fios cad iad na roghanna ródaithe cumasaithe"},
+        "unknown_setting": {"message": "Ní fios cad é an socrú reatha"},
+        "unknown_volume": {"message": "Ní fios cad í an toirt nó an chéim toirte"},
+        "unknown_volume_step": {"message": "Ní fios cad í an chéim toirte"},
+        "unsupported_request": {"message": "Ordú nó luach nach dtacaítear leis"},
+        "unsupported_setting": {"message": "Socrú rialaithe nach dtacaítear leis: {field}"},
+        "verification_failed": {"message": "Theip ar fhíorú an rialaithe ({code})"},
+        "volume_between_steps": {"message": "Tá an toirt reatha idir dhá chéim 1 dB; coigeartaigh í ar dtús"},
+        "volume_expired": {"message": "Chuaigh an t-iarratas toirte in éag"},
+        "volume_invalidated": {"message": "Níl an t-iarratas toirte bailí a thuilleadh"},
+        "volume_not_numeric": {"message": "Ní mór don toirt a bheith ina huimhir"},
+        "volume_outside_step": {"message": "Toirt lasmuigh den raon do chéimeanna 1 dB"},
+        "volume_range": {"message": "Úsáid luachanna i gcéimeanna 0.5 dB, ó -99 go 0"},
+        "volume_step_mismatch": {"message": "Níl an spriocluach ag teacht le céim toirte an ghléis"},
+        "volume_under_mute": {"message": "Má athraítear an toirt agus an gléas balbhaithe, d’fhéadfaí an gléas a dhíbhalbhú"},
+        "volume_unmeasured": {"message": "Toirt lasmuigh den raon tomhaiste"},
+        "write_capacity": {"message": "Acmhainn scríofa neamhleor ({code})"},
+        "wrong_device": {"message": "Ní hionann an gléas ceangailte agus an gléas a roghnaíodh ({code})"}
+    }
+}

@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Apstipriniet TOPPING DX5 II",
+                "description": "Vai pievienot DX5 II ar Bluetooth adresi {address}? Vispirms aizveriet TOPPING lietotni. Home Assistant tikai nolasa ierīces statusu, līdz opcijās iespējosiet ierīces vadību."
+            },
+            "user": {
+                "title": "Izvēlieties TOPPING DX5 II",
+                "description": "Vispirms aizveriet TOPPING lietotni. Home Assistant tikai nolasa ierīces statusu, līdz opcijās iespējosiet ierīces vadību.",
+                "data": {
+                    "address": "Ierīce"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Ierīce jau tiek pārbaudīta. Brīdi uzgaidiet un mēģiniet vēlreiz.",
+            "device_unavailable": "Ierīce nav pieejama. Pārbaudiet, vai tā ir ieslēgta un atrodas Bluetooth starpniekservera vai adaptera darbības zonā.",
+            "incompatible_device": "Šī ierīce neatbild tā kā DX5 II, vai arī Bluetooth savienojums neatbalsta tai nepieciešamos ziņojumus. Sīkāka informācija ir atkļūdošanas žurnālā.",
+            "cannot_connect": "Neizdevās izveidot savienojumu, vai arī tas tika zaudēts. Pārbaudiet, vai ierīce ir ieslēgta un atrodas darbības zonā, vai TOPPING lietotne ir aizvērta un vai Bluetooth starpniekserverim ir brīvs savienojums. Pēc tam mēģiniet vēlreiz.",
+            "response_timeout": "Ierīce laikus neatbildēja. Ja tā ir bijusi atvienota no strāvas, vienreiz izveidojiet ar to savienojumu TOPPING lietotnē. Pēc tam aizveriet lietotni, pārbaudiet, vai ierīce ir darbības zonā, un mēģiniet vēlreiz.",
+            "unsupported_fragmentation": "Ierīce nosūtīja atbildi, ko šī integrācija nesaprot. Ja tas atkārtojas, ziņojiet par to un pievienojiet atkļūdošanas žurnālu.",
+            "invalid_response": "Ierīce nosūtīja nederīgu statusu. Mēģiniet vēlreiz. Ja tas atkārtojas, ziņojiet par to un pievienojiet atkļūdošanas žurnālu.",
+            "cleanup_failed": "Bluetooth savienojumu neizdevās aizvērt. Uzgaidiet minūti un mēģiniet vēlreiz. Ja tas nepalīdz, restartējiet Bluetooth starpniekserveri."
+        },
+        "abort": {
+            "no_adapters": "Nav pieejams neviens Bluetooth adapteris, kas var izveidot aktīvus savienojumus.",
+            "no_devices": "DX5 II netika atrasts. Pārbaudiet, vai tas ir ieslēgts un atrodas darbības zonā un vai TOPPING lietotne ir aizvērta.",
+            "already_configured": "Šī ierīce jau ir konfigurēta.",
+            "incompatible_device": "Ierīce nav DX5 II.",
+            "no_connectable_path": "Neviens darbības zonā esošs Bluetooth starpniekserveris vai adapteris nevar izveidot savienojumu ar šo ierīci."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Iestatījumi",
+                "description": "Skaļuma ierobežojumi attiecas tikai uz izmaiņām, kas veiktas no Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "Uzraudzība iespējota",
+                    "connection_mode": "Savienojuma režīms",
+                    "polling_mode": "Aptaujas intervāls",
+                    "control_enabled": "Ierīces vadība",
+                    "loud_changes": "Atļaut izmaiņas, kas var ielādēt skaļāku līmeni",
+                    "max_volume_hpa_se": "HPA SE maksimālais skaļums (dB)",
+                    "max_volume_hpa_bal": "HPA BAL maksimālais skaļums (dB)",
+                    "max_volume_lo_se": "LO SE maksimālais skaļums (dB)",
+                    "max_volume_lo_bal": "LO BAL maksimālais skaļums (dB)",
+                    "max_volume_hpa_se_high": "HPA SE maksimālais skaļums, augsts pastiprinājums (dB)",
+                    "max_volume_hpa_bal_high": "HPA BAL maksimālais skaļums, augsts pastiprinājums (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Ainas, skaļuma atmiņa, līnijas izejas režīms un ieejas vai izejas maiņa, ja tiek izmantota skaļuma atmiņa, var ielādēt līmeni, kas ir daudz skaļāks par pašreizējo, piemēram, -12,5 dB, nevis -90 dB. Ievērojot ierobežojumus, ierīce maiņas laikā tiek apklusināta un paliek apklusināta, ja jaunais līmenis pārsniedz jūsu iestatīto maksimālo skaļumu. Bez aizsardzības jaunais līmenis ir dzirdams uzreiz."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Ievadiet vērtību no -99 līdz 0 dB ar 0,5 dB soli."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Katru reizi jauns savienojums",
+                "persistent": "Pastāvīgs savienojums"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 sekundes",
+                "30_seconds": "30 sekundes",
+                "60_seconds": "60 sekundes"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Tikai kamēr ierīce ir apklusināta",
+                "limits": "Jebkurā laikā, ievērojot skaļuma ierobežojumus",
+                "any": "Jebkurā laikā, bez aizsardzības"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Iestatīt iespējotās izvēles",
+            "description": "Iestata, kuras ieejas, izejas, PCM filtrus, PEQ vietas vai crossfeed priekšiestatījumus DX5 II piedāvā. Kā mērķi norādiet vienu no tā iespējoto izvēļu sensoriem. Jābūt iespējotai ierīces vadībai, un pašlaik izmantotajai izvēlei jāpaliek iespējotai.",
+            "fields": {
+                "choices": {
+                    "name": "Izvēles",
+                    "description": "Visas izvēles, kurām jābūt iespējotām. Visas pārējās norādītā sensora izvēles tiek atspējotas. Izmantojiet tikai šī sensora izvēles, kas uzskaitītas tā atribūtā choices."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Apklusināšanas vadība"},
+            "power_control": {"name": "Barošanas vadība"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Tālvadības pults"},
+            "input_options_control": {"name": "Iespējota ieeja {choice}"},
+            "output_options_control": {"name": "Iespējota izeja {choice}"},
+            "pcm_options_control": {"name": "Iespējots PCM filtrs {choice}"},
+            "peq_options_control": {"name": "Iespējota PEQ vieta {choice}"},
+            "crossfeed_options_control": {"name": "Iespējots crossfeed priekšiestatījums {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Skaļuma vadība"},
+            "balance_control": {"name": "Balanss"}
+        },
+        "select": {
+            "input_control": {"name": "Ieejas vadība"},
+            "output_control": {"name": "Izejas vadība"},
+            "brightness_type_control": {
+                "name": "Ekrāna spilgtums",
+                "state": {
+                    "low": "Zems",
+                    "medium": "Vidējs",
+                    "high": "Augsts"
+                }
+            },
+            "filter_control": {
+                "name": "PCM filtrs",
+                "state": {
+                    "f_1": "F-1: minimāla fāze (noklusējums)",
+                    "f_2": "F-2: lineāra fāze, straujš kritums, apodizing",
+                    "f_3": "F-3: lineāra fāze, straujš kritums",
+                    "f_4": "F-4: lineāra fāze, straujš kritums, maza pulsācija",
+                    "f_5": "F-5: lineāra fāze, lēzens kritums",
+                    "f_6": "F-6: minimāla fāze, straujš kritums",
+                    "f_7": "F-7: minimāla fāze, lēzens kritums",
+                    "f_8": "F-8: minimāla fāze, lēzens kritums, maza dispersija"
+                }
+            },
+            "display_mode_control": {
+                "name": "Ekrāna režīms",
+                "state": {
+                    "normal": "Normāls",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Ekrāna tēma",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oranža",
+                    "peru": "Peru",
+                    "pea_green": "Zirņu zaļa",
+                    "dark_khaki": "Tumši haki",
+                    "rosy_brown": "Sārti brūna",
+                    "blue": "Zila",
+                    "purple_magic": "Violetā maģija",
+                    "white": "Balta"
+                }
+            },
+            "polarity_control": {
+                "name": "Polaritāte",
+                "state": {
+                    "normal": "Normāla",
+                    "inverted": "Invertēta"
+                }
+            },
+            "vu_meter_level_control": {"name": "VU mērītāja atskaites līmenis"},
+            "vu_display_mode_control": {
+                "name": "VU mērītāja rādīšana",
+                "state": {
+                    "all_on": "Visas ieslēgtas",
+                    "normal_page": "Parastā lapa",
+                    "fft_page": "FFT lapa",
+                    "all_off": "Visas izslēgtas"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Ekrāna aptumšošanas aizkave",
+                "state": {
+                    "never": "Nekad",
+                    "10_seconds": "10 sekundes",
+                    "30_seconds": "30 sekundes",
+                    "60_seconds": "60 sekundes"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Ekrāna aptumšošanas veids",
+                "state": {
+                    "show_input_only": "Rādīt tikai ieeju",
+                    "completely_off": "Pilnībā izslēgts"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Austiņu pastiprinājums",
+                "state": {
+                    "low": "Zems",
+                    "high": "Augsts"
+                }
+            },
+            "step_control": {"name": "Skaļuma soļa vadība"},
+            "peq_index_control": {"name": "PEQ vieta"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Izslēgts",
+                    "c_presets": "C priekšiestatījumi",
+                    "s_presets": "S priekšiestatījumi"
+                }
+            },
+            "convolution_control": {
+                "name": "Crossfeed C priekšiestatījums",
+                "state": {
+                    "c1": "C1: maza telpa",
+                    "c2": "C2: studija"
+                }
+            },
+            "simple_control": {
+                "name": "Crossfeed S priekšiestatījums",
+                "state": {
+                    "s1": "S1: uzlabots",
+                    "s2": "S2: bs2b, noklusējums",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth audio",
+                "state": {
+                    "off": "Izslēgts",
+                    "on": "Ieslēgts",
+                    "bluetooth_input_only": "Tikai Bluetooth ieeja"
+                }
+            },
+            "usb_mode_control": {"name": "USB režīms"},
+            "power_trigger_control": {
+                "name": "Barošanas trigeris",
+                "state": {
+                    "signal": "Signāls",
+                    "12v": "12V",
+                    "off": "Izslēgts"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Trigera izeja",
+                "state": {
+                    "follow_power": "Atbilstoši barošanai",
+                    "follow_line_out": "Atbilstoši līnijas izejai"
+                }
+            },
+            "language_control": {
+                "name": "Ekrāna valoda",
+                "state": {
+                    "english": "Angļu",
+                    "simplified_chinese": "Vienkāršotā ķīniešu",
+                    "japanese": "Japāņu",
+                    "traditional_chinese": "Tradicionālā ķīniešu"
+                }
+            },
+            "input_option_control": {
+                "name": "Ieejas pārslēgšana",
+                "state": {
+                    "auto_detect": "Automātiska noteikšana",
+                    "manual_selection": "Manuāla izvēle"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF ieeja"},
+            "remote_mute_control": {
+                "name": "Apklusināšana ar pulti",
+                "state": {
+                    "device_mute": "Ierīces apklusināšana",
+                    "input_based": "Atbilstoši ieejai"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Grozāmpogas nospiediena funkcija",
+                "state": {
+                    "input_select": "Ieejas izvēle",
+                    "output_select": "Izejas izvēle",
+                    "home": "Galvenā lapa",
+                    "brightness": "Spilgtums",
+                    "dim_screen": "Ekrāna aptumšošana",
+                    "mute": "Apklusināšana",
+                    "peq": "PEQ",
+                    "power_trigger": "Barošanas trigeris",
+                    "pcm_filter": "PCM filtrs",
+                    "gain": "Pastiprinājums",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Atskaņot/pauzēt",
+                    "previous_track": "Iepriekšējais celiņš"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Grozāmpogas dubultnospiediena funkcija",
+                "state": {
+                    "input_select": "Ieejas izvēle",
+                    "output_select": "Izejas izvēle",
+                    "home": "Galvenā lapa",
+                    "brightness": "Spilgtums",
+                    "dim_screen": "Ekrāna aptumšošana",
+                    "mute": "Apklusināšana",
+                    "peq": "PEQ",
+                    "power_trigger": "Barošanas trigeris",
+                    "pcm_filter": "PCM filtrs",
+                    "gain": "Pastiprinājums",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Atskaņot/pauzēt",
+                    "previous_track": "Iepriekšējais celiņš"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Pults pogas A funkcija",
+                "state": {
+                    "input_select": "Ieejas izvēle",
+                    "output_select": "Izejas izvēle",
+                    "home": "Galvenā lapa",
+                    "brightness": "Spilgtums",
+                    "dim_screen": "Ekrāna aptumšošana",
+                    "mute": "Apklusināšana",
+                    "peq": "PEQ",
+                    "power_trigger": "Barošanas trigeris",
+                    "pcm_filter": "PCM filtrs",
+                    "gain": "Pastiprinājums",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Atskaņot/pauzēt",
+                    "previous_track": "Iepriekšējais celiņš"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Pults pogas B funkcija",
+                "state": {
+                    "input_select": "Ieejas izvēle",
+                    "output_select": "Izejas izvēle",
+                    "home": "Galvenā lapa",
+                    "brightness": "Spilgtums",
+                    "dim_screen": "Ekrāna aptumšošana",
+                    "mute": "Apklusināšana",
+                    "peq": "PEQ",
+                    "power_trigger": "Barošanas trigeris",
+                    "pcm_filter": "PCM filtrs",
+                    "gain": "Pastiprinājums",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Atskaņot/pauzēt",
+                    "previous_track": "Iepriekšējais celiņš"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Skaļuma atmiņas vadība",
+                "state": {
+                    "follow_input": "Atbilstoši ieejai",
+                    "follow_output": "Atbilstoši izejai",
+                    "disabled": "Atspējota"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ atmiņa",
+                "state": {
+                    "follow_input": "Atbilstoši ieejai",
+                    "follow_output": "Atbilstoši izejai",
+                    "disabled": "Atspējota"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed atmiņa",
+                "state": {
+                    "follow_input": "Atbilstoši ieejai",
+                    "follow_output": "Atbilstoši izejai",
+                    "disabled": "Atspējota"
+                }
+            },
+            "mode_control": {
+                "name": "Līnijas izejas režīms",
+                "state": {
+                    "preamp": "Priekšpastiprinātājs",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Iegūt statusu"},
+            "reconnect": {"name": "Atjaunot savienojumu"},
+            "scene_c1": {"name": "Ielādēt ainu C1"},
+            "scene_c2": {"name": "Ielādēt ainu C2"},
+            "button_a": {"name": "Nospiest pults pogu A"},
+            "button_b": {"name": "Nospiest pults pogu B"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Barošana"},
+            "mute": {"name": "Apklusināšana"}
+        },
+        "sensor": {
+            "volume": {"name": "Skaļums"},
+            "headphone_gain": {
+                "name": "Austiņu pastiprinājums",
+                "state": {
+                    "low": "Zems",
+                    "high": "Augsts"
+                }
+            },
+            "volume_raw": {"name": "Skaļums (neapstrādāts)"},
+            "input": {"name": "Ieeja"},
+            "input_code_raw": {"name": "Ieejas kods (neapstrādāts)"},
+            "output": {"name": "Izeja"},
+            "output_code_raw": {"name": "Izejas kods (neapstrādāts)"},
+            "headphone_gain_code_raw": {"name": "Austiņu pastiprinājuma kods (neapstrādāts)"},
+            "volume_step": {"name": "Skaļuma solis"},
+            "volume_memory": {
+                "name": "Skaļuma atmiņa",
+                "state": {
+                    "follow_input": "Atbilstoši ieejai",
+                    "follow_output": "Atbilstoši izejai",
+                    "disabled": "Atspējota"
+                }
+            },
+            "output_mode": {
+                "name": "Izejas režīms",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Iespējotās ieejas",
+                "state": {
+                    "none": "Nav"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Iespējotās izejas",
+                "state": {
+                    "none": "Nav"
+                }
+            },
+            "enabled_filters": {
+                "name": "Iespējotie PCM filtri",
+                "state": {
+                    "none": "Nav"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Iespējotās PEQ vietas",
+                "state": {
+                    "none": "Nav"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Iespējotie crossfeed priekšiestatījumi",
+                "state": {
+                    "none": "Nav"
+                }
+            },
+            "sampling_rate": {"name": "Iztveršanas frekvence"},
+            "peq_boost": {"name": "Lielākais PEQ kāpinājums"},
+            "control_state": {
+                "name": "Vadības stāvoklis",
+                "state": {
+                    "available": "Pieejama",
+                    "disabled": "Izslēgta opcijās",
+                    "no_connection": "Nav savienojuma",
+                    "confirming": "Gaida apstiprinājumu",
+                    "standby": "Gaidstāve",
+                    "unsupported_firmware": "Nepārbaudīta programmaparatūra",
+                    "unsupported_setting": "Neatbalstīts iestatījums"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX ieslēgšana",
+                "state": {
+                    "off": "Izslēgts",
+                    "on": "Ieslēgts"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth audio ieslēgšana",
+                "state": {
+                    "off": "Izslēgts",
+                    "on": "Ieslēgts",
+                    "bluetooth_input_only": "Tikai Bluetooth ieeja"
+                }
+            },
+            "balance_raw": {"name": "Balanss (neapstrādāts)"},
+            "brightness_type_raw": {
+                "name": "Spilgtuma tips",
+                "state": {
+                    "low": "Zems",
+                    "medium": "Vidējs",
+                    "high": "Augsts"
+                }
+            },
+            "bt_version_raw": {"name": "BT versija (neapstrādāta)"},
+            "convolution_raw": {
+                "name": "Konvolūcija",
+                "state": {
+                    "c1": "C1: maza telpa",
+                    "c2": "C2: studija"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Crossfeed atmiņas režīms",
+                "state": {
+                    "follow_input": "Atbilstoši ieejai",
+                    "follow_output": "Atbilstoši izejai",
+                    "disabled": "Atspējota"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Crossfeed opcijas (neapstrādātas)"},
+            "crossfeed_type_raw": {
+                "name": "Crossfeed tips",
+                "state": {
+                    "off": "Izslēgts",
+                    "c_presets": "C priekšiestatījumi",
+                    "s_presets": "S priekšiestatījumi"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Līdzstrāvas noteikšanas jutība (neapstrādāta)"},
+            "dim_screen_timeout_raw": {
+                "name": "Ekrāna aptumšošanas laiks",
+                "state": {
+                    "never": "Nekad",
+                    "10_seconds": "10 sekundes",
+                    "30_seconds": "30 sekundes",
+                    "60_seconds": "60 sekundes"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Ekrāna aptumšošanas tips",
+                "state": {
+                    "show_input_only": "Rādīt tikai ieeju",
+                    "completely_off": "Pilnībā izslēgts"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Ekrāna režīms",
+                "state": {
+                    "normal": "Normāls",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Filtrs",
+                "state": {
+                    "f_1": "F-1: minimāla fāze (noklusējums)",
+                    "f_2": "F-2: lineāra fāze, straujš kritums, apodizing",
+                    "f_3": "F-3: lineāra fāze, straujš kritums",
+                    "f_4": "F-4: lineāra fāze, straujš kritums, maza pulsācija",
+                    "f_5": "F-5: lineāra fāze, lēzens kritums",
+                    "f_6": "F-6: minimāla fāze, straujš kritums",
+                    "f_7": "F-7: minimāla fāze, lēzens kritums",
+                    "f_8": "F-8: minimāla fāze, lēzens kritums, maza dispersija"
+                }
+            },
+            "input_option_raw": {
+                "name": "Ieejas opcija",
+                "state": {
+                    "auto_detect": "Automātiska noteikšana",
+                    "manual_selection": "Manuāla izvēle"
+                }
+            },
+            "input_options_raw": {"name": "Ieejas opcijas (neapstrādātas)"},
+            "language_raw": {
+                "name": "Valoda",
+                "state": {
+                    "english": "Angļu",
+                    "simplified_chinese": "Vienkāršotā ķīniešu",
+                    "japanese": "Japāņu",
+                    "traditional_chinese": "Tradicionālā ķīniešu"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU versija (neapstrādāta)"},
+            "mode_raw": {"name": "Režīms (neapstrādāts)"},
+            "multifunction_double_key_raw": {
+                "name": "Daudzfunkciju taustiņa dubultnospiediens",
+                "state": {
+                    "input_select": "Ieejas izvēle",
+                    "output_select": "Izejas izvēle",
+                    "home": "Galvenā lapa",
+                    "brightness": "Spilgtums",
+                    "dim_screen": "Ekrāna aptumšošana",
+                    "mute": "Apklusināšana",
+                    "peq": "PEQ",
+                    "power_trigger": "Barošanas trigeris",
+                    "pcm_filter": "PCM filtrs",
+                    "gain": "Pastiprinājums",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Atskaņot/pauzēt",
+                    "previous_track": "Iepriekšējais celiņš"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Daudzfunkciju taustiņš",
+                "state": {
+                    "input_select": "Ieejas izvēle",
+                    "output_select": "Izejas izvēle",
+                    "home": "Galvenā lapa",
+                    "brightness": "Spilgtums",
+                    "dim_screen": "Ekrāna aptumšošana",
+                    "mute": "Apklusināšana",
+                    "peq": "PEQ",
+                    "power_trigger": "Barošanas trigeris",
+                    "pcm_filter": "PCM filtrs",
+                    "gain": "Pastiprinājums",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Atskaņot/pauzēt",
+                    "previous_track": "Iepriekšējais celiņš"
+                }
+            },
+            "output_options_raw": {"name": "Izejas opcijas (neapstrādātas)"},
+            "pcm_options_raw": {"name": "PCM opcijas (neapstrādātas)"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ atmiņas režīms",
+                "state": {
+                    "follow_input": "Atbilstoši ieejai",
+                    "follow_output": "Atbilstoši izejai",
+                    "disabled": "Atspējota"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ opcijas (neapstrādātas)"},
+            "polarity_raw": {
+                "name": "Polaritāte",
+                "state": {
+                    "normal": "Normāls",
+                    "inverted": "Invertēta"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Barošanas trigeris",
+                "state": {
+                    "signal": "Signāls",
+                    "12v": "12V",
+                    "off": "Izslēgts"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Pults taustiņa A funkcija",
+                "state": {
+                    "input_select": "Ieejas izvēle",
+                    "output_select": "Izejas izvēle",
+                    "home": "Galvenā lapa",
+                    "brightness": "Spilgtums",
+                    "dim_screen": "Ekrāna aptumšošana",
+                    "mute": "Apklusināšana",
+                    "peq": "PEQ",
+                    "power_trigger": "Barošanas trigeris",
+                    "pcm_filter": "PCM filtrs",
+                    "gain": "Pastiprinājums",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Atskaņot/pauzēt",
+                    "previous_track": "Iepriekšējais celiņš"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Pults taustiņa B funkcija",
+                "state": {
+                    "input_select": "Ieejas izvēle",
+                    "output_select": "Izejas izvēle",
+                    "home": "Galvenā lapa",
+                    "brightness": "Spilgtums",
+                    "dim_screen": "Ekrāna aptumšošana",
+                    "mute": "Apklusināšana",
+                    "peq": "PEQ",
+                    "power_trigger": "Barošanas trigeris",
+                    "pcm_filter": "PCM filtrs",
+                    "gain": "Pastiprinājums",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Atskaņot/pauzēt",
+                    "previous_track": "Iepriekšējais celiņš"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Pults ieslēgšana",
+                "state": {
+                    "off": "Izslēgts",
+                    "on": "Ieslēgts"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Apklusināšana ar pulti",
+                "state": {
+                    "device_mute": "Ierīces apklusināšana",
+                    "input_based": "Atbilstoši ieejai"
+                }
+            },
+            "sampling_raw": {"name": "Iztveršana (neapstrādāta)"},
+            "simple_raw": {
+                "name": "Vienkāršs",
+                "state": {
+                    "s1": "S1: uzlabots",
+                    "s2": "S2: bs2b, noklusējums",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF izvēle"},
+            "step_raw": {"name": "Solis (neapstrādāts)"},
+            "theme_raw": {
+                "name": "Tēma",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oranža",
+                    "peru": "Peru",
+                    "pea_green": "Zirņu zaļa",
+                    "dark_khaki": "Tumši haki",
+                    "rosy_brown": "Sārti brūna",
+                    "blue": "Zila",
+                    "purple_magic": "Violetā maģija",
+                    "white": "Balta"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Trigera izejas režīms",
+                "state": {
+                    "follow_power": "Atbilstoši barošanai",
+                    "follow_line_out": "Atbilstoši līnijas izejai"
+                }
+            },
+            "usb_mode_raw": {"name": "USB režīms"},
+            "volume_memory_mode_raw": {"name": "Skaļuma atmiņas režīms (neapstrādāts)"},
+            "vu_display_mode_raw": {
+                "name": "VU rādīšanas režīms",
+                "state": {
+                    "all_on": "Visas ieslēgtas",
+                    "normal_page": "Parastā lapa",
+                    "fft_page": "FFT lapa",
+                    "all_off": "Visas izslēgtas"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VU mērītāja līmenis"},
+            "xmos_version_raw": {"name": "XMOS versija (neapstrādāta)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Jau notiek cita vadības darbība ({code})"},
+        "active_request": {"message": "Jau tiek izpildīts cits statusa pieprasījums ({code})"},
+        "active_route_disabled": {"message": "Aktīvā ieeja vai izeja ir atspējota: {field}"},
+        "active_transaction": {"message": "Jau notiek cita transakcija ({code})"},
+        "also_cleanup_failed": {"message": "{error}; savienojumu neizdevās pareizi aizvērt (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Trūkst vadības raksturlielumu, vai arī tie ir neviennozīmīgi ({code})"},
+        "authorisation_ended": {"message": "Vadības atļauja vairs nav spēkā ({code})"},
+        "balance_step": {"message": "Izmantojiet vērtības no -9,5 līdz 9,5 ar pusdecibela soli"},
+        "button_changed": {"message": "Šīs pogas funkcija ir mainījusies"},
+        "c_presets_inactive": {"message": "C priekšiestatījumi nav aktīvi"},
+        "characteristic_properties": {"message": "Neatbalstītas raksturlieluma īpašības ({code})"},
+        "choice_in_use": {"message": "Pašlaik izmantoto izvēli nevar atspējot; vispirms nomainiet to"},
+        "choice_in_use_unknown": {"message": "Pašlaik izmantotā izvēle nav zināma, tāpēc nevienu nevar atspējot"},
+        "cleanup_failed": {"message": "Savienojumu neizdevās pareizi aizvērt ({code})"},
+        "configure_both_limits": {"message": "Iestatiet abu izeju skaļuma ierobežojumus"},
+        "configure_high_gain_limit": {"message": "Iestatiet aktīvās izejas skaļuma ierobežojumu augstam pastiprinājumam"},
+        "configure_limit": {"message": "Iestatiet aktīvās izejas skaļuma ierobežojumu"},
+        "configure_output_limit": {"message": "Iestatiet skaļuma ierobežojumu izejai {output}"},
+        "control_busy": {"message": "Ierīces vadība nav pieejama vai ir aizņemta"},
+        "control_cancelled": {"message": "Vadības pieprasījums ir atcelts"},
+        "control_expired": {"message": "Ierīces vadības pieprasījumam ir beidzies derīguma termiņš"},
+        "control_in_progress": {"message": "Jau tiek izpildīts cits ierīces vadības pieprasījums"},
+        "control_unavailable": {"message": "Ierīces vadība nav pieejama"},
+        "dac_action": {"message": "Šī darbība DAC režīmā ar fiksētu skaļumu nav pārbaudīta"},
+        "dac_configuration": {"message": "Neatbalstīta vadības konfigurācija DAC režīmam ar fiksētu skaļumu"},
+        "dac_input_change": {"message": "Nepārbaudīta ieejas maiņa DAC režīmā"},
+        "dac_limits": {"message": "DAC režīmam ir vajadzīgs 0 dB ierobežojums līnijas izejām un centrēts balanss"},
+        "dac_output": {"message": "Neatbalstīta izeja DAC režīmam ar fiksētu skaļumu"},
+        "dac_output_change": {"message": "Nepārbaudīta izejas maiņa DAC režīmā"},
+        "dac_requirements": {"message": "DAC režīmam ir vajadzīga USB vai OPT ieeja, balansēta līnijas izeja, zems pastiprinājums, 0,5 dB solis un atspējota skaļuma atmiņa"},
+        "dac_setting": {"message": "Šī iestatījuma maiņa DAC režīmā ar fiksētu skaļumu nav pārbaudīta"},
+        "dac_volume": {"message": "DAC izejas skaļums ir fiksēts, tāpēc to nevar vadīt"},
+        "device_changed": {"message": "Kopš pieprasījuma ierīces stāvoklis ir mainījies"},
+        "device_disconnected": {"message": "Ierīce ir atvienota ({code})"},
+        "device_unavailable": {"message": "Ierīce nav pieejama ({code})"},
+        "dropped": {"message": "Nav nosūtīts, jo iepriekšējās izmaiņas neizdevās"},
+        "enabled_choices_unknown": {"message": "Iespējotās izvēles nav zināmas"},
+        "entry_stopping": {"message": "Ierīces ieraksts tiek apturēts"},
+        "expired_before_sending": {"message": "Pieprasījuma derīguma termiņš beidzās pirms nosūtīšanas, jo savienojuma izveide prasīja pārāk ilgu laiku. Nekas netika mainīts"},
+        "high_gain_routing": {"message": "Ieejas vai izejas maiņa ar augstu pastiprinājumu un skaļuma atmiņu nav pārbaudīta"},
+        "inconsistent_identity": {"message": "Konfigurētās ierīces identitāte ir pretrunīga"},
+        "input_after_dac": {"message": "Pēc DAC režīma automātiska ieejas maiņa varētu ielādēt lielāku skaļumu"},
+        "input_volume_memory": {"message": "Skaļuma atmiņa ir atkarīga no ieejas, un ierīce ieejas pārslēdz automātiski, tāpēc varētu tikt ielādēts lielāks skaļums"},
+        "invalid_response": {"message": "Nederīga ierīces atbilde ({code})"},
+        "invalid_volume": {"message": "Nederīgs skaļums"},
+        "keeps_mute": {"message": "Tika pieprasīta apklusināšana"},
+        "last_choice": {"message": "Vismaz vienai {entity_id} izvēlei jāpaliek iespējotai"},
+        "limit_exceeded": {"message": "Pieprasītais skaļums pārsniedz iestatīto maksimālo skaļumu"},
+        "loud_change": {"message": "Šīs izmaiņas var ielādēt skaļāku līmeni: vispirms apklusiniet ierīci vai integrācijas opcijās mainiet, kad šādas izmaiņas ir atļautas"},
+        "maybe_still_muted": {"message": "Ierīce, iespējams, joprojām ir apklusināta: {error}"},
+        "missing_address": {"message": "Trūkst konfigurētās ierīces adreses"},
+        "missing_service": {"message": "Trūkst vadības pakalpojuma ({code})"},
+        "monitoring_failed": {"message": "Pastāvīgā uzraudzība neizdevās ({code})"},
+        "mute_blocks_volume": {"message": "Tika pieprasīta apklusināšana, tāpēc skaļumu nevar mainīt"},
+        "mute_or_standby_requested": {"message": "Tika pieprasīta apklusināšana vai gaidstāve ({code})"},
+        "mute_requested": {"message": "Tika pieprasīta apklusināšana, tāpēc šīs izmaiņas netika nosūtītas"},
+        "muted_routing": {"message": "Ieejas vai izejas maiņa, kamēr ierīce ir apklusināta, šai konfigurācijai nav pārbaudīta"},
+        "muted_wake": {"message": "Ieslēgšana no gaidstāves, kamēr ierīce ir apklusināta, šai konfigurācijai nav pārbaudīta"},
+        "no_choices": {"message": "{entity_id} nav izvēļu, ko iespējot; izvēlieties vienu no iespējoto ieeju, izeju, PCM filtru, PEQ vietu vai crossfeed priekšiestatījumu sensoriem"},
+        "no_session": {"message": "Nav gatavas sesijas ({code})"},
+        "operation_cancelled": {"message": "Bluetooth darbība ir atcelta ({code})"},
+        "previous_cleanup_failed": {"message": "Iepriekšējo savienojumu neizdevās pareizi aizvērt ({code})"},
+        "reconciliation_pending": {"message": "Gaida stāvokļa saskaņošanu ({code})"},
+        "response_timeout": {"message": "Iestājās ierīces atbildes noildze ({code})"},
+        "retrieval_active": {"message": "Statuss joprojām tiek iegūts ({code})"},
+        "route_disabled": {"message": "Pieprasītā ieeja vai izeja ir atspējota"},
+        "route_volume_memory": {"message": "Izvēlētās ieejas vai izejas skaļums vai pastiprinājums var tikt ielādēts no atmiņas"},
+        "s_presets_inactive": {"message": "S priekšiestatījumi nav aktīvi"},
+        "safety_status_expired": {"message": "Vadības drošības statusam ir beidzies derīguma termiņš ({code})"},
+        "session_changed": {"message": "Sesija ir mainījusies ({code})"},
+        "session_ended": {"message": "Bluetooth sesija ir beigusies ({code})"},
+        "session_lost": {"message": "Sākotnējā sesija ir zaudēta ({code})"},
+        "setting_under_mute": {"message": "Šī iestatījuma maiņa, kamēr ierīce ir apklusināta, nav pārbaudīta"},
+        "standby_requested": {"message": "Nav nosūtīts, jo tika pieprasīta gaidstāve"},
+        "status_deadline": {"message": "Pārsniegts sākotnējā statusa iegūšanas termiņš ({code})"},
+        "status_retrieval_active": {"message": "Statuss joprojām tiek iegūts"},
+        "stays_muted": {"message": "Ierīce paliek apklusināta: {error}"},
+        "too_many_waiting": {"message": "Gaida pārāk daudz izmaiņu"},
+        "transaction_failed": {"message": "Bluetooth transakcija neizdevās ({code})"},
+        "transition_not_confirmed": {"message": "Barošanas stāvokļa maiņa nav apstiprināta ({code})"},
+        "unexpected_model": {"message": "Neparedzēts ierīces modelis ({code})"},
+        "unexpected_setting": {"message": "Neparedzēts vadības iestatījums: {field} (gaidīts {expected}, saņemts {reported})"},
+        "unknown_button_function": {"message": "Šīs pogas funkcija nav zināma"},
+        "unknown_choice": {"message": "{entity_id} nav izvēles {unknown}; izmantojiet {choices}"},
+        "unknown_level": {"message": "Skaļuma līmenis pēc izmaiņām nav zināms"},
+        "unknown_option": {"message": "{entity_id} nav opcijas {option}"},
+        "unknown_routes": {"message": "Iespējotās ieeju un izeju opcijas nav zināmas"},
+        "unknown_setting": {"message": "Pašreizējais iestatījums nav zināms"},
+        "unknown_volume": {"message": "Skaļums vai skaļuma solis nav zināms"},
+        "unknown_volume_step": {"message": "Skaļuma solis nav zināms"},
+        "unsupported_request": {"message": "Neatbalstīta komanda vai vērtība"},
+        "unsupported_setting": {"message": "Neatbalstīts vadības iestatījums: {field}"},
+        "verification_failed": {"message": "Vadības pārbaude neizdevās ({code})"},
+        "volume_between_steps": {"message": "Pašreizējais skaļums ir starp diviem 1 dB soļiem; vispirms pielāgojiet to"},
+        "volume_expired": {"message": "Skaļuma pieprasījumam ir beidzies derīguma termiņš"},
+        "volume_invalidated": {"message": "Skaļuma pieprasījums ir anulēts"},
+        "volume_not_numeric": {"message": "Skaļumam jābūt skaitlim"},
+        "volume_outside_step": {"message": "Skaļums ir ārpus 1 dB soļa diapazona"},
+        "volume_range": {"message": "Izmantojiet vērtības no -99 līdz 0 ar pusdecibela soli"},
+        "volume_step_mismatch": {"message": "Mērķa vērtība neatbilst ierīces skaļuma solim"},
+        "volume_under_mute": {"message": "Skaļuma maiņa, kamēr ierīce ir apklusināta, var atkal ieslēgt ierīces skaņu"},
+        "volume_unmeasured": {"message": "Skaļums ir ārpus izmērītā diapazona"},
+        "write_capacity": {"message": "Nepietiekama rakstīšanas ietilpība ({code})"},
+        "wrong_device": {"message": "Savienotā ierīce neatbilst izvēlētajai ({code})"}
+    }
+}
