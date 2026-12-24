@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Bekräfta TOPPING DX5 II",
+                "description": "Vill du lägga till DX5 II med Bluetooth-adressen {address}? Stäng TOPPING-appen först. Home Assistant läser bara av enhetens status tills du aktiverar enhetsstyrning i alternativen."
+            },
+            "user": {
+                "title": "Välj en TOPPING DX5 II",
+                "description": "Stäng TOPPING-appen först. Home Assistant läser bara av enhetens status tills du aktiverar enhetsstyrning i alternativen.",
+                "data": {
+                    "address": "Enhet"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Enheten kontrolleras redan. Vänta en stund och försök igen.",
+            "device_unavailable": "Enheten är inte tillgänglig. Kontrollera att den är på och inom räckhåll för en Bluetooth-proxy eller Bluetooth-adapter.",
+            "incompatible_device": "Den här enheten svarar inte som en DX5 II, eller så stöder Bluetooth-anslutningen inte de meddelanden som behövs. Felsökningsloggen innehåller detaljerna.",
+            "cannot_connect": "Det gick inte att ansluta, eller så bröts anslutningen. Kontrollera att enheten är på och inom räckhåll, att TOPPING-appen är stängd och att din Bluetooth-proxy har en ledig anslutning. Försök sedan igen.",
+            "response_timeout": "Enheten svarade inte i tid. Om den har varit utan ström ansluter du till den en gång med TOPPING-appen. Stäng sedan appen, kontrollera att enheten är inom räckhåll och försök igen.",
+            "unsupported_fragmentation": "Enheten skickade ett svar som den här integrationen inte förstår. Om det händer igen rapporterar du det med en felsökningslogg.",
+            "invalid_response": "Enheten skickade en ogiltig status. Försök igen. Om det händer igen rapporterar du det med en felsökningslogg.",
+            "cleanup_failed": "Bluetooth-anslutningen kunde inte stängas. Vänta en minut och försök igen. Om det inte hjälper startar du om Bluetooth-proxyn."
+        },
+        "abort": {
+            "no_adapters": "Det finns ingen tillgänglig Bluetooth-adapter som klarar aktiva anslutningar.",
+            "no_devices": "Ingen DX5 II hittades. Kontrollera att den är på och inom räckhåll och att TOPPING-appen är stängd.",
+            "already_configured": "Den här enheten är redan konfigurerad.",
+            "incompatible_device": "Enheten är inte en DX5 II.",
+            "no_connectable_path": "Ingen Bluetooth-proxy eller Bluetooth-adapter inom räckhåll kan ansluta till den här enheten."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Inställningar",
+                "description": "Volymgränserna gäller bara för ändringar som görs från Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "Övervakning aktiverad",
+                    "connection_mode": "Anslutningsläge",
+                    "polling_mode": "Avfrågningsintervall",
+                    "control_enabled": "Enhetsstyrning",
+                    "loud_changes": "Tillåt ändringar som kan hämta en högre ljudnivå",
+                    "max_volume_hpa_se": "Maxvolym HPA SE (dB)",
+                    "max_volume_hpa_bal": "Maxvolym HPA BAL (dB)",
+                    "max_volume_lo_se": "Maxvolym LO SE (dB)",
+                    "max_volume_lo_bal": "Maxvolym LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Maxvolym HPA SE, hög förstärkning (dB)",
+                    "max_volume_hpa_bal_high": "Maxvolym HPA BAL, hög förstärkning (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Scener, volymminne, linjeutgångens läge samt byte av ingång eller utgång med volymminne kan hämta en ljudnivå som är mycket högre än den nuvarande, till exempel -12,5 dB i stället för -90 dB. Inom gränserna är enheten tystad under ändringen och förblir tystad om den nya nivån är högre än din maxvolym. Utan skydd hörs den nya nivån direkt."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Ange ett värde från -99 till 0 dB i steg om 0,5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Ny anslutning varje gång",
+                "persistent": "Beständig anslutning"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 sekunder",
+                "30_seconds": "30 sekunder",
+                "60_seconds": "60 sekunder"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Endast när enheten är tystad",
+                "limits": "När som helst, inom volymgränserna",
+                "any": "När som helst, utan skydd"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Ange aktiverade val",
+            "description": "Anger vilka ingångar, utgångar, PCM-filter, PEQ-platser eller crossfeed-förinställningar som DX5 II erbjuder. Välj en av enhetens sensorer för aktiverade val som mål. Kräver enhetsstyrning, och det val som används måste förbli aktiverat.",
+            "fields": {
+                "choices": {
+                    "name": "Val",
+                    "description": "Alla val som ska vara aktiverade. Alla andra val för den valda sensorn inaktiveras. Använd bara val som hör till den sensorn. De finns i sensorns attribut choices."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Styrning av tystning"},
+            "power_control": {"name": "Strömstyrning"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Fjärrkontroll"},
+            "input_options_control": {"name": "Aktiverad ingång {choice}"},
+            "output_options_control": {"name": "Aktiverad utgång {choice}"},
+            "pcm_options_control": {"name": "Aktiverat PCM-filter {choice}"},
+            "peq_options_control": {"name": "Aktiverad PEQ-plats {choice}"},
+            "crossfeed_options_control": {"name": "Aktiverad crossfeed-förinställning {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Volymstyrning"},
+            "balance_control": {"name": "Balans"}
+        },
+        "select": {
+            "input_control": {"name": "Ingångsstyrning"},
+            "output_control": {"name": "Utgångsstyrning"},
+            "brightness_type_control": {
+                "name": "Skärmens ljusstyrka",
+                "state": {
+                    "low": "Låg",
+                    "medium": "Medel",
+                    "high": "Hög"
+                }
+            },
+            "filter_control": {
+                "name": "PCM-filter",
+                "state": {
+                    "f_1": "F-1: Minimifas (standard)",
+                    "f_2": "F-2: Linjär fas, snabb avrullning, apodizing",
+                    "f_3": "F-3: Linjär fas, snabb avrullning",
+                    "f_4": "F-4: Linjär fas, snabb avrullning, lågt rippel",
+                    "f_5": "F-5: Linjär fas, långsam avrullning",
+                    "f_6": "F-6: Minimifas, snabb avrullning",
+                    "f_7": "F-7: Minimifas, långsam avrullning",
+                    "f_8": "F-8: Minimifas, långsam avrullning, låg dispersion"
+                }
+            },
+            "display_mode_control": {
+                "name": "Visningsläge",
+                "state": {
+                    "normal": "Normal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Skärmtema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Orange",
+                    "peru": "Peru",
+                    "pea_green": "Ärtgrönt",
+                    "dark_khaki": "Mörkkaki",
+                    "rosy_brown": "Rosenbrunt",
+                    "blue": "Blått",
+                    "purple_magic": "Lila magi",
+                    "white": "Vitt"
+                }
+            },
+            "polarity_control": {
+                "name": "Polaritet",
+                "state": {
+                    "normal": "Normal",
+                    "inverted": "Inverterad"
+                }
+            },
+            "vu_meter_level_control": {"name": "VU-mätarens referensnivå"},
+            "vu_display_mode_control": {
+                "name": "Visning av VU-mätare",
+                "state": {
+                    "all_on": "Alla på",
+                    "normal_page": "Normal sida",
+                    "fft_page": "FFT-sida",
+                    "all_off": "Alla av"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Fördröjning för nedtoning av skärmen",
+                "state": {
+                    "never": "Aldrig",
+                    "10_seconds": "10 sekunder",
+                    "30_seconds": "30 sekunder",
+                    "60_seconds": "60 sekunder"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Stil för nedtoning av skärmen",
+                "state": {
+                    "show_input_only": "Visa endast ingången",
+                    "completely_off": "Helt släckt"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Hörlursförstärkning",
+                "state": {
+                    "low": "Låg",
+                    "high": "Hög"
+                }
+            },
+            "step_control": {"name": "Styrning av volymsteg"},
+            "peq_index_control": {"name": "PEQ-plats"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Av",
+                    "c_presets": "C-förinställningar",
+                    "s_presets": "S-förinställningar"
+                }
+            },
+            "convolution_control": {
+                "name": "C-förinställning för crossfeed",
+                "state": {
+                    "c1": "C1: Litet rum",
+                    "c2": "C2: Studio"
+                }
+            },
+            "simple_control": {
+                "name": "S-förinställning för crossfeed",
+                "state": {
+                    "s1": "S1: Förbättrad",
+                    "s2": "S2: bs2b-standard",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth-ljud",
+                "state": {
+                    "off": "Av",
+                    "on": "På",
+                    "bluetooth_input_only": "Endast Bluetooth-ingång"
+                }
+            },
+            "usb_mode_control": {"name": "USB-läge"},
+            "power_trigger_control": {
+                "name": "Trigger för påslagning",
+                "state": {
+                    "signal": "Signal",
+                    "12v": "12V",
+                    "off": "Av"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Triggerutgång",
+                "state": {
+                    "follow_power": "Följ strömläget",
+                    "follow_line_out": "Följ linjeutgången"
+                }
+            },
+            "language_control": {
+                "name": "Skärmspråk",
+                "state": {
+                    "english": "Engelska",
+                    "simplified_chinese": "Förenklad kinesiska",
+                    "japanese": "Japanska",
+                    "traditional_chinese": "Traditionell kinesiska"
+                }
+            },
+            "input_option_control": {
+                "name": "Byte av ingång",
+                "state": {
+                    "auto_detect": "Automatisk identifiering",
+                    "manual_selection": "Manuellt val"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF-ingång"},
+            "remote_mute_control": {
+                "name": "Tystning med fjärrkontrollen",
+                "state": {
+                    "device_mute": "Tysta enheten",
+                    "input_based": "Per ingång"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Funktion vid tryck på vredet",
+                "state": {
+                    "input_select": "Välj ingång",
+                    "output_select": "Välj utgång",
+                    "home": "Startsida",
+                    "brightness": "Ljusstyrka",
+                    "dim_screen": "Tona ned skärmen",
+                    "mute": "Tysta",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger för påslagning",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Förstärkning",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Spela/pausa",
+                    "previous_track": "Föregående spår"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Funktion vid dubbeltryck på vredet",
+                "state": {
+                    "input_select": "Välj ingång",
+                    "output_select": "Välj utgång",
+                    "home": "Startsida",
+                    "brightness": "Ljusstyrka",
+                    "dim_screen": "Tona ned skärmen",
+                    "mute": "Tysta",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger för påslagning",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Förstärkning",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Spela/pausa",
+                    "previous_track": "Föregående spår"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Funktion för fjärrkontrollens knapp A",
+                "state": {
+                    "input_select": "Välj ingång",
+                    "output_select": "Välj utgång",
+                    "home": "Startsida",
+                    "brightness": "Ljusstyrka",
+                    "dim_screen": "Tona ned skärmen",
+                    "mute": "Tysta",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger för påslagning",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Förstärkning",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Spela/pausa",
+                    "previous_track": "Föregående spår"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Funktion för fjärrkontrollens knapp B",
+                "state": {
+                    "input_select": "Välj ingång",
+                    "output_select": "Välj utgång",
+                    "home": "Startsida",
+                    "brightness": "Ljusstyrka",
+                    "dim_screen": "Tona ned skärmen",
+                    "mute": "Tysta",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger för påslagning",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Förstärkning",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Spela/pausa",
+                    "previous_track": "Föregående spår"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Styrning av volymminne",
+                "state": {
+                    "follow_input": "Följ ingången",
+                    "follow_output": "Följ utgången",
+                    "disabled": "Inaktiverat"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ-minne",
+                "state": {
+                    "follow_input": "Följ ingången",
+                    "follow_output": "Följ utgången",
+                    "disabled": "Inaktiverat"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed-minne",
+                "state": {
+                    "follow_input": "Följ ingången",
+                    "follow_output": "Följ utgången",
+                    "disabled": "Inaktiverat"
+                }
+            },
+            "mode_control": {
+                "name": "Linjeutgångens läge",
+                "state": {
+                    "preamp": "Förförstärkare",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Läs av status"},
+            "reconnect": {"name": "Återanslut"},
+            "scene_c1": {"name": "Hämta scen C1"},
+            "scene_c2": {"name": "Hämta scen C2"},
+            "button_a": {"name": "Tryck på fjärrkontrollens knapp A"},
+            "button_b": {"name": "Tryck på fjärrkontrollens knapp B"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Ström"},
+            "mute": {"name": "Tystad"}
+        },
+        "sensor": {
+            "volume": {"name": "Volym"},
+            "headphone_gain": {
+                "name": "Hörlursförstärkning",
+                "state": {
+                    "low": "Låg",
+                    "high": "Hög"
+                }
+            },
+            "volume_raw": {"name": "Volym (råvärde)"},
+            "input": {"name": "Ingång"},
+            "input_code_raw": {"name": "Ingångskod (råvärde)"},
+            "output": {"name": "Utgång"},
+            "output_code_raw": {"name": "Utgångskod (råvärde)"},
+            "headphone_gain_code_raw": {"name": "Kod för hörlursförstärkning (råvärde)"},
+            "volume_step": {"name": "Volymsteg"},
+            "volume_memory": {
+                "name": "Volymminne",
+                "state": {
+                    "follow_input": "Följ ingången",
+                    "follow_output": "Följ utgången",
+                    "disabled": "Inaktiverat"
+                }
+            },
+            "output_mode": {
+                "name": "Utgångens läge",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Aktiverade ingångar",
+                "state": {
+                    "none": "Inga"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Aktiverade utgångar",
+                "state": {
+                    "none": "Inga"
+                }
+            },
+            "enabled_filters": {
+                "name": "Aktiverade PCM-filter",
+                "state": {
+                    "none": "Inga"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Aktiverade PEQ-platser",
+                "state": {
+                    "none": "Inga"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Aktiverade crossfeed-förinställningar",
+                "state": {
+                    "none": "Inga"
+                }
+            },
+            "sampling_rate": {"name": "Samplingsfrekvens"},
+            "peq_boost": {"name": "Högsta PEQ-höjning"},
+            "control_state": {
+                "name": "Styrningens status",
+                "state": {
+                    "available": "Tillgänglig",
+                    "disabled": "Avstängd i alternativen",
+                    "no_connection": "Ingen anslutning",
+                    "confirming": "Väntar på bekräftelse",
+                    "standby": "Viloläge",
+                    "unsupported_firmware": "Otestad fast programvara",
+                    "unsupported_setting": "Inställning som inte stöds"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "Aktivering av aptX",
+                "state": {
+                    "off": "Av",
+                    "on": "På"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Aktivering av Bluetooth-ljud",
+                "state": {
+                    "off": "Av",
+                    "on": "På",
+                    "bluetooth_input_only": "Endast Bluetooth-ingång"
+                }
+            },
+            "balance_raw": {"name": "Balans (råvärde)"},
+            "brightness_type_raw": {
+                "name": "Typ av ljusstyrka",
+                "state": {
+                    "low": "Låg",
+                    "medium": "Medel",
+                    "high": "Hög"
+                }
+            },
+            "bt_version_raw": {"name": "BT-version (råvärde)"},
+            "convolution_raw": {
+                "name": "Faltning",
+                "state": {
+                    "c1": "C1: Litet rum",
+                    "c2": "C2: Studio"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Läge för crossfeed-minne",
+                "state": {
+                    "follow_input": "Följ ingången",
+                    "follow_output": "Följ utgången",
+                    "disabled": "Inaktiverat"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Crossfeed-alternativ (råvärde)"},
+            "crossfeed_type_raw": {
+                "name": "Crossfeed-typ",
+                "state": {
+                    "off": "Av",
+                    "c_presets": "C-förinställningar",
+                    "s_presets": "S-förinställningar"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Känslighet för likströmsdetektering (råvärde)"},
+            "dim_screen_timeout_raw": {
+                "name": "Tidsgräns för nedtoning av skärmen",
+                "state": {
+                    "never": "Aldrig",
+                    "10_seconds": "10 sekunder",
+                    "30_seconds": "30 sekunder",
+                    "60_seconds": "60 sekunder"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Typ av nedtoning av skärmen",
+                "state": {
+                    "show_input_only": "Visa endast ingången",
+                    "completely_off": "Helt släckt"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Visningsläge",
+                "state": {
+                    "normal": "Normal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Filter",
+                "state": {
+                    "f_1": "F-1: Minimifas (standard)",
+                    "f_2": "F-2: Linjär fas, snabb avrullning, apodizing",
+                    "f_3": "F-3: Linjär fas, snabb avrullning",
+                    "f_4": "F-4: Linjär fas, snabb avrullning, lågt rippel",
+                    "f_5": "F-5: Linjär fas, långsam avrullning",
+                    "f_6": "F-6: Minimifas, snabb avrullning",
+                    "f_7": "F-7: Minimifas, långsam avrullning",
+                    "f_8": "F-8: Minimifas, långsam avrullning, låg dispersion"
+                }
+            },
+            "input_option_raw": {
+                "name": "Ingångsalternativ",
+                "state": {
+                    "auto_detect": "Automatisk identifiering",
+                    "manual_selection": "Manuellt val"
+                }
+            },
+            "input_options_raw": {"name": "Ingångsalternativ (råvärde)"},
+            "language_raw": {
+                "name": "Språk",
+                "state": {
+                    "english": "Engelska",
+                    "simplified_chinese": "Förenklad kinesiska",
+                    "japanese": "Japanska",
+                    "traditional_chinese": "Traditionell kinesiska"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU-version (råvärde)"},
+            "mode_raw": {"name": "Läge (råvärde)"},
+            "multifunction_double_key_raw": {
+                "name": "Multifunktionsknapp, dubbeltryck",
+                "state": {
+                    "input_select": "Välj ingång",
+                    "output_select": "Välj utgång",
+                    "home": "Startsida",
+                    "brightness": "Ljusstyrka",
+                    "dim_screen": "Tona ned skärmen",
+                    "mute": "Tysta",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger för påslagning",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Förstärkning",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Spela/pausa",
+                    "previous_track": "Föregående spår"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Multifunktionsknapp",
+                "state": {
+                    "input_select": "Välj ingång",
+                    "output_select": "Välj utgång",
+                    "home": "Startsida",
+                    "brightness": "Ljusstyrka",
+                    "dim_screen": "Tona ned skärmen",
+                    "mute": "Tysta",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger för påslagning",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Förstärkning",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Spela/pausa",
+                    "previous_track": "Föregående spår"
+                }
+            },
+            "output_options_raw": {"name": "Utgångsalternativ (råvärde)"},
+            "pcm_options_raw": {"name": "PCM-alternativ (råvärde)"},
+            "peq_memory_mode_raw": {
+                "name": "Läge för PEQ-minne",
+                "state": {
+                    "follow_input": "Följ ingången",
+                    "follow_output": "Följ utgången",
+                    "disabled": "Inaktiverat"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ-alternativ (råvärde)"},
+            "polarity_raw": {
+                "name": "Polaritet",
+                "state": {
+                    "normal": "Normal",
+                    "inverted": "Inverterad"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Trigger för påslagning",
+                "state": {
+                    "signal": "Signal",
+                    "12v": "12V",
+                    "off": "Av"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Fjärrkontroll, funktion för knapp A",
+                "state": {
+                    "input_select": "Välj ingång",
+                    "output_select": "Välj utgång",
+                    "home": "Startsida",
+                    "brightness": "Ljusstyrka",
+                    "dim_screen": "Tona ned skärmen",
+                    "mute": "Tysta",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger för påslagning",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Förstärkning",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Spela/pausa",
+                    "previous_track": "Föregående spår"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Fjärrkontroll, funktion för knapp B",
+                "state": {
+                    "input_select": "Välj ingång",
+                    "output_select": "Välj utgång",
+                    "home": "Startsida",
+                    "brightness": "Ljusstyrka",
+                    "dim_screen": "Tona ned skärmen",
+                    "mute": "Tysta",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger för påslagning",
+                    "pcm_filter": "PCM-filter",
+                    "gain": "Förstärkning",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Spela/pausa",
+                    "previous_track": "Föregående spår"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Aktivering av fjärrkontroll",
+                "state": {
+                    "off": "Av",
+                    "on": "På"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Tystning med fjärrkontrollen",
+                "state": {
+                    "device_mute": "Tysta enheten",
+                    "input_based": "Per ingång"
+                }
+            },
+            "sampling_raw": {"name": "Sampling (råvärde)"},
+            "simple_raw": {
+                "name": "Enkel",
+                "state": {
+                    "s1": "S1: Förbättrad",
+                    "s2": "S2: bs2b-standard",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF-val"},
+            "step_raw": {"name": "Steg (råvärde)"},
+            "theme_raw": {
+                "name": "Tema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Orange",
+                    "peru": "Peru",
+                    "pea_green": "Ärtgrönt",
+                    "dark_khaki": "Mörkkaki",
+                    "rosy_brown": "Rosenbrunt",
+                    "blue": "Blått",
+                    "purple_magic": "Lila magi",
+                    "white": "Vitt"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Trigger ut",
+                "state": {
+                    "follow_power": "Följ strömläget",
+                    "follow_line_out": "Följ linjeutgången"
+                }
+            },
+            "usb_mode_raw": {"name": "USB-läge"},
+            "volume_memory_mode_raw": {"name": "Läge för volymminne (råvärde)"},
+            "vu_display_mode_raw": {
+                "name": "VU-visningsläge",
+                "state": {
+                    "all_on": "Alla på",
+                    "normal_page": "Normal sida",
+                    "fft_page": "FFT-sida",
+                    "all_off": "Alla av"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VU-mätarens nivå"},
+            "xmos_version_raw": {"name": "XMOS-version (råvärde)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "En annan styrning pågår ({code})"},
+        "active_request": {"message": "En annan statusförfrågan pågår ({code})"},
+        "active_route_disabled": {"message": "Den aktiva signalvägen är inaktiverad: {field}"},
+        "active_transaction": {"message": "En annan transaktion pågår ({code})"},
+        "also_cleanup_failed": {"message": "{error}; anslutningen kunde inte heller stängas korrekt (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Karakteristiker för styrning saknas eller är tvetydiga ({code})"},
+        "authorisation_ended": {"message": "Behörigheten att styra har upphört ({code})"},
+        "balance_step": {"message": "Använd värden i steg om en halv decibel från -9,5 till 9,5"},
+        "button_changed": {"message": "Knappens funktion har ändrats"},
+        "c_presets_inactive": {"message": "C-förinställningarna är inte aktiva"},
+        "characteristic_properties": {"message": "Karakteristikens egenskaper stöds inte ({code})"},
+        "choice_in_use": {"message": "Det val som används kan inte inaktiveras; byt till ett annat först"},
+        "choice_in_use_unknown": {"message": "Det är okänt vilket val som används, så inget kan inaktiveras"},
+        "cleanup_failed": {"message": "Anslutningen kunde inte stängas korrekt ({code})"},
+        "configure_both_limits": {"message": "Ange volymgränserna för båda utgångarna"},
+        "configure_high_gain_limit": {"message": "Ange den aktiva utgångens volymgräns för hög förstärkning"},
+        "configure_limit": {"message": "Ange den aktiva utgångens volymgräns"},
+        "configure_output_limit": {"message": "Ange volymgränsen för {output}"},
+        "control_busy": {"message": "Enhetsstyrningen är inte tillgänglig eller är upptagen"},
+        "control_cancelled": {"message": "Styrningsbegäran avbröts"},
+        "control_expired": {"message": "Begäran om enhetsstyrning har gått ut"},
+        "control_in_progress": {"message": "En annan begäran om enhetsstyrning pågår"},
+        "control_unavailable": {"message": "Enhetsstyrningen är inte tillgänglig"},
+        "dac_action": {"message": "Den här åtgärden är inte verifierad i DAC-läge med fast volym"},
+        "dac_configuration": {"message": "Konfigurationen stöds inte för styrning i DAC-läge med fast volym"},
+        "dac_input_change": {"message": "Byte av ingång är inte verifierat i DAC-läge"},
+        "dac_limits": {"message": "DAC-läget kräver en gräns på 0 dB för linjeutgångarna och centrerad balans"},
+        "dac_output": {"message": "Utgången stöds inte i DAC-läge med fast volym"},
+        "dac_output_change": {"message": "Byte av utgång är inte verifierat i DAC-läge"},
+        "dac_requirements": {"message": "DAC-läget kräver en USB- eller OPT-ingång, en balanserad linjeutgång, låg förstärkning, steg om 0,5 dB och inaktiverat volymminne"},
+        "dac_setting": {"message": "Ändring av den här inställningen är inte verifierad i DAC-läge med fast volym"},
+        "dac_volume": {"message": "Utgången har fast volym i DAC-läget och kan inte volymstyras"},
+        "device_changed": {"message": "Enheten har ändrats sedan begäran gjordes"},
+        "device_disconnected": {"message": "Enheten kopplades från ({code})"},
+        "device_unavailable": {"message": "Enheten är inte tillgänglig ({code})"},
+        "dropped": {"message": "Skickades inte, eftersom ändringen före misslyckades"},
+        "enabled_choices_unknown": {"message": "Aktiverade val är okända"},
+        "entry_stopping": {"message": "Enhetens konfigurationspost håller på att stoppas"},
+        "expired_before_sending": {"message": "Begäran gick ut innan den skickades, eftersom anslutningen tog för lång tid. Ingenting ändrades"},
+        "high_gain_routing": {"message": "Byte av signalväg med hög förstärkning och volymminne är inte verifierat"},
+        "inconsistent_identity": {"message": "Den konfigurerade enhetens identitet är motsägelsefull"},
+        "input_after_dac": {"message": "Efter DAC-läget kan ett automatiskt byte av ingång hämta en högre volym"},
+        "input_volume_memory": {"message": "Volymminnet följer ingången medan enheten byter ingång automatiskt, vilket kan hämta en högre volym"},
+        "invalid_response": {"message": "Ogiltigt svar från enheten ({code})"},
+        "invalid_volume": {"message": "Ogiltig volym"},
+        "keeps_mute": {"message": "Tystning har begärts"},
+        "last_choice": {"message": "Minst ett val för {entity_id} måste förbli aktiverat"},
+        "limit_exceeded": {"message": "Den begärda volymen är högre än den inställda maxvolymen"},
+        "loud_change": {"message": "Den här ändringen kan hämta en högre ljudnivå: tysta enheten först, eller ställ in i integrationens alternativ när sådana ändringar är tillåtna"},
+        "maybe_still_muted": {"message": "Enheten kan fortfarande vara tystad: {error}"},
+        "missing_address": {"message": "Den konfigurerade enhetsadressen saknas"},
+        "missing_service": {"message": "Tjänsten för styrning saknas ({code})"},
+        "monitoring_failed": {"message": "Övervakningen med beständig anslutning misslyckades ({code})"},
+        "mute_blocks_volume": {"message": "Tystning har begärts, så volymen kan inte ändras"},
+        "mute_or_standby_requested": {"message": "Tystning eller viloläge har begärts ({code})"},
+        "mute_requested": {"message": "Tystning har begärts, så den här ändringen skickades inte"},
+        "muted_routing": {"message": "Byte av signalväg i tystat läge är inte verifierat för den här konfigurationen"},
+        "muted_wake": {"message": "Påslagning från viloläge i tystat läge är inte verifierad för den här konfigurationen"},
+        "no_choices": {"message": "{entity_id} har inga val att aktivera; välj en av sensorerna för aktiverade ingångar, utgångar, PCM-filter, PEQ-platser eller crossfeed-förinställningar"},
+        "no_session": {"message": "Ingen session är redo ({code})"},
+        "operation_cancelled": {"message": "Bluetooth-åtgärden avbröts ({code})"},
+        "previous_cleanup_failed": {"message": "Den föregående anslutningen kunde inte stängas korrekt ({code})"},
+        "reconciliation_pending": {"message": "Avstämning av enhetens tillstånd återstår ({code})"},
+        "response_timeout": {"message": "Enheten svarade inte i tid ({code})"},
+        "retrieval_active": {"message": "Statusavläsningen pågår fortfarande ({code})"},
+        "route_disabled": {"message": "Den begärda signalvägen är inaktiverad"},
+        "route_volume_memory": {"message": "Målets volym eller förstärkning kan komma att hämtas från minnet"},
+        "s_presets_inactive": {"message": "S-förinställningarna är inte aktiva"},
+        "safety_status_expired": {"message": "Säkerhetsstatusen för styrning har gått ut ({code})"},
+        "session_changed": {"message": "Sessionen har ändrats ({code})"},
+        "session_ended": {"message": "Bluetooth-sessionen avslutades ({code})"},
+        "session_lost": {"message": "Den första sessionen bröts ({code})"},
+        "setting_under_mute": {"message": "Ändring av den här inställningen i tystat läge är inte verifierad"},
+        "standby_requested": {"message": "Skickades inte, eftersom viloläge har begärts"},
+        "status_deadline": {"message": "Tidsgränsen för den första statusen överskreds ({code})"},
+        "status_retrieval_active": {"message": "Statusavläsningen pågår fortfarande"},
+        "stays_muted": {"message": "Enheten förblir tystad: {error}"},
+        "too_many_waiting": {"message": "För många ändringar väntar"},
+        "transaction_failed": {"message": "Bluetooth-transaktionen misslyckades ({code})"},
+        "transition_not_confirmed": {"message": "Påslagningen eller övergången till viloläge bekräftades inte ({code})"},
+        "unexpected_model": {"message": "Oväntad enhetsmodell ({code})"},
+        "unexpected_setting": {"message": "Oväntad inställning för styrning: {field} (förväntat värde: {expected}, rapporterat värde: {reported})"},
+        "unknown_button_function": {"message": "Knappens funktion är okänd"},
+        "unknown_choice": {"message": "{entity_id} har inte valet {unknown}; använd {choices}"},
+        "unknown_level": {"message": "Den resulterande ljudnivån är okänd"},
+        "unknown_option": {"message": "{entity_id} har inte alternativet {option}"},
+        "unknown_routes": {"message": "Aktiverade alternativ för signalvägen är okända"},
+        "unknown_setting": {"message": "Den nuvarande inställningen är okänd"},
+        "unknown_volume": {"message": "Volymen eller volymsteget är okänt"},
+        "unknown_volume_step": {"message": "Volymsteget är okänt"},
+        "unsupported_request": {"message": "Kommandot eller värdet stöds inte"},
+        "unsupported_setting": {"message": "Inställningen stöds inte för styrning: {field}"},
+        "verification_failed": {"message": "Verifieringen av styrningen misslyckades ({code})"},
+        "volume_between_steps": {"message": "Den nuvarande volymen ligger mellan två steg om 1 dB; justera den först"},
+        "volume_expired": {"message": "Volymbegäran har gått ut"},
+        "volume_invalidated": {"message": "Volymbegäran gäller inte längre"},
+        "volume_not_numeric": {"message": "Volymen måste vara ett tal"},
+        "volume_outside_step": {"message": "Volymen ligger utanför området för steg om 1 dB"},
+        "volume_range": {"message": "Använd värden i steg om en halv decibel från -99 till 0"},
+        "volume_step_mismatch": {"message": "Målvärdet stämmer inte med enhetens volymsteg"},
+        "volume_under_mute": {"message": "Volymjustering i tystat läge kan slå på enhetens ljud igen"},
+        "volume_unmeasured": {"message": "Volymen ligger utanför det uppmätta området"},
+        "write_capacity": {"message": "Otillräcklig skrivkapacitet ({code})"},
+        "wrong_device": {"message": "Den anslutna enheten stämmer inte med den valda ({code})"}
+    }
+}
