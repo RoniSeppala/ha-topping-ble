@@ -1065,6 +1065,96 @@ describe.each([EXPANDED, DIAL])("dial of %s", (type) => {
         expect(hass.callService).not.toHaveBeenCalled();
     });
 
+    it.each([
+        ["without a movement", () => undefined],
+        ["after a tiny movement", () => pointer(window, "pointermove", at(share(-60) + 0.001))],
+        ["after a movement of one step", () => pointer(window, "pointermove", at(share(-59.5)))],
+        ["after turning down", () => turn(share(-60), share(-65))],
+        [
+            "after turning back to the start",
+            () => {
+                turn(share(-60), share(-40));
+                turn(share(-40), share(-60));
+            },
+        ],
+    ])("does not restore a louder level that is over, %s", async (_name, move) => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        pointer(find(card, ".grip"), "pointerdown", at(share(-60)));
+        // Lowered with the knob or the remote control while the handle is held.
+        await update(card, { [VOLUME]: { state: "-80" } });
+        move();
+        pointer(window, "pointerup");
+        await settle(card);
+        expect(hass.callService).not.toHaveBeenCalled();
+        expect(textOf(card, ".level")).toBe("−80.0 dB");
+    });
+
+    it("does not repeat a refused step when the handle is released", async () => {
+        const hass = createFullHass(at60);
+        const held = holdCalls(hass);
+        const card = await openDial(hass);
+        find(card, ".plus").click();
+        await card.updateComplete;
+        expect(sentLevels(hass)).toEqual([-59.5]);
+        pointer(find(card, ".grip"), "pointerdown", at(share(-59.5)));
+        held[0]?.reject(new Error("refused"));
+        await settle(card);
+        pointer(window, "pointerup");
+        await settle(card);
+        expect(sentLevels(hass)).toEqual([-59.5]);
+        expect(textOf(card, ".level")).toBe("−60.0 dB");
+    });
+
+    it("sends nothing for keys that end where they began", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        await key(card, "keydown", "ArrowUp");
+        await key(card, "keydown", "ArrowDown");
+        await update(card, { [VOLUME]: { state: "-55" } });
+        await key(card, "keyup", "ArrowDown");
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("starts again from the new level if it drops while a key is held", async () => {
+        const hass = createFullHass(at60);
+        const card = await openDial(hass);
+        await key(card, "keydown", "ArrowDown");
+        await update(card, { [VOLUME]: { state: "-80" } });
+        await key(card, "keyup", "ArrowDown");
+        expect(hass.callService).not.toHaveBeenCalled();
+        await key(card, "keydown", "ArrowDown");
+        await key(card, "keyup", "ArrowDown");
+        expect(sentLevels(hass)).toEqual([-80.5]);
+    });
+
+    it("does not raise a dropped level that was above the maximum", async () => {
+        const hass = createFullHass({ [VOLUME]: { state: "-10" } });
+        const card = await openDial(hass);
+        const from = 1 - 0.001;
+        pointer(find(card, ".grip"), "pointerdown", at(from));
+        await update(card, { [VOLUME]: { state: "-80" } });
+        pointer(window, "pointermove", at(from - 0.001));
+        pointer(window, "pointerup");
+        await settle(card);
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("keeps the turn while the own request is confirmed", async () => {
+        const hass = createFullHass(at60);
+        const held = holdCalls(hass);
+        const card = await openDial(hass);
+        find(card, ".minus").click();
+        await card.updateComplete;
+        pointer(find(card, ".grip"), "pointerdown", at(share(-60.5)));
+        await update(card, { [VOLUME]: { state: "-60.5" } });
+        held[0]?.resolve();
+        await settle(card);
+        turn(share(-60.5), share(-50));
+        pointer(window, "pointerup");
+        expect(sentLevels(hass)).toEqual([-60.5, -50]);
+    });
+
     it("sends nothing after a cancelled gesture", async () => {
         const hass = createFullHass(at60);
         const card = await openDial(hass);

@@ -115,7 +115,7 @@ export abstract class DialCard extends ThemedCard {
         const top = Math.max(range.ceiling, shown);
         const position = top > range.min ? (shown - range.min) / (top - range.min) : 0;
         this._turn = { pointer: event.pointerId, angle, position };
-        this._drag = { value: shown, top, range };
+        this._drag = { value: shown, top, range, start: this._drag?.start ?? shown };
         window.addEventListener("pointermove", this._moveTurn);
         window.addEventListener("pointerup", this._finishTurn);
         window.addEventListener("pointercancel", this._abortTurn);
@@ -214,7 +214,8 @@ export abstract class DialCard extends ThemedCard {
         }
         const frozen: VolumeRange = this._drag?.range ?? range;
         const top = this._drag?.top ?? Math.max(range.ceiling, shown);
-        this._drag = { value, top, range: frozen };
+        const start = this._drag?.start ?? shown;
+        this._drag = { value, top, range: frozen, start };
     }
 
     private _releaseKey(event: KeyboardEvent): void {
