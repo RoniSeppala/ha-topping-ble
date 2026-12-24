@@ -7,7 +7,12 @@ from string import Formatter
 
 import pytest
 
-from custom_components.topping_ble.errors import MESSAGES, Message, translated
+from custom_components.topping_ble.errors import MESSAGES, ErrorText, translated
+from custom_components.topping_ble.protocol import (
+    DeviceStatus,
+    ProtocolError,
+    validate_control_status,
+)
 
 COMPONENT = Path(__file__).parents[2] / "custom_components/topping_ble"
 CONNECTION_ERRORS = {
@@ -18,6 +23,31 @@ CONNECTION_ERRORS = {
 }
 
 
+def names_of(values: ast.expr) -> set[str]:
+    assert isinstance(values, ast.Dict)
+    names: set[str] = set()
+    for key in values.keys:
+        assert isinstance(key, ast.Constant) and isinstance(key.value, str)
+        names.add(key.value)
+    return names
+
+
+def directly_used() -> dict[str, set[str]]:
+    """Find the keys of the errors that name their translation themselves."""
+    used: dict[str, set[str]] = {}
+    for path in COMPONENT.glob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+                continue
+            options = {option.arg: option.value for option in node.keywords}
+            key = options.get("translation_key")
+            if not node.func.id.endswith("Error") or not isinstance(key, ast.Constant):
+                continue
+            assert isinstance(key.value, str)
+            used[key.value] = names_of(options["translation_placeholders"])
+    return used
+
+
 def used_messages() -> dict[str, list[set[str]]]:
     """Find the key and the names of the values wherever an error is created."""
     used: dict[str, list[set[str]]] = {}
@@ -25,7 +55,7 @@ def used_messages() -> dict[str, list[set[str]]]:
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
                 continue
-            if node.func.id not in (*CONNECTION_ERRORS, "Message"):
+            if node.func.id not in (*CONNECTION_ERRORS, "ErrorText"):
                 continue
             first = node.args[0]
             if not isinstance(first, ast.Constant):
@@ -35,11 +65,7 @@ def used_messages() -> dict[str, list[set[str]]]:
             if node.func.id in CONNECTION_ERRORS:
                 names = {"code"}
             elif len(node.args) > 1:
-                values = node.args[1]
-                assert isinstance(values, ast.Dict)
-                for key in values.keys:
-                    assert isinstance(key, ast.Constant) and isinstance(key.value, str)
-                    names.add(key.value)
+                names = names_of(node.args[1])
             used.setdefault(first.value, []).append(names)
     return used
 
@@ -65,17 +91,72 @@ def test_every_error_is_defined_and_used() -> None:
     for prefix in prefixes:
         assert f'"{prefix}"' in coordinator
         assert placeholders(MESSAGES[prefix]) == {"error"}
-    assert used.keys() == MESSAGES.keys() - prefixes
+    direct = directly_used()
+    assert direct
+    assert used.keys() | direct.keys() == MESSAGES.keys() - prefixes
+    for key, given in direct.items():
+        # Home Assistant ignores a value which the text does not use.
+        assert placeholders(MESSAGES[key]) <= given, key
     for key, calls in used.items():
         for names in calls:
             assert names == placeholders(MESSAGES[key]), key
+
+
+def test_no_hard_coded_errors() -> None:
+    """An error that a user can see must not bring its own English text."""
+    # Requests which no entity can make.
+    unreachable = {
+        "Unsupported routing command",
+        "Unsupported setting command",
+        "Unsupported action command",
+        "Unsupported range command",
+    }
+    # What control.py and coordinator.py refuse is shown. In protocol.py and
+    # transport.py a text describes an invalid response, and is only logged.
+    text_position = {"HomeAssistantError": 0, "ServiceValidationError": 0}
+    found = set()
+    for path in COMPONENT.glob("*.py"):
+        positions = dict(text_position)
+        if path.name in ("control.py", "coordinator.py"):
+            positions["ProtocolError"] = 1
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if (
+                not isinstance(node, ast.Call)
+                or not isinstance(node.func, ast.Name)
+                or node.func.id not in positions
+                or any(option.arg == "translation_key" for option in node.keywords)
+            ):
+                continue
+            text = node.args[positions[node.func.id]]
+            for part in ast.walk(text):
+                if isinstance(part, ast.JoinedStr):
+                    found.add(ast.unparse(part))
+            if isinstance(text, ast.Constant):
+                found.add(str(text.value))
+    assert found == unreachable
+
+
+def test_details_of_an_invalid_response_are_not_shown() -> None:
+    error = ProtocolError("invalid_json", "Invalid status JSON")
+    assert str(error) == "Invalid status JSON"
+    assert str(error.message) == "Invalid device response (invalid_json)"
+
+
+def test_refused_status_names_the_setting() -> None:
+    with pytest.raises(ProtocolError) as raised:
+        validate_control_status(DeviceStatus({"device_name": "DX5 III"}))
+    assert raised.value.reason == "unsafe_status"
+    assert raised.value.message == ErrorText(
+        "unsupported_setting", {"field": "device_name"}
+    )
+    assert str(raised.value) == "Unsupported control setting: device_name"
 
 
 def test_translated_error() -> None:
     def create(text: str, **options: object) -> tuple[str, dict[str, object]]:
         return text, options
 
-    message = Message("no_choices", {"entity_id": "sensor.example"})
+    message = ErrorText("no_choices", {"entity_id": "sensor.example"})
     text, options = translated(create, message, retry_after=5)
     assert text.startswith("sensor.example has no choices to enable; select one")
     assert options == {
@@ -86,4 +167,4 @@ def test_translated_error() -> None:
     }
     assert translated(create, message, text="Only for the log")[0] == "Only for the log"
     with pytest.raises(KeyError):
-        str(Message("unknown"))
+        str(ErrorText("unknown"))

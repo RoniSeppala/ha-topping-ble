@@ -69,9 +69,77 @@ MESSAGES = {
     "standby_requested": "Not sent, because standby was requested",
     "status_retrieval_active": "Status retrieval is still active",
     "too_many_waiting": "Too many changes are waiting",
-    "unknown_choices": "Unknown enabled choices",
     "volume_expired": "Volume request expired",
     "volume_invalidated": "Volume request invalidated",
+    # Actions for options and enabled choices.
+    "enabled_choices_unknown": "Unknown enabled choices",
+    "last_choice": "At least one choice of {entity_id} must stay enabled",
+    "unknown_choice": "{entity_id} has no choice {unknown}; use {choices}",
+    "unknown_option": "{entity_id} has no option {option}",
+    # Refusals of a control, before anything is sent.
+    "active_route_disabled": "Active route is disabled: {field}",
+    "button_changed": "The function of this button has changed",
+    "c_presets_inactive": "The C presets are not active",
+    "choice_in_use": "The choice in use cannot be disabled; change it first",
+    "choice_in_use_unknown": "The choice in use is unknown, so none can be disabled",
+    "configure_both_limits": "Configure both output volume limits",
+    "configure_high_gain_limit": "Configure the active output's high-gain volume limit",
+    "configure_limit": "Configure the active output's volume limit",
+    "configure_output_limit": "Configure the volume limit of {output}",
+    "dac_action": "This action in fixed DAC mode is unverified",
+    "dac_configuration": "Unsupported fixed DAC control configuration",
+    "dac_input_change": "Unverified DAC input transition",
+    "dac_limits": "DAC mode needs a 0 dB limit on the line outputs and centred balance",
+    "dac_output": "Unsupported fixed DAC mode output",
+    "dac_output_change": "Unverified DAC output transition",
+    "dac_requirements": (
+        "DAC mode needs a USB or OPT input, a balanced line output, low gain, 0.5 dB "
+        "steps and disabled volume memory"
+    ),
+    "dac_setting": "Changing this setting in fixed DAC mode is unverified",
+    "dac_volume": "Fixed DAC output has no volume control",
+    "device_changed": "The device has changed since the request",
+    "high_gain_routing": "High-gain routing with volume memory is unverified",
+    "input_after_dac": (
+        "After DAC mode, an automatic input change could restore a louder volume"
+    ),
+    "input_volume_memory": (
+        "Volume memory follows the input while the device switches inputs "
+        "automatically, which could restore a louder volume"
+    ),
+    "invalid_volume": "Invalid volume",
+    "keeps_mute": "Mute was requested",
+    "limit_exceeded": "Requested volume exceeds the configured maximum",
+    "loud_change": (
+        "This change can recall a louder level: mute the device first, or change "
+        "when loud changes are allowed in the integration options"
+    ),
+    "muted_routing": "Muted routing is unverified for this configuration",
+    "muted_wake": "Wake while muted is unverified for this configuration",
+    "route_disabled": "Requested route is disabled",
+    "route_volume_memory": "Destination volume or gain may be restored from memory",
+    "s_presets_inactive": "The S presets are not active",
+    "setting_under_mute": "Changing this setting under mute is unverified",
+    "unexpected_setting": (
+        "Unexpected control setting: {field} (expected {expected}, reported {reported})"
+    ),
+    "unknown_button_function": "The function of this button is unknown",
+    "unknown_level": "The resulting level is unknown",
+    "unknown_routes": "Unknown enabled routing options",
+    "unknown_setting": "Unknown current setting",
+    "unknown_volume": "Unknown volume or volume step",
+    "unknown_volume_step": "Unknown volume step",
+    "unsupported_request": "Unsupported command or value",
+    "unsupported_setting": "Unsupported control setting: {field}",
+    "volume_between_steps": (
+        "The current volume is between two 1 dB steps; adjust it first"
+    ),
+    "volume_not_numeric": "Volume must be numeric",
+    "volume_outside_step": "Volume outside the 1 dB range",
+    "volume_range": "Use half-decibel values from -99 to 0",
+    "volume_step_mismatch": "Target does not match the device volume step",
+    "volume_under_mute": "Volume adjustment under mute can unmute the device",
+    "volume_unmeasured": "Volume outside measured range",
     # Setup of the entry.
     "inconsistent_identity": "Configured device identity is inconsistent",
     "missing_address": "Missing configured device address",
@@ -79,7 +147,7 @@ MESSAGES = {
 
 
 @dataclass(frozen=True)
-class Message:
+class ErrorText:
     """A translatable text with its values, which reads as English."""
 
     key: str
@@ -91,7 +159,7 @@ class Message:
 
 def translated[E](
     error_type: Callable[..., E],
-    message: Message,
+    message: ErrorText,
     *,
     text: str | None = None,
     **options: object,

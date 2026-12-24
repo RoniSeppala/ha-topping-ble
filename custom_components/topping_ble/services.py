@@ -9,7 +9,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_register_batched_platform_entity_service
 
 from .const import DOMAIN
-from .errors import Message, translated
+from .errors import ErrorText, translated
 from .sensor import ToppingEnabledChoicesSensor
 
 
@@ -35,7 +35,7 @@ async def _async_set_enabled_choices(
         if not isinstance(entity, ToppingEnabledChoicesSensor):
             raise translated(
                 ServiceValidationError,
-                Message("no_choices", {"entity_id": entity.entity_id}),
+                ErrorText("no_choices", {"entity_id": entity.entity_id}),
             )
         changes.append((entity, entity.mask_of(call.data["choices"])))
     for sensor, mask in changes:

@@ -2188,10 +2188,13 @@ async def test_mute_during_volume_preflight_prevents_volume_write(
             pytest.raises(
                 HomeAssistantError,
                 match="under mute" if source == "status" else "state_mismatch",
-            ),
+            ) as failure,
             old_status(),
         ):
             await runtime.async_set_volume(-76)
+        assert failure.value.translation_key == (
+            "volume_under_mute" if source == "status" else "verification_failed"
+        )
         device.fault = ""
         expected = [[278], [278]] if mode == "fresh" else [[278, 278]]
         assert simulation.commands == expected

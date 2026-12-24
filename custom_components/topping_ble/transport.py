@@ -21,7 +21,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from . import local_adapter
 from .control import recalls_peq
-from .errors import MESSAGES, Message
+from .errors import ErrorText
 from .peq import PeqTracker
 from .protocol import (
     ACTION_COMMANDS,
@@ -117,13 +117,13 @@ def queries_peq(peq: PeqTracker, status: DeviceStatus) -> bool:
 class CommunicationError(Exception):
     """A sanitised transaction failure with independent cleanup information."""
 
-    def __init__(self, message: str, stage: str, reason: str) -> None:
-        """Take the key of a translatable text, or a text without translation."""
-        super().__init__(message)
+    def __init__(self, message: str | ErrorText, stage: str, reason: str) -> None:
+        """Take the key of a text that shows the code, or a complete text."""
+        super().__init__(message, stage, reason)
         self.message = (
-            Message(message, {"code": f"{stage}/{reason}"})
-            if message in MESSAGES
-            else None
+            ErrorText(message, {"code": f"{stage}/{reason}"})
+            if isinstance(message, str)
+            else message
         )
         self.stage = stage
         self.reason = reason
@@ -131,11 +131,10 @@ class CommunicationError(Exception):
         self.cleanup_resolved: bool | None = None
 
     def __str__(self) -> str:
-        description = (
-            f"{super().__str__()} ({self.stage}/{self.reason})"
-            if self.message is None
-            else str(self.message)
-        )
+        description = str(self.message)
+        if "code" not in self.message.values:
+            # Logs always need it.
+            description += f" ({self.stage}/{self.reason})"
         if self.cleanup_failed:
             description += f"; cleanup failed (resolved={self.cleanup_resolved})"
         return description
@@ -150,7 +149,7 @@ class ControlRejected(CommunicationError):
 
     def __init__(
         self,
-        message: str,
+        message: str | ErrorText,
         stage: str,
         reason: str,
         *,
@@ -1171,7 +1170,7 @@ class PersistentSession(_Transaction):
             policy(before)
         except ProtocolError as error:
             raise ControlRejected(
-                str(error), "control", error.reason, status=status
+                error.message, "control", error.reason, status=status
             ) from None
         try:
             self._check_control_events(before)
@@ -1183,7 +1182,9 @@ class PersistentSession(_Transaction):
                 error,
             )
             self.invalidate(error.reason)
-            raise CommunicationError(str(error), "control", error.reason) from None
+            raise CommunicationError(
+                ErrorText("device_changed"), "control", error.reason
+            ) from None
 
     @asynccontextmanager
     async def _controlling(self, command: int) -> AsyncIterator[None]:

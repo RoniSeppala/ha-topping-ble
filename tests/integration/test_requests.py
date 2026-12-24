@@ -1,6 +1,7 @@
 """Exercise pending values, repeated requests and the reason control is unavailable."""
 
 import asyncio
+import logging
 from collections.abc import Callable, Iterator
 from typing import Any
 from unittest.mock import patch
@@ -17,6 +18,7 @@ from custom_components.topping_ble.const import (
     CONF_MONITORING_ENABLED,
     DOMAIN,
 )
+from custom_components.topping_ble.protocol import CMD_MUTE, CMD_VOLUME
 
 from .conftest import (
     SetupControl,
@@ -608,6 +610,58 @@ async def test_connection_error_is_translated(
     assert str(error) == async_get_exception_message(
         DOMAIN, error.translation_key, error.translation_placeholders
     )
+
+
+@MODES
+@pytest.mark.usefixtures("without_peq_queries")
+async def test_refused_control_is_translated(
+    mode: str, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+    entry = await setup_control(device.configure, mode, max_volume_hpa_bal=151)
+    volume = device.settings["volume"]
+    for value, key, code in (
+        (0, "limit_exceeded", " (control/policy_rejected)"),
+        (-76.3, "volume_range", ""),
+    ):
+        with pytest.raises(HomeAssistantError) as failure:
+            await entry.runtime_data.async_set_volume(value)
+        error = failure.value
+        assert (error.translation_domain, error.translation_key) == (DOMAIN, key)
+        # The log also gets the code, which the user does not need here.
+        assert str(error) == async_get_exception_message(DOMAIN, key) + code
+    assert not any(CMD_VOLUME in commands for commands in simulation.commands)
+    assert device.settings["volume"] == volume
+
+
+@MODES
+@pytest.mark.usefixtures("without_peq_queries")
+async def test_change_just_before_the_write_is_translated(
+    mode: str,
+    simulation: Simulation,
+    caplog: pytest.LogCaptureFixture,
+    setup_control: SetupControl,
+) -> None:
+    caplog.set_level(logging.DEBUG, logger="custom_components.topping_ble")
+    entry = await setup_control(ControlDevice().configure, mode)
+    check = coordinator.validate_policy
+
+    def changing(*args: Any, **options: Any) -> None:
+        check(*args, **options)
+        simulation.clients[-1].emit(event_frame(390, unmapped=1))
+
+    with (
+        patch.object(coordinator, "validate_policy", changing),
+        pytest.raises(HomeAssistantError) as failure,
+    ):
+        await entry.runtime_data.async_set_mute(1)
+    assert failure.value.translation_key == "device_changed"
+    assert str(failure.value) == (
+        "The device has changed since the request (control/state_mismatch)"
+    )
+    # The details stay in the log.
+    assert "Unrecognised state event during control: command 390" in caplog.text
+    assert not any(CMD_MUTE in commands for commands in simulation.commands)
 
 
 @pytest.mark.usefixtures("without_peq_queries")
