@@ -1,0 +1,105 @@
+{
+    "unknown": "Necunoscut",
+    "unconfirmed": "Se așteaptă confirmarea",
+    "power": "Alimentare",
+    "powerOff": "În așteptare",
+    "volume": "Volum",
+    "volumeUp": "Crește volumul",
+    "volumeDown": "Reduce volumul",
+    "mute": "Dezactivare sunet",
+    "muted": "Sunet dezactivat",
+    "muteUnknown": "Dezactivare sunet: Necunoscut",
+    "input": "Intrare",
+    "output": "Ieșire",
+    "card": {
+        "name": "TOPPING BLE",
+        "description": "Controlează un TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING BLE compact",
+        "description": "Alimentare, volum, intrare și ieșire în puțin spațiu."
+    },
+    "mediumCard": {
+        "name": "TOPPING BLE mediu",
+        "description": "Adaugă PEQ cu curba sa, amplificarea ridicată și crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING BLE extins",
+        "description": "Un panou de control complet, cu cadran de volum, setări de sunet și de afișaj."
+    },
+    "dialCard": {
+        "name": "TOPPING BLE cadran",
+        "description": "Un cadran mare de volum, cu alimentare și dezactivarea sunetului."
+    },
+    "remoteCard": {
+        "name": "TOPPING BLE telecomandă",
+        "description": "Funcționează ca o telecomandă, cu butoanele A, B, C1 și C2."
+    },
+    "offline": "Neconectat",
+    "unavailable": "Indisponibil",
+    "tuning": "Reglaje audio",
+    "sound": "Sunet și DSP",
+    "peq": "PEQ",
+    "peqProfile": "Profil PEQ",
+    "preset": "Presetare",
+    "on": "Pornit",
+    "off": "Oprit",
+    "curve": "Curba PEQ calculată",
+    "curveOf": "Curba PEQ calculată, între {lowest} și {highest}",
+    "left": "Stânga",
+    "right": "Dreapta",
+    "gain": "Amplificare",
+    "highGain": "Amplificare ridicată",
+    "crossfeed": "Crossfeed",
+    "filter": "Filtru PCM",
+    "display": "Afișaj",
+    "theme": "Tema {name}",
+    "brightness": "Luminozitatea afișajului",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Numele sloturilor PEQ",
+    "actions": {
+        "title": "Butoanele telecomenzii",
+        "scene": "Scenă",
+        "hint": "O scenă durează aproximativ cinci secunde. O apăsare poate fi refuzată, deoarece poate readuce un nivel sonor mai mare.",
+        "pressing": "Se așteaptă ca dispozitivul să execute funcția butonului.",
+        "recalling": "Dispozitivul încarcă scena. Durează cinci secunde sau mai mult. Până atunci, funcționează numai dezactivarea sunetului.",
+        "dacMode": "Aceste butoane nu pot fi folosite cât timp modul ieșirii de linie este DAC.",
+        "unknownFunction": "Un buton nu poate fi folosit cât timp funcția sa este necunoscută."
+    },
+    "choices": "Variante pe dispozitiv",
+    "choicesHint": "Numai variantele marcate sunt oferite pe acest card, de butonul rotativ și de telecomandă.",
+    "choiceInUse": "Această variantă este în uz, deci nu poate fi dezactivată",
+    "choiceGroups": {
+        "enabledInputs": "Intrări",
+        "enabledOutputs": "Ieșiri",
+        "enabledPeqSlots": "Sloturi PEQ",
+        "enabledFilters": "Filtre PCM",
+        "enabledCrossfeed": "Presetări crossfeed"
+    },
+    "form": {
+        "device_id": "Dispozitiv",
+        "name": "Nume"
+    },
+    "hint": {
+        "noDevice": "Selectați un dispozitiv TOPPING în setările acestui card.",
+        "notFound": "Dispozitivul selectat nu a fost găsit sau nu are entități TOPPING BLE."
+    },
+    "notice": {
+        "disconnected": "Nu există conexiune cu Home Assistant. Valorile pot fi neactualizate.",
+        "unreachable": "Monitorizarea este oprită sau dispozitivul nu poate fi contactat.",
+        "muted": "Volumul nu poate fi modificat cât timp sunetul dispozitivului este dezactivat.",
+        "fixedVolume": "Volumul este fix, deoarece modul ieșirii de linie este DAC.",
+        "noLimit": "Volumul poate fi doar redus, până când setați un volum maxim în opțiunile TOPPING BLE.",
+        "unavailable": "Unele comenzi nu sunt disponibile momentan.",
+        "unknownState": "Dispozitivul nu poate fi controlat momentan."
+    },
+    "controlState": {
+        "disabled": "Pentru a controla dispozitivul, activați „Controlul dispozitivului” în opțiunile TOPPING BLE.",
+        "no_connection": "Nu există conexiune cu dispozitivul.",
+        "confirming": "Se așteaptă ca dispozitivul să confirme o modificare.",
+        "standby": "Dispozitivul este în așteptare. Porniți-l pentru a folosi celelalte comenzi.",
+        "unsupported_firmware": "Controlul nu a fost testat cu firmware-ul acestui dispozitiv, deci rămâne oprit.",
+        "unsupported_setting": "Controlul nu este acceptat cu setările actuale ale dispozitivului."
+    },
+    "unsupportedSetting": "Controlul nu este acceptat cu setările actuale ale dispozitivului: {detail}"
+}

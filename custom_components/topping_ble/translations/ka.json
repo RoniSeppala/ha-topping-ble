@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "დაადასტურეთ TOPPING DX5 II",
+                "description": "დაემატოს DX5 II Bluetooth მისამართით {address}? ჯერ დახურეთ TOPPING-ის აპი. Home Assistant მხოლოდ კითხულობს მოწყობილობის სტატუსს, სანამ პარამეტრებში არ ჩართავთ მოწყობილობის მართვას."
+            },
+            "user": {
+                "title": "აირჩიეთ TOPPING DX5 II",
+                "description": "ჯერ დახურეთ TOPPING-ის აპი. Home Assistant მხოლოდ კითხულობს მოწყობილობის სტატუსს, სანამ პარამეტრებში არ ჩართავთ მოწყობილობის მართვას.",
+                "data": {
+                    "address": "მოწყობილობა"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "მოწყობილობა უკვე მოწმდება. ცოტა ხანს დაელოდეთ და სცადეთ ხელახლა.",
+            "device_unavailable": "მოწყობილობა მიუწვდომელია. შეამოწმეთ, რომ ის ჩართულია და Bluetooth პროქსის ან ადაპტერის დაფარვის ზონაშია.",
+            "incompatible_device": "ეს მოწყობილობა არ პასუხობს ისე, როგორც DX5 II, ან Bluetooth კავშირს არ აქვს საჭირო შეტყობინებების მხარდაჭერა. დეტალები გამართვის ჟურნალშია.",
+            "cannot_connect": "დაკავშირება ვერ მოხერხდა, ან კავშირი დაიკარგა. შეამოწმეთ, რომ მოწყობილობა ჩართულია და დაფარვის ზონაშია, რომ TOPPING-ის აპი დახურულია და რომ თქვენს Bluetooth პროქსის აქვს თავისუფალი კავშირი. შემდეგ სცადეთ ხელახლა.",
+            "response_timeout": "მოწყობილობამ დროულად არ უპასუხა. თუ ის დენის გარეშე იყო, ერთხელ დაუკავშირდით მას TOPPING-ის აპით. შემდეგ დახურეთ აპი, შეამოწმეთ, რომ მოწყობილობა დაფარვის ზონაშია, და სცადეთ ხელახლა.",
+            "unsupported_fragmentation": "მოწყობილობამ გამოგზავნა პასუხი, რომელიც ამ ინტეგრაციას არ ესმის. თუ ეს განმეორდა, შეგვატყობინეთ და დაურთეთ გამართვის ჟურნალი.",
+            "invalid_response": "მოწყობილობამ გამოგზავნა არასწორი სტატუსი. სცადეთ ხელახლა. თუ ეს განმეორდა, შეგვატყობინეთ და დაურთეთ გამართვის ჟურნალი.",
+            "cleanup_failed": "Bluetooth კავშირის დახურვა ვერ მოხერხდა. დაელოდეთ ერთი წუთი და სცადეთ ხელახლა. თუ ეს არ დაგეხმარათ, გადატვირთეთ Bluetooth პროქსი."
+        },
+        "abort": {
+            "no_adapters": "აქტიური კავშირების მხარდაჭერის მქონე Bluetooth ადაპტერი მიუწვდომელია.",
+            "no_devices": "DX5 II ვერ მოიძებნა. შეამოწმეთ, რომ ის ჩართულია და დაფარვის ზონაშია და რომ TOPPING-ის აპი დახურულია.",
+            "already_configured": "ეს მოწყობილობა უკვე დაკონფიგურირებულია.",
+            "incompatible_device": "ეს მოწყობილობა არ არის DX5 II.",
+            "no_connectable_path": "დაფარვის ზონაში მყოფი ვერც ერთი Bluetooth პროქსი ან ადაპტერი ვერ უკავშირდება ამ მოწყობილობას."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "პარამეტრები",
+                "description": "ხმის ზღვრები მოქმედებს მხოლოდ Home Assistant-იდან შესრულებულ ცვლილებებზე.",
+                "data": {
+                    "monitoring_enabled": "მონიტორინგი ჩართულია",
+                    "connection_mode": "კავშირის რეჟიმი",
+                    "polling_mode": "გამოკითხვის ინტერვალი",
+                    "control_enabled": "მოწყობილობის მართვა",
+                    "loud_changes": "იმ ცვლილებების დაშვება, რომლებმაც შეიძლება უფრო მაღალი ხმა აღადგინოს",
+                    "max_volume_hpa_se": "HPA SE მაქსიმუმი (dB)",
+                    "max_volume_hpa_bal": "HPA BAL მაქსიმუმი (dB)",
+                    "max_volume_lo_se": "LO SE მაქსიმუმი (dB)",
+                    "max_volume_lo_bal": "LO BAL მაქსიმუმი (dB)",
+                    "max_volume_hpa_se_high": "HPA SE მაქსიმუმი, მაღალი გაძლიერება (dB)",
+                    "max_volume_hpa_bal_high": "HPA BAL მაქსიმუმი, მაღალი გაძლიერება (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "სცენებმა, ხმის მეხსიერებამ, ხაზოვანი გამოსასვლელის რეჟიმმა და შესასვლელის ან გამოსასვლელის ცვლილებებმა ხმის მეხსიერებით შეიძლება აღადგინოს ახლანდელზე ბევრად მაღალი ხმა, მაგალითად -12,5 dB ნაცვლად -90 dB-ისა. ზღვრების ფარგლებში მოწყობილობა ცვლილების დროს დადუმებულია და დადუმებული რჩება, თუ ახალი დონე თქვენს მაქსიმუმს აღემატება. დაცვის გარეშე ახალი დონე მაშინვე ისმის."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "შეიყვანეთ მნიშვნელობა -99-დან 0 dB-მდე, ბიჯით 0,5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "ყოველ ჯერზე ახალი კავშირი",
+                "persistent": "მუდმივი კავშირი"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 წამი",
+                "30_seconds": "30 წამი",
+                "60_seconds": "60 წამი"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "მხოლოდ დადუმებულ მდგომარეობაში",
+                "limits": "ნებისმიერ დროს, ხმის ზღვრების ფარგლებში",
+                "any": "ნებისმიერ დროს, დაცვის გარეშე"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "ჩართული ვარიანტების დაყენება",
+            "description": "აყენებს, რომელ შესასვლელებს, გამოსასვლელებს, PCM ფილტრებს, PEQ სლოტებს ან crossfeed-ის წინასწარ პარამეტრებს გვთავაზობს DX5 II. სამიზნედ აირჩიეთ ჩართული ვარიანტების მისი ერთ-ერთი სენსორი. საჭიროა მოწყობილობის მართვა, და მიმდინარე ვარიანტი ჩართული უნდა დარჩეს.",
+            "fields": {
+                "choices": {
+                    "name": "ვარიანტები",
+                    "description": "ყველა ვარიანტი, რომელიც ჩართული უნდა იყოს. სამიზნე სენსორის ყველა სხვა ვარიანტი გამოირთვება. გამოიყენეთ მხოლოდ ამ სენსორის ვარიანტები, რომლებიც მის choices ატრიბუტშია ჩამოთვლილი."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "დადუმების მართვა"},
+            "power_control": {"name": "კვების მართვა"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "დისტანციური მართვის პულტი"},
+            "input_options_control": {"name": "ჩართული შესასვლელი {choice}"},
+            "output_options_control": {"name": "ჩართული გამოსასვლელი {choice}"},
+            "pcm_options_control": {"name": "ჩართული PCM ფილტრი {choice}"},
+            "peq_options_control": {"name": "ჩართული PEQ სლოტი {choice}"},
+            "crossfeed_options_control": {"name": "Crossfeed-ის ჩართული წინასწარი პარამეტრი {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "ხმის მართვა"},
+            "balance_control": {"name": "ბალანსი"}
+        },
+        "select": {
+            "input_control": {"name": "შესასვლელის მართვა"},
+            "output_control": {"name": "გამოსასვლელის მართვა"},
+            "brightness_type_control": {
+                "name": "ეკრანის სიკაშკაშე",
+                "state": {
+                    "low": "დაბალი",
+                    "medium": "საშუალო",
+                    "high": "მაღალი"
+                }
+            },
+            "filter_control": {
+                "name": "PCM ფილტრი",
+                "state": {
+                    "f_1": "F-1: მინიმალური ფაზა (ნაგულისხმევი)",
+                    "f_2": "F-2: წრფივი ფაზა, სწრაფი ჩამოვარდნა, apodizing",
+                    "f_3": "F-3: წრფივი ფაზა, სწრაფი ჩამოვარდნა",
+                    "f_4": "F-4: წრფივი ფაზა, სწრაფი ჩამოვარდნა, დაბალი პულსაცია",
+                    "f_5": "F-5: წრფივი ფაზა, ნელი ჩამოვარდნა",
+                    "f_6": "F-6: მინიმალური ფაზა, სწრაფი ჩამოვარდნა",
+                    "f_7": "F-7: მინიმალური ფაზა, ნელი ჩამოვარდნა",
+                    "f_8": "F-8: მინიმალური ფაზა, ნელი ჩამოვარდნა, დაბალი დისპერსია"
+                }
+            },
+            "display_mode_control": {
+                "name": "ეკრანის რეჟიმი",
+                "state": {
+                    "normal": "ჩვეულებრივი",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "ეკრანის თემა",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "ნარინჯისფერი",
+                    "peru": "Peru",
+                    "pea_green": "ბარდისფერი მწვანე",
+                    "dark_khaki": "მუქი ხაკისფერი",
+                    "rosy_brown": "ვარდისფერ-ყავისფერი",
+                    "blue": "ლურჯი",
+                    "purple_magic": "იისფერი ჯადოქრობა",
+                    "white": "თეთრი"
+                }
+            },
+            "polarity_control": {
+                "name": "პოლარობა",
+                "state": {
+                    "normal": "ნორმალური",
+                    "inverted": "ინვერსიული"
+                }
+            },
+            "vu_meter_level_control": {"name": "VU მეტრის საყრდენი დონე"},
+            "vu_display_mode_control": {
+                "name": "VU მეტრის ჩვენება",
+                "state": {
+                    "all_on": "ყველა ჩართულია",
+                    "normal_page": "ჩვეულებრივი გვერდი",
+                    "fft_page": "FFT გვერდი",
+                    "all_off": "ყველა გამორთულია"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "ეკრანის ჩაბნელების დაყოვნება",
+                "state": {
+                    "never": "არასოდეს",
+                    "10_seconds": "10 წამი",
+                    "30_seconds": "30 წამი",
+                    "60_seconds": "60 წამი"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "ეკრანის ჩაბნელების სტილი",
+                "state": {
+                    "show_input_only": "მხოლოდ შესასვლელის ჩვენება",
+                    "completely_off": "სრულად გამორთული"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "ყურსასმენის გაძლიერება",
+                "state": {
+                    "low": "დაბალი",
+                    "high": "მაღალი"
+                }
+            },
+            "step_control": {"name": "ხმის ბიჯის მართვა"},
+            "peq_index_control": {"name": "PEQ სლოტი"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "გამორთულია",
+                    "c_presets": "C წინასწარი პარამეტრები",
+                    "s_presets": "S წინასწარი პარამეტრები"
+                }
+            },
+            "convolution_control": {
+                "name": "Crossfeed-ის C წინასწარი პარამეტრი",
+                "state": {
+                    "c1": "C1: პატარა ოთახი",
+                    "c2": "C2: სტუდია"
+                }
+            },
+            "simple_control": {
+                "name": "Crossfeed-ის S წინასწარი პარამეტრი",
+                "state": {
+                    "s1": "S1: გაუმჯობესებული",
+                    "s2": "S2: bs2b-ის ნაგულისხმევი",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth აუდიო",
+                "state": {
+                    "off": "გამორთულია",
+                    "on": "ჩართულია",
+                    "bluetooth_input_only": "მხოლოდ Bluetooth შესასვლელზე"
+                }
+            },
+            "usb_mode_control": {"name": "USB რეჟიმი"},
+            "power_trigger_control": {
+                "name": "ჩართვის ტრიგერი",
+                "state": {
+                    "signal": "სიგნალი",
+                    "12v": "12V",
+                    "off": "გამორთულია"
+                }
+            },
+            "trigger_out_control": {
+                "name": "ტრიგერის გამოსასვლელი",
+                "state": {
+                    "follow_power": "კვების მიხედვით",
+                    "follow_line_out": "ხაზოვანი გამოსასვლელის მიხედვით"
+                }
+            },
+            "language_control": {
+                "name": "ეკრანის ენა",
+                "state": {
+                    "english": "ინგლისური",
+                    "simplified_chinese": "გამარტივებული ჩინური",
+                    "japanese": "იაპონური",
+                    "traditional_chinese": "ტრადიციული ჩინური"
+                }
+            },
+            "input_option_control": {
+                "name": "შესასვლელის გადართვა",
+                "state": {
+                    "auto_detect": "ავტომატური ამოცნობა",
+                    "manual_selection": "ხელით არჩევა"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF შესასვლელი"},
+            "remote_mute_control": {
+                "name": "დადუმება პულტით",
+                "state": {
+                    "device_mute": "მოწყობილობის დადუმება",
+                    "input_based": "შესასვლელის მიხედვით"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "მბრუნავი ღილაკის დაჭერის ფუნქცია",
+                "state": {
+                    "input_select": "შესასვლელის არჩევა",
+                    "output_select": "გამოსასვლელის არჩევა",
+                    "home": "მთავარი გვერდი",
+                    "brightness": "სიკაშკაშე",
+                    "dim_screen": "ეკრანის ჩაბნელება",
+                    "mute": "დადუმება",
+                    "peq": "PEQ",
+                    "power_trigger": "ჩართვის ტრიგერი",
+                    "pcm_filter": "PCM ფილტრი",
+                    "gain": "გაძლიერება",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "დაკვრა/პაუზა",
+                    "previous_track": "წინა ჩანაწერი"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "მბრუნავი ღილაკის ორმაგი დაჭერის ფუნქცია",
+                "state": {
+                    "input_select": "შესასვლელის არჩევა",
+                    "output_select": "გამოსასვლელის არჩევა",
+                    "home": "მთავარი გვერდი",
+                    "brightness": "სიკაშკაშე",
+                    "dim_screen": "ეკრანის ჩაბნელება",
+                    "mute": "დადუმება",
+                    "peq": "PEQ",
+                    "power_trigger": "ჩართვის ტრიგერი",
+                    "pcm_filter": "PCM ფილტრი",
+                    "gain": "გაძლიერება",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "დაკვრა/პაუზა",
+                    "previous_track": "წინა ჩანაწერი"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "პულტის A ღილაკის ფუნქცია",
+                "state": {
+                    "input_select": "შესასვლელის არჩევა",
+                    "output_select": "გამოსასვლელის არჩევა",
+                    "home": "მთავარი გვერდი",
+                    "brightness": "სიკაშკაშე",
+                    "dim_screen": "ეკრანის ჩაბნელება",
+                    "mute": "დადუმება",
+                    "peq": "PEQ",
+                    "power_trigger": "ჩართვის ტრიგერი",
+                    "pcm_filter": "PCM ფილტრი",
+                    "gain": "გაძლიერება",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "დაკვრა/პაუზა",
+                    "previous_track": "წინა ჩანაწერი"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "პულტის B ღილაკის ფუნქცია",
+                "state": {
+                    "input_select": "შესასვლელის არჩევა",
+                    "output_select": "გამოსასვლელის არჩევა",
+                    "home": "მთავარი გვერდი",
+                    "brightness": "სიკაშკაშე",
+                    "dim_screen": "ეკრანის ჩაბნელება",
+                    "mute": "დადუმება",
+                    "peq": "PEQ",
+                    "power_trigger": "ჩართვის ტრიგერი",
+                    "pcm_filter": "PCM ფილტრი",
+                    "gain": "გაძლიერება",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "დაკვრა/პაუზა",
+                    "previous_track": "წინა ჩანაწერი"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "ხმის მეხსიერების მართვა",
+                "state": {
+                    "follow_input": "შესასვლელის მიხედვით",
+                    "follow_output": "გამოსასვლელის მიხედვით",
+                    "disabled": "გამორთულია"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ მეხსიერება",
+                "state": {
+                    "follow_input": "შესასვლელის მიხედვით",
+                    "follow_output": "გამოსასვლელის მიხედვით",
+                    "disabled": "გამორთულია"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed-ის მეხსიერება",
+                "state": {
+                    "follow_input": "შესასვლელის მიხედვით",
+                    "follow_output": "გამოსასვლელის მიხედვით",
+                    "disabled": "გამორთულია"
+                }
+            },
+            "mode_control": {
+                "name": "ხაზოვანი გამოსასვლელის რეჟიმი",
+                "state": {
+                    "preamp": "წინასწარი გამაძლიერებელი",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "სტატუსის მიღება"},
+            "reconnect": {"name": "ხელახლა დაკავშირება"},
+            "scene_c1": {"name": "C1 სცენის გამოძახება"},
+            "scene_c2": {"name": "C2 სცენის გამოძახება"},
+            "button_a": {"name": "პულტის A ღილაკზე დაჭერა"},
+            "button_b": {"name": "პულტის B ღილაკზე დაჭერა"}
+        },
+        "binary_sensor": {
+            "power": {"name": "კვება"},
+            "mute": {"name": "დადუმება"}
+        },
+        "sensor": {
+            "volume": {"name": "ხმა"},
+            "headphone_gain": {
+                "name": "ყურსასმენის გაძლიერება",
+                "state": {
+                    "low": "დაბალი",
+                    "high": "მაღალი"
+                }
+            },
+            "volume_raw": {"name": "ხმა (დაუმუშავებელი)"},
+            "input": {"name": "შესასვლელი"},
+            "input_code_raw": {"name": "შესასვლელის კოდი (დაუმუშავებელი)"},
+            "output": {"name": "გამოსასვლელი"},
+            "output_code_raw": {"name": "გამოსასვლელის კოდი (დაუმუშავებელი)"},
+            "headphone_gain_code_raw": {"name": "ყურსასმენის გაძლიერების კოდი (დაუმუშავებელი)"},
+            "volume_step": {"name": "ხმის ბიჯი"},
+            "volume_memory": {
+                "name": "ხმის მეხსიერება",
+                "state": {
+                    "follow_input": "შესასვლელის მიხედვით",
+                    "follow_output": "გამოსასვლელის მიხედვით",
+                    "disabled": "გამორთულია"
+                }
+            },
+            "output_mode": {
+                "name": "გამოსასვლელის რეჟიმი",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "ჩართული შესასვლელები",
+                "state": {
+                    "none": "არცერთი"
+                }
+            },
+            "enabled_outputs": {
+                "name": "ჩართული გამოსასვლელები",
+                "state": {
+                    "none": "არცერთი"
+                }
+            },
+            "enabled_filters": {
+                "name": "ჩართული PCM ფილტრები",
+                "state": {
+                    "none": "არცერთი"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "ჩართული PEQ სლოტები",
+                "state": {
+                    "none": "არცერთი"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Crossfeed-ის ჩართული წინასწარი პარამეტრები",
+                "state": {
+                    "none": "არცერთი"
+                }
+            },
+            "sampling_rate": {"name": "დისკრეტიზაციის სიხშირე"},
+            "peq_boost": {"name": "PEQ მაქსიმალური აწევა"},
+            "control_state": {
+                "name": "მართვის მდგომარეობა",
+                "state": {
+                    "available": "ხელმისაწვდომია",
+                    "disabled": "გამორთულია პარამეტრებში",
+                    "no_connection": "კავშირი არ არის",
+                    "confirming": "დადასტურების მოლოდინში",
+                    "standby": "ლოდინის რეჟიმი",
+                    "unsupported_firmware": "გამოუცდელი პროგრამული უზრუნველყოფა",
+                    "unsupported_setting": "მხარდაუჭერელი პარამეტრი"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX-ის ჩართვა",
+                "state": {
+                    "off": "გამორთულია",
+                    "on": "ჩართულია"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth აუდიოს ჩართვა",
+                "state": {
+                    "off": "გამორთულია",
+                    "on": "ჩართულია",
+                    "bluetooth_input_only": "მხოლოდ Bluetooth შესასვლელზე"
+                }
+            },
+            "balance_raw": {"name": "ბალანსი (დაუმუშავებელი)"},
+            "brightness_type_raw": {
+                "name": "სიკაშკაშის ტიპი",
+                "state": {
+                    "low": "დაბალი",
+                    "medium": "საშუალო",
+                    "high": "მაღალი"
+                }
+            },
+            "bt_version_raw": {"name": "BT ვერსია (დაუმუშავებელი)"},
+            "convolution_raw": {
+                "name": "კონვოლუცია",
+                "state": {
+                    "c1": "C1: პატარა ოთახი",
+                    "c2": "C2: სტუდია"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Crossfeed-ის მეხსიერების რეჟიმი",
+                "state": {
+                    "follow_input": "შესასვლელის მიხედვით",
+                    "follow_output": "გამოსასვლელის მიხედვით",
+                    "disabled": "გამორთულია"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Crossfeed-ის ვარიანტები (დაუმუშავებელი)"},
+            "crossfeed_type_raw": {
+                "name": "Crossfeed-ის ტიპი",
+                "state": {
+                    "off": "გამორთულია",
+                    "c_presets": "C წინასწარი პარამეტრები",
+                    "s_presets": "S წინასწარი პარამეტრები"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "DC-ის აღმოჩენის მგრძნობელობა (დაუმუშავებელი)"},
+            "dim_screen_timeout_raw": {
+                "name": "ეკრანის ჩაბნელების დრო",
+                "state": {
+                    "never": "არასოდეს",
+                    "10_seconds": "10 წამი",
+                    "30_seconds": "30 წამი",
+                    "60_seconds": "60 წამი"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "ეკრანის ჩაბნელების ტიპი",
+                "state": {
+                    "show_input_only": "მხოლოდ შესასვლელის ჩვენება",
+                    "completely_off": "სრულად გამორთული"
+                }
+            },
+            "display_mode_raw": {
+                "name": "ეკრანის რეჟიმი",
+                "state": {
+                    "normal": "ჩვეულებრივი",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "ფილტრი",
+                "state": {
+                    "f_1": "F-1: მინიმალური ფაზა (ნაგულისხმევი)",
+                    "f_2": "F-2: წრფივი ფაზა, სწრაფი ჩამოვარდნა, apodizing",
+                    "f_3": "F-3: წრფივი ფაზა, სწრაფი ჩამოვარდნა",
+                    "f_4": "F-4: წრფივი ფაზა, სწრაფი ჩამოვარდნა, დაბალი პულსაცია",
+                    "f_5": "F-5: წრფივი ფაზა, ნელი ჩამოვარდნა",
+                    "f_6": "F-6: მინიმალური ფაზა, სწრაფი ჩამოვარდნა",
+                    "f_7": "F-7: მინიმალური ფაზა, ნელი ჩამოვარდნა",
+                    "f_8": "F-8: მინიმალური ფაზა, ნელი ჩამოვარდნა, დაბალი დისპერსია"
+                }
+            },
+            "input_option_raw": {
+                "name": "შესასვლელის ვარიანტი",
+                "state": {
+                    "auto_detect": "ავტომატური ამოცნობა",
+                    "manual_selection": "ხელით არჩევა"
+                }
+            },
+            "input_options_raw": {"name": "შესასვლელის ვარიანტები (დაუმუშავებელი)"},
+            "language_raw": {
+                "name": "ენა",
+                "state": {
+                    "english": "ინგლისური",
+                    "simplified_chinese": "გამარტივებული ჩინური",
+                    "japanese": "იაპონური",
+                    "traditional_chinese": "ტრადიციული ჩინური"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU ვერსია (დაუმუშავებელი)"},
+            "mode_raw": {"name": "რეჟიმი (დაუმუშავებელი)"},
+            "multifunction_double_key_raw": {
+                "name": "მრავალფუნქციური ღილაკის ორმაგი დაჭერა",
+                "state": {
+                    "input_select": "შესასვლელის არჩევა",
+                    "output_select": "გამოსასვლელის არჩევა",
+                    "home": "მთავარი გვერდი",
+                    "brightness": "სიკაშკაშე",
+                    "dim_screen": "ეკრანის ჩაბნელება",
+                    "mute": "დადუმება",
+                    "peq": "PEQ",
+                    "power_trigger": "ჩართვის ტრიგერი",
+                    "pcm_filter": "PCM ფილტრი",
+                    "gain": "გაძლიერება",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "დაკვრა/პაუზა",
+                    "previous_track": "წინა ჩანაწერი"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "მრავალფუნქციური ღილაკი",
+                "state": {
+                    "input_select": "შესასვლელის არჩევა",
+                    "output_select": "გამოსასვლელის არჩევა",
+                    "home": "მთავარი გვერდი",
+                    "brightness": "სიკაშკაშე",
+                    "dim_screen": "ეკრანის ჩაბნელება",
+                    "mute": "დადუმება",
+                    "peq": "PEQ",
+                    "power_trigger": "ჩართვის ტრიგერი",
+                    "pcm_filter": "PCM ფილტრი",
+                    "gain": "გაძლიერება",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "დაკვრა/პაუზა",
+                    "previous_track": "წინა ჩანაწერი"
+                }
+            },
+            "output_options_raw": {"name": "გამოსასვლელის ვარიანტები (დაუმუშავებელი)"},
+            "pcm_options_raw": {"name": "PCM ვარიანტები (დაუმუშავებელი)"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ მეხსიერების რეჟიმი",
+                "state": {
+                    "follow_input": "შესასვლელის მიხედვით",
+                    "follow_output": "გამოსასვლელის მიხედვით",
+                    "disabled": "გამორთულია"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ ვარიანტები (დაუმუშავებელი)"},
+            "polarity_raw": {
+                "name": "პოლარობა",
+                "state": {
+                    "normal": "ნორმალური",
+                    "inverted": "ინვერსიული"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "ჩართვის ტრიგერი",
+                "state": {
+                    "signal": "სიგნალი",
+                    "12v": "12V",
+                    "off": "გამორთულია"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "პულტის A კლავიშის ფუნქცია",
+                "state": {
+                    "input_select": "შესასვლელის არჩევა",
+                    "output_select": "გამოსასვლელის არჩევა",
+                    "home": "მთავარი გვერდი",
+                    "brightness": "სიკაშკაშე",
+                    "dim_screen": "ეკრანის ჩაბნელება",
+                    "mute": "დადუმება",
+                    "peq": "PEQ",
+                    "power_trigger": "ჩართვის ტრიგერი",
+                    "pcm_filter": "PCM ფილტრი",
+                    "gain": "გაძლიერება",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "დაკვრა/პაუზა",
+                    "previous_track": "წინა ჩანაწერი"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "პულტის B კლავიშის ფუნქცია",
+                "state": {
+                    "input_select": "შესასვლელის არჩევა",
+                    "output_select": "გამოსასვლელის არჩევა",
+                    "home": "მთავარი გვერდი",
+                    "brightness": "სიკაშკაშე",
+                    "dim_screen": "ეკრანის ჩაბნელება",
+                    "mute": "დადუმება",
+                    "peq": "PEQ",
+                    "power_trigger": "ჩართვის ტრიგერი",
+                    "pcm_filter": "PCM ფილტრი",
+                    "gain": "გაძლიერება",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "დაკვრა/პაუზა",
+                    "previous_track": "წინა ჩანაწერი"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "პულტის ჩართვა",
+                "state": {
+                    "off": "გამორთულია",
+                    "on": "ჩართულია"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "დადუმება პულტით",
+                "state": {
+                    "device_mute": "მოწყობილობის დადუმება",
+                    "input_based": "შესასვლელის მიხედვით"
+                }
+            },
+            "sampling_raw": {"name": "დისკრეტიზაცია (დაუმუშავებელი)"},
+            "simple_raw": {
+                "name": "მარტივი",
+                "state": {
+                    "s1": "S1: გაუმჯობესებული",
+                    "s2": "S2: bs2b-ის ნაგულისხმევი",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF-ის არჩევა"},
+            "step_raw": {"name": "ბიჯი (დაუმუშავებელი)"},
+            "theme_raw": {
+                "name": "თემა",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "ნარინჯისფერი",
+                    "peru": "Peru",
+                    "pea_green": "ბარდისფერი მწვანე",
+                    "dark_khaki": "მუქი ხაკისფერი",
+                    "rosy_brown": "ვარდისფერ-ყავისფერი",
+                    "blue": "ლურჯი",
+                    "purple_magic": "იისფერი ჯადოქრობა",
+                    "white": "თეთრი"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "გამომავალი ტრიგერი",
+                "state": {
+                    "follow_power": "კვების მიხედვით",
+                    "follow_line_out": "ხაზოვანი გამოსასვლელის მიხედვით"
+                }
+            },
+            "usb_mode_raw": {"name": "USB რეჟიმი"},
+            "volume_memory_mode_raw": {"name": "ხმის მეხსიერების რეჟიმი (დაუმუშავებელი)"},
+            "vu_display_mode_raw": {
+                "name": "VU ჩვენების რეჟიმი",
+                "state": {
+                    "all_on": "ყველა ჩართულია",
+                    "normal_page": "ჩვეულებრივი გვერდი",
+                    "fft_page": "FFT გვერდი",
+                    "all_off": "ყველა გამორთულია"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VU მეტრის დონე"},
+            "xmos_version_raw": {"name": "XMOS ვერსია (დაუმუშავებელი)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "მართვის სხვა მოქმედება აქტიურია ({code})"},
+        "active_request": {"message": "სტატუსის სხვა მოთხოვნა აქტიურია ({code})"},
+        "active_route_disabled": {"message": "აქტიური აუდიომარშრუტი გამორთულია: {field}"},
+        "active_transaction": {"message": "სხვა ტრანზაქცია აქტიურია ({code})"},
+        "also_cleanup_failed": {"message": "{error}; კავშირის დახურვა ვერ მოხერხდა (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "მართვის მახასიათებლები აკლია ან არ არის ცალსახა ({code})"},
+        "authorisation_ended": {"message": "მართვის ავტორიზაცია დასრულდა ({code})"},
+        "balance_step": {"message": "გამოიყენეთ მნიშვნელობები ნახევარი დეციბელის ბიჯით, -9,5-დან 9,5-მდე"},
+        "button_changed": {"message": "ამ ღილაკის ფუნქცია შეიცვალა"},
+        "c_presets_inactive": {"message": "C წინასწარი პარამეტრები არ არის აქტიური"},
+        "characteristic_properties": {"message": "მახასიათებლის მხარდაუჭერელი თვისებები ({code})"},
+        "choice_in_use": {"message": "მიმდინარე ვარიანტის გამორთვა შეუძლებელია; ჯერ შეცვალეთ ის"},
+        "choice_in_use_unknown": {"message": "მიმდინარე ვარიანტი უცნობია, ამიტომ ვერც ერთი ვერ გამოირთვება"},
+        "cleanup_failed": {"message": "კავშირის დახურვა ვერ მოხერხდა ({code})"},
+        "configure_both_limits": {"message": "დააყენეთ ორივე გამოსასვლელის ხმის ზღვარი"},
+        "configure_high_gain_limit": {"message": "დააყენეთ აქტიური გამოსასვლელის ხმის ზღვარი მაღალი გაძლიერებისთვის"},
+        "configure_limit": {"message": "დააყენეთ აქტიური გამოსასვლელის ხმის ზღვარი"},
+        "configure_output_limit": {"message": "დააყენეთ ხმის ზღვარი გამოსასვლელისთვის {output}"},
+        "control_busy": {"message": "მოწყობილობის მართვა მიუწვდომელია ან დაკავებულია"},
+        "control_cancelled": {"message": "მართვის მოთხოვნა გაუქმდა"},
+        "control_expired": {"message": "მოწყობილობის მართვის მოთხოვნას ვადა გაუვიდა"},
+        "control_in_progress": {"message": "მოწყობილობის მართვის სხვა მოთხოვნა სრულდება"},
+        "control_unavailable": {"message": "მოწყობილობის მართვა მიუწვდომელია"},
+        "dac_action": {"message": "ეს მოქმედება ფიქსირებულ DAC რეჟიმში შემოწმებული არ არის"},
+        "dac_configuration": {"message": "ფიქსირებული DAC რეჟიმის მართვის მხარდაუჭერელი კონფიგურაცია"},
+        "dac_input_change": {"message": "შესასვლელის შეუმოწმებელი ცვლილება DAC რეჟიმში"},
+        "dac_limits": {"message": "DAC რეჟიმს სჭირდება 0 dB ზღვარი ხაზოვან გამოსასვლელებზე და ცენტრირებული ბალანსი"},
+        "dac_output": {"message": "ფიქსირებული DAC რეჟიმის მხარდაუჭერელი გამოსასვლელი"},
+        "dac_output_change": {"message": "გამოსასვლელის შეუმოწმებელი ცვლილება DAC რეჟიმში"},
+        "dac_requirements": {"message": "DAC რეჟიმს სჭირდება USB ან OPT შესასვლელი, ბალანსური ხაზოვანი გამოსასვლელი, დაბალი გაძლიერება, 0,5 dB ბიჯი და გამორთული ხმის მეხსიერება"},
+        "dac_setting": {"message": "ამ პარამეტრის შეცვლა ფიქსირებულ DAC რეჟიმში შემოწმებული არ არის"},
+        "dac_volume": {"message": "ფიქსირებულ DAC გამოსასვლელს არ აქვს ხმის მართვა"},
+        "device_changed": {"message": "მოწყობილობის მდგომარეობა მოთხოვნის შემდეგ შეიცვალა"},
+        "device_disconnected": {"message": "მოწყობილობა გაითიშა ({code})"},
+        "device_unavailable": {"message": "მოწყობილობა მიუწვდომელია ({code})"},
+        "dropped": {"message": "არ გაიგზავნა, რადგან მის წინა ცვლილება ვერ შესრულდა"},
+        "enabled_choices_unknown": {"message": "ჩართული ვარიანტები უცნობია"},
+        "entry_stopping": {"message": "მოწყობილობის ჩანაწერი ჩერდება"},
+        "expired_before_sending": {"message": "მოთხოვნას გაგზავნამდე გაუვიდა ვადა, რადგან დაკავშირებას ძალიან დიდი დრო დასჭირდა. არაფერი შეცვლილა"},
+        "high_gain_routing": {"message": "აუდიომარშრუტის შეცვლა მაღალი გაძლიერებით და ხმის მეხსიერებით შემოწმებული არ არის"},
+        "inconsistent_identity": {"message": "დაკონფიგურირებული მოწყობილობის იდენტობა წინააღმდეგობრივია"},
+        "input_after_dac": {"message": "DAC რეჟიმის შემდეგ შესასვლელის ავტომატურმა ცვლილებამ შეიძლება უფრო მაღალი ხმა აღადგინოს"},
+        "input_volume_memory": {"message": "ხმის მეხსიერება შესასვლელს მიჰყვება, მოწყობილობა კი შესასვლელებს ავტომატურად ცვლის, რამაც შეიძლება უფრო მაღალი ხმა აღადგინოს"},
+        "invalid_response": {"message": "მოწყობილობის არასწორი პასუხი ({code})"},
+        "invalid_volume": {"message": "ხმის არასწორი მნიშვნელობა"},
+        "keeps_mute": {"message": "მოთხოვნილია დადუმება"},
+        "last_choice": {"message": "{entity_id}: მინიმუმ ერთი ვარიანტი ჩართული უნდა დარჩეს"},
+        "limit_exceeded": {"message": "მოთხოვნილი ხმა აღემატება დაყენებულ მაქსიმუმს"},
+        "loud_change": {"message": "ამ ცვლილებამ შეიძლება უფრო მაღალი ხმა აღადგინოს: ჯერ დაადუმეთ მოწყობილობა, ან ინტეგრაციის პარამეტრებში შეცვალეთ, როდის არის დაშვებული ცვლილებები, რომლებმაც შეიძლება უფრო მაღალი ხმა აღადგინოს"},
+        "maybe_still_muted": {"message": "მოწყობილობა შეიძლება ჯერ კიდევ დადუმებული იყოს: {error}"},
+        "missing_address": {"message": "დაკონფიგურირებული მოწყობილობის მისამართი აკლია"},
+        "missing_service": {"message": "მართვის სერვისი აკლია ({code})"},
+        "monitoring_failed": {"message": "მუდმივი მონიტორინგი ვერ შესრულდა ({code})"},
+        "mute_blocks_volume": {"message": "მოთხოვნილია დადუმება, ამიტომ ხმის შეცვლა შეუძლებელია"},
+        "mute_or_standby_requested": {"message": "მოთხოვნილია დადუმება ან ლოდინის რეჟიმი ({code})"},
+        "mute_requested": {"message": "მოთხოვნილია დადუმება, ამიტომ ეს ცვლილება არ გაიგზავნა"},
+        "muted_routing": {"message": "აუდიომარშრუტის შეცვლა დადუმებულ მდგომარეობაში ამ კონფიგურაციისთვის შემოწმებული არ არის"},
+        "muted_wake": {"message": "ლოდინის რეჟიმიდან ჩართვა დადუმებულ მდგომარეობაში ამ კონფიგურაციისთვის შემოწმებული არ არის"},
+        "no_choices": {"message": "{entity_id}: ჩასართავი ვარიანტები არ არის; აირჩიეთ ჩართული შესასვლელების, გამოსასვლელების, PCM ფილტრების, PEQ სლოტების ან crossfeed-ის წინასწარი პარამეტრების ერთ-ერთი სენსორი"},
+        "no_session": {"message": "მზა სესია არ არის ({code})"},
+        "operation_cancelled": {"message": "Bluetooth ოპერაცია გაუქმდა ({code})"},
+        "previous_cleanup_failed": {"message": "წინა კავშირის დახურვა ვერ მოხერხდა ({code})"},
+        "reconciliation_pending": {"message": "მდგომარეობის შეჯერება მოლოდინშია ({code})"},
+        "response_timeout": {"message": "მოწყობილობის პასუხის ლოდინის დრო ამოიწურა ({code})"},
+        "retrieval_active": {"message": "სტატუსის მიღება ჯერ კიდევ აქტიურია ({code})"},
+        "route_disabled": {"message": "მოთხოვნილი აუდიომარშრუტი გამორთულია"},
+        "route_volume_memory": {"message": "დანიშნულების ხმა ან გაძლიერება შეიძლება მეხსიერებიდან აღდგეს"},
+        "s_presets_inactive": {"message": "S წინასწარი პარამეტრები არ არის აქტიური"},
+        "safety_status_expired": {"message": "მართვის უსაფრთხოების სტატუსს ვადა გაუვიდა ({code})"},
+        "session_changed": {"message": "სესია შეიცვალა ({code})"},
+        "session_ended": {"message": "Bluetooth სესია დასრულდა ({code})"},
+        "session_lost": {"message": "საწყისი სესია დაიკარგა ({code})"},
+        "setting_under_mute": {"message": "ამ პარამეტრის შეცვლა დადუმებულ მდგომარეობაში შემოწმებული არ არის"},
+        "standby_requested": {"message": "არ გაიგზავნა, რადგან მოთხოვნილია ლოდინის რეჟიმი"},
+        "status_deadline": {"message": "საწყისი სტატუსის მიღების ვადა გადაცილებულია ({code})"},
+        "status_retrieval_active": {"message": "სტატუსის მიღება ჯერ კიდევ აქტიურია"},
+        "stays_muted": {"message": "მოწყობილობა დადუმებული რჩება: {error}"},
+        "too_many_waiting": {"message": "ძალიან ბევრი ცვლილება ელოდება"},
+        "transaction_failed": {"message": "Bluetooth ტრანზაქცია ვერ შესრულდა ({code})"},
+        "transition_not_confirmed": {"message": "კვების მდგომარეობის ცვლილება არ დადასტურდა ({code})"},
+        "unexpected_model": {"message": "მოწყობილობის მოულოდნელი მოდელი ({code})"},
+        "unexpected_setting": {"message": "მართვის მოულოდნელი პარამეტრი: {field} (მოსალოდნელი {expected}, მიღებული {reported})"},
+        "unknown_button_function": {"message": "ამ ღილაკის ფუნქცია უცნობია"},
+        "unknown_choice": {"message": "{entity_id}: ვარიანტი {unknown} არ არსებობს; გამოიყენეთ {choices}"},
+        "unknown_level": {"message": "მისაღები დონე უცნობია"},
+        "unknown_option": {"message": "{entity_id}: არჩევანი {option} არ არსებობს"},
+        "unknown_routes": {"message": "აუდიომარშრუტის ჩართული ვარიანტები უცნობია"},
+        "unknown_setting": {"message": "მიმდინარე პარამეტრი უცნობია"},
+        "unknown_volume": {"message": "ხმა ან ხმის ბიჯი უცნობია"},
+        "unknown_volume_step": {"message": "ხმის ბიჯი უცნობია"},
+        "unsupported_request": {"message": "მხარდაუჭერელი ბრძანება ან მნიშვნელობა"},
+        "unsupported_setting": {"message": "მართვის მხარდაუჭერელი პარამეტრი: {field}"},
+        "verification_failed": {"message": "მართვის შემოწმება ვერ მოხერხდა ({code})"},
+        "volume_between_steps": {"message": "მიმდინარე ხმა ორ 1 dB ბიჯს შორისაა; ჯერ დაარეგულირეთ ის"},
+        "volume_expired": {"message": "ხმის მოთხოვნას ვადა გაუვიდა"},
+        "volume_invalidated": {"message": "ხმის მოთხოვნა აღარ არის ძალაში"},
+        "volume_not_numeric": {"message": "ხმა რიცხვი უნდა იყოს"},
+        "volume_outside_step": {"message": "ხმა 1 dB ბიჯის დიაპაზონს გარეთაა"},
+        "volume_range": {"message": "გამოიყენეთ მნიშვნელობები ნახევარი დეციბელის ბიჯით, -99-დან 0-მდე"},
+        "volume_step_mismatch": {"message": "სამიზნე მნიშვნელობა არ შეესაბამება მოწყობილობის ხმის ბიჯს"},
+        "volume_under_mute": {"message": "ხმის რეგულირებამ დადუმებულ მდგომარეობაში შეიძლება მოწყობილობას დადუმება მოუხსნას"},
+        "volume_unmeasured": {"message": "ხმა გაზომილ დიაპაზონს გარეთაა"},
+        "write_capacity": {"message": "ჩაწერის არასაკმარისი მოცულობა ({code})"},
+        "wrong_device": {"message": "დაკავშირებული მოწყობილობა არ შეესაბამება არჩეულს ({code})"}
+    }
+}

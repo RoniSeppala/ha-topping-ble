@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Επιβεβαίωση του TOPPING DX5 II",
+                "description": "Να προστεθεί το DX5 II με διεύθυνση Bluetooth {address}; Κλείστε πρώτα την εφαρμογή TOPPING. Το Home Assistant διαβάζει μόνο την κατάσταση της συσκευής, μέχρι να ενεργοποιήσετε τον χειρισμό συσκευής στις επιλογές."
+            },
+            "user": {
+                "title": "Επιλέξτε ένα TOPPING DX5 II",
+                "description": "Κλείστε πρώτα την εφαρμογή TOPPING. Το Home Assistant διαβάζει μόνο την κατάσταση της συσκευής, μέχρι να ενεργοποιήσετε τον χειρισμό συσκευής στις επιλογές.",
+                "data": {
+                    "address": "Συσκευή"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Η συσκευή ελέγχεται ήδη. Περιμένετε λίγο και δοκιμάστε ξανά.",
+            "device_unavailable": "Η συσκευή δεν είναι διαθέσιμη. Βεβαιωθείτε ότι είναι ενεργοποιημένη και εντός εμβέλειας ενός διαμεσολαβητή ή προσαρμογέα Bluetooth.",
+            "incompatible_device": "Αυτή η συσκευή δεν απαντά όπως ένα DX5 II ή η σύνδεση Bluetooth δεν υποστηρίζει τα μηνύματα που χρειάζεται. Το αρχείο καταγραφής εντοπισμού σφαλμάτων έχει τις λεπτομέρειες.",
+            "cannot_connect": "Δεν ήταν δυνατή η σύνδεση ή η σύνδεση χάθηκε. Βεβαιωθείτε ότι η συσκευή είναι ενεργοποιημένη και εντός εμβέλειας, ότι η εφαρμογή TOPPING είναι κλειστή και ότι ο διαμεσολαβητής Bluetooth έχει μια ελεύθερη σύνδεση. Μετά δοκιμάστε ξανά.",
+            "response_timeout": "Η συσκευή δεν απάντησε εγκαίρως. Αν είχε μείνει χωρίς ρεύμα, συνδεθείτε σε αυτήν μία φορά με την εφαρμογή TOPPING. Μετά κλείστε την εφαρμογή, βεβαιωθείτε ότι η συσκευή είναι εντός εμβέλειας και δοκιμάστε ξανά.",
+            "unsupported_fragmentation": "Η συσκευή έστειλε μια απάντηση που αυτή η ενσωμάτωση δεν καταλαβαίνει. Αν συμβεί ξανά, αναφέρετέ το μαζί με ένα αρχείο καταγραφής εντοπισμού σφαλμάτων.",
+            "invalid_response": "Η συσκευή έστειλε μη έγκυρη κατάσταση. Δοκιμάστε ξανά. Αν συμβεί ξανά, αναφέρετέ το μαζί με ένα αρχείο καταγραφής εντοπισμού σφαλμάτων.",
+            "cleanup_failed": "Δεν ήταν δυνατό το κλείσιμο της σύνδεσης Bluetooth. Περιμένετε ένα λεπτό και δοκιμάστε ξανά. Αν αυτό δεν βοηθήσει, επανεκκινήστε τον διαμεσολαβητή Bluetooth."
+        },
+        "abort": {
+            "no_adapters": "Δεν υπάρχει διαθέσιμος προσαρμογέας Bluetooth που να υποστηρίζει ενεργές συνδέσεις.",
+            "no_devices": "Δεν βρέθηκε DX5 II. Βεβαιωθείτε ότι είναι ενεργοποιημένο και εντός εμβέλειας και ότι η εφαρμογή TOPPING είναι κλειστή.",
+            "already_configured": "Αυτή η συσκευή έχει ήδη διαμορφωθεί.",
+            "incompatible_device": "Η συσκευή δεν είναι DX5 II.",
+            "no_connectable_path": "Κανένας διαμεσολαβητής ή προσαρμογέας Bluetooth εντός εμβέλειας δεν μπορεί να συνδεθεί σε αυτήν τη συσκευή."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Ρυθμίσεις",
+                "description": "Τα όρια έντασης ισχύουν μόνο για αλλαγές που γίνονται από το Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "Παρακολούθηση ενεργή",
+                    "connection_mode": "Λειτουργία σύνδεσης",
+                    "polling_mode": "Διάστημα λήψης",
+                    "control_enabled": "Χειρισμός συσκευής",
+                    "loud_changes": "Να επιτρέπονται αλλαγές που μπορεί να ανακαλέσουν πιο δυνατή στάθμη",
+                    "max_volume_hpa_se": "Μέγιστη ένταση HPA SE (dB)",
+                    "max_volume_hpa_bal": "Μέγιστη ένταση HPA BAL (dB)",
+                    "max_volume_lo_se": "Μέγιστη ένταση LO SE (dB)",
+                    "max_volume_lo_bal": "Μέγιστη ένταση LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Μέγιστη ένταση HPA SE, υψηλή απολαβή (dB)",
+                    "max_volume_hpa_bal_high": "Μέγιστη ένταση HPA BAL, υψηλή απολαβή (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Οι σκηνές, η μνήμη έντασης, η λειτουργία εξόδου γραμμής και οι αλλαγές εισόδου ή εξόδου με μνήμη έντασης μπορεί να ανακαλέσουν στάθμη πολύ πιο δυνατή από την τωρινή, για παράδειγμα -12,5 dB αντί για -90 dB. Εντός των ορίων, η συσκευή είναι σε σίγαση κατά την αλλαγή και παραμένει σε σίγαση αν η νέα στάθμη είναι πάνω από το μέγιστο που έχετε ορίσει. Χωρίς προστασία, η νέα στάθμη ακούγεται αμέσως."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Εισαγάγετε μια τιμή από -99 έως 0 dB σε βήματα του 0,5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Νέα σύνδεση κάθε φορά",
+                "persistent": "Μόνιμη σύνδεση"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 δευτερόλεπτα",
+                "30_seconds": "30 δευτερόλεπτα",
+                "60_seconds": "60 δευτερόλεπτα"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Μόνο σε σίγαση",
+                "limits": "Οποτεδήποτε, εντός των ορίων έντασης",
+                "any": "Οποτεδήποτε, χωρίς προστασία"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Ορισμός ενεργών επιλογών",
+            "description": "Ορίζει ποιες εισόδους, εξόδους, φίλτρα PCM, θέσεις PEQ ή προρυθμίσεις crossfeed προσφέρει το DX5 II. Στοχεύστε έναν από τους αισθητήρες του για ενεργές επιλογές. Χρειάζεται τον χειρισμό συσκευής, και η επιλογή που χρησιμοποιείται πρέπει να παραμείνει ενεργή.",
+            "fields": {
+                "choices": {
+                    "name": "Επιλογές",
+                    "description": "Όλες οι επιλογές που θα είναι ενεργές. Κάθε άλλη επιλογή του στοχευμένου αισθητήρα απενεργοποιείται. Χρησιμοποιήστε μόνο επιλογές αυτού του αισθητήρα, που αναφέρονται στο χαρακτηριστικό του choices."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Χειρισμός σίγασης"},
+            "power_control": {"name": "Χειρισμός τροφοδοσίας"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Τηλεχειριστήριο"},
+            "input_options_control": {"name": "Ενεργή είσοδος {choice}"},
+            "output_options_control": {"name": "Ενεργή έξοδος {choice}"},
+            "pcm_options_control": {"name": "Ενεργό φίλτρο PCM {choice}"},
+            "peq_options_control": {"name": "Ενεργή θέση PEQ {choice}"},
+            "crossfeed_options_control": {"name": "Ενεργή προρύθμιση crossfeed {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Χειρισμός έντασης"},
+            "balance_control": {"name": "Ισορροπία"}
+        },
+        "select": {
+            "input_control": {"name": "Χειρισμός εισόδου"},
+            "output_control": {"name": "Χειρισμός εξόδου"},
+            "brightness_type_control": {
+                "name": "Φωτεινότητα οθόνης",
+                "state": {
+                    "low": "Χαμηλή",
+                    "medium": "Μέτρια",
+                    "high": "Υψηλή"
+                }
+            },
+            "filter_control": {
+                "name": "Φίλτρο PCM",
+                "state": {
+                    "f_1": "F-1: Ελάχιστη φάση (προεπιλογή)",
+                    "f_2": "F-2: Γραμμική φάση, γρήγορη αποκοπή, apodizing",
+                    "f_3": "F-3: Γραμμική φάση, γρήγορη αποκοπή",
+                    "f_4": "F-4: Γραμμική φάση, γρήγορη αποκοπή, χαμηλή κυμάτωση",
+                    "f_5": "F-5: Γραμμική φάση, αργή αποκοπή",
+                    "f_6": "F-6: Ελάχιστη φάση, γρήγορη αποκοπή",
+                    "f_7": "F-7: Ελάχιστη φάση, αργή αποκοπή",
+                    "f_8": "F-8: Ελάχιστη φάση, αργή αποκοπή, χαμηλή διασπορά"
+                }
+            },
+            "display_mode_control": {
+                "name": "Λειτουργία οθόνης",
+                "state": {
+                    "normal": "Κανονική",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Θέμα οθόνης",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Πορτοκαλί",
+                    "peru": "Peru",
+                    "pea_green": "Πράσινο του μπιζελιού",
+                    "dark_khaki": "Σκούρο χακί",
+                    "rosy_brown": "Ροδοκάστανο",
+                    "blue": "Μπλε",
+                    "purple_magic": "Μοβ μαγεία",
+                    "white": "Λευκό"
+                }
+            },
+            "polarity_control": {
+                "name": "Πολικότητα",
+                "state": {
+                    "normal": "Κανονική",
+                    "inverted": "Ανεστραμμένη"
+                }
+            },
+            "vu_meter_level_control": {"name": "Στάθμη αναφοράς μετρητή VU"},
+            "vu_display_mode_control": {
+                "name": "Εμφάνιση μετρητή VU",
+                "state": {
+                    "all_on": "Όλα ενεργά",
+                    "normal_page": "Κανονική σελίδα",
+                    "fft_page": "Σελίδα FFT",
+                    "all_off": "Όλα ανενεργά"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Καθυστέρηση χαμηλώματος οθόνης",
+                "state": {
+                    "never": "Ποτέ",
+                    "10_seconds": "10 δευτερόλεπτα",
+                    "30_seconds": "30 δευτερόλεπτα",
+                    "60_seconds": "60 δευτερόλεπτα"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Στυλ χαμηλώματος οθόνης",
+                "state": {
+                    "show_input_only": "Εμφάνιση μόνο της εισόδου",
+                    "completely_off": "Εντελώς σβηστή"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Απολαβή ακουστικών",
+                "state": {
+                    "low": "Χαμηλή",
+                    "high": "Υψηλή"
+                }
+            },
+            "step_control": {"name": "Χειρισμός βήματος έντασης"},
+            "peq_index_control": {"name": "Θέση PEQ"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Ανενεργό",
+                    "c_presets": "Προρυθμίσεις C",
+                    "s_presets": "Προρυθμίσεις S"
+                }
+            },
+            "convolution_control": {
+                "name": "Προρύθμιση crossfeed C",
+                "state": {
+                    "c1": "C1: Μικρό δωμάτιο",
+                    "c2": "C2: Στούντιο"
+                }
+            },
+            "simple_control": {
+                "name": "Προρύθμιση crossfeed S",
+                "state": {
+                    "s1": "S1: Βελτιωμένη",
+                    "s2": "S2: Προεπιλογή bs2b",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Ήχος Bluetooth",
+                "state": {
+                    "off": "Ανενεργό",
+                    "on": "Ενεργό",
+                    "bluetooth_input_only": "Μόνο στην είσοδο Bluetooth"
+                }
+            },
+            "usb_mode_control": {"name": "Λειτουργία USB"},
+            "power_trigger_control": {
+                "name": "Έναυσμα τροφοδοσίας",
+                "state": {
+                    "signal": "Σήμα",
+                    "12v": "12V",
+                    "off": "Ανενεργό"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Έξοδος εναύσματος",
+                "state": {
+                    "follow_power": "Ακολουθεί την τροφοδοσία",
+                    "follow_line_out": "Ακολουθεί την έξοδο γραμμής"
+                }
+            },
+            "language_control": {
+                "name": "Γλώσσα οθόνης",
+                "state": {
+                    "english": "Αγγλικά",
+                    "simplified_chinese": "Απλοποιημένα κινεζικά",
+                    "japanese": "Ιαπωνικά",
+                    "traditional_chinese": "Παραδοσιακά κινεζικά"
+                }
+            },
+            "input_option_control": {
+                "name": "Εναλλαγή εισόδου",
+                "state": {
+                    "auto_detect": "Αυτόματος εντοπισμός",
+                    "manual_selection": "Χειροκίνητη επιλογή"
+                }
+            },
+            "spdif_select_control": {"name": "Είσοδος S/PDIF"},
+            "remote_mute_control": {
+                "name": "Σίγαση από το τηλεχειριστήριο",
+                "state": {
+                    "device_mute": "Σίγαση συσκευής",
+                    "input_based": "Ανά είσοδο"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Λειτουργία πατήματος περιστροφικού κουμπιού",
+                "state": {
+                    "input_select": "Επιλογή εισόδου",
+                    "output_select": "Επιλογή εξόδου",
+                    "home": "Αρχική σελίδα",
+                    "brightness": "Φωτεινότητα",
+                    "dim_screen": "Χαμήλωμα οθόνης",
+                    "mute": "Σίγαση",
+                    "peq": "PEQ",
+                    "power_trigger": "Έναυσμα τροφοδοσίας",
+                    "pcm_filter": "Φίλτρο PCM",
+                    "gain": "Απολαβή",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Αναπαραγωγή/παύση",
+                    "previous_track": "Προηγούμενο κομμάτι"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Λειτουργία διπλού πατήματος περιστροφικού κουμπιού",
+                "state": {
+                    "input_select": "Επιλογή εισόδου",
+                    "output_select": "Επιλογή εξόδου",
+                    "home": "Αρχική σελίδα",
+                    "brightness": "Φωτεινότητα",
+                    "dim_screen": "Χαμήλωμα οθόνης",
+                    "mute": "Σίγαση",
+                    "peq": "PEQ",
+                    "power_trigger": "Έναυσμα τροφοδοσίας",
+                    "pcm_filter": "Φίλτρο PCM",
+                    "gain": "Απολαβή",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Αναπαραγωγή/παύση",
+                    "previous_track": "Προηγούμενο κομμάτι"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Λειτουργία κουμπιού A τηλεχειριστηρίου",
+                "state": {
+                    "input_select": "Επιλογή εισόδου",
+                    "output_select": "Επιλογή εξόδου",
+                    "home": "Αρχική σελίδα",
+                    "brightness": "Φωτεινότητα",
+                    "dim_screen": "Χαμήλωμα οθόνης",
+                    "mute": "Σίγαση",
+                    "peq": "PEQ",
+                    "power_trigger": "Έναυσμα τροφοδοσίας",
+                    "pcm_filter": "Φίλτρο PCM",
+                    "gain": "Απολαβή",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Αναπαραγωγή/παύση",
+                    "previous_track": "Προηγούμενο κομμάτι"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Λειτουργία κουμπιού B τηλεχειριστηρίου",
+                "state": {
+                    "input_select": "Επιλογή εισόδου",
+                    "output_select": "Επιλογή εξόδου",
+                    "home": "Αρχική σελίδα",
+                    "brightness": "Φωτεινότητα",
+                    "dim_screen": "Χαμήλωμα οθόνης",
+                    "mute": "Σίγαση",
+                    "peq": "PEQ",
+                    "power_trigger": "Έναυσμα τροφοδοσίας",
+                    "pcm_filter": "Φίλτρο PCM",
+                    "gain": "Απολαβή",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Αναπαραγωγή/παύση",
+                    "previous_track": "Προηγούμενο κομμάτι"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Χειρισμός μνήμης έντασης",
+                "state": {
+                    "follow_input": "Ακολουθεί την είσοδο",
+                    "follow_output": "Ακολουθεί την έξοδο",
+                    "disabled": "Απενεργοποιημένη"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "Μνήμη PEQ",
+                "state": {
+                    "follow_input": "Ακολουθεί την είσοδο",
+                    "follow_output": "Ακολουθεί την έξοδο",
+                    "disabled": "Απενεργοποιημένη"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Μνήμη crossfeed",
+                "state": {
+                    "follow_input": "Ακολουθεί την είσοδο",
+                    "follow_output": "Ακολουθεί την έξοδο",
+                    "disabled": "Απενεργοποιημένη"
+                }
+            },
+            "mode_control": {
+                "name": "Λειτουργία εξόδου γραμμής",
+                "state": {
+                    "preamp": "Προενισχυτής",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Λήψη κατάστασης"},
+            "reconnect": {"name": "Επανασύνδεση"},
+            "scene_c1": {"name": "Ανάκληση σκηνής C1"},
+            "scene_c2": {"name": "Ανάκληση σκηνής C2"},
+            "button_a": {"name": "Πάτημα κουμπιού A τηλεχειριστηρίου"},
+            "button_b": {"name": "Πάτημα κουμπιού B τηλεχειριστηρίου"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Τροφοδοσία"},
+            "mute": {"name": "Σίγαση"}
+        },
+        "sensor": {
+            "volume": {"name": "Ένταση"},
+            "headphone_gain": {
+                "name": "Απολαβή ακουστικών",
+                "state": {
+                    "low": "Χαμηλή",
+                    "high": "Υψηλή"
+                }
+            },
+            "volume_raw": {"name": "Ένταση (ανεπεξέργαστη τιμή)"},
+            "input": {"name": "Είσοδος"},
+            "input_code_raw": {"name": "Κωδικός εισόδου (ανεπεξέργαστη τιμή)"},
+            "output": {"name": "Έξοδος"},
+            "output_code_raw": {"name": "Κωδικός εξόδου (ανεπεξέργαστη τιμή)"},
+            "headphone_gain_code_raw": {"name": "Κωδικός απολαβής ακουστικών (ανεπεξέργαστη τιμή)"},
+            "volume_step": {"name": "Βήμα έντασης"},
+            "volume_memory": {
+                "name": "Μνήμη έντασης",
+                "state": {
+                    "follow_input": "Ακολουθεί την είσοδο",
+                    "follow_output": "Ακολουθεί την έξοδο",
+                    "disabled": "Απενεργοποιημένη"
+                }
+            },
+            "output_mode": {
+                "name": "Λειτουργία εξόδου",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Ενεργές είσοδοι",
+                "state": {
+                    "none": "Κανένα"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Ενεργές έξοδοι",
+                "state": {
+                    "none": "Κανένα"
+                }
+            },
+            "enabled_filters": {
+                "name": "Ενεργά φίλτρα PCM",
+                "state": {
+                    "none": "Κανένα"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Ενεργές θέσεις PEQ",
+                "state": {
+                    "none": "Κανένα"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Ενεργές προρυθμίσεις crossfeed",
+                "state": {
+                    "none": "Κανένα"
+                }
+            },
+            "sampling_rate": {"name": "Ρυθμός δειγματοληψίας"},
+            "peq_boost": {"name": "Μέγιστη ενίσχυση PEQ"},
+            "control_state": {
+                "name": "Κατάσταση χειρισμού",
+                "state": {
+                    "available": "Διαθέσιμος",
+                    "disabled": "Απενεργοποιημένος στις επιλογές",
+                    "no_connection": "Χωρίς σύνδεση",
+                    "confirming": "Αναμονή για επιβεβαίωση",
+                    "standby": "Σε αναμονή",
+                    "unsupported_firmware": "Μη δοκιμασμένο υλικολογισμικό",
+                    "unsupported_setting": "Μη υποστηριζόμενη ρύθμιση"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "Ενεργοποίηση aptX",
+                "state": {
+                    "off": "Ανενεργό",
+                    "on": "Ενεργό"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Ενεργοποίηση ήχου Bluetooth",
+                "state": {
+                    "off": "Ανενεργό",
+                    "on": "Ενεργό",
+                    "bluetooth_input_only": "Μόνο στην είσοδο Bluetooth"
+                }
+            },
+            "balance_raw": {"name": "Ισορροπία (ανεπεξέργαστη τιμή)"},
+            "brightness_type_raw": {
+                "name": "Τύπος φωτεινότητας",
+                "state": {
+                    "low": "Χαμηλή",
+                    "medium": "Μέτρια",
+                    "high": "Υψηλή"
+                }
+            },
+            "bt_version_raw": {"name": "Έκδοση BT (ανεπεξέργαστη τιμή)"},
+            "convolution_raw": {
+                "name": "Συνέλιξη",
+                "state": {
+                    "c1": "C1: Μικρό δωμάτιο",
+                    "c2": "C2: Στούντιο"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Λειτουργία μνήμης crossfeed",
+                "state": {
+                    "follow_input": "Ακολουθεί την είσοδο",
+                    "follow_output": "Ακολουθεί την έξοδο",
+                    "disabled": "Απενεργοποιημένη"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Επιλογές crossfeed (ανεπεξέργαστη τιμή)"},
+            "crossfeed_type_raw": {
+                "name": "Τύπος crossfeed",
+                "state": {
+                    "off": "Ανενεργό",
+                    "c_presets": "Προρυθμίσεις C",
+                    "s_presets": "Προρυθμίσεις S"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Ευαισθησία ανίχνευσης DC (ανεπεξέργαστη τιμή)"},
+            "dim_screen_timeout_raw": {
+                "name": "Χρονικό όριο χαμηλώματος οθόνης",
+                "state": {
+                    "never": "Ποτέ",
+                    "10_seconds": "10 δευτερόλεπτα",
+                    "30_seconds": "30 δευτερόλεπτα",
+                    "60_seconds": "60 δευτερόλεπτα"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Τύπος χαμηλώματος οθόνης",
+                "state": {
+                    "show_input_only": "Εμφάνιση μόνο της εισόδου",
+                    "completely_off": "Εντελώς σβηστή"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Λειτουργία οθόνης",
+                "state": {
+                    "normal": "Κανονική",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Φίλτρο",
+                "state": {
+                    "f_1": "F-1: Ελάχιστη φάση (προεπιλογή)",
+                    "f_2": "F-2: Γραμμική φάση, γρήγορη αποκοπή, apodizing",
+                    "f_3": "F-3: Γραμμική φάση, γρήγορη αποκοπή",
+                    "f_4": "F-4: Γραμμική φάση, γρήγορη αποκοπή, χαμηλή κυμάτωση",
+                    "f_5": "F-5: Γραμμική φάση, αργή αποκοπή",
+                    "f_6": "F-6: Ελάχιστη φάση, γρήγορη αποκοπή",
+                    "f_7": "F-7: Ελάχιστη φάση, αργή αποκοπή",
+                    "f_8": "F-8: Ελάχιστη φάση, αργή αποκοπή, χαμηλή διασπορά"
+                }
+            },
+            "input_option_raw": {
+                "name": "Επιλογή τρόπου εισόδου",
+                "state": {
+                    "auto_detect": "Αυτόματος εντοπισμός",
+                    "manual_selection": "Χειροκίνητη επιλογή"
+                }
+            },
+            "input_options_raw": {"name": "Επιλογές εισόδου (ανεπεξέργαστη τιμή)"},
+            "language_raw": {
+                "name": "Γλώσσα",
+                "state": {
+                    "english": "Αγγλικά",
+                    "simplified_chinese": "Απλοποιημένα κινεζικά",
+                    "japanese": "Ιαπωνικά",
+                    "traditional_chinese": "Παραδοσιακά κινεζικά"
+                }
+            },
+            "mcu_version_raw": {"name": "Έκδοση MCU (ανεπεξέργαστη τιμή)"},
+            "mode_raw": {"name": "Λειτουργία (ανεπεξέργαστη τιμή)"},
+            "multifunction_double_key_raw": {
+                "name": "Διπλό πάτημα πλήκτρου πολλαπλών λειτουργιών",
+                "state": {
+                    "input_select": "Επιλογή εισόδου",
+                    "output_select": "Επιλογή εξόδου",
+                    "home": "Αρχική σελίδα",
+                    "brightness": "Φωτεινότητα",
+                    "dim_screen": "Χαμήλωμα οθόνης",
+                    "mute": "Σίγαση",
+                    "peq": "PEQ",
+                    "power_trigger": "Έναυσμα τροφοδοσίας",
+                    "pcm_filter": "Φίλτρο PCM",
+                    "gain": "Απολαβή",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Αναπαραγωγή/παύση",
+                    "previous_track": "Προηγούμενο κομμάτι"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Πλήκτρο πολλαπλών λειτουργιών",
+                "state": {
+                    "input_select": "Επιλογή εισόδου",
+                    "output_select": "Επιλογή εξόδου",
+                    "home": "Αρχική σελίδα",
+                    "brightness": "Φωτεινότητα",
+                    "dim_screen": "Χαμήλωμα οθόνης",
+                    "mute": "Σίγαση",
+                    "peq": "PEQ",
+                    "power_trigger": "Έναυσμα τροφοδοσίας",
+                    "pcm_filter": "Φίλτρο PCM",
+                    "gain": "Απολαβή",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Αναπαραγωγή/παύση",
+                    "previous_track": "Προηγούμενο κομμάτι"
+                }
+            },
+            "output_options_raw": {"name": "Επιλογές εξόδου (ανεπεξέργαστη τιμή)"},
+            "pcm_options_raw": {"name": "Επιλογές PCM (ανεπεξέργαστη τιμή)"},
+            "peq_memory_mode_raw": {
+                "name": "Λειτουργία μνήμης PEQ",
+                "state": {
+                    "follow_input": "Ακολουθεί την είσοδο",
+                    "follow_output": "Ακολουθεί την έξοδο",
+                    "disabled": "Απενεργοποιημένη"
+                }
+            },
+            "peq_options_raw": {"name": "Επιλογές PEQ (ανεπεξέργαστη τιμή)"},
+            "polarity_raw": {
+                "name": "Πολικότητα",
+                "state": {
+                    "normal": "Κανονική",
+                    "inverted": "Ανεστραμμένη"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Έναυσμα τροφοδοσίας",
+                "state": {
+                    "signal": "Σήμα",
+                    "12v": "12V",
+                    "off": "Ανενεργό"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Λειτουργία πλήκτρου A τηλεχειριστηρίου",
+                "state": {
+                    "input_select": "Επιλογή εισόδου",
+                    "output_select": "Επιλογή εξόδου",
+                    "home": "Αρχική σελίδα",
+                    "brightness": "Φωτεινότητα",
+                    "dim_screen": "Χαμήλωμα οθόνης",
+                    "mute": "Σίγαση",
+                    "peq": "PEQ",
+                    "power_trigger": "Έναυσμα τροφοδοσίας",
+                    "pcm_filter": "Φίλτρο PCM",
+                    "gain": "Απολαβή",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Αναπαραγωγή/παύση",
+                    "previous_track": "Προηγούμενο κομμάτι"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Λειτουργία πλήκτρου B τηλεχειριστηρίου",
+                "state": {
+                    "input_select": "Επιλογή εισόδου",
+                    "output_select": "Επιλογή εξόδου",
+                    "home": "Αρχική σελίδα",
+                    "brightness": "Φωτεινότητα",
+                    "dim_screen": "Χαμήλωμα οθόνης",
+                    "mute": "Σίγαση",
+                    "peq": "PEQ",
+                    "power_trigger": "Έναυσμα τροφοδοσίας",
+                    "pcm_filter": "Φίλτρο PCM",
+                    "gain": "Απολαβή",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Αναπαραγωγή/παύση",
+                    "previous_track": "Προηγούμενο κομμάτι"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Ενεργοποίηση τηλεχειριστηρίου",
+                "state": {
+                    "off": "Ανενεργό",
+                    "on": "Ενεργό"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Σίγαση από το τηλεχειριστήριο",
+                "state": {
+                    "device_mute": "Σίγαση συσκευής",
+                    "input_based": "Ανά είσοδο"
+                }
+            },
+            "sampling_raw": {"name": "Δειγματοληψία (ανεπεξέργαστη τιμή)"},
+            "simple_raw": {
+                "name": "Απλό",
+                "state": {
+                    "s1": "S1: Βελτιωμένη",
+                    "s2": "S2: Προεπιλογή bs2b",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "Επιλογή S/PDIF"},
+            "step_raw": {"name": "Βήμα (ανεπεξέργαστη τιμή)"},
+            "theme_raw": {
+                "name": "Θέμα",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Πορτοκαλί",
+                    "peru": "Peru",
+                    "pea_green": "Πράσινο του μπιζελιού",
+                    "dark_khaki": "Σκούρο χακί",
+                    "rosy_brown": "Ροδοκάστανο",
+                    "blue": "Μπλε",
+                    "purple_magic": "Μοβ μαγεία",
+                    "white": "Λευκό"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Έναυσμα εξόδου",
+                "state": {
+                    "follow_power": "Ακολουθεί την τροφοδοσία",
+                    "follow_line_out": "Ακολουθεί την έξοδο γραμμής"
+                }
+            },
+            "usb_mode_raw": {"name": "Λειτουργία USB"},
+            "volume_memory_mode_raw": {"name": "Λειτουργία μνήμης έντασης (ανεπεξέργαστη τιμή)"},
+            "vu_display_mode_raw": {
+                "name": "Λειτουργία εμφάνισης VU",
+                "state": {
+                    "all_on": "Όλα ενεργά",
+                    "normal_page": "Κανονική σελίδα",
+                    "fft_page": "Σελίδα FFT",
+                    "all_off": "Όλα ανενεργά"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Στάθμη μετρητή VU"},
+            "xmos_version_raw": {"name": "Έκδοση XMOS (ανεπεξέργαστη τιμή)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Ένας άλλος χειρισμός είναι ενεργός ({code})"},
+        "active_request": {"message": "Ένα άλλο αίτημα κατάστασης είναι ενεργό ({code})"},
+        "active_route_disabled": {"message": "Η ενεργή διαδρομή ήχου είναι απενεργοποιημένη: {field}"},
+        "active_transaction": {"message": "Μια άλλη συναλλαγή είναι ενεργή ({code})"},
+        "also_cleanup_failed": {"message": "{error}· το κλείσιμο της σύνδεσης απέτυχε (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Λείπουν χαρακτηριστικά χειρισμού ή δεν είναι σαφή ({code})"},
+        "authorisation_ended": {"message": "Η εξουσιοδότηση χειρισμού έληξε ({code})"},
+        "balance_step": {"message": "Χρησιμοποιήστε τιμές ανά μισό ντεσιμπέλ από -9,5 έως 9,5"},
+        "button_changed": {"message": "Η λειτουργία αυτού του κουμπιού έχει αλλάξει"},
+        "c_presets_inactive": {"message": "Οι προρυθμίσεις C δεν είναι ενεργές"},
+        "characteristic_properties": {"message": "Μη υποστηριζόμενες ιδιότητες χαρακτηριστικού ({code})"},
+        "choice_in_use": {"message": "Η επιλογή που χρησιμοποιείται δεν μπορεί να απενεργοποιηθεί· αλλάξτε την πρώτα"},
+        "choice_in_use_unknown": {"message": "Δεν είναι γνωστό ποια επιλογή χρησιμοποιείται, επομένως καμία δεν μπορεί να απενεργοποιηθεί"},
+        "cleanup_failed": {"message": "Το κλείσιμο της σύνδεσης απέτυχε ({code})"},
+        "configure_both_limits": {"message": "Ορίστε και τα δύο όρια έντασης των εξόδων"},
+        "configure_high_gain_limit": {"message": "Ορίστε το όριο έντασης υψηλής απολαβής της ενεργής εξόδου"},
+        "configure_limit": {"message": "Ορίστε το όριο έντασης της ενεργής εξόδου"},
+        "configure_output_limit": {"message": "Ορίστε το όριο έντασης για: {output}"},
+        "control_busy": {"message": "Ο χειρισμός συσκευής δεν είναι διαθέσιμος ή είναι απασχολημένος"},
+        "control_cancelled": {"message": "Το αίτημα χειρισμού ακυρώθηκε"},
+        "control_expired": {"message": "Το αίτημα χειρισμού συσκευής έληξε"},
+        "control_in_progress": {"message": "Ένα άλλο αίτημα χειρισμού συσκευής είναι σε εξέλιξη"},
+        "control_unavailable": {"message": "Ο χειρισμός συσκευής δεν είναι διαθέσιμος"},
+        "dac_action": {"message": "Αυτή η ενέργεια στη σταθερή λειτουργία DAC δεν έχει επαληθευτεί"},
+        "dac_configuration": {"message": "Μη υποστηριζόμενη διαμόρφωση χειρισμού για τη σταθερή λειτουργία DAC"},
+        "dac_input_change": {"message": "Μη επαληθευμένη αλλαγή εισόδου σε λειτουργία DAC"},
+        "dac_limits": {"message": "Η λειτουργία DAC χρειάζεται όριο 0 dB στις εξόδους γραμμής και ισορροπία στο κέντρο"},
+        "dac_output": {"message": "Μη υποστηριζόμενη έξοδος για τη σταθερή λειτουργία DAC"},
+        "dac_output_change": {"message": "Μη επαληθευμένη αλλαγή εξόδου σε λειτουργία DAC"},
+        "dac_requirements": {"message": "Η λειτουργία DAC χρειάζεται είσοδο USB ή OPT, ισορροπημένη έξοδο γραμμής, χαμηλή απολαβή, βήματα 0,5 dB και απενεργοποιημένη μνήμη έντασης"},
+        "dac_setting": {"message": "Η αλλαγή αυτής της ρύθμισης στη σταθερή λειτουργία DAC δεν έχει επαληθευτεί"},
+        "dac_volume": {"message": "Η σταθερή έξοδος DAC δεν έχει χειρισμό έντασης"},
+        "device_changed": {"message": "Η κατάσταση της συσκευής έχει αλλάξει από τη στιγμή του αιτήματος"},
+        "device_disconnected": {"message": "Η συσκευή αποσυνδέθηκε ({code})"},
+        "device_unavailable": {"message": "Η συσκευή δεν είναι διαθέσιμη ({code})"},
+        "dropped": {"message": "Δεν στάλθηκε, επειδή η προηγούμενη αλλαγή απέτυχε"},
+        "enabled_choices_unknown": {"message": "Άγνωστες ενεργές επιλογές"},
+        "entry_stopping": {"message": "Η καταχώριση της συσκευής τερματίζεται"},
+        "expired_before_sending": {"message": "Το αίτημα έληξε πριν σταλεί, επειδή η σύνδεση καθυστέρησε πολύ. Δεν άλλαξε τίποτα"},
+        "high_gain_routing": {"message": "Η αλλαγή διαδρομής ήχου με υψηλή απολαβή και μνήμη έντασης δεν έχει επαληθευτεί"},
+        "inconsistent_identity": {"message": "Η ταυτότητα της διαμορφωμένης συσκευής δεν είναι συνεπής"},
+        "input_after_dac": {"message": "Μετά τη λειτουργία DAC, μια αυτόματη αλλαγή εισόδου θα μπορούσε να επαναφέρει πιο δυνατή ένταση"},
+        "input_volume_memory": {"message": "Η μνήμη έντασης ακολουθεί την είσοδο ενώ η συσκευή αλλάζει εισόδους αυτόματα, κάτι που θα μπορούσε να επαναφέρει πιο δυνατή ένταση"},
+        "invalid_response": {"message": "Μη έγκυρη απάντηση της συσκευής ({code})"},
+        "invalid_volume": {"message": "Μη έγκυρη ένταση"},
+        "keeps_mute": {"message": "Ζητήθηκε σίγαση"},
+        "last_choice": {"message": "Τουλάχιστον μία επιλογή του {entity_id} πρέπει να παραμείνει ενεργή"},
+        "limit_exceeded": {"message": "Η ένταση που ζητήθηκε υπερβαίνει το μέγιστο που έχει οριστεί"},
+        "loud_change": {"message": "Αυτή η αλλαγή μπορεί να ανακαλέσει πιο δυνατή στάθμη: βάλτε πρώτα τη συσκευή σε σίγαση ή αλλάξτε στις επιλογές της ενσωμάτωσης πότε επιτρέπονται οι αλλαγές που μπορεί να ανακαλέσουν πιο δυνατή στάθμη"},
+        "maybe_still_muted": {"message": "Η συσκευή ίσως είναι ακόμη σε σίγαση: {error}"},
+        "missing_address": {"message": "Λείπει η διεύθυνση της διαμορφωμένης συσκευής"},
+        "missing_service": {"message": "Λείπει η υπηρεσία χειρισμού ({code})"},
+        "monitoring_failed": {"message": "Η μόνιμη παρακολούθηση απέτυχε ({code})"},
+        "mute_blocks_volume": {"message": "Ζητήθηκε σίγαση, επομένως η ένταση δεν μπορεί να αλλάξει"},
+        "mute_or_standby_requested": {"message": "Ζητήθηκε σίγαση ή αναμονή ({code})"},
+        "mute_requested": {"message": "Ζητήθηκε σίγαση, επομένως αυτή η αλλαγή δεν στάλθηκε"},
+        "muted_routing": {"message": "Η αλλαγή διαδρομής ήχου σε σίγαση δεν έχει επαληθευτεί για αυτήν τη διαμόρφωση"},
+        "muted_wake": {"message": "Η αφύπνιση σε σίγαση δεν έχει επαληθευτεί για αυτήν τη διαμόρφωση"},
+        "no_choices": {"message": "Το {entity_id} δεν έχει επιλογές για ενεργοποίηση· επιλέξτε έναν από τους αισθητήρες για ενεργές εισόδους, εξόδους, φίλτρα PCM, θέσεις PEQ ή προρυθμίσεις crossfeed"},
+        "no_session": {"message": "Δεν υπάρχει έτοιμη συνεδρία ({code})"},
+        "operation_cancelled": {"message": "Η λειτουργία Bluetooth ακυρώθηκε ({code})"},
+        "previous_cleanup_failed": {"message": "Το κλείσιμο της προηγούμενης σύνδεσης απέτυχε ({code})"},
+        "reconciliation_pending": {"message": "Εκκρεμεί η εναρμόνιση της κατάστασης ({code})"},
+        "response_timeout": {"message": "Λήξη χρονικού ορίου απάντησης της συσκευής ({code})"},
+        "retrieval_active": {"message": "Η λήψη κατάστασης είναι ακόμη ενεργή ({code})"},
+        "route_disabled": {"message": "Η διαδρομή ήχου που ζητήθηκε είναι απενεργοποιημένη"},
+        "route_volume_memory": {"message": "Η ένταση ή η απολαβή του προορισμού μπορεί να επανέλθει από τη μνήμη"},
+        "s_presets_inactive": {"message": "Οι προρυθμίσεις S δεν είναι ενεργές"},
+        "safety_status_expired": {"message": "Η κατάσταση ασφαλείας του χειρισμού έληξε ({code})"},
+        "session_changed": {"message": "Η συνεδρία άλλαξε ({code})"},
+        "session_ended": {"message": "Η συνεδρία Bluetooth τερματίστηκε ({code})"},
+        "session_lost": {"message": "Η αρχική συνεδρία χάθηκε ({code})"},
+        "setting_under_mute": {"message": "Η αλλαγή αυτής της ρύθμισης σε σίγαση δεν έχει επαληθευτεί"},
+        "standby_requested": {"message": "Δεν στάλθηκε, επειδή ζητήθηκε αναμονή"},
+        "status_deadline": {"message": "Ξεπεράστηκε η προθεσμία για την αρχική κατάσταση ({code})"},
+        "status_retrieval_active": {"message": "Η λήψη κατάστασης είναι ακόμη ενεργή"},
+        "stays_muted": {"message": "Η συσκευή παραμένει σε σίγαση: {error}"},
+        "too_many_waiting": {"message": "Πάρα πολλές αλλαγές περιμένουν"},
+        "transaction_failed": {"message": "Η συναλλαγή Bluetooth απέτυχε ({code})"},
+        "transition_not_confirmed": {"message": "Η αλλαγή τροφοδοσίας δεν επιβεβαιώθηκε ({code})"},
+        "unexpected_model": {"message": "Μη αναμενόμενο μοντέλο συσκευής ({code})"},
+        "unexpected_setting": {"message": "Μη αναμενόμενη ρύθμιση χειρισμού: {field} (αναμενόταν {expected}, αναφέρθηκε {reported})"},
+        "unknown_button_function": {"message": "Η λειτουργία αυτού του κουμπιού είναι άγνωστη"},
+        "unknown_choice": {"message": "Το {entity_id} δεν έχει την επιλογή {unknown}· χρησιμοποιήστε {choices}"},
+        "unknown_level": {"message": "Η στάθμη που θα προκύψει είναι άγνωστη"},
+        "unknown_option": {"message": "Το {entity_id} δεν έχει την επιλογή {option}"},
+        "unknown_routes": {"message": "Άγνωστες ενεργές επιλογές διαδρομής ήχου"},
+        "unknown_setting": {"message": "Άγνωστη τρέχουσα ρύθμιση"},
+        "unknown_volume": {"message": "Άγνωστη ένταση ή άγνωστο βήμα έντασης"},
+        "unknown_volume_step": {"message": "Άγνωστο βήμα έντασης"},
+        "unsupported_request": {"message": "Μη υποστηριζόμενη εντολή ή τιμή"},
+        "unsupported_setting": {"message": "Μη υποστηριζόμενη ρύθμιση χειρισμού: {field}"},
+        "verification_failed": {"message": "Η επαλήθευση του χειρισμού απέτυχε ({code})"},
+        "volume_between_steps": {"message": "Η τρέχουσα ένταση είναι ανάμεσα σε δύο βήματα του 1 dB· προσαρμόστε την πρώτα"},
+        "volume_expired": {"message": "Το αίτημα έντασης έληξε"},
+        "volume_invalidated": {"message": "Το αίτημα έντασης δεν ισχύει πλέον"},
+        "volume_not_numeric": {"message": "Η ένταση πρέπει να είναι αριθμός"},
+        "volume_outside_step": {"message": "Ένταση εκτός του εύρους για βήματα του 1 dB"},
+        "volume_range": {"message": "Χρησιμοποιήστε τιμές ανά μισό ντεσιμπέλ από -99 έως 0"},
+        "volume_step_mismatch": {"message": "Ο στόχος δεν ταιριάζει με το βήμα έντασης της συσκευής"},
+        "volume_under_mute": {"message": "Η προσαρμογή της έντασης σε σίγαση μπορεί να άρει τη σίγαση της συσκευής"},
+        "volume_unmeasured": {"message": "Ένταση εκτός του εύρους που έχει μετρηθεί"},
+        "write_capacity": {"message": "Ανεπαρκής χωρητικότητα εγγραφής ({code})"},
+        "wrong_device": {"message": "Η συνδεδεμένη συσκευή δεν ταιριάζει με την επιλεγμένη ({code})"}
+    }
+}

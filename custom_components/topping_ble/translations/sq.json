@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Konfirmoni TOPPING DX5 II",
+                "description": "Të shtohet DX5 II me adresën Bluetooth {address}? Mbyllni më parë aplikacionin TOPPING. Home Assistant vetëm lexon gjendjen e pajisjes, derisa të aktivizoni kontrollin e pajisjes te opsionet."
+            },
+            "user": {
+                "title": "Zgjidhni një TOPPING DX5 II",
+                "description": "Mbyllni më parë aplikacionin TOPPING. Home Assistant vetëm lexon gjendjen e pajisjes, derisa të aktivizoni kontrollin e pajisjes te opsionet.",
+                "data": {
+                    "address": "Pajisja"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Pajisja po kontrollohet tashmë. Prisni pak dhe provoni përsëri.",
+            "device_unavailable": "Pajisja nuk është e disponueshme. Kontrolloni që është e ndezur dhe brenda rrezes së një proxy-t ose përshtatësi Bluetooth.",
+            "incompatible_device": "Kjo pajisje nuk përgjigjet si një DX5 II, ose lidhja Bluetooth nuk i mbështet mesazhet që i nevojiten. Hollësitë janë në regjistrin e korrigjimit.",
+            "cannot_connect": "Lidhja dështoi ose u ndërpre. Kontrolloni që pajisja është e ndezur dhe brenda rrezes, që aplikacioni TOPPING është i mbyllur dhe që proxy-i juaj Bluetooth ka një lidhje të lirë. Pastaj provoni përsëri.",
+            "response_timeout": "Pajisja nuk u përgjigj në kohë. Nëse ka qenë pa energji elektrike, lidhuni një herë me të përmes aplikacionit TOPPING. Pastaj mbyllni aplikacionin, kontrolloni që pajisja është brenda rrezes dhe provoni përsëri.",
+            "unsupported_fragmentation": "Pajisja dërgoi një përgjigje që ky integrim nuk e kupton. Nëse ndodh përsëri, raportojeni bashkë me një regjistër korrigjimi.",
+            "invalid_response": "Pajisja dërgoi një gjendje të pavlefshme. Provoni përsëri. Nëse ndodh përsëri, raportojeni bashkë me një regjistër korrigjimi.",
+            "cleanup_failed": "Lidhja Bluetooth nuk mund të mbyllej. Prisni një minutë dhe provoni përsëri. Nëse kjo nuk ndihmon, rinisni proxy-in Bluetooth."
+        },
+        "abort": {
+            "no_adapters": "Nuk ka asnjë përshtatës Bluetooth të disponueshëm që mund të krijojë lidhje aktive.",
+            "no_devices": "Nuk u gjet asnjë DX5 II. Kontrolloni që është i ndezur dhe brenda rrezes, dhe që aplikacioni TOPPING është i mbyllur.",
+            "already_configured": "Kjo pajisje është konfiguruar tashmë.",
+            "incompatible_device": "Pajisja nuk është DX5 II.",
+            "no_connectable_path": "Asnjë proxy ose përshtatës Bluetooth brenda rrezes nuk mund të lidhet me këtë pajisje."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Cilësimet",
+                "description": "Kufijtë e volumit vlejnë vetëm për ndryshimet e bëra nga Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "Monitorimi i aktivizuar",
+                    "connection_mode": "Mënyra e lidhjes",
+                    "polling_mode": "Intervali i leximit",
+                    "control_enabled": "Kontrolli i pajisjes",
+                    "loud_changes": "Lejo ndryshime që mund të rikthejnë një nivel më të lartë zëri",
+                    "max_volume_hpa_se": "Maksimumi i HPA SE (dB)",
+                    "max_volume_hpa_bal": "Maksimumi i HPA BAL (dB)",
+                    "max_volume_lo_se": "Maksimumi i LO SE (dB)",
+                    "max_volume_lo_bal": "Maksimumi i LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Maksimumi i HPA SE, përforcim i lartë (dB)",
+                    "max_volume_hpa_bal_high": "Maksimumi i HPA BAL, përforcim i lartë (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Skenat, memoria e volumit, mënyra e daljes së linjës dhe ndryshimi i hyrjes ose i daljes me memorie volumi mund të rikthejnë një nivel shumë më të lartë se ai i tanishmi, për shembull -12,5 dB në vend të -90 dB. Brenda kufijve, pajisja kalon në heshtje gjatë ndryshimit dhe mbetet në heshtje nëse niveli i ri është mbi maksimumin tuaj. Pa mbrojtje, niveli i ri dëgjohet menjëherë."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Vendosni një vlerë nga -99 deri në 0 dB, me hapa prej 0,5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Lidhje e re",
+                "persistent": "Lidhje e përhershme"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 sekonda",
+                "30_seconds": "30 sekonda",
+                "60_seconds": "60 sekonda"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Vetëm kur pajisja është në heshtje",
+                "limits": "Në çdo kohë, brenda kufijve të volumit",
+                "any": "Në çdo kohë, pa mbrojtje"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Vendos zgjedhjet e aktivizuara",
+            "description": "Vendos cilat hyrje, dalje, filtra PCM, slote PEQ ose paracaktime crossfeed ofron DX5 II. Si objektiv zgjidhni një nga sensorët e tij për zgjedhjet e aktivizuara. Kërkon kontrollin e pajisjes, dhe zgjedhja në përdorim duhet të mbetet e aktivizuar.",
+            "fields": {
+                "choices": {
+                    "name": "Zgjedhjet",
+                    "description": "Të gjitha zgjedhjet që duhet të jenë të aktivizuara. Çdo zgjedhje tjetër e sensorit të synuar çaktivizohet. Përdorni vetëm zgjedhje të atij sensori, të cilat renditen në atributin e tij choices."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Kontrolli i heshtjes"},
+            "power_control": {"name": "Kontrolli i ndezjes"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Telekomanda"},
+            "input_options_control": {"name": "Hyrje e aktivizuar: {choice}"},
+            "output_options_control": {"name": "Dalje e aktivizuar: {choice}"},
+            "pcm_options_control": {"name": "Filtër PCM i aktivizuar: {choice}"},
+            "peq_options_control": {"name": "Slot PEQ i aktivizuar: {choice}"},
+            "crossfeed_options_control": {"name": "Paracaktim crossfeed i aktivizuar: {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Kontrolli i volumit"},
+            "balance_control": {"name": "Balanca"}
+        },
+        "select": {
+            "input_control": {"name": "Kontrolli i hyrjes"},
+            "output_control": {"name": "Kontrolli i daljes"},
+            "brightness_type_control": {
+                "name": "Shkëlqimi i ekranit",
+                "state": {
+                    "low": "I ulët",
+                    "medium": "Mesatar",
+                    "high": "I lartë"
+                }
+            },
+            "filter_control": {
+                "name": "Filtri PCM",
+                "state": {
+                    "f_1": "F-1: Fazë minimale (parazgjedhur)",
+                    "f_2": "F-2: Fazë lineare, rënie e shpejtë, apodizues",
+                    "f_3": "F-3: Fazë lineare, rënie e shpejtë",
+                    "f_4": "F-4: Fazë lineare, rënie e shpejtë, valëzim i ulët",
+                    "f_5": "F-5: Fazë lineare, rënie e ngadaltë",
+                    "f_6": "F-6: Fazë minimale, rënie e shpejtë",
+                    "f_7": "F-7: Fazë minimale, rënie e ngadaltë",
+                    "f_8": "F-8: Fazë minimale, rënie e ngadaltë, dispersion i ulët"
+                }
+            },
+            "display_mode_control": {
+                "name": "Mënyra e shfaqjes",
+                "state": {
+                    "normal": "Normale",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Tema e ekranit",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Portokalli",
+                    "peru": "Peru",
+                    "pea_green": "E gjelbër bizele",
+                    "dark_khaki": "Kaki e errët",
+                    "rosy_brown": "Kafe në rozë",
+                    "blue": "Blu",
+                    "purple_magic": "Magji vjollcë",
+                    "white": "E bardhë"
+                }
+            },
+            "polarity_control": {
+                "name": "Polariteti",
+                "state": {
+                    "normal": "Normal",
+                    "inverted": "I përmbysur"
+                }
+            },
+            "vu_meter_level_control": {"name": "Niveli i referencës së matësit VU"},
+            "vu_display_mode_control": {
+                "name": "Shfaqja e matësit VU",
+                "state": {
+                    "all_on": "Të gjitha të ndezura",
+                    "normal_page": "Faqja normale",
+                    "fft_page": "Faqja FFT",
+                    "all_off": "Të gjitha të fikura"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Vonesa e errësimit të ekranit",
+                "state": {
+                    "never": "Kurrë",
+                    "10_seconds": "10 sekonda",
+                    "30_seconds": "30 sekonda",
+                    "60_seconds": "60 sekonda"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Stili i errësimit të ekranit",
+                "state": {
+                    "show_input_only": "Shfaq vetëm hyrjen",
+                    "completely_off": "Plotësisht i fikur"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Përforcimi i kufjeve",
+                "state": {
+                    "low": "I ulët",
+                    "high": "I lartë"
+                }
+            },
+            "step_control": {"name": "Kontrolli i hapit të volumit"},
+            "peq_index_control": {"name": "Sloti PEQ"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Fikur",
+                    "c_presets": "Paracaktimet C",
+                    "s_presets": "Paracaktimet S"
+                }
+            },
+            "convolution_control": {
+                "name": "Paracaktimi C i crossfeed",
+                "state": {
+                    "c1": "C1: Dhomë e vogël",
+                    "c2": "C2: Studio"
+                }
+            },
+            "simple_control": {
+                "name": "Paracaktimi S i crossfeed",
+                "state": {
+                    "s1": "S1: I përmirësuar",
+                    "s2": "S2: bs2b-Parazgjedhur",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Audio Bluetooth",
+                "state": {
+                    "off": "Fikur",
+                    "on": "Ndezur",
+                    "bluetooth_input_only": "Vetëm hyrja Bluetooth"
+                }
+            },
+            "usb_mode_control": {"name": "Modaliteti USB"},
+            "power_trigger_control": {
+                "name": "Trigger i ndezjes",
+                "state": {
+                    "signal": "Sinjal",
+                    "12v": "12V",
+                    "off": "Fikur"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Dalja trigger",
+                "state": {
+                    "follow_power": "Ndjek ndezjen e pajisjes",
+                    "follow_line_out": "Ndjek daljen e linjës"
+                }
+            },
+            "language_control": {
+                "name": "Gjuha e ekranit",
+                "state": {
+                    "english": "Anglisht",
+                    "simplified_chinese": "Kinezisht e thjeshtuar",
+                    "japanese": "Japonisht",
+                    "traditional_chinese": "Kinezisht tradicionale"
+                }
+            },
+            "input_option_control": {
+                "name": "Ndërrimi i hyrjes",
+                "state": {
+                    "auto_detect": "Zbulim automatik",
+                    "manual_selection": "Zgjedhje manuale"
+                }
+            },
+            "spdif_select_control": {"name": "Hyrja S/PDIF"},
+            "remote_mute_control": {
+                "name": "Heshtja nga telekomanda",
+                "state": {
+                    "device_mute": "E gjithë pajisja",
+                    "input_based": "Sipas hyrjes"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Funksioni i shtypjes së butonit rrotullues",
+                "state": {
+                    "input_select": "Zgjedhja e hyrjes",
+                    "output_select": "Zgjedhja e daljes",
+                    "home": "Faqja kryesore",
+                    "brightness": "Shkëlqimi",
+                    "dim_screen": "Errësimi i ekranit",
+                    "mute": "Heshtja",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger i ndezjes",
+                    "pcm_filter": "Filtri PCM",
+                    "gain": "Përforcimi",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Luaj/pauzo",
+                    "previous_track": "Kënga e mëparshme"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Funksioni i shtypjes së dyfishtë të butonit rrotullues",
+                "state": {
+                    "input_select": "Zgjedhja e hyrjes",
+                    "output_select": "Zgjedhja e daljes",
+                    "home": "Faqja kryesore",
+                    "brightness": "Shkëlqimi",
+                    "dim_screen": "Errësimi i ekranit",
+                    "mute": "Heshtja",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger i ndezjes",
+                    "pcm_filter": "Filtri PCM",
+                    "gain": "Përforcimi",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Luaj/pauzo",
+                    "previous_track": "Kënga e mëparshme"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Funksioni i butonit A të telekomandës",
+                "state": {
+                    "input_select": "Zgjedhja e hyrjes",
+                    "output_select": "Zgjedhja e daljes",
+                    "home": "Faqja kryesore",
+                    "brightness": "Shkëlqimi",
+                    "dim_screen": "Errësimi i ekranit",
+                    "mute": "Heshtja",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger i ndezjes",
+                    "pcm_filter": "Filtri PCM",
+                    "gain": "Përforcimi",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Luaj/pauzo",
+                    "previous_track": "Kënga e mëparshme"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Funksioni i butonit B të telekomandës",
+                "state": {
+                    "input_select": "Zgjedhja e hyrjes",
+                    "output_select": "Zgjedhja e daljes",
+                    "home": "Faqja kryesore",
+                    "brightness": "Shkëlqimi",
+                    "dim_screen": "Errësimi i ekranit",
+                    "mute": "Heshtja",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger i ndezjes",
+                    "pcm_filter": "Filtri PCM",
+                    "gain": "Përforcimi",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Luaj/pauzo",
+                    "previous_track": "Kënga e mëparshme"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Kontrolli i memories së volumit",
+                "state": {
+                    "follow_input": "Ndjek hyrjen",
+                    "follow_output": "Ndjek daljen",
+                    "disabled": "Çaktivizuar"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "Memoria PEQ",
+                "state": {
+                    "follow_input": "Ndjek hyrjen",
+                    "follow_output": "Ndjek daljen",
+                    "disabled": "Çaktivizuar"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Memoria crossfeed",
+                "state": {
+                    "follow_input": "Ndjek hyrjen",
+                    "follow_output": "Ndjek daljen",
+                    "disabled": "Çaktivizuar"
+                }
+            },
+            "mode_control": {
+                "name": "Mënyra e daljes së linjës",
+                "state": {
+                    "preamp": "Parapërforcues",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Lexo gjendjen"},
+            "reconnect": {"name": "Rilidhu"},
+            "scene_c1": {"name": "Rikthe skenën C1"},
+            "scene_c2": {"name": "Rikthe skenën C2"},
+            "button_a": {"name": "Shtyp butonin A të telekomandës"},
+            "button_b": {"name": "Shtyp butonin B të telekomandës"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Ndezja"},
+            "mute": {"name": "Heshtja"}
+        },
+        "sensor": {
+            "volume": {"name": "Volumi"},
+            "headphone_gain": {
+                "name": "Përforcimi i kufjeve",
+                "state": {
+                    "low": "I ulët",
+                    "high": "I lartë"
+                }
+            },
+            "volume_raw": {"name": "Volumi (i papërpunuar)"},
+            "input": {"name": "Hyrja"},
+            "input_code_raw": {"name": "Kodi i hyrjes (i papërpunuar)"},
+            "output": {"name": "Dalja"},
+            "output_code_raw": {"name": "Kodi i daljes (i papërpunuar)"},
+            "headphone_gain_code_raw": {"name": "Kodi i përforcimit të kufjeve (i papërpunuar)"},
+            "volume_step": {"name": "Hapi i volumit"},
+            "volume_memory": {
+                "name": "Memoria e volumit",
+                "state": {
+                    "follow_input": "Ndjek hyrjen",
+                    "follow_output": "Ndjek daljen",
+                    "disabled": "Çaktivizuar"
+                }
+            },
+            "output_mode": {
+                "name": "Mënyra e daljes",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Hyrjet e aktivizuara",
+                "state": {
+                    "none": "Asnjë"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Daljet e aktivizuara",
+                "state": {
+                    "none": "Asnjë"
+                }
+            },
+            "enabled_filters": {
+                "name": "Filtrat PCM të aktivizuar",
+                "state": {
+                    "none": "Asnjë"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Slotet PEQ të aktivizuara",
+                "state": {
+                    "none": "Asnjë"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Paracaktimet crossfeed të aktivizuara",
+                "state": {
+                    "none": "Asnjë"
+                }
+            },
+            "sampling_rate": {"name": "Shpejtësia e mostrimit"},
+            "peq_boost": {"name": "Theksimi maksimal i PEQ"},
+            "control_state": {
+                "name": "Gjendja e kontrollit",
+                "state": {
+                    "available": "Në dispozicion",
+                    "disabled": "Çaktivizuar te opsionet",
+                    "no_connection": "Pa lidhje",
+                    "confirming": "Në pritje të konfirmimit",
+                    "standby": "Në gatishmëri",
+                    "unsupported_firmware": "Firmware i patestuar",
+                    "unsupported_setting": "Cilësim i pambështetur"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "Aktivizimi i aptX",
+                "state": {
+                    "off": "Fikur",
+                    "on": "Ndezur"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Aktivizimi i audios Bluetooth",
+                "state": {
+                    "off": "Fikur",
+                    "on": "Ndezur",
+                    "bluetooth_input_only": "Vetëm hyrja Bluetooth"
+                }
+            },
+            "balance_raw": {"name": "Balanca (e papërpunuar)"},
+            "brightness_type_raw": {
+                "name": "Lloji i shkëlqimit",
+                "state": {
+                    "low": "I ulët",
+                    "medium": "Mesatar",
+                    "high": "I lartë"
+                }
+            },
+            "bt_version_raw": {"name": "Versioni BT (i papërpunuar)"},
+            "convolution_raw": {
+                "name": "Konvolucioni",
+                "state": {
+                    "c1": "C1: Dhomë e vogël",
+                    "c2": "C2: Studio"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Mënyra e memories crossfeed",
+                "state": {
+                    "follow_input": "Ndjek hyrjen",
+                    "follow_output": "Ndjek daljen",
+                    "disabled": "Çaktivizuar"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Opsionet crossfeed (të papërpunuara)"},
+            "crossfeed_type_raw": {
+                "name": "Lloji i crossfeed",
+                "state": {
+                    "off": "Fikur",
+                    "c_presets": "Paracaktimet C",
+                    "s_presets": "Paracaktimet S"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Ndjeshmëria e zbulimit të rrymës së vazhduar (e papërpunuar)"},
+            "dim_screen_timeout_raw": {
+                "name": "Koha deri në errësimin e ekranit",
+                "state": {
+                    "never": "Kurrë",
+                    "10_seconds": "10 sekonda",
+                    "30_seconds": "30 sekonda",
+                    "60_seconds": "60 sekonda"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Lloji i errësimit të ekranit",
+                "state": {
+                    "show_input_only": "Shfaq vetëm hyrjen",
+                    "completely_off": "Plotësisht i fikur"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Mënyra e shfaqjes",
+                "state": {
+                    "normal": "Normale",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Filtri",
+                "state": {
+                    "f_1": "F-1: Fazë minimale (parazgjedhur)",
+                    "f_2": "F-2: Fazë lineare, rënie e shpejtë, apodizues",
+                    "f_3": "F-3: Fazë lineare, rënie e shpejtë",
+                    "f_4": "F-4: Fazë lineare, rënie e shpejtë, valëzim i ulët",
+                    "f_5": "F-5: Fazë lineare, rënie e ngadaltë",
+                    "f_6": "F-6: Fazë minimale, rënie e shpejtë",
+                    "f_7": "F-7: Fazë minimale, rënie e ngadaltë",
+                    "f_8": "F-8: Fazë minimale, rënie e ngadaltë, dispersion i ulët"
+                }
+            },
+            "input_option_raw": {
+                "name": "Opsioni i hyrjes",
+                "state": {
+                    "auto_detect": "Zbulim automatik",
+                    "manual_selection": "Zgjedhje manuale"
+                }
+            },
+            "input_options_raw": {"name": "Opsionet e hyrjes (të papërpunuara)"},
+            "language_raw": {
+                "name": "Gjuha",
+                "state": {
+                    "english": "Anglisht",
+                    "simplified_chinese": "Kinezisht e thjeshtuar",
+                    "japanese": "Japonisht",
+                    "traditional_chinese": "Kinezisht tradicionale"
+                }
+            },
+            "mcu_version_raw": {"name": "Versioni MCU (i papërpunuar)"},
+            "mode_raw": {"name": "Modaliteti (i papërpunuar)"},
+            "multifunction_double_key_raw": {
+                "name": "Butoni shumëfunksional, shtypje e dyfishtë",
+                "state": {
+                    "input_select": "Zgjedhja e hyrjes",
+                    "output_select": "Zgjedhja e daljes",
+                    "home": "Faqja kryesore",
+                    "brightness": "Shkëlqimi",
+                    "dim_screen": "Errësimi i ekranit",
+                    "mute": "Heshtja",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger i ndezjes",
+                    "pcm_filter": "Filtri PCM",
+                    "gain": "Përforcimi",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Luaj/pauzo",
+                    "previous_track": "Kënga e mëparshme"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Butoni shumëfunksional",
+                "state": {
+                    "input_select": "Zgjedhja e hyrjes",
+                    "output_select": "Zgjedhja e daljes",
+                    "home": "Faqja kryesore",
+                    "brightness": "Shkëlqimi",
+                    "dim_screen": "Errësimi i ekranit",
+                    "mute": "Heshtja",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger i ndezjes",
+                    "pcm_filter": "Filtri PCM",
+                    "gain": "Përforcimi",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Luaj/pauzo",
+                    "previous_track": "Kënga e mëparshme"
+                }
+            },
+            "output_options_raw": {"name": "Opsionet e daljes (të papërpunuara)"},
+            "pcm_options_raw": {"name": "Opsionet PCM (të papërpunuara)"},
+            "peq_memory_mode_raw": {
+                "name": "Mënyra e memories PEQ",
+                "state": {
+                    "follow_input": "Ndjek hyrjen",
+                    "follow_output": "Ndjek daljen",
+                    "disabled": "Çaktivizuar"
+                }
+            },
+            "peq_options_raw": {"name": "Opsionet PEQ (të papërpunuara)"},
+            "polarity_raw": {
+                "name": "Polariteti",
+                "state": {
+                    "normal": "Normal",
+                    "inverted": "I përmbysur"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Trigger i ndezjes",
+                "state": {
+                    "signal": "Sinjal",
+                    "12v": "12V",
+                    "off": "Fikur"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Funksioni i tastit A të telekomandës",
+                "state": {
+                    "input_select": "Zgjedhja e hyrjes",
+                    "output_select": "Zgjedhja e daljes",
+                    "home": "Faqja kryesore",
+                    "brightness": "Shkëlqimi",
+                    "dim_screen": "Errësimi i ekranit",
+                    "mute": "Heshtja",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger i ndezjes",
+                    "pcm_filter": "Filtri PCM",
+                    "gain": "Përforcimi",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Luaj/pauzo",
+                    "previous_track": "Kënga e mëparshme"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Funksioni i tastit B të telekomandës",
+                "state": {
+                    "input_select": "Zgjedhja e hyrjes",
+                    "output_select": "Zgjedhja e daljes",
+                    "home": "Faqja kryesore",
+                    "brightness": "Shkëlqimi",
+                    "dim_screen": "Errësimi i ekranit",
+                    "mute": "Heshtja",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger i ndezjes",
+                    "pcm_filter": "Filtri PCM",
+                    "gain": "Përforcimi",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Luaj/pauzo",
+                    "previous_track": "Kënga e mëparshme"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Aktivizimi i telekomandës",
+                "state": {
+                    "off": "Fikur",
+                    "on": "Ndezur"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Heshtja nga telekomanda",
+                "state": {
+                    "device_mute": "E gjithë pajisja",
+                    "input_based": "Sipas hyrjes"
+                }
+            },
+            "sampling_raw": {"name": "Mostrimi (i papërpunuar)"},
+            "simple_raw": {
+                "name": "I thjeshtë",
+                "state": {
+                    "s1": "S1: I përmirësuar",
+                    "s2": "S2: bs2b-Parazgjedhur",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "Zgjedhja S/PDIF"},
+            "step_raw": {"name": "Hapi (i papërpunuar)"},
+            "theme_raw": {
+                "name": "Tema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Portokalli",
+                    "peru": "Peru",
+                    "pea_green": "E gjelbër bizele",
+                    "dark_khaki": "Kaki e errët",
+                    "rosy_brown": "Kafe në rozë",
+                    "blue": "Blu",
+                    "purple_magic": "Magji vjollcë",
+                    "white": "E bardhë"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Trigger në dalje",
+                "state": {
+                    "follow_power": "Ndjek ndezjen e pajisjes",
+                    "follow_line_out": "Ndjek daljen e linjës"
+                }
+            },
+            "usb_mode_raw": {"name": "Modaliteti USB"},
+            "volume_memory_mode_raw": {"name": "Mënyra e memories së volumit (e papërpunuar)"},
+            "vu_display_mode_raw": {
+                "name": "Mënyra e shfaqjes VU",
+                "state": {
+                    "all_on": "Të gjitha të ndezura",
+                    "normal_page": "Faqja normale",
+                    "fft_page": "Faqja FFT",
+                    "all_off": "Të gjitha të fikura"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Niveli i matësit VU"},
+            "xmos_version_raw": {"name": "Versioni XMOS (i papërpunuar)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Një kontroll tjetër është në proces ({code})"},
+        "active_request": {"message": "Një kërkesë tjetër për gjendjen është në proces ({code})"},
+        "active_route_disabled": {"message": "Rruga aktive është e çaktivizuar: {field}"},
+        "active_transaction": {"message": "Një transaksion tjetër është në proces ({code})"},
+        "also_cleanup_failed": {"message": "{error}; mbyllja e lidhjes dështoi (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Karakteristikat e kontrollit mungojnë ose janë të paqarta ({code})"},
+        "authorisation_ended": {"message": "Autorizimi i kontrollit përfundoi ({code})"},
+        "balance_step": {"message": "Përdorni vlera me hap gjysmë decibeli, nga -9,5 deri në 9,5"},
+        "button_changed": {"message": "Funksioni i këtij butoni ka ndryshuar"},
+        "c_presets_inactive": {"message": "Paracaktimet C nuk janë aktive"},
+        "characteristic_properties": {"message": "Veti të pambështetura të karakteristikës ({code})"},
+        "choice_in_use": {"message": "Zgjedhja në përdorim nuk mund të çaktivizohet; ndryshojeni më parë"},
+        "choice_in_use_unknown": {"message": "Zgjedhja në përdorim është e panjohur, prandaj asnjë nuk mund të çaktivizohet"},
+        "cleanup_failed": {"message": "Mbyllja e lidhjes dështoi ({code})"},
+        "configure_both_limits": {"message": "Konfiguroni kufijtë e volumit për të dyja daljet"},
+        "configure_high_gain_limit": {"message": "Konfiguroni kufirin e volumit me përforcim të lartë për daljen aktive"},
+        "configure_limit": {"message": "Konfiguroni kufirin e volumit për daljen aktive"},
+        "configure_output_limit": {"message": "Konfiguroni kufirin e volumit për {output}"},
+        "control_busy": {"message": "Kontrolli i pajisjes është i padisponueshëm ose i zënë"},
+        "control_cancelled": {"message": "Kërkesa e kontrollit u anulua"},
+        "control_expired": {"message": "Kërkesa për kontrollin e pajisjes skadoi"},
+        "control_in_progress": {"message": "Një kërkesë tjetër për kontrollin e pajisjes është në proces"},
+        "control_unavailable": {"message": "Kontrolli i pajisjes është i padisponueshëm"},
+        "dac_action": {"message": "Ky veprim në modalitetin fiks DAC është i paverifikuar"},
+        "dac_configuration": {"message": "Konfigurim i pambështetur i kontrollit në modalitetin fiks DAC"},
+        "dac_input_change": {"message": "Ndryshim i paverifikuar i hyrjes në modalitetin DAC"},
+        "dac_limits": {"message": "Modaliteti DAC kërkon një kufi prej 0 dB në daljet e linjës dhe balancë të qendërzuar"},
+        "dac_output": {"message": "Dalje e pambështetur në modalitetin fiks DAC"},
+        "dac_output_change": {"message": "Ndryshim i paverifikuar i daljes në modalitetin DAC"},
+        "dac_requirements": {"message": "Modaliteti DAC kërkon një hyrje USB ose OPT, një dalje linje të balancuar, përforcim të ulët, hapa prej 0,5 dB dhe memorie volumi të çaktivizuar"},
+        "dac_setting": {"message": "Ndryshimi i këtij cilësimi në modalitetin fiks DAC është i paverifikuar"},
+        "dac_volume": {"message": "Dalja fikse DAC nuk ka kontroll volumi"},
+        "device_changed": {"message": "Gjendja e pajisjes ka ndryshuar që nga kërkesa"},
+        "device_disconnected": {"message": "Pajisja u shkëput ({code})"},
+        "device_unavailable": {"message": "Pajisja është e padisponueshme ({code})"},
+        "dropped": {"message": "Nuk u dërgua, sepse ndryshimi para tij dështoi"},
+        "enabled_choices_unknown": {"message": "Zgjedhjet e aktivizuara janë të panjohura"},
+        "entry_stopping": {"message": "Regjistrimi i pajisjes po ndalet"},
+        "expired_before_sending": {"message": "Kërkesa skadoi para se të dërgohej, sepse vendosja e lidhjes zgjati tepër. Asgjë nuk u ndryshua"},
+        "high_gain_routing": {"message": "Ndryshimi i hyrjes ose i daljes me përforcim të lartë dhe memorie volumi është i paverifikuar"},
+        "inconsistent_identity": {"message": "Identiteti i pajisjes së konfiguruar nuk është i njëtrajtshëm"},
+        "input_after_dac": {"message": "Pas modalitetit DAC, një ndryshim automatik i hyrjes mund të rikthejë një volum më të lartë"},
+        "input_volume_memory": {"message": "Memoria e volumit ndjek hyrjen ndërsa pajisja i ndërron hyrjet automatikisht, gjë që mund të rikthejë një volum më të lartë"},
+        "invalid_response": {"message": "Përgjigje e pavlefshme e pajisjes ({code})"},
+        "invalid_volume": {"message": "Volum i pavlefshëm"},
+        "keeps_mute": {"message": "U kërkua heshtja"},
+        "last_choice": {"message": "Të paktën një zgjedhje e {entity_id} duhet të mbetet e aktivizuar"},
+        "limit_exceeded": {"message": "Volumi i kërkuar tejkalon maksimumin e konfiguruar"},
+        "loud_change": {"message": "Ky ndryshim mund të rikthejë një nivel më të lartë zëri: kaloni më parë pajisjen në heshtje, ose ndryshoni te opsionet e integrimit se kur lejohen ndryshimet që mund të rikthejnë një nivel më të lartë zëri"},
+        "maybe_still_muted": {"message": "Pajisja mund të jetë ende në heshtje: {error}"},
+        "missing_address": {"message": "Mungon adresa e pajisjes së konfiguruar"},
+        "missing_service": {"message": "Mungon shërbimi i kontrollit ({code})"},
+        "monitoring_failed": {"message": "Monitorimi i përhershëm dështoi ({code})"},
+        "mute_blocks_volume": {"message": "U kërkua heshtja, prandaj volumi nuk mund të ndryshohet"},
+        "mute_or_standby_requested": {"message": "U kërkua heshtja ose gatishmëria ({code})"},
+        "mute_requested": {"message": "U kërkua heshtja, prandaj ky ndryshim nuk u dërgua"},
+        "muted_routing": {"message": "Ndryshimi i hyrjes ose i daljes në heshtje është i paverifikuar për këtë konfigurim"},
+        "muted_wake": {"message": "Ndezja në heshtje është e paverifikuar për këtë konfigurim"},
+        "no_choices": {"message": "{entity_id} nuk ka zgjedhje për t’u aktivizuar; zgjidhni një nga sensorët për hyrjet, daljet, filtrat PCM, slotet PEQ ose paracaktimet crossfeed të aktivizuara"},
+        "no_session": {"message": "Asnjë sesion gati ({code})"},
+        "operation_cancelled": {"message": "Operacioni Bluetooth u anulua ({code})"},
+        "previous_cleanup_failed": {"message": "Mbyllja e lidhjes së mëparshme dështoi ({code})"},
+        "reconciliation_pending": {"message": "Përputhja e gjendjes është në pritje ({code})"},
+        "response_timeout": {"message": "Pajisja nuk u përgjigj në kohë ({code})"},
+        "retrieval_active": {"message": "Leximi i gjendjes është ende në proces ({code})"},
+        "route_disabled": {"message": "Rruga e kërkuar është e çaktivizuar"},
+        "route_volume_memory": {"message": "Volumi ose përforcimi i destinacionit mund të rikthehet nga memoria"},
+        "s_presets_inactive": {"message": "Paracaktimet S nuk janë aktive"},
+        "safety_status_expired": {"message": "Gjendja e sigurisë për kontrollin skadoi ({code})"},
+        "session_changed": {"message": "Sesioni ndryshoi ({code})"},
+        "session_ended": {"message": "Sesioni Bluetooth përfundoi ({code})"},
+        "session_lost": {"message": "Sesioni fillestar u ndërpre ({code})"},
+        "setting_under_mute": {"message": "Ndryshimi i këtij cilësimi në heshtje është i paverifikuar"},
+        "standby_requested": {"message": "Nuk u dërgua, sepse u kërkua gatishmëria"},
+        "status_deadline": {"message": "Afati për gjendjen fillestare u tejkalua ({code})"},
+        "status_retrieval_active": {"message": "Leximi i gjendjes është ende në proces"},
+        "stays_muted": {"message": "Pajisja mbetet në heshtje: {error}"},
+        "too_many_waiting": {"message": "Tepër shumë ndryshime janë në pritje"},
+        "transaction_failed": {"message": "Transaksioni Bluetooth dështoi ({code})"},
+        "transition_not_confirmed": {"message": "Ndezja ose fikja nuk u konfirmua ({code})"},
+        "unexpected_model": {"message": "Model i papritur i pajisjes ({code})"},
+        "unexpected_setting": {"message": "Cilësim i papritur i kontrollit: {field} (pritej {expected}, u raportua {reported})"},
+        "unknown_button_function": {"message": "Funksioni i këtij butoni është i panjohur"},
+        "unknown_choice": {"message": "{entity_id} nuk ka zgjedhjen {unknown}; përdorni {choices}"},
+        "unknown_level": {"message": "Niveli që do të rezultojë është i panjohur"},
+        "unknown_option": {"message": "{entity_id} nuk ka opsionin {option}"},
+        "unknown_routes": {"message": "Hyrjet dhe daljet e aktivizuara janë të panjohura"},
+        "unknown_setting": {"message": "Cilësimi i tanishëm është i panjohur"},
+        "unknown_volume": {"message": "Volumi ose hapi i volumit është i panjohur"},
+        "unknown_volume_step": {"message": "Hapi i volumit është i panjohur"},
+        "unsupported_request": {"message": "Komandë ose vlerë e pambështetur"},
+        "unsupported_setting": {"message": "Cilësim i pambështetur i kontrollit: {field}"},
+        "verification_failed": {"message": "Verifikimi i kontrollit dështoi ({code})"},
+        "volume_between_steps": {"message": "Volumi i tanishëm është midis dy hapave prej 1 dB; rregullojeni më parë"},
+        "volume_expired": {"message": "Kërkesa për volumin skadoi"},
+        "volume_invalidated": {"message": "Kërkesa për volumin nuk vlen më"},
+        "volume_not_numeric": {"message": "Volumi duhet të jetë numër"},
+        "volume_outside_step": {"message": "Volumi është jashtë gamës për hapa prej 1 dB"},
+        "volume_range": {"message": "Përdorni vlera me hap gjysmë decibeli, nga -99 deri në 0"},
+        "volume_step_mismatch": {"message": "Vlera e synuar nuk përputhet me hapin e volumit të pajisjes"},
+        "volume_under_mute": {"message": "Ndryshimi i volumit në heshtje mund ta nxjerrë pajisjen nga heshtja"},
+        "volume_unmeasured": {"message": "Volumi është jashtë gamës së matur"},
+        "write_capacity": {"message": "Kapacitet i pamjaftueshëm shkrimi ({code})"},
+        "wrong_device": {"message": "Pajisja e lidhur nuk përputhet me zgjedhjen ({code})"}
+    }
+}

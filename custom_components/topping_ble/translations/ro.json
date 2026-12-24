@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Confirmați TOPPING DX5 II",
+                "description": "Adăugați DX5 II cu adresa Bluetooth {address}? Închideți mai întâi aplicația TOPPING. Home Assistant doar citește starea dispozitivului, până când activați controlul dispozitivului în opțiuni."
+            },
+            "user": {
+                "title": "Selectați un TOPPING DX5 II",
+                "description": "Închideți mai întâi aplicația TOPPING. Home Assistant doar citește starea dispozitivului, până când activați controlul dispozitivului în opțiuni.",
+                "data": {
+                    "address": "Dispozitiv"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Dispozitivul este deja în curs de verificare. Așteptați un moment și încercați din nou.",
+            "device_unavailable": "Dispozitivul nu este disponibil. Verificați că este pornit și în raza unui proxy sau adaptor Bluetooth.",
+            "incompatible_device": "Acest dispozitiv nu răspunde ca un DX5 II sau conexiunea Bluetooth nu acceptă mesajele de care are nevoie. Detaliile sunt în jurnalul de depanare.",
+            "cannot_connect": "Conectarea nu a reușit sau conexiunea s-a pierdut. Verificați că dispozitivul este pornit și în raza de acoperire, că aplicația TOPPING este închisă și că proxy-ul Bluetooth are o conexiune liberă. Apoi încercați din nou.",
+            "response_timeout": "Dispozitivul nu a răspuns la timp. Dacă a rămas fără curent, conectați-vă o dată la el cu aplicația TOPPING. Apoi închideți aplicația, verificați că dispozitivul este în raza de acoperire și încercați din nou.",
+            "unsupported_fragmentation": "Dispozitivul a trimis un răspuns pe care această integrare nu îl înțelege. Dacă se întâmplă din nou, raportați problema împreună cu un jurnal de depanare.",
+            "invalid_response": "Dispozitivul a trimis o stare nevalidă. Încercați din nou. Dacă se întâmplă din nou, raportați problema împreună cu un jurnal de depanare.",
+            "cleanup_failed": "Conexiunea Bluetooth nu a putut fi închisă. Așteptați un minut și încercați din nou. Dacă nu ajută, reporniți proxy-ul Bluetooth."
+        },
+        "abort": {
+            "no_adapters": "Nu este disponibil niciun adaptor Bluetooth care permite conexiuni active.",
+            "no_devices": "Nu a fost găsit niciun DX5 II. Verificați că este pornit și în raza de acoperire și că aplicația TOPPING este închisă.",
+            "already_configured": "Acest dispozitiv este deja configurat.",
+            "incompatible_device": "Dispozitivul nu este un DX5 II.",
+            "no_connectable_path": "Niciun proxy sau adaptor Bluetooth din raza de acoperire nu se poate conecta la acest dispozitiv."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Setări",
+                "description": "Limitele de volum se aplică numai modificărilor făcute din Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "Monitorizare activată",
+                    "connection_mode": "Mod de conectare",
+                    "polling_mode": "Interval de interogare",
+                    "control_enabled": "Controlul dispozitivului",
+                    "loud_changes": "Permite modificări care pot readuce un nivel sonor mai mare",
+                    "max_volume_hpa_se": "Maxim HPA SE (dB)",
+                    "max_volume_hpa_bal": "Maxim HPA BAL (dB)",
+                    "max_volume_lo_se": "Maxim LO SE (dB)",
+                    "max_volume_lo_bal": "Maxim LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Maxim HPA SE, amplificare ridicată (dB)",
+                    "max_volume_hpa_bal_high": "Maxim HPA BAL, amplificare ridicată (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Scenele, memoria volumului, modul ieșirii de linie și schimbarea intrării sau a ieșirii cu memoria volumului activă pot readuce un nivel mult peste cel actual, de exemplu -12,5 dB în loc de -90 dB. În limitele de volum, sunetul dispozitivului este dezactivat în timpul modificării și rămâne dezactivat dacă noul nivel depășește maximul stabilit. Fără protecție, noul nivel se aude imediat."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Introduceți o valoare între -99 și 0 dB, în pași de 0,5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Conexiune nouă",
+                "persistent": "Conexiune persistentă"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 secunde",
+                "30_seconds": "30 de secunde",
+                "60_seconds": "60 de secunde"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Numai cu sunetul dezactivat",
+                "limits": "Oricând, în limitele de volum",
+                "any": "Oricând, fără protecție"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Setează variantele activate",
+            "description": "Stabilește ce intrări, ieșiri, filtre PCM, sloturi PEQ sau presetări crossfeed oferă DX5 II. Alegeți ca țintă unul dintre senzorii săi pentru variantele activate. Necesită controlul dispozitivului, iar varianta în uz trebuie să rămână activată.",
+            "fields": {
+                "choices": {
+                    "name": "Variante",
+                    "description": "Toate variantele care trebuie să fie activate. Orice altă variantă a senzorului ales este dezactivată. Folosiți numai variante ale acelui senzor, enumerate în atributul său choices."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Controlul dezactivării sunetului"},
+            "power_control": {"name": "Controlul alimentării"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Telecomandă"},
+            "input_options_control": {"name": "Intrare activată: {choice}"},
+            "output_options_control": {"name": "Ieșire activată: {choice}"},
+            "pcm_options_control": {"name": "Filtru PCM activat: {choice}"},
+            "peq_options_control": {"name": "Slot PEQ activat: {choice}"},
+            "crossfeed_options_control": {"name": "Presetare crossfeed activată: {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Controlul volumului"},
+            "balance_control": {"name": "Balans"}
+        },
+        "select": {
+            "input_control": {"name": "Controlul intrării"},
+            "output_control": {"name": "Controlul ieșirii"},
+            "brightness_type_control": {
+                "name": "Luminozitatea afișajului",
+                "state": {
+                    "low": "Scăzută",
+                    "medium": "Medie",
+                    "high": "Ridicată"
+                }
+            },
+            "filter_control": {
+                "name": "Filtru PCM",
+                "state": {
+                    "f_1": "F-1: Fază minimă (implicit)",
+                    "f_2": "F-2: Fază liniară, atenuare rapidă, apodizare",
+                    "f_3": "F-3: Fază liniară, atenuare rapidă",
+                    "f_4": "F-4: Fază liniară, atenuare rapidă, riplu redus",
+                    "f_5": "F-5: Fază liniară, atenuare lentă",
+                    "f_6": "F-6: Fază minimă, atenuare rapidă",
+                    "f_7": "F-7: Fază minimă, atenuare lentă",
+                    "f_8": "F-8: Fază minimă, atenuare lentă, dispersie redusă"
+                }
+            },
+            "display_mode_control": {
+                "name": "Mod de afișare",
+                "state": {
+                    "normal": "Normal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Tema afișajului",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Portocaliu",
+                    "peru": "Peru",
+                    "pea_green": "Verde-mazăre",
+                    "dark_khaki": "Kaki închis",
+                    "rosy_brown": "Maro-roz",
+                    "blue": "Albastru",
+                    "purple_magic": "Magie violet",
+                    "white": "Alb"
+                }
+            },
+            "polarity_control": {
+                "name": "Polaritate",
+                "state": {
+                    "normal": "Normală",
+                    "inverted": "Inversată"
+                }
+            },
+            "vu_meter_level_control": {"name": "Nivelul de referință al VU-metrului"},
+            "vu_display_mode_control": {
+                "name": "Afișarea VU-metrului",
+                "state": {
+                    "all_on": "Toate pornite",
+                    "normal_page": "Pagina normală",
+                    "fft_page": "Pagina FFT",
+                    "all_off": "Toate oprite"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Întârzierea estompării ecranului",
+                "state": {
+                    "never": "Niciodată",
+                    "10_seconds": "10 secunde",
+                    "30_seconds": "30 de secunde",
+                    "60_seconds": "60 de secunde"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Stilul estompării ecranului",
+                "state": {
+                    "show_input_only": "Afișează numai intrarea",
+                    "completely_off": "Complet oprit"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Amplificare căști",
+                "state": {
+                    "low": "Scăzută",
+                    "high": "Ridicată"
+                }
+            },
+            "step_control": {"name": "Controlul pasului de volum"},
+            "peq_index_control": {"name": "Slot PEQ"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Oprit",
+                    "c_presets": "Presetări C",
+                    "s_presets": "Presetări S"
+                }
+            },
+            "convolution_control": {
+                "name": "Presetare crossfeed C",
+                "state": {
+                    "c1": "C1: Cameră mică",
+                    "c2": "C2: Studio"
+                }
+            },
+            "simple_control": {
+                "name": "Presetare crossfeed S",
+                "state": {
+                    "s1": "S1: Îmbunătățit",
+                    "s2": "S2: bs2b-Implicit",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Audio Bluetooth",
+                "state": {
+                    "off": "Oprit",
+                    "on": "Pornit",
+                    "bluetooth_input_only": "Numai intrarea Bluetooth"
+                }
+            },
+            "usb_mode_control": {"name": "Mod USB"},
+            "power_trigger_control": {
+                "name": "Trigger de pornire",
+                "state": {
+                    "signal": "Semnal",
+                    "12v": "12V",
+                    "off": "Oprit"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Ieșire trigger",
+                "state": {
+                    "follow_power": "Urmează starea de pornire",
+                    "follow_line_out": "Urmează ieșirea de linie"
+                }
+            },
+            "language_control": {
+                "name": "Limba afișajului",
+                "state": {
+                    "english": "Engleză",
+                    "simplified_chinese": "Chineză simplificată",
+                    "japanese": "Japoneză",
+                    "traditional_chinese": "Chineză tradițională"
+                }
+            },
+            "input_option_control": {
+                "name": "Comutarea intrării",
+                "state": {
+                    "auto_detect": "Detectare automată",
+                    "manual_selection": "Selectare manuală"
+                }
+            },
+            "spdif_select_control": {"name": "Intrare S/PDIF"},
+            "remote_mute_control": {
+                "name": "Dezactivarea sunetului din telecomandă",
+                "state": {
+                    "device_mute": "Tot dispozitivul",
+                    "input_based": "În funcție de intrare"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Funcția apăsării butonului rotativ",
+                "state": {
+                    "input_select": "Selectare intrare",
+                    "output_select": "Selectare ieșire",
+                    "home": "Pagina principală",
+                    "brightness": "Luminozitate",
+                    "dim_screen": "Estompare ecran",
+                    "mute": "Dezactivare sunet",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger de pornire",
+                    "pcm_filter": "Filtru PCM",
+                    "gain": "Amplificare",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Redare/pauză",
+                    "previous_track": "Piesa anterioară"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Funcția apăsării duble a butonului rotativ",
+                "state": {
+                    "input_select": "Selectare intrare",
+                    "output_select": "Selectare ieșire",
+                    "home": "Pagina principală",
+                    "brightness": "Luminozitate",
+                    "dim_screen": "Estompare ecran",
+                    "mute": "Dezactivare sunet",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger de pornire",
+                    "pcm_filter": "Filtru PCM",
+                    "gain": "Amplificare",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Redare/pauză",
+                    "previous_track": "Piesa anterioară"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Funcția butonului A al telecomenzii",
+                "state": {
+                    "input_select": "Selectare intrare",
+                    "output_select": "Selectare ieșire",
+                    "home": "Pagina principală",
+                    "brightness": "Luminozitate",
+                    "dim_screen": "Estompare ecran",
+                    "mute": "Dezactivare sunet",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger de pornire",
+                    "pcm_filter": "Filtru PCM",
+                    "gain": "Amplificare",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Redare/pauză",
+                    "previous_track": "Piesa anterioară"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Funcția butonului B al telecomenzii",
+                "state": {
+                    "input_select": "Selectare intrare",
+                    "output_select": "Selectare ieșire",
+                    "home": "Pagina principală",
+                    "brightness": "Luminozitate",
+                    "dim_screen": "Estompare ecran",
+                    "mute": "Dezactivare sunet",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger de pornire",
+                    "pcm_filter": "Filtru PCM",
+                    "gain": "Amplificare",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Redare/pauză",
+                    "previous_track": "Piesa anterioară"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Controlul memoriei volumului",
+                "state": {
+                    "follow_input": "Urmează intrarea",
+                    "follow_output": "Urmează ieșirea",
+                    "disabled": "Dezactivată"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "Memorie PEQ",
+                "state": {
+                    "follow_input": "Urmează intrarea",
+                    "follow_output": "Urmează ieșirea",
+                    "disabled": "Dezactivată"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Memorie crossfeed",
+                "state": {
+                    "follow_input": "Urmează intrarea",
+                    "follow_output": "Urmează ieșirea",
+                    "disabled": "Dezactivată"
+                }
+            },
+            "mode_control": {
+                "name": "Modul ieșirii de linie",
+                "state": {
+                    "preamp": "Preamplificator",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Citește starea"},
+            "reconnect": {"name": "Reconectare"},
+            "scene_c1": {"name": "Încarcă scena C1"},
+            "scene_c2": {"name": "Încarcă scena C2"},
+            "button_a": {"name": "Apasă butonul A al telecomenzii"},
+            "button_b": {"name": "Apasă butonul B al telecomenzii"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Alimentare"},
+            "mute": {"name": "Dezactivare sunet"}
+        },
+        "sensor": {
+            "volume": {"name": "Volum"},
+            "headphone_gain": {
+                "name": "Amplificare căști",
+                "state": {
+                    "low": "Scăzută",
+                    "high": "Ridicată"
+                }
+            },
+            "volume_raw": {"name": "Volum (brut)"},
+            "input": {"name": "Intrare"},
+            "input_code_raw": {"name": "Codul intrării (brut)"},
+            "output": {"name": "Ieșire"},
+            "output_code_raw": {"name": "Codul ieșirii (brut)"},
+            "headphone_gain_code_raw": {"name": "Codul amplificării pentru căști (brut)"},
+            "volume_step": {"name": "Pas de volum"},
+            "volume_memory": {
+                "name": "Memoria volumului",
+                "state": {
+                    "follow_input": "Urmează intrarea",
+                    "follow_output": "Urmează ieșirea",
+                    "disabled": "Dezactivată"
+                }
+            },
+            "output_mode": {
+                "name": "Mod de ieșire",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Intrări activate",
+                "state": {
+                    "none": "Niciuna"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Ieșiri activate",
+                "state": {
+                    "none": "Niciuna"
+                }
+            },
+            "enabled_filters": {
+                "name": "Filtre PCM activate",
+                "state": {
+                    "none": "Niciuna"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Sloturi PEQ activate",
+                "state": {
+                    "none": "Niciuna"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Presetări crossfeed activate",
+                "state": {
+                    "none": "Niciuna"
+                }
+            },
+            "sampling_rate": {"name": "Rată de eșantionare"},
+            "peq_boost": {"name": "Accentuare maximă PEQ"},
+            "control_state": {
+                "name": "Starea controlului",
+                "state": {
+                    "available": "Disponibil",
+                    "disabled": "Dezactivat în opțiuni",
+                    "no_connection": "Fără conexiune",
+                    "confirming": "Se așteaptă confirmarea",
+                    "standby": "În așteptare",
+                    "unsupported_firmware": "Firmware netestat",
+                    "unsupported_setting": "Setare neacceptată"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "Activare aptX",
+                "state": {
+                    "off": "Oprit",
+                    "on": "Pornit"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Activare audio Bluetooth",
+                "state": {
+                    "off": "Oprit",
+                    "on": "Pornit",
+                    "bluetooth_input_only": "Numai intrarea Bluetooth"
+                }
+            },
+            "balance_raw": {"name": "Balans (brut)"},
+            "brightness_type_raw": {
+                "name": "Tip de luminozitate",
+                "state": {
+                    "low": "Scăzută",
+                    "medium": "Medie",
+                    "high": "Ridicată"
+                }
+            },
+            "bt_version_raw": {"name": "Versiune BT (brut)"},
+            "convolution_raw": {
+                "name": "Convoluție",
+                "state": {
+                    "c1": "C1: Cameră mică",
+                    "c2": "C2: Studio"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Mod memorie crossfeed",
+                "state": {
+                    "follow_input": "Urmează intrarea",
+                    "follow_output": "Urmează ieșirea",
+                    "disabled": "Dezactivată"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Opțiuni crossfeed (brut)"},
+            "crossfeed_type_raw": {
+                "name": "Tip crossfeed",
+                "state": {
+                    "off": "Oprit",
+                    "c_presets": "Presetări C",
+                    "s_presets": "Presetări S"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Sensibilitatea detectării curentului continuu (brut)"},
+            "dim_screen_timeout_raw": {
+                "name": "Timpul până la estomparea ecranului",
+                "state": {
+                    "never": "Niciodată",
+                    "10_seconds": "10 secunde",
+                    "30_seconds": "30 de secunde",
+                    "60_seconds": "60 de secunde"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Tipul estompării ecranului",
+                "state": {
+                    "show_input_only": "Afișează numai intrarea",
+                    "completely_off": "Complet oprit"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Mod de afișare",
+                "state": {
+                    "normal": "Normal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Filtru",
+                "state": {
+                    "f_1": "F-1: Fază minimă (implicit)",
+                    "f_2": "F-2: Fază liniară, atenuare rapidă, apodizare",
+                    "f_3": "F-3: Fază liniară, atenuare rapidă",
+                    "f_4": "F-4: Fază liniară, atenuare rapidă, riplu redus",
+                    "f_5": "F-5: Fază liniară, atenuare lentă",
+                    "f_6": "F-6: Fază minimă, atenuare rapidă",
+                    "f_7": "F-7: Fază minimă, atenuare lentă",
+                    "f_8": "F-8: Fază minimă, atenuare lentă, dispersie redusă"
+                }
+            },
+            "input_option_raw": {
+                "name": "Opțiune de intrare",
+                "state": {
+                    "auto_detect": "Detectare automată",
+                    "manual_selection": "Selectare manuală"
+                }
+            },
+            "input_options_raw": {"name": "Opțiuni de intrare (brut)"},
+            "language_raw": {
+                "name": "Limbă",
+                "state": {
+                    "english": "Engleză",
+                    "simplified_chinese": "Chineză simplificată",
+                    "japanese": "Japoneză",
+                    "traditional_chinese": "Chineză tradițională"
+                }
+            },
+            "mcu_version_raw": {"name": "Versiune MCU (brut)"},
+            "mode_raw": {"name": "Mod (brut)"},
+            "multifunction_double_key_raw": {
+                "name": "Buton multifuncțional, apăsare dublă",
+                "state": {
+                    "input_select": "Selectare intrare",
+                    "output_select": "Selectare ieșire",
+                    "home": "Pagina principală",
+                    "brightness": "Luminozitate",
+                    "dim_screen": "Estompare ecran",
+                    "mute": "Dezactivare sunet",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger de pornire",
+                    "pcm_filter": "Filtru PCM",
+                    "gain": "Amplificare",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Redare/pauză",
+                    "previous_track": "Piesa anterioară"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Buton multifuncțional",
+                "state": {
+                    "input_select": "Selectare intrare",
+                    "output_select": "Selectare ieșire",
+                    "home": "Pagina principală",
+                    "brightness": "Luminozitate",
+                    "dim_screen": "Estompare ecran",
+                    "mute": "Dezactivare sunet",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger de pornire",
+                    "pcm_filter": "Filtru PCM",
+                    "gain": "Amplificare",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Redare/pauză",
+                    "previous_track": "Piesa anterioară"
+                }
+            },
+            "output_options_raw": {"name": "Opțiuni de ieșire (brut)"},
+            "pcm_options_raw": {"name": "Opțiuni PCM (brut)"},
+            "peq_memory_mode_raw": {
+                "name": "Mod memorie PEQ",
+                "state": {
+                    "follow_input": "Urmează intrarea",
+                    "follow_output": "Urmează ieșirea",
+                    "disabled": "Dezactivată"
+                }
+            },
+            "peq_options_raw": {"name": "Opțiuni PEQ (brut)"},
+            "polarity_raw": {
+                "name": "Polaritate",
+                "state": {
+                    "normal": "Normală",
+                    "inverted": "Inversată"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Trigger de pornire",
+                "state": {
+                    "signal": "Semnal",
+                    "12v": "12V",
+                    "off": "Oprit"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Funcția tastei A a telecomenzii",
+                "state": {
+                    "input_select": "Selectare intrare",
+                    "output_select": "Selectare ieșire",
+                    "home": "Pagina principală",
+                    "brightness": "Luminozitate",
+                    "dim_screen": "Estompare ecran",
+                    "mute": "Dezactivare sunet",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger de pornire",
+                    "pcm_filter": "Filtru PCM",
+                    "gain": "Amplificare",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Redare/pauză",
+                    "previous_track": "Piesa anterioară"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Funcția tastei B a telecomenzii",
+                "state": {
+                    "input_select": "Selectare intrare",
+                    "output_select": "Selectare ieșire",
+                    "home": "Pagina principală",
+                    "brightness": "Luminozitate",
+                    "dim_screen": "Estompare ecran",
+                    "mute": "Dezactivare sunet",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger de pornire",
+                    "pcm_filter": "Filtru PCM",
+                    "gain": "Amplificare",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Redare/pauză",
+                    "previous_track": "Piesa anterioară"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Activare telecomandă",
+                "state": {
+                    "off": "Oprit",
+                    "on": "Pornit"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Dezactivarea sunetului din telecomandă",
+                "state": {
+                    "device_mute": "Tot dispozitivul",
+                    "input_based": "În funcție de intrare"
+                }
+            },
+            "sampling_raw": {"name": "Eșantionare (brut)"},
+            "simple_raw": {
+                "name": "Simplu",
+                "state": {
+                    "s1": "S1: Îmbunătățit",
+                    "s2": "S2: bs2b-Implicit",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "Selectare S/PDIF"},
+            "step_raw": {"name": "Pas (brut)"},
+            "theme_raw": {
+                "name": "Temă",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Portocaliu",
+                    "peru": "Peru",
+                    "pea_green": "Verde-mazăre",
+                    "dark_khaki": "Kaki închis",
+                    "rosy_brown": "Maro-roz",
+                    "blue": "Albastru",
+                    "purple_magic": "Magie violet",
+                    "white": "Alb"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Trigger la ieșire",
+                "state": {
+                    "follow_power": "Urmează starea de pornire",
+                    "follow_line_out": "Urmează ieșirea de linie"
+                }
+            },
+            "usb_mode_raw": {"name": "Mod USB"},
+            "volume_memory_mode_raw": {"name": "Modul memoriei volumului (brut)"},
+            "vu_display_mode_raw": {
+                "name": "Mod de afișare VU",
+                "state": {
+                    "all_on": "Toate pornite",
+                    "normal_page": "Pagina normală",
+                    "fft_page": "Pagina FFT",
+                    "all_off": "Toate oprite"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Nivelul VU-metrului"},
+            "xmos_version_raw": {"name": "Versiune XMOS (brut)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "O altă comandă este în curs ({code})"},
+        "active_request": {"message": "O altă cerere de stare este în curs ({code})"},
+        "active_route_disabled": {"message": "Ruta activă este dezactivată: {field}"},
+        "active_transaction": {"message": "O altă tranzacție este în curs ({code})"},
+        "also_cleanup_failed": {"message": "{error}; închiderea conexiunii nu a reușit (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Caracteristicile de control lipsesc sau sunt ambigue ({code})"},
+        "authorisation_ended": {"message": "Autorizarea controlului s-a încheiat ({code})"},
+        "balance_step": {"message": "Folosiți valori din jumătate în jumătate de decibel, de la -9,5 la 9,5"},
+        "button_changed": {"message": "Funcția acestui buton s-a schimbat"},
+        "c_presets_inactive": {"message": "Presetările C nu sunt active"},
+        "characteristic_properties": {"message": "Proprietăți neacceptate ale caracteristicii ({code})"},
+        "choice_in_use": {"message": "Varianta în uz nu poate fi dezactivată; schimbați-o mai întâi"},
+        "choice_in_use_unknown": {"message": "Varianta în uz este necunoscută, deci nu poate fi dezactivată niciuna"},
+        "cleanup_failed": {"message": "Închiderea conexiunii nu a reușit ({code})"},
+        "configure_both_limits": {"message": "Configurați limitele de volum pentru ambele ieșiri"},
+        "configure_high_gain_limit": {"message": "Configurați limita de volum a ieșirii active pentru amplificare ridicată"},
+        "configure_limit": {"message": "Configurați limita de volum a ieșirii active"},
+        "configure_output_limit": {"message": "Configurați limita de volum pentru {output}"},
+        "control_busy": {"message": "Controlul dispozitivului este indisponibil sau ocupat"},
+        "control_cancelled": {"message": "Cererea de control a fost anulată"},
+        "control_expired": {"message": "Cererea de control al dispozitivului a expirat"},
+        "control_in_progress": {"message": "O altă cerere de control al dispozitivului este în curs"},
+        "control_unavailable": {"message": "Controlul dispozitivului este indisponibil"},
+        "dac_action": {"message": "Această acțiune nu a fost verificată în modul DAC fix"},
+        "dac_configuration": {"message": "Configurație neacceptată pentru controlul în modul DAC fix"},
+        "dac_input_change": {"message": "Schimbare neverificată a intrării în modul DAC"},
+        "dac_limits": {"message": "Modul DAC necesită o limită de 0 dB pe ieșirile de linie și balansul centrat"},
+        "dac_output": {"message": "Ieșire neacceptată pentru modul DAC fix"},
+        "dac_output_change": {"message": "Schimbare neverificată a ieșirii în modul DAC"},
+        "dac_requirements": {"message": "Modul DAC necesită o intrare USB sau OPT, o ieșire de linie balansată, amplificare scăzută, pași de 0,5 dB și memoria volumului dezactivată"},
+        "dac_setting": {"message": "Modificarea acestei setări în modul DAC fix nu a fost verificată"},
+        "dac_volume": {"message": "Ieșirea DAC fixă nu are control al volumului"},
+        "device_changed": {"message": "Starea dispozitivului s-a schimbat de la trimiterea cererii"},
+        "device_disconnected": {"message": "Dispozitiv deconectat ({code})"},
+        "device_unavailable": {"message": "Dispozitiv indisponibil ({code})"},
+        "dropped": {"message": "Nu s-a trimis, deoarece modificarea dinainte nu a reușit"},
+        "enabled_choices_unknown": {"message": "Variantele activate sunt necunoscute"},
+        "entry_stopping": {"message": "Intrarea de configurare a dispozitivului se oprește"},
+        "expired_before_sending": {"message": "Cererea a expirat înainte de a fi trimisă, deoarece conectarea a durat prea mult. Nu s-a modificat nimic"},
+        "high_gain_routing": {"message": "Schimbarea intrării sau a ieșirii cu amplificare ridicată și memoria volumului nu a fost verificată"},
+        "inconsistent_identity": {"message": "Identitatea dispozitivului configurat este inconsecventă"},
+        "input_after_dac": {"message": "După modul DAC, o schimbare automată a intrării ar putea readuce un volum mai mare"},
+        "input_volume_memory": {"message": "Memoria volumului urmează intrarea în timp ce dispozitivul schimbă automat intrările, ceea ce ar putea readuce un volum mai mare"},
+        "invalid_response": {"message": "Răspuns nevalid al dispozitivului ({code})"},
+        "invalid_volume": {"message": "Volum nevalid"},
+        "keeps_mute": {"message": "S-a solicitat dezactivarea sunetului"},
+        "last_choice": {"message": "Cel puțin o variantă pentru {entity_id} trebuie să rămână activată"},
+        "limit_exceeded": {"message": "Volumul solicitat depășește maximul configurat"},
+        "loud_change": {"message": "Această modificare poate readuce un nivel sonor mai mare: dezactivați mai întâi sunetul dispozitivului sau schimbați în opțiunile integrării când sunt permise modificările care pot readuce un nivel sonor mai mare"},
+        "maybe_still_muted": {"message": "Este posibil ca sunetul dispozitivului să fie încă dezactivat: {error}"},
+        "missing_address": {"message": "Lipsește adresa dispozitivului configurat"},
+        "missing_service": {"message": "Lipsește serviciul de control ({code})"},
+        "monitoring_failed": {"message": "Monitorizarea persistentă a eșuat ({code})"},
+        "mute_blocks_volume": {"message": "S-a solicitat dezactivarea sunetului, deci volumul nu poate fi modificat"},
+        "mute_or_standby_requested": {"message": "S-a solicitat dezactivarea sunetului sau starea de așteptare ({code})"},
+        "mute_requested": {"message": "S-a solicitat dezactivarea sunetului, deci această modificare nu a fost trimisă"},
+        "muted_routing": {"message": "Schimbarea intrării sau a ieșirii cu sunetul dezactivat nu a fost verificată pentru această configurație"},
+        "muted_wake": {"message": "Pornirea cu sunetul dezactivat nu a fost verificată pentru această configurație"},
+        "no_choices": {"message": "{entity_id} nu are variante de activat; selectați unul dintre senzorii pentru intrări, ieșiri, filtre PCM, sloturi PEQ sau presetări crossfeed activate"},
+        "no_session": {"message": "Nicio sesiune pregătită ({code})"},
+        "operation_cancelled": {"message": "Operațiunea Bluetooth a fost anulată ({code})"},
+        "previous_cleanup_failed": {"message": "Închiderea conexiunii anterioare nu a reușit ({code})"},
+        "reconciliation_pending": {"message": "Reconcilierea stării este în așteptare ({code})"},
+        "response_timeout": {"message": "Dispozitivul nu a răspuns la timp ({code})"},
+        "retrieval_active": {"message": "Citirea stării este încă în curs ({code})"},
+        "route_disabled": {"message": "Ruta solicitată este dezactivată"},
+        "route_volume_memory": {"message": "Volumul sau amplificarea destinației pot fi readuse din memorie"},
+        "s_presets_inactive": {"message": "Presetările S nu sunt active"},
+        "safety_status_expired": {"message": "Starea de siguranță pentru control a expirat ({code})"},
+        "session_changed": {"message": "Sesiunea s-a schimbat ({code})"},
+        "session_ended": {"message": "Sesiunea Bluetooth s-a încheiat ({code})"},
+        "session_lost": {"message": "Sesiunea inițială s-a pierdut ({code})"},
+        "setting_under_mute": {"message": "Modificarea acestei setări cu sunetul dezactivat nu a fost verificată"},
+        "standby_requested": {"message": "Nu s-a trimis, deoarece s-a solicitat starea de așteptare"},
+        "status_deadline": {"message": "Termenul pentru starea inițială a fost depășit ({code})"},
+        "status_retrieval_active": {"message": "Citirea stării este încă în curs"},
+        "stays_muted": {"message": "Sunetul dispozitivului rămâne dezactivat: {error}"},
+        "too_many_waiting": {"message": "Prea multe modificări sunt în așteptare"},
+        "transaction_failed": {"message": "Tranzacția Bluetooth a eșuat ({code})"},
+        "transition_not_confirmed": {"message": "Schimbarea stării de pornire nu a fost confirmată ({code})"},
+        "unexpected_model": {"message": "Model de dispozitiv neașteptat ({code})"},
+        "unexpected_setting": {"message": "Setare de control neașteptată: {field} (așteptat: {expected}, raportat: {reported})"},
+        "unknown_button_function": {"message": "Funcția acestui buton este necunoscută"},
+        "unknown_choice": {"message": "{entity_id} nu are varianta {unknown}; folosiți {choices}"},
+        "unknown_level": {"message": "Nivelul rezultat este necunoscut"},
+        "unknown_option": {"message": "{entity_id} nu are opțiunea {option}"},
+        "unknown_routes": {"message": "Intrările și ieșirile activate sunt necunoscute"},
+        "unknown_setting": {"message": "Setarea actuală este necunoscută"},
+        "unknown_volume": {"message": "Volumul sau pasul de volum este necunoscut"},
+        "unknown_volume_step": {"message": "Pasul de volum este necunoscut"},
+        "unsupported_request": {"message": "Comandă sau valoare neacceptată"},
+        "unsupported_setting": {"message": "Setare de control neacceptată: {field}"},
+        "verification_failed": {"message": "Verificarea controlului a eșuat ({code})"},
+        "volume_between_steps": {"message": "Volumul actual este între doi pași de 1 dB; ajustați-l mai întâi"},
+        "volume_expired": {"message": "Cererea de volum a expirat"},
+        "volume_invalidated": {"message": "Cererea de volum nu mai este valabilă"},
+        "volume_not_numeric": {"message": "Volumul trebuie să fie un număr"},
+        "volume_outside_step": {"message": "Volum în afara intervalului pentru pași de 1 dB"},
+        "volume_range": {"message": "Folosiți valori din jumătate în jumătate de decibel, de la -99 la 0"},
+        "volume_step_mismatch": {"message": "Valoarea dorită nu corespunde pasului de volum al dispozitivului"},
+        "volume_under_mute": {"message": "Modificarea volumului cu sunetul dezactivat poate reactiva sunetul dispozitivului"},
+        "volume_unmeasured": {"message": "Volum în afara intervalului măsurat"},
+        "write_capacity": {"message": "Capacitate de scriere insuficientă ({code})"},
+        "wrong_device": {"message": "Dispozitivul conectat nu corespunde selecției ({code})"}
+    }
+}

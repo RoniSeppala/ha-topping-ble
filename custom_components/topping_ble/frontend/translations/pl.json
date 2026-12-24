@@ -1,0 +1,105 @@
+{
+    "unknown": "Nieznany",
+    "unconfirmed": "Oczekiwanie na potwierdzenie",
+    "power": "Zasilanie",
+    "powerOff": "Tryb czuwania",
+    "volume": "Głośność",
+    "volumeUp": "Zwiększ głośność",
+    "volumeDown": "Zmniejsz głośność",
+    "mute": "Wyciszenie",
+    "muted": "Wyciszone",
+    "muteUnknown": "Wyciszenie: nieznane",
+    "input": "Wejście",
+    "output": "Wyjście",
+    "card": {
+        "name": "TOPPING BLE",
+        "description": "Steruje TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING BLE kompaktowa",
+        "description": "Zasilanie, głośność, wejście i wyjście na małej powierzchni."
+    },
+    "mediumCard": {
+        "name": "TOPPING BLE średnia",
+        "description": "Dodaje PEQ z jego krzywą, wysokie wzmocnienie i crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING BLE rozszerzona",
+        "description": "Pełny panel sterowania z pokrętłem głośności oraz ustawieniami dźwięku i wyświetlacza."
+    },
+    "dialCard": {
+        "name": "TOPPING BLE pokrętło",
+        "description": "Duże pokrętło głośności z zasilaniem i wyciszeniem."
+    },
+    "remoteCard": {
+        "name": "TOPPING BLE pilot",
+        "description": "Działa jak pilot, z przyciskami A, B, C1 i C2."
+    },
+    "offline": "Brak połączenia",
+    "unavailable": "Niedostępny",
+    "tuning": "Strojenie dźwięku",
+    "sound": "Dźwięk i DSP",
+    "peq": "PEQ",
+    "peqProfile": "Profil PEQ",
+    "preset": "Preset",
+    "on": "Włączono",
+    "off": "Wyłączono",
+    "curve": "Obliczona krzywa PEQ",
+    "curveOf": "Obliczona krzywa PEQ, od {lowest} do {highest}",
+    "left": "Lewy",
+    "right": "Prawy",
+    "gain": "Wzmocnienie",
+    "highGain": "Wysokie wzmocnienie",
+    "crossfeed": "Crossfeed",
+    "filter": "Filtr PCM",
+    "display": "Wyświetlacz",
+    "theme": "Motyw: {name}",
+    "brightness": "Jasność wyświetlacza",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Nazwy slotów PEQ",
+    "actions": {
+        "title": "Przyciski pilota",
+        "scene": "Scena",
+        "hint": "Scena trwa około pięciu sekund. Naciśnięcie może zostać odrzucone, ponieważ może przywrócić głośniejszy poziom.",
+        "pressing": "Oczekiwanie, aż urządzenie wykona funkcję przycisku.",
+        "recalling": "Urządzenie przywołuje scenę. Trwa to pięć sekund lub dłużej. Do tego czasu działa tylko wyciszenie.",
+        "dacMode": "Tych przycisków nie można używać, gdy tryb wyjścia liniowego to DAC.",
+        "unknownFunction": "Nie można użyć przycisku, dopóki jego funkcja jest nieznana."
+    },
+    "choices": "Pozycje w urządzeniu",
+    "choicesHint": "Tylko zaznaczone pozycje są dostępne na tej karcie oraz za pomocą pokrętła urządzenia i pilota.",
+    "choiceInUse": "Ta pozycja jest używana, więc nie można jej wyłączyć",
+    "choiceGroups": {
+        "enabledInputs": "Wejścia",
+        "enabledOutputs": "Wyjścia",
+        "enabledPeqSlots": "Sloty PEQ",
+        "enabledFilters": "Filtry PCM",
+        "enabledCrossfeed": "Presety crossfeed"
+    },
+    "form": {
+        "device_id": "Urządzenie",
+        "name": "Nazwa"
+    },
+    "hint": {
+        "noDevice": "Wybierz urządzenie TOPPING w ustawieniach tej karty.",
+        "notFound": "Nie znaleziono wybranego urządzenia lub nie ma ono encji TOPPING BLE."
+    },
+    "notice": {
+        "disconnected": "Brak połączenia z Home Assistant. Wartości mogą być nieaktualne.",
+        "unreachable": "Monitorowanie jest wyłączone lub nie można połączyć się z urządzeniem.",
+        "muted": "Nie można zmienić głośności, gdy urządzenie jest wyciszone.",
+        "fixedVolume": "Głośność jest stała, ponieważ tryb wyjścia liniowego to DAC.",
+        "noLimit": "Głośność można tylko zmniejszać, dopóki nie ustawisz maksymalnej głośności w opcjach TOPPING BLE.",
+        "unavailable": "Niektóre elementy sterujące są obecnie niedostępne.",
+        "unknownState": "Obecnie nie można sterować urządzeniem."
+    },
+    "controlState": {
+        "disabled": "Aby sterować urządzeniem, włącz „Sterowanie urządzeniem” w opcjach TOPPING BLE.",
+        "no_connection": "Brak połączenia z urządzeniem.",
+        "confirming": "Oczekiwanie, aż urządzenie potwierdzi zmianę.",
+        "standby": "Urządzenie jest w trybie czuwania. Włącz je, aby używać pozostałych elementów sterujących.",
+        "unsupported_firmware": "Sterowanie nie zostało przetestowane z oprogramowaniem sprzętowym tego urządzenia, więc pozostaje wyłączone.",
+        "unsupported_setting": "Sterowanie nie jest obsługiwane przy obecnych ustawieniach urządzenia."
+    },
+    "unsupportedSetting": "Sterowanie nie jest obsługiwane przy obecnych ustawieniach urządzenia: {detail}"
+}

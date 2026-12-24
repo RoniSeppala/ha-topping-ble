@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "TOPPING DX5 II megerősítése",
+                "description": "Hozzáadja a következő Bluetooth-című DX5 II eszközt: {address}? Előbb zárja be a TOPPING alkalmazást. A Home Assistant csak olvassa az eszköz állapotát, amíg nem engedélyezi az eszközvezérlést az opciókban."
+            },
+            "user": {
+                "title": "Válasszon egy TOPPING DX5 II eszközt",
+                "description": "Előbb zárja be a TOPPING alkalmazást. A Home Assistant csak olvassa az eszköz állapotát, amíg nem engedélyezi az eszközvezérlést az opciókban.",
+                "data": {
+                    "address": "Eszköz"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Az eszköz ellenőrzése már folyamatban van. Várjon egy kicsit, és próbálja újra.",
+            "device_unavailable": "Az eszköz nem érhető el. Ellenőrizze, hogy be van-e kapcsolva, és egy Bluetooth-proxy vagy -adapter hatókörében van-e.",
+            "incompatible_device": "Ez az eszköz nem úgy válaszol, mint egy DX5 II, vagy a Bluetooth-kapcsolat nem támogatja a szükséges üzeneteket. A részletek a hibakeresési naplóban találhatók.",
+            "cannot_connect": "Nem sikerült csatlakozni, vagy megszakadt a kapcsolat. Ellenőrizze, hogy az eszköz be van-e kapcsolva és hatókörben van-e, a TOPPING alkalmazás be van-e zárva, és van-e szabad kapcsolata a Bluetooth-proxynak. Ezután próbálja újra.",
+            "response_timeout": "Az eszköz nem válaszolt időben. Ha áram nélkül volt, csatlakozzon hozzá egyszer a TOPPING alkalmazással. Ezután zárja be az alkalmazást, ellenőrizze, hogy az eszköz hatókörben van-e, és próbálja újra.",
+            "unsupported_fragmentation": "Az eszköz olyan választ küldött, amelyet ez az integráció nem ért. Ha ez újra előfordul, jelentse egy hibakeresési naplóval együtt.",
+            "invalid_response": "Az eszköz érvénytelen állapotot küldött. Próbálja újra. Ha ez újra előfordul, jelentse egy hibakeresési naplóval együtt.",
+            "cleanup_failed": "Nem sikerült bezárni a Bluetooth-kapcsolatot. Várjon egy percet, és próbálja újra. Ha ez nem segít, indítsa újra a Bluetooth-proxyt."
+        },
+        "abort": {
+            "no_adapters": "Nincs elérhető Bluetooth-adapter, amely képes aktív kapcsolatokra.",
+            "no_devices": "Nem található DX5 II. Ellenőrizze, hogy be van-e kapcsolva és hatókörben van-e, valamint hogy a TOPPING alkalmazás be van-e zárva.",
+            "already_configured": "Ez az eszköz már konfigurálva van.",
+            "incompatible_device": "Az eszköz nem DX5 II.",
+            "no_connectable_path": "Egyetlen hatókörben lévő Bluetooth-proxy vagy -adapter sem tud csatlakozni ehhez az eszközhöz."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Beállítások",
+                "description": "A hangerőkorlátok csak a Home Assistantból végzett módosításokra vonatkoznak.",
+                "data": {
+                    "monitoring_enabled": "Figyelés engedélyezve",
+                    "connection_mode": "Csatlakozási mód",
+                    "polling_mode": "Lekérdezési időköz",
+                    "control_enabled": "Eszközvezérlés",
+                    "loud_changes": "Olyan módosítások engedélyezése, amelyek hangosabb szintet állíthatnak vissza",
+                    "max_volume_hpa_se": "HPA SE maximuma (dB)",
+                    "max_volume_hpa_bal": "HPA BAL maximuma (dB)",
+                    "max_volume_lo_se": "LO SE maximuma (dB)",
+                    "max_volume_lo_bal": "LO BAL maximuma (dB)",
+                    "max_volume_hpa_se_high": "HPA SE maximuma, magas erősítés (dB)",
+                    "max_volume_hpa_bal_high": "HPA BAL maximuma, magas erősítés (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "A jelenetek, a hangerőmemória, a vonalkimenet módja, valamint a bemenet vagy a kimenet váltása hangerőmemóriával a jelenleginél jóval hangosabb szintet állíthat vissza, például -12,5 dB-t -90 dB helyett. A korlátokon belüli beállításnál az eszköz a módosítás idejére el van némítva, és némítva marad, ha az új szint meghaladja a megadott maximumot. Védelem nélkül az új szint azonnal hallható."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Adjon meg egy értéket -99 és 0 dB között, 0,5-ös lépésekben."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Új kapcsolat",
+                "persistent": "Állandó kapcsolat"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 másodperc",
+                "30_seconds": "30 másodperc",
+                "60_seconds": "60 másodperc"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Csak némított állapotban",
+                "limits": "Bármikor, a hangerőkorlátokon belül",
+                "any": "Bármikor, védelem nélkül"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Engedélyezett lehetőségek beállítása",
+            "description": "Beállítja, hogy a DX5 II mely bemeneteket, kimeneteket, PCM-szűrőket, PEQ-tárhelyeket vagy crossfeed-előbeállításokat kínálja fel. Célként az eszköz engedélyezett lehetőségeket mutató érzékelőinek egyikét adja meg. Eszközvezérlés szükséges hozzá, és a használatban lévő lehetőségnek engedélyezve kell maradnia.",
+            "fields": {
+                "choices": {
+                    "name": "Lehetőségek",
+                    "description": "Az összes engedélyezendő lehetőség. A megcélzott érzékelő minden más lehetősége le lesz tiltva. Csak ennek az érzékelőnek a lehetőségeit használja, amelyek a choices attribútumában vannak felsorolva."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Némítás vezérlése"},
+            "power_control": {"name": "Tápellátás vezérlése"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Távirányító"},
+            "input_options_control": {"name": "Engedélyezett bemenet: {choice}"},
+            "output_options_control": {"name": "Engedélyezett kimenet: {choice}"},
+            "pcm_options_control": {"name": "Engedélyezett PCM-szűrő: {choice}"},
+            "peq_options_control": {"name": "Engedélyezett PEQ-tárhely: {choice}"},
+            "crossfeed_options_control": {"name": "Engedélyezett crossfeed-előbeállítás: {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Hangerő vezérlése"},
+            "balance_control": {"name": "Balansz"}
+        },
+        "select": {
+            "input_control": {"name": "Bemenet vezérlése"},
+            "output_control": {"name": "Kimenet vezérlése"},
+            "brightness_type_control": {
+                "name": "Kijelző fényereje",
+                "state": {
+                    "low": "Alacsony",
+                    "medium": "Közepes",
+                    "high": "Magas"
+                }
+            },
+            "filter_control": {
+                "name": "PCM-szűrő",
+                "state": {
+                    "f_1": "F-1: Minimális fázis (alapértelmezett)",
+                    "f_2": "F-2: Lineáris fázis, gyors levágás, apodizáló",
+                    "f_3": "F-3: Lineáris fázis, gyors levágás",
+                    "f_4": "F-4: Lineáris fázis, gyors levágás, alacsony hullámosság",
+                    "f_5": "F-5: Lineáris fázis, lassú levágás",
+                    "f_6": "F-6: Minimális fázis, gyors levágás",
+                    "f_7": "F-7: Minimális fázis, lassú levágás",
+                    "f_8": "F-8: Minimális fázis, lassú levágás, alacsony diszperzió"
+                }
+            },
+            "display_mode_control": {
+                "name": "Megjelenítési mód",
+                "state": {
+                    "normal": "Normál",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Kijelző témája",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Narancssárga",
+                    "peru": "Peru",
+                    "pea_green": "Borsózöld",
+                    "dark_khaki": "Sötét khaki",
+                    "rosy_brown": "Rózsás barna",
+                    "blue": "Kék",
+                    "purple_magic": "Lila varázslat",
+                    "white": "Fehér"
+                }
+            },
+            "polarity_control": {
+                "name": "Polaritás",
+                "state": {
+                    "normal": "Normál",
+                    "inverted": "Fordított"
+                }
+            },
+            "vu_meter_level_control": {"name": "VU-mérő referenciaszintje"},
+            "vu_display_mode_control": {
+                "name": "VU-mérő megjelenítése",
+                "state": {
+                    "all_on": "Mind be",
+                    "normal_page": "Normál oldal",
+                    "fft_page": "FFT-oldal",
+                    "all_off": "Mind ki"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Kijelző elsötétítésének késleltetése",
+                "state": {
+                    "never": "Soha",
+                    "10_seconds": "10 másodperc",
+                    "30_seconds": "30 másodperc",
+                    "60_seconds": "60 másodperc"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Kijelző elsötétítésének módja",
+                "state": {
+                    "show_input_only": "Csak a bemenet látszik",
+                    "completely_off": "Teljesen kikapcsolva"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Fejhallgató erősítése",
+                "state": {
+                    "low": "Alacsony",
+                    "high": "Magas"
+                }
+            },
+            "step_control": {"name": "Hangerőlépés vezérlése"},
+            "peq_index_control": {"name": "PEQ-tárhely"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Ki",
+                    "c_presets": "C előbeállítások",
+                    "s_presets": "S előbeállítások"
+                }
+            },
+            "convolution_control": {
+                "name": "Crossfeed C előbeállítás",
+                "state": {
+                    "c1": "C1: Kis szoba",
+                    "c2": "C2: Stúdió"
+                }
+            },
+            "simple_control": {
+                "name": "Crossfeed S előbeállítás",
+                "state": {
+                    "s1": "S1: Javított",
+                    "s2": "S2: bs2b-Alapértelmezett",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth-hang",
+                "state": {
+                    "off": "Ki",
+                    "on": "Be",
+                    "bluetooth_input_only": "Csak Bluetooth-bemenet"
+                }
+            },
+            "usb_mode_control": {"name": "USB-mód"},
+            "power_trigger_control": {
+                "name": "Bekapcsoló trigger",
+                "state": {
+                    "signal": "Jel",
+                    "12v": "12V",
+                    "off": "Ki"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Trigger kimenet",
+                "state": {
+                    "follow_power": "Bekapcsolt állapotot követi",
+                    "follow_line_out": "Vonalkimenetet követi"
+                }
+            },
+            "language_control": {
+                "name": "Kijelző nyelve",
+                "state": {
+                    "english": "Angol",
+                    "simplified_chinese": "Egyszerűsített kínai",
+                    "japanese": "Japán",
+                    "traditional_chinese": "Hagyományos kínai"
+                }
+            },
+            "input_option_control": {
+                "name": "Bemenetváltás",
+                "state": {
+                    "auto_detect": "Automatikus felismerés",
+                    "manual_selection": "Kézi választás"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF-bemenet"},
+            "remote_mute_control": {
+                "name": "Távirányítós némítás",
+                "state": {
+                    "device_mute": "Egész eszköz",
+                    "input_based": "Bemenetenként"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Forgatógomb megnyomásának funkciója",
+                "state": {
+                    "input_select": "Bemenet választása",
+                    "output_select": "Kimenet választása",
+                    "home": "Főoldal",
+                    "brightness": "Fényerő",
+                    "dim_screen": "Kijelző elsötétítése",
+                    "mute": "Némítás",
+                    "peq": "PEQ",
+                    "power_trigger": "Bekapcsoló trigger",
+                    "pcm_filter": "PCM-szűrő",
+                    "gain": "Erősítés",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Lejátszás/szünet",
+                    "previous_track": "Előző szám"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Forgatógomb dupla megnyomásának funkciója",
+                "state": {
+                    "input_select": "Bemenet választása",
+                    "output_select": "Kimenet választása",
+                    "home": "Főoldal",
+                    "brightness": "Fényerő",
+                    "dim_screen": "Kijelző elsötétítése",
+                    "mute": "Némítás",
+                    "peq": "PEQ",
+                    "power_trigger": "Bekapcsoló trigger",
+                    "pcm_filter": "PCM-szűrő",
+                    "gain": "Erősítés",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Lejátszás/szünet",
+                    "previous_track": "Előző szám"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Távirányító A gombjának funkciója",
+                "state": {
+                    "input_select": "Bemenet választása",
+                    "output_select": "Kimenet választása",
+                    "home": "Főoldal",
+                    "brightness": "Fényerő",
+                    "dim_screen": "Kijelző elsötétítése",
+                    "mute": "Némítás",
+                    "peq": "PEQ",
+                    "power_trigger": "Bekapcsoló trigger",
+                    "pcm_filter": "PCM-szűrő",
+                    "gain": "Erősítés",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Lejátszás/szünet",
+                    "previous_track": "Előző szám"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Távirányító B gombjának funkciója",
+                "state": {
+                    "input_select": "Bemenet választása",
+                    "output_select": "Kimenet választása",
+                    "home": "Főoldal",
+                    "brightness": "Fényerő",
+                    "dim_screen": "Kijelző elsötétítése",
+                    "mute": "Némítás",
+                    "peq": "PEQ",
+                    "power_trigger": "Bekapcsoló trigger",
+                    "pcm_filter": "PCM-szűrő",
+                    "gain": "Erősítés",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Lejátszás/szünet",
+                    "previous_track": "Előző szám"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Hangerőmemória vezérlése",
+                "state": {
+                    "follow_input": "Bemenetet követi",
+                    "follow_output": "Kimenetet követi",
+                    "disabled": "Letiltva"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ-memória",
+                "state": {
+                    "follow_input": "Bemenetet követi",
+                    "follow_output": "Kimenetet követi",
+                    "disabled": "Letiltva"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed-memória",
+                "state": {
+                    "follow_input": "Bemenetet követi",
+                    "follow_output": "Kimenetet követi",
+                    "disabled": "Letiltva"
+                }
+            },
+            "mode_control": {
+                "name": "Vonalkimenet módja",
+                "state": {
+                    "preamp": "Előerősítő",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Állapot lekérdezése"},
+            "reconnect": {"name": "Újracsatlakozás"},
+            "scene_c1": {"name": "C1 jelenet előhívása"},
+            "scene_c2": {"name": "C2 jelenet előhívása"},
+            "button_a": {"name": "Távirányító A gombjának megnyomása"},
+            "button_b": {"name": "Távirányító B gombjának megnyomása"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Tápellátás"},
+            "mute": {"name": "Némítás"}
+        },
+        "sensor": {
+            "volume": {"name": "Hangerő"},
+            "headphone_gain": {
+                "name": "Fejhallgató erősítése",
+                "state": {
+                    "low": "Alacsony",
+                    "high": "Magas"
+                }
+            },
+            "volume_raw": {"name": "Hangerő (nyers)"},
+            "input": {"name": "Bemenet"},
+            "input_code_raw": {"name": "Bemenet kódja (nyers)"},
+            "output": {"name": "Kimenet"},
+            "output_code_raw": {"name": "Kimenet kódja (nyers)"},
+            "headphone_gain_code_raw": {"name": "Fejhallgató-erősítés kódja (nyers)"},
+            "volume_step": {"name": "Hangerőlépés"},
+            "volume_memory": {
+                "name": "Hangerőmemória",
+                "state": {
+                    "follow_input": "Bemenetet követi",
+                    "follow_output": "Kimenetet követi",
+                    "disabled": "Letiltva"
+                }
+            },
+            "output_mode": {
+                "name": "Kimeneti mód",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Engedélyezett bemenetek",
+                "state": {
+                    "none": "Nincs"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Engedélyezett kimenetek",
+                "state": {
+                    "none": "Nincs"
+                }
+            },
+            "enabled_filters": {
+                "name": "Engedélyezett PCM-szűrők",
+                "state": {
+                    "none": "Nincs"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Engedélyezett PEQ-tárhelyek",
+                "state": {
+                    "none": "Nincs"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Engedélyezett crossfeed-előbeállítások",
+                "state": {
+                    "none": "Nincs"
+                }
+            },
+            "sampling_rate": {"name": "Mintavételi frekvencia"},
+            "peq_boost": {"name": "Legnagyobb PEQ-kiemelés"},
+            "control_state": {
+                "name": "Vezérlés állapota",
+                "state": {
+                    "available": "Elérhető",
+                    "disabled": "Kikapcsolva az opciókban",
+                    "no_connection": "Nincs kapcsolat",
+                    "confirming": "Várakozás megerősítésre",
+                    "standby": "Készenlétben",
+                    "unsupported_firmware": "Nem tesztelt firmware",
+                    "unsupported_setting": "Nem támogatott beállítás"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX engedélyezése",
+                "state": {
+                    "off": "Ki",
+                    "on": "Be"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth-hang engedélyezése",
+                "state": {
+                    "off": "Ki",
+                    "on": "Be",
+                    "bluetooth_input_only": "Csak Bluetooth-bemenet"
+                }
+            },
+            "balance_raw": {"name": "Balansz (nyers)"},
+            "brightness_type_raw": {
+                "name": "Fényerő típusa",
+                "state": {
+                    "low": "Alacsony",
+                    "medium": "Közepes",
+                    "high": "Magas"
+                }
+            },
+            "bt_version_raw": {"name": "BT-verzió (nyers)"},
+            "convolution_raw": {
+                "name": "Konvolúció",
+                "state": {
+                    "c1": "C1: Kis szoba",
+                    "c2": "C2: Stúdió"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Crossfeed-memória módja",
+                "state": {
+                    "follow_input": "Bemenetet követi",
+                    "follow_output": "Kimenetet követi",
+                    "disabled": "Letiltva"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Crossfeed-opciók (nyers)"},
+            "crossfeed_type_raw": {
+                "name": "Crossfeed típusa",
+                "state": {
+                    "off": "Ki",
+                    "c_presets": "C előbeállítások",
+                    "s_presets": "S előbeállítások"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "DC-észlelés érzékenysége (nyers)"},
+            "dim_screen_timeout_raw": {
+                "name": "Kijelző elsötétítésének időkorlátja",
+                "state": {
+                    "never": "Soha",
+                    "10_seconds": "10 másodperc",
+                    "30_seconds": "30 másodperc",
+                    "60_seconds": "60 másodperc"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Kijelző elsötétítésének típusa",
+                "state": {
+                    "show_input_only": "Csak a bemenet látszik",
+                    "completely_off": "Teljesen kikapcsolva"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Megjelenítési mód",
+                "state": {
+                    "normal": "Normál",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Szűrő",
+                "state": {
+                    "f_1": "F-1: Minimális fázis (alapértelmezett)",
+                    "f_2": "F-2: Lineáris fázis, gyors levágás, apodizáló",
+                    "f_3": "F-3: Lineáris fázis, gyors levágás",
+                    "f_4": "F-4: Lineáris fázis, gyors levágás, alacsony hullámosság",
+                    "f_5": "F-5: Lineáris fázis, lassú levágás",
+                    "f_6": "F-6: Minimális fázis, gyors levágás",
+                    "f_7": "F-7: Minimális fázis, lassú levágás",
+                    "f_8": "F-8: Minimális fázis, lassú levágás, alacsony diszperzió"
+                }
+            },
+            "input_option_raw": {
+                "name": "Bemeneti opció",
+                "state": {
+                    "auto_detect": "Automatikus felismerés",
+                    "manual_selection": "Kézi választás"
+                }
+            },
+            "input_options_raw": {"name": "Bemeneti opciók (nyers)"},
+            "language_raw": {
+                "name": "Nyelv",
+                "state": {
+                    "english": "Angol",
+                    "simplified_chinese": "Egyszerűsített kínai",
+                    "japanese": "Japán",
+                    "traditional_chinese": "Hagyományos kínai"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU-verzió (nyers)"},
+            "mode_raw": {"name": "Mód (nyers)"},
+            "multifunction_double_key_raw": {
+                "name": "Többfunkciós gomb, dupla megnyomás",
+                "state": {
+                    "input_select": "Bemenet választása",
+                    "output_select": "Kimenet választása",
+                    "home": "Főoldal",
+                    "brightness": "Fényerő",
+                    "dim_screen": "Kijelző elsötétítése",
+                    "mute": "Némítás",
+                    "peq": "PEQ",
+                    "power_trigger": "Bekapcsoló trigger",
+                    "pcm_filter": "PCM-szűrő",
+                    "gain": "Erősítés",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Lejátszás/szünet",
+                    "previous_track": "Előző szám"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Többfunkciós gomb",
+                "state": {
+                    "input_select": "Bemenet választása",
+                    "output_select": "Kimenet választása",
+                    "home": "Főoldal",
+                    "brightness": "Fényerő",
+                    "dim_screen": "Kijelző elsötétítése",
+                    "mute": "Némítás",
+                    "peq": "PEQ",
+                    "power_trigger": "Bekapcsoló trigger",
+                    "pcm_filter": "PCM-szűrő",
+                    "gain": "Erősítés",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Lejátszás/szünet",
+                    "previous_track": "Előző szám"
+                }
+            },
+            "output_options_raw": {"name": "Kimeneti opciók (nyers)"},
+            "pcm_options_raw": {"name": "PCM-opciók (nyers)"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ-memória módja",
+                "state": {
+                    "follow_input": "Bemenetet követi",
+                    "follow_output": "Kimenetet követi",
+                    "disabled": "Letiltva"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ-opciók (nyers)"},
+            "polarity_raw": {
+                "name": "Polaritás",
+                "state": {
+                    "normal": "Normál",
+                    "inverted": "Fordított"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Bekapcsoló trigger",
+                "state": {
+                    "signal": "Jel",
+                    "12v": "12V",
+                    "off": "Ki"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Távirányító A gomb funkciója",
+                "state": {
+                    "input_select": "Bemenet választása",
+                    "output_select": "Kimenet választása",
+                    "home": "Főoldal",
+                    "brightness": "Fényerő",
+                    "dim_screen": "Kijelző elsötétítése",
+                    "mute": "Némítás",
+                    "peq": "PEQ",
+                    "power_trigger": "Bekapcsoló trigger",
+                    "pcm_filter": "PCM-szűrő",
+                    "gain": "Erősítés",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Lejátszás/szünet",
+                    "previous_track": "Előző szám"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Távirányító B gomb funkciója",
+                "state": {
+                    "input_select": "Bemenet választása",
+                    "output_select": "Kimenet választása",
+                    "home": "Főoldal",
+                    "brightness": "Fényerő",
+                    "dim_screen": "Kijelző elsötétítése",
+                    "mute": "Némítás",
+                    "peq": "PEQ",
+                    "power_trigger": "Bekapcsoló trigger",
+                    "pcm_filter": "PCM-szűrő",
+                    "gain": "Erősítés",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Lejátszás/szünet",
+                    "previous_track": "Előző szám"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Távirányító engedélyezése",
+                "state": {
+                    "off": "Ki",
+                    "on": "Be"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Távirányítós némítás",
+                "state": {
+                    "device_mute": "Egész eszköz",
+                    "input_based": "Bemenetenként"
+                }
+            },
+            "sampling_raw": {"name": "Mintavételezés (nyers)"},
+            "simple_raw": {
+                "name": "Egyszerű",
+                "state": {
+                    "s1": "S1: Javított",
+                    "s2": "S2: bs2b-Alapértelmezett",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF kiválasztása"},
+            "step_raw": {"name": "Lépés (nyers)"},
+            "theme_raw": {
+                "name": "Téma",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Narancssárga",
+                    "peru": "Peru",
+                    "pea_green": "Borsózöld",
+                    "dark_khaki": "Sötét khaki",
+                    "rosy_brown": "Rózsás barna",
+                    "blue": "Kék",
+                    "purple_magic": "Lila varázslat",
+                    "white": "Fehér"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Kimenő trigger",
+                "state": {
+                    "follow_power": "Bekapcsolt állapotot követi",
+                    "follow_line_out": "Vonalkimenetet követi"
+                }
+            },
+            "usb_mode_raw": {"name": "USB-mód"},
+            "volume_memory_mode_raw": {"name": "Hangerőmemória módja (nyers)"},
+            "vu_display_mode_raw": {
+                "name": "VU megjelenítési módja",
+                "state": {
+                    "all_on": "Mind be",
+                    "normal_page": "Normál oldal",
+                    "fft_page": "FFT-oldal",
+                    "all_off": "Mind ki"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VU-mérő szintje"},
+            "xmos_version_raw": {"name": "XMOS-verzió (nyers)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Egy másik vezérlés van folyamatban ({code})"},
+        "active_request": {"message": "Egy másik állapotkérés van folyamatban ({code})"},
+        "active_route_disabled": {"message": "Az aktív útvonal le van tiltva: {field}"},
+        "active_transaction": {"message": "Egy másik tranzakció van folyamatban ({code})"},
+        "also_cleanup_failed": {"message": "{error}; a kapcsolat lezárása nem sikerült (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Hiányzó vagy nem egyértelmű vezérlési karakterisztikák ({code})"},
+        "authorisation_ended": {"message": "A vezérlési engedély megszűnt ({code})"},
+        "balance_step": {"message": "Fél decibeles értékeket használjon -9,5 és 9,5 között"},
+        "button_changed": {"message": "Ennek a gombnak a funkciója megváltozott"},
+        "c_presets_inactive": {"message": "A C előbeállítások nem aktívak"},
+        "characteristic_properties": {"message": "A karakterisztika tulajdonságai nem támogatottak ({code})"},
+        "choice_in_use": {"message": "A használatban lévő lehetőség nem tiltható le; előbb váltson másikra"},
+        "choice_in_use_unknown": {"message": "A használatban lévő lehetőség ismeretlen, ezért egyik sem tiltható le"},
+        "cleanup_failed": {"message": "A kapcsolat lezárása nem sikerült ({code})"},
+        "configure_both_limits": {"message": "Állítsa be mindkét kimenet hangerőkorlátját"},
+        "configure_high_gain_limit": {"message": "Állítsa be az aktív kimenet magas erősítéshez tartozó hangerőkorlátját"},
+        "configure_limit": {"message": "Állítsa be az aktív kimenet hangerőkorlátját"},
+        "configure_output_limit": {"message": "Állítsa be ennek a kimenetnek a hangerőkorlátját: {output}"},
+        "control_busy": {"message": "Az eszközvezérlés nem érhető el vagy foglalt"},
+        "control_cancelled": {"message": "A vezérlési kérés megszakítva"},
+        "control_expired": {"message": "Az eszközvezérlési kérés lejárt"},
+        "control_in_progress": {"message": "Egy másik eszközvezérlési kérés van folyamatban"},
+        "control_unavailable": {"message": "Az eszközvezérlés nem érhető el"},
+        "dac_action": {"message": "Ez a művelet rögzített DAC módban nincs ellenőrizve"},
+        "dac_configuration": {"message": "Nem támogatott vezérlési konfiguráció rögzített DAC módban"},
+        "dac_input_change": {"message": "Nem ellenőrzött bemenetváltás DAC módban"},
+        "dac_limits": {"message": "A DAC módhoz 0 dB-es korlát szükséges a vonalkimeneteken és középre állított balansz"},
+        "dac_output": {"message": "Nem támogatott kimenet rögzített DAC módban"},
+        "dac_output_change": {"message": "Nem ellenőrzött kimenetváltás DAC módban"},
+        "dac_requirements": {"message": "A DAC módhoz USB- vagy OPT-bemenet, szimmetrikus vonalkimenet, alacsony erősítés, 0,5 dB-es lépés és letiltott hangerőmemória szükséges"},
+        "dac_setting": {"message": "Ennek a beállításnak a módosítása rögzített DAC módban nincs ellenőrizve"},
+        "dac_volume": {"message": "A rögzített DAC-kimenetnek nincs hangerő-szabályozása"},
+        "device_changed": {"message": "Az eszköz állapota megváltozott a kérés óta"},
+        "device_disconnected": {"message": "Az eszköz leválasztva ({code})"},
+        "device_unavailable": {"message": "Az eszköz nem érhető el ({code})"},
+        "dropped": {"message": "Nem lett elküldve, mert az előtte lévő módosítás nem sikerült"},
+        "enabled_choices_unknown": {"message": "Az engedélyezett lehetőségek ismeretlenek"},
+        "entry_stopping": {"message": "Az eszköz bejegyzése éppen leáll"},
+        "expired_before_sending": {"message": "A kérés az elküldése előtt lejárt, mert a csatlakozás túl sokáig tartott. Semmi sem változott"},
+        "high_gain_routing": {"message": "A bemenet vagy kimenet váltása magas erősítéssel és hangerőmemóriával nincs ellenőrizve"},
+        "inconsistent_identity": {"message": "A konfigurált eszköz azonosítása ellentmondásos"},
+        "input_after_dac": {"message": "DAC mód után egy automatikus bemenetváltás nagyobb hangerőt állíthat vissza"},
+        "input_volume_memory": {"message": "A hangerőmemória a bemenetet követi, miközben az eszköz automatikusan váltja a bemeneteket, ami nagyobb hangerőt állíthat vissza"},
+        "invalid_response": {"message": "Érvénytelen válasz az eszköztől ({code})"},
+        "invalid_volume": {"message": "Érvénytelen hangerő"},
+        "keeps_mute": {"message": "Némítást kértek"},
+        "last_choice": {"message": "Legalább egy lehetőségnek engedélyezve kell maradnia: {entity_id}"},
+        "limit_exceeded": {"message": "A kért hangerő meghaladja a beállított maximumot"},
+        "loud_change": {"message": "Ez a módosítás hangosabb szintet állíthat vissza: előbb némítsa el az eszközt, vagy módosítsa az integráció opcióiban, hogy mikor engedélyezettek a hangosabb szintet visszaállító módosítások"},
+        "maybe_still_muted": {"message": "Lehet, hogy az eszköz még némítva van: {error}"},
+        "missing_address": {"message": "Hiányzik a konfigurált eszköz címe"},
+        "missing_service": {"message": "Hiányzik a vezérlési szolgáltatás ({code})"},
+        "monitoring_failed": {"message": "Az állandó figyelés nem sikerült ({code})"},
+        "mute_blocks_volume": {"message": "Némítást kértek, ezért a hangerő nem módosítható"},
+        "mute_or_standby_requested": {"message": "Némítást vagy készenlétet kértek ({code})"},
+        "mute_requested": {"message": "Némítást kértek, ezért ez a módosítás nem lett elküldve"},
+        "muted_routing": {"message": "A bemenet vagy kimenet váltása némított állapotban ennél a konfigurációnál nincs ellenőrizve"},
+        "muted_wake": {"message": "A némított állapotban való bekapcsolás ennél a konfigurációnál nincs ellenőrizve"},
+        "no_choices": {"message": "Nincs engedélyezhető lehetőség: {entity_id}; válassza az engedélyezett bemenetek, kimenetek, PCM-szűrők, PEQ-tárhelyek vagy crossfeed-előbeállítások egyik érzékelőjét"},
+        "no_session": {"message": "Nincs kész munkamenet ({code})"},
+        "operation_cancelled": {"message": "A Bluetooth-művelet megszakítva ({code})"},
+        "previous_cleanup_failed": {"message": "Az előző kapcsolat lezárása nem sikerült ({code})"},
+        "reconciliation_pending": {"message": "Az állapot egyeztetése függőben van ({code})"},
+        "response_timeout": {"message": "Az eszköz nem válaszolt időben ({code})"},
+        "retrieval_active": {"message": "Az állapot lekérdezése még folyamatban van ({code})"},
+        "route_disabled": {"message": "A kért útvonal le van tiltva"},
+        "route_volume_memory": {"message": "A cél hangereje vagy erősítése visszaállhat a memóriából"},
+        "s_presets_inactive": {"message": "Az S előbeállítások nem aktívak"},
+        "safety_status_expired": {"message": "A vezérlés biztonsági állapota lejárt ({code})"},
+        "session_changed": {"message": "A munkamenet megváltozott ({code})"},
+        "session_ended": {"message": "A Bluetooth-munkamenet véget ért ({code})"},
+        "session_lost": {"message": "A kezdeti munkamenet megszakadt ({code})"},
+        "setting_under_mute": {"message": "Ennek a beállításnak a módosítása némított állapotban nincs ellenőrizve"},
+        "standby_requested": {"message": "Nem lett elküldve, mert készenlétet kértek"},
+        "status_deadline": {"message": "A kezdeti állapot határideje lejárt ({code})"},
+        "status_retrieval_active": {"message": "Az állapot lekérdezése még folyamatban van"},
+        "stays_muted": {"message": "Az eszköz némítva marad: {error}"},
+        "too_many_waiting": {"message": "Túl sok módosítás várakozik"},
+        "transaction_failed": {"message": "A Bluetooth-tranzakció nem sikerült ({code})"},
+        "transition_not_confirmed": {"message": "A be- vagy kikapcsolás nincs megerősítve ({code})"},
+        "unexpected_model": {"message": "Váratlan eszközmodell ({code})"},
+        "unexpected_setting": {"message": "Váratlan vezérlési beállítás: {field} (várt: {expected}, jelentett: {reported})"},
+        "unknown_button_function": {"message": "Ennek a gombnak a funkciója ismeretlen"},
+        "unknown_choice": {"message": "{entity_id}: nincs ilyen lehetőség: {unknown}; használható: {choices}"},
+        "unknown_level": {"message": "Az eredményül kapott szint ismeretlen"},
+        "unknown_option": {"message": "{entity_id}: nincs ilyen opció: {option}"},
+        "unknown_routes": {"message": "Az engedélyezett bemenetek és kimenetek ismeretlenek"},
+        "unknown_setting": {"message": "A jelenlegi beállítás ismeretlen"},
+        "unknown_volume": {"message": "A hangerő vagy a hangerőlépés ismeretlen"},
+        "unknown_volume_step": {"message": "A hangerőlépés ismeretlen"},
+        "unsupported_request": {"message": "Nem támogatott parancs vagy érték"},
+        "unsupported_setting": {"message": "Nem támogatott vezérlési beállítás: {field}"},
+        "verification_failed": {"message": "A vezérlés ellenőrzése nem sikerült ({code})"},
+        "volume_between_steps": {"message": "A jelenlegi hangerő két 1 dB-es lépés között van; előbb állítsa át"},
+        "volume_expired": {"message": "A hangerőkérés lejárt"},
+        "volume_invalidated": {"message": "A hangerőkérés érvényét vesztette"},
+        "volume_not_numeric": {"message": "A hangerőnek számnak kell lennie"},
+        "volume_outside_step": {"message": "A hangerő kívül esik az 1 dB-es lépés tartományán"},
+        "volume_range": {"message": "Fél decibeles értékeket használjon -99 és 0 között"},
+        "volume_step_mismatch": {"message": "A célérték nem felel meg az eszköz hangerőlépésének"},
+        "volume_under_mute": {"message": "A hangerő módosítása némított állapotban feloldhatja az eszköz némítását"},
+        "volume_unmeasured": {"message": "A hangerő kívül esik a mért tartományon"},
+        "write_capacity": {"message": "Nem elegendő írási kapacitás ({code})"},
+        "wrong_device": {"message": "A csatlakoztatott eszköz nem egyezik a kiválasztottal ({code})"}
+    }
+}

@@ -1,0 +1,105 @@
+{
+    "unknown": "Neznano",
+    "unconfirmed": "Čakanje na potrditev",
+    "power": "Napajanje",
+    "powerOff": "V pripravljenosti",
+    "volume": "Glasnost",
+    "volumeUp": "Zvišaj glasnost",
+    "volumeDown": "Znižaj glasnost",
+    "mute": "Utišanje",
+    "muted": "Utišano",
+    "muteUnknown": "Utišanje: neznano",
+    "input": "Vhod",
+    "output": "Izhod",
+    "card": {
+        "name": "TOPPING BLE",
+        "description": "Upravlja napravo TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING BLE kompaktna",
+        "description": "Napajanje, glasnost, vhod in izhod na majhnem prostoru."
+    },
+    "mediumCard": {
+        "name": "TOPPING BLE srednja",
+        "description": "Doda PEQ s krivuljo, visoko ojačenje in crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING BLE razširjena",
+        "description": "Celotna nadzorna plošča z vrtljivim gumbom za glasnost ter nastavitvami zvoka in zaslona."
+    },
+    "dialCard": {
+        "name": "TOPPING BLE vrtljivi gumb",
+        "description": "Velik vrtljivi gumb za glasnost z napajanjem in utišanjem."
+    },
+    "remoteCard": {
+        "name": "TOPPING BLE daljinec",
+        "description": "Deluje kot daljinski upravljalnik z gumbi A, B, C1 in C2."
+    },
+    "offline": "Ni povezano",
+    "unavailable": "Ni na voljo",
+    "tuning": "Uglaševanje zvoka",
+    "sound": "Zvok in DSP",
+    "peq": "PEQ",
+    "peqProfile": "Profil PEQ",
+    "preset": "Prednastavitev",
+    "on": "Vklopljeno",
+    "off": "Izklopljeno",
+    "curve": "Izračunana krivulja PEQ",
+    "curveOf": "Izračunana krivulja PEQ, med {lowest} in {highest}",
+    "left": "Levo",
+    "right": "Desno",
+    "gain": "Ojačenje",
+    "highGain": "Visoko ojačenje",
+    "crossfeed": "Crossfeed",
+    "filter": "Filter PCM",
+    "display": "Zaslon",
+    "theme": "Tema: {name}",
+    "brightness": "Svetlost zaslona",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Nazivi mest PEQ",
+    "actions": {
+        "title": "Gumbi daljinskega upravljalnika",
+        "scene": "Scena",
+        "hint": "Scena traja približno pet sekund. Pritisk je lahko zavrnjen, ker lahko prikliče glasnejšo raven.",
+        "pressing": "Čakanje, da naprava izvede funkcijo gumba.",
+        "recalling": "Naprava priklicuje sceno. To traja pet sekund ali dlje. Do takrat deluje samo utišanje.",
+        "dacMode": "Teh gumbov ni mogoče uporabljati, dokler je način linijskega izhoda DAC.",
+        "unknownFunction": "Gumba ni mogoče uporabljati, dokler njegova funkcija ni znana."
+    },
+    "choices": "Izbire na napravi",
+    "choicesHint": "Na tej kartici ter z vrtljivim gumbom in daljinskim upravljalnikom so na voljo samo označene izbire.",
+    "choiceInUse": "Ta izbira je v uporabi, zato je ni mogoče izklopiti",
+    "choiceGroups": {
+        "enabledInputs": "Vhodi",
+        "enabledOutputs": "Izhodi",
+        "enabledPeqSlots": "Mesta PEQ",
+        "enabledFilters": "Filtri PCM",
+        "enabledCrossfeed": "Prednastavitve crossfeed"
+    },
+    "form": {
+        "device_id": "Naprava",
+        "name": "Naziv"
+    },
+    "hint": {
+        "noDevice": "Izberite napravo TOPPING v nastavitvah te kartice.",
+        "notFound": "Izbrane naprave ni bilo mogoče najti ali pa nima entitet TOPPING BLE."
+    },
+    "notice": {
+        "disconnected": "Ni povezave s Home Assistantom. Vrednosti so lahko zastarele.",
+        "unreachable": "Spremljanje je izklopljeno ali pa naprava ni dosegljiva.",
+        "muted": "Glasnosti ni mogoče spreminjati, dokler je naprava utišana.",
+        "fixedVolume": "Glasnost je fiksna, ker je način linijskega izhoda DAC.",
+        "noLimit": "Glasnost je mogoče samo zniževati, dokler v možnostih za TOPPING BLE ne nastavite največje glasnosti.",
+        "unavailable": "Nekateri kontrolniki trenutno niso na voljo.",
+        "unknownState": "Naprave trenutno ni mogoče upravljati."
+    },
+    "controlState": {
+        "disabled": "Za upravljanje vklopite »Upravljanje naprave« v možnostih za TOPPING BLE.",
+        "no_connection": "Ni povezave z napravo.",
+        "confirming": "Čakanje, da naprava potrdi spremembo.",
+        "standby": "Naprava je v pripravljenosti. Vklopite jo, če želite uporabljati druge kontrolnike.",
+        "unsupported_firmware": "Upravljanje z vdelano programsko opremo te naprave ni bilo preizkušeno, zato ostaja izklopljeno.",
+        "unsupported_setting": "Upravljanje ni podprto s trenutnimi nastavitvami naprave."
+    },
+    "unsupportedSetting": "Upravljanje ni podprto s trenutnimi nastavitvami naprave: {detail}"
+}

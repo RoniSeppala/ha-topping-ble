@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Potvrdite TOPPING DX5 II",
+                "description": "Dodati DX5 II s Bluetooth adresom {address}? Najprije zatvorite aplikaciju TOPPING. Home Assistant samo čita status uređaja dok u opcijama ne omogućite upravljanje uređajem."
+            },
+            "user": {
+                "title": "Odaberite TOPPING DX5 II",
+                "description": "Najprije zatvorite aplikaciju TOPPING. Home Assistant samo čita status uređaja dok u opcijama ne omogućite upravljanje uređajem.",
+                "data": {
+                    "address": "Uređaj"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Uređaj se već provjerava. Pričekajte trenutak i pokušajte ponovno.",
+            "device_unavailable": "Uređaj nije dostupan. Provjerite je li uključen i u dometu Bluetooth proxyja ili adaptera.",
+            "incompatible_device": "Ovaj uređaj ne odgovara kao DX5 II ili Bluetooth veza ne podržava poruke koje su mu potrebne. Pojedinosti su u zapisniku za otklanjanje pogrešaka.",
+            "cannot_connect": "Povezivanje nije uspjelo ili je veza izgubljena. Provjerite je li uređaj uključen i u dometu, je li aplikacija TOPPING zatvorena i ima li vaš Bluetooth proxy slobodnu vezu. Zatim pokušajte ponovno.",
+            "response_timeout": "Uređaj nije odgovorio na vrijeme. Ako je bio bez napajanja, jednom se povežite s njim pomoću aplikacije TOPPING. Zatim zatvorite aplikaciju, provjerite je li uređaj u dometu i pokušajte ponovno.",
+            "unsupported_fragmentation": "Uređaj je poslao odgovor koji ova integracija ne razumije. Ako se to ponovi, prijavite problem i priložite zapisnik za otklanjanje pogrešaka.",
+            "invalid_response": "Uređaj je poslao nevažeći status. Pokušajte ponovno. Ako se to ponovi, prijavite problem i priložite zapisnik za otklanjanje pogrešaka.",
+            "cleanup_failed": "Bluetooth vezu nije bilo moguće zatvoriti. Pričekajte minutu i pokušajte ponovno. Ako to ne pomogne, ponovno pokrenite Bluetooth proxy."
+        },
+        "abort": {
+            "no_adapters": "Nije dostupan nijedan Bluetooth adapter koji podržava aktivne veze.",
+            "no_devices": "Nije pronađen nijedan DX5 II. Provjerite je li uključen i u dometu te je li aplikacija TOPPING zatvorena.",
+            "already_configured": "Ovaj uređaj je već konfiguriran.",
+            "incompatible_device": "Uređaj nije DX5 II.",
+            "no_connectable_path": "Nijedan Bluetooth proxy ili adapter u dometu ne može se povezati s ovim uređajem."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Postavke",
+                "description": "Ograničenja glasnoće vrijede samo za promjene iz Home Assistanta.",
+                "data": {
+                    "monitoring_enabled": "Praćenje omogućeno",
+                    "connection_mode": "Način povezivanja",
+                    "polling_mode": "Interval dohvaćanja",
+                    "control_enabled": "Upravljanje uređajem",
+                    "loud_changes": "Dopusti promjene koje mogu učitati glasniju razinu",
+                    "max_volume_hpa_se": "Najveća glasnoća za HPA SE (dB)",
+                    "max_volume_hpa_bal": "Najveća glasnoća za HPA BAL (dB)",
+                    "max_volume_lo_se": "Najveća glasnoća za LO SE (dB)",
+                    "max_volume_lo_bal": "Najveća glasnoća za LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Najveća glasnoća za HPA SE, visoko pojačanje (dB)",
+                    "max_volume_hpa_bal_high": "Najveća glasnoća za HPA BAL, visoko pojačanje (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Scene, memorija glasnoće, način linijskog izlaza te promjene ulaza ili izlaza uz memoriju glasnoće mogu učitati razinu znatno glasniju od trenutačne, na primjer -12,5 dB umjesto -90 dB. Unutar ograničenja zvuk uređaja isključen je tijekom promjene i ostaje isključen ako je nova razina iznad vaše najveće dopuštene. Bez zaštite nova se razina odmah čuje."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Unesite vrijednost od -99 do 0 dB u koracima od 0,5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Nova veza svaki put",
+                "persistent": "Trajna veza"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 sekundi",
+                "30_seconds": "30 sekundi",
+                "60_seconds": "60 sekundi"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Samo dok je zvuk isključen",
+                "limits": "U bilo kojem trenutku, unutar ograničenja glasnoće",
+                "any": "U bilo kojem trenutku, bez zaštite"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Postavi omogućene izbore",
+            "description": "Određuje koje ulaze, izlaze, PCM filtre, PEQ mjesta ili crossfeed predloške DX5 II nudi. Za cilj odaberite jedan od njegovih senzora omogućenih izbora. Potrebno je upravljanje uređajem, a izbor koji se koristi mora ostati omogućen.",
+            "fields": {
+                "choices": {
+                    "name": "Izbori",
+                    "description": "Svi izbori koji trebaju biti omogućeni. Svi ostali izbori ciljanog senzora onemogućuju se. Upotrijebite samo izbore tog senzora, koji su navedeni u njegovom atributu choices."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Upravljanje isključenjem zvuka"},
+            "power_control": {"name": "Upravljanje napajanjem"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Daljinski upravljač"},
+            "input_options_control": {"name": "Omogućeni ulaz {choice}"},
+            "output_options_control": {"name": "Omogućeni izlaz {choice}"},
+            "pcm_options_control": {"name": "Omogućeni PCM filtar {choice}"},
+            "peq_options_control": {"name": "Omogućeno PEQ mjesto {choice}"},
+            "crossfeed_options_control": {"name": "Omogućeni crossfeed predložak {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Upravljanje glasnoćom"},
+            "balance_control": {"name": "Balans"}
+        },
+        "select": {
+            "input_control": {"name": "Upravljanje ulazom"},
+            "output_control": {"name": "Upravljanje izlazom"},
+            "brightness_type_control": {
+                "name": "Svjetlina zaslona",
+                "state": {
+                    "low": "Niska",
+                    "medium": "Srednja",
+                    "high": "Visoka"
+                }
+            },
+            "filter_control": {
+                "name": "PCM filtar",
+                "state": {
+                    "f_1": "F-1: Minimalna faza (zadano)",
+                    "f_2": "F-2: Linearna faza, brzi pad, apodizacija",
+                    "f_3": "F-3: Linearna faza, brzi pad",
+                    "f_4": "F-4: Linearna faza, brzi pad, mala valovitost",
+                    "f_5": "F-5: Linearna faza, spori pad",
+                    "f_6": "F-6: Minimalna faza, brzi pad",
+                    "f_7": "F-7: Minimalna faza, spori pad",
+                    "f_8": "F-8: Minimalna faza, spori pad, mala disperzija"
+                }
+            },
+            "display_mode_control": {
+                "name": "Način prikaza",
+                "state": {
+                    "normal": "Normalan",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Tema zaslona",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Narančasta",
+                    "peru": "Peru",
+                    "pea_green": "Zelena kao grašak",
+                    "dark_khaki": "Tamna kaki",
+                    "rosy_brown": "Ružičastosmeđa",
+                    "blue": "Plava",
+                    "purple_magic": "Ljubičasta čarolija",
+                    "white": "Bijela"
+                }
+            },
+            "polarity_control": {
+                "name": "Polaritet",
+                "state": {
+                    "normal": "Normalan",
+                    "inverted": "Obrnut"
+                }
+            },
+            "vu_meter_level_control": {"name": "Referentna razina VU metra"},
+            "vu_display_mode_control": {
+                "name": "Prikaz VU metra",
+                "state": {
+                    "all_on": "Sve uključeno",
+                    "normal_page": "Normalna stranica",
+                    "fft_page": "FFT stranica",
+                    "all_off": "Sve isključeno"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Odgoda zatamnjenja zaslona",
+                "state": {
+                    "never": "Nikada",
+                    "10_seconds": "10 sekundi",
+                    "30_seconds": "30 sekundi",
+                    "60_seconds": "60 sekundi"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Stil zatamnjenja zaslona",
+                "state": {
+                    "show_input_only": "Prikaži samo ulaz",
+                    "completely_off": "Potpuno isključeno"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Pojačanje slušalica",
+                "state": {
+                    "low": "Nisko",
+                    "high": "Visoko"
+                }
+            },
+            "step_control": {"name": "Upravljanje korakom glasnoće"},
+            "peq_index_control": {"name": "PEQ mjesto"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Isključeno",
+                    "c_presets": "C predlošci",
+                    "s_presets": "S predlošci"
+                }
+            },
+            "convolution_control": {
+                "name": "Crossfeed C predložak",
+                "state": {
+                    "c1": "C1: Mala soba",
+                    "c2": "C2: Studio"
+                }
+            },
+            "simple_control": {
+                "name": "Crossfeed S predložak",
+                "state": {
+                    "s1": "S1: Poboljšano",
+                    "s2": "S2: bs2b, zadano",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth zvuk",
+                "state": {
+                    "off": "Isključeno",
+                    "on": "Uključeno",
+                    "bluetooth_input_only": "Samo Bluetooth ulaz"
+                }
+            },
+            "usb_mode_control": {"name": "USB način rada"},
+            "power_trigger_control": {
+                "name": "Okidač uključivanja",
+                "state": {
+                    "signal": "Signal",
+                    "12v": "12V",
+                    "off": "Isključeno"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Izlaz okidača",
+                "state": {
+                    "follow_power": "Prati napajanje",
+                    "follow_line_out": "Prati linijski izlaz"
+                }
+            },
+            "language_control": {
+                "name": "Jezik zaslona",
+                "state": {
+                    "english": "Engleski",
+                    "simplified_chinese": "Pojednostavljeni kineski",
+                    "japanese": "Japanski",
+                    "traditional_chinese": "Tradicionalni kineski"
+                }
+            },
+            "input_option_control": {
+                "name": "Prebacivanje ulaza",
+                "state": {
+                    "auto_detect": "Automatsko otkrivanje",
+                    "manual_selection": "Ručni odabir"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF ulaz"},
+            "remote_mute_control": {
+                "name": "Isključenje zvuka daljinskim upravljačem",
+                "state": {
+                    "device_mute": "Za cijeli uređaj",
+                    "input_based": "Za svaki ulaz"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Funkcija pritiska kotačića",
+                "state": {
+                    "input_select": "Odabir ulaza",
+                    "output_select": "Odabir izlaza",
+                    "home": "Početna stranica",
+                    "brightness": "Svjetlina",
+                    "dim_screen": "Zatamnjenje zaslona",
+                    "mute": "Isključenje zvuka",
+                    "peq": "PEQ",
+                    "power_trigger": "Okidač uključivanja",
+                    "pcm_filter": "PCM filtar",
+                    "gain": "Pojačanje",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Reprodukcija/pauza",
+                    "previous_track": "Prethodna pjesma"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Funkcija dvostrukog pritiska kotačića",
+                "state": {
+                    "input_select": "Odabir ulaza",
+                    "output_select": "Odabir izlaza",
+                    "home": "Početna stranica",
+                    "brightness": "Svjetlina",
+                    "dim_screen": "Zatamnjenje zaslona",
+                    "mute": "Isključenje zvuka",
+                    "peq": "PEQ",
+                    "power_trigger": "Okidač uključivanja",
+                    "pcm_filter": "PCM filtar",
+                    "gain": "Pojačanje",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Reprodukcija/pauza",
+                    "previous_track": "Prethodna pjesma"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Funkcija gumba A na daljinskom upravljaču",
+                "state": {
+                    "input_select": "Odabir ulaza",
+                    "output_select": "Odabir izlaza",
+                    "home": "Početna stranica",
+                    "brightness": "Svjetlina",
+                    "dim_screen": "Zatamnjenje zaslona",
+                    "mute": "Isključenje zvuka",
+                    "peq": "PEQ",
+                    "power_trigger": "Okidač uključivanja",
+                    "pcm_filter": "PCM filtar",
+                    "gain": "Pojačanje",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Reprodukcija/pauza",
+                    "previous_track": "Prethodna pjesma"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Funkcija gumba B na daljinskom upravljaču",
+                "state": {
+                    "input_select": "Odabir ulaza",
+                    "output_select": "Odabir izlaza",
+                    "home": "Početna stranica",
+                    "brightness": "Svjetlina",
+                    "dim_screen": "Zatamnjenje zaslona",
+                    "mute": "Isključenje zvuka",
+                    "peq": "PEQ",
+                    "power_trigger": "Okidač uključivanja",
+                    "pcm_filter": "PCM filtar",
+                    "gain": "Pojačanje",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Reprodukcija/pauza",
+                    "previous_track": "Prethodna pjesma"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Upravljanje memorijom glasnoće",
+                "state": {
+                    "follow_input": "Prati ulaz",
+                    "follow_output": "Prati izlaz",
+                    "disabled": "Onemogućeno"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ memorija",
+                "state": {
+                    "follow_input": "Prati ulaz",
+                    "follow_output": "Prati izlaz",
+                    "disabled": "Onemogućeno"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed memorija",
+                "state": {
+                    "follow_input": "Prati ulaz",
+                    "follow_output": "Prati izlaz",
+                    "disabled": "Onemogućeno"
+                }
+            },
+            "mode_control": {
+                "name": "Način linijskog izlaza",
+                "state": {
+                    "preamp": "Pretpojačalo",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Dohvati status"},
+            "reconnect": {"name": "Ponovno poveži"},
+            "scene_c1": {"name": "Učitaj scenu C1"},
+            "scene_c2": {"name": "Učitaj scenu C2"},
+            "button_a": {"name": "Pritisni gumb A daljinskog upravljača"},
+            "button_b": {"name": "Pritisni gumb B daljinskog upravljača"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Napajanje"},
+            "mute": {"name": "Isključenje zvuka"}
+        },
+        "sensor": {
+            "volume": {"name": "Glasnoća"},
+            "headphone_gain": {
+                "name": "Pojačanje slušalica",
+                "state": {
+                    "low": "Nisko",
+                    "high": "Visoko"
+                }
+            },
+            "volume_raw": {"name": "Glasnoća (neobrađeno)"},
+            "input": {"name": "Ulaz"},
+            "input_code_raw": {"name": "Kod ulaza (neobrađeno)"},
+            "output": {"name": "Izlaz"},
+            "output_code_raw": {"name": "Kod izlaza (neobrađeno)"},
+            "headphone_gain_code_raw": {"name": "Kod pojačanja slušalica (neobrađeno)"},
+            "volume_step": {"name": "Korak glasnoće"},
+            "volume_memory": {
+                "name": "Memorija glasnoće",
+                "state": {
+                    "follow_input": "Prati ulaz",
+                    "follow_output": "Prati izlaz",
+                    "disabled": "Onemogućeno"
+                }
+            },
+            "output_mode": {
+                "name": "Način izlaza",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Omogućeni ulazi",
+                "state": {
+                    "none": "Nijedan"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Omogućeni izlazi",
+                "state": {
+                    "none": "Nijedan"
+                }
+            },
+            "enabled_filters": {
+                "name": "Omogućeni PCM filtri",
+                "state": {
+                    "none": "Nijedan"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Omogućena PEQ mjesta",
+                "state": {
+                    "none": "Nijedan"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Omogućeni crossfeed predlošci",
+                "state": {
+                    "none": "Nijedan"
+                }
+            },
+            "sampling_rate": {"name": "Frekvencija uzorkovanja"},
+            "peq_boost": {"name": "Najveće PEQ pojačanje"},
+            "control_state": {
+                "name": "Stanje upravljanja",
+                "state": {
+                    "available": "Dostupno",
+                    "disabled": "Isključeno u opcijama",
+                    "no_connection": "Nema veze",
+                    "confirming": "Čeka se potvrda",
+                    "standby": "Stanje pripravnosti",
+                    "unsupported_firmware": "Neispitan firmver",
+                    "unsupported_setting": "Nepodržana postavka"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "Omogućenje aptX-a",
+                "state": {
+                    "off": "Isključeno",
+                    "on": "Uključeno"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Omogućenje Bluetooth zvuka",
+                "state": {
+                    "off": "Isključeno",
+                    "on": "Uključeno",
+                    "bluetooth_input_only": "Samo Bluetooth ulaz"
+                }
+            },
+            "balance_raw": {"name": "Balans (neobrađeno)"},
+            "brightness_type_raw": {
+                "name": "Vrsta svjetline",
+                "state": {
+                    "low": "Niska",
+                    "medium": "Srednja",
+                    "high": "Visoka"
+                }
+            },
+            "bt_version_raw": {"name": "Verzija BT-a (neobrađeno)"},
+            "convolution_raw": {
+                "name": "Konvolucija",
+                "state": {
+                    "c1": "C1: Mala soba",
+                    "c2": "C2: Studio"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Način crossfeed memorije",
+                "state": {
+                    "follow_input": "Prati ulaz",
+                    "follow_output": "Prati izlaz",
+                    "disabled": "Onemogućeno"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Opcije crossfeeda (neobrađeno)"},
+            "crossfeed_type_raw": {
+                "name": "Vrsta crossfeeda",
+                "state": {
+                    "off": "Isključeno",
+                    "c_presets": "C predlošci",
+                    "s_presets": "S predlošci"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Osjetljivost otkrivanja istosmjerne struje (neobrađeno)"},
+            "dim_screen_timeout_raw": {
+                "name": "Vrijeme do zatamnjenja zaslona",
+                "state": {
+                    "never": "Nikada",
+                    "10_seconds": "10 sekundi",
+                    "30_seconds": "30 sekundi",
+                    "60_seconds": "60 sekundi"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Vrsta zatamnjenja zaslona",
+                "state": {
+                    "show_input_only": "Prikaži samo ulaz",
+                    "completely_off": "Potpuno isključeno"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Način prikaza",
+                "state": {
+                    "normal": "Normalan",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Filtar",
+                "state": {
+                    "f_1": "F-1: Minimalna faza (zadano)",
+                    "f_2": "F-2: Linearna faza, brzi pad, apodizacija",
+                    "f_3": "F-3: Linearna faza, brzi pad",
+                    "f_4": "F-4: Linearna faza, brzi pad, mala valovitost",
+                    "f_5": "F-5: Linearna faza, spori pad",
+                    "f_6": "F-6: Minimalna faza, brzi pad",
+                    "f_7": "F-7: Minimalna faza, spori pad",
+                    "f_8": "F-8: Minimalna faza, spori pad, mala disperzija"
+                }
+            },
+            "input_option_raw": {
+                "name": "Opcija ulaza",
+                "state": {
+                    "auto_detect": "Automatsko otkrivanje",
+                    "manual_selection": "Ručni odabir"
+                }
+            },
+            "input_options_raw": {"name": "Opcije ulaza (neobrađeno)"},
+            "language_raw": {
+                "name": "Jezik",
+                "state": {
+                    "english": "Engleski",
+                    "simplified_chinese": "Pojednostavljeni kineski",
+                    "japanese": "Japanski",
+                    "traditional_chinese": "Tradicionalni kineski"
+                }
+            },
+            "mcu_version_raw": {"name": "Verzija MCU-a (neobrađeno)"},
+            "mode_raw": {"name": "Način rada (neobrađeno)"},
+            "multifunction_double_key_raw": {
+                "name": "Dvostruki pritisak višenamjenske tipke",
+                "state": {
+                    "input_select": "Odabir ulaza",
+                    "output_select": "Odabir izlaza",
+                    "home": "Početna stranica",
+                    "brightness": "Svjetlina",
+                    "dim_screen": "Zatamnjenje zaslona",
+                    "mute": "Isključenje zvuka",
+                    "peq": "PEQ",
+                    "power_trigger": "Okidač uključivanja",
+                    "pcm_filter": "PCM filtar",
+                    "gain": "Pojačanje",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Reprodukcija/pauza",
+                    "previous_track": "Prethodna pjesma"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Višenamjenska tipka",
+                "state": {
+                    "input_select": "Odabir ulaza",
+                    "output_select": "Odabir izlaza",
+                    "home": "Početna stranica",
+                    "brightness": "Svjetlina",
+                    "dim_screen": "Zatamnjenje zaslona",
+                    "mute": "Isključenje zvuka",
+                    "peq": "PEQ",
+                    "power_trigger": "Okidač uključivanja",
+                    "pcm_filter": "PCM filtar",
+                    "gain": "Pojačanje",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Reprodukcija/pauza",
+                    "previous_track": "Prethodna pjesma"
+                }
+            },
+            "output_options_raw": {"name": "Opcije izlaza (neobrađeno)"},
+            "pcm_options_raw": {"name": "PCM opcije (neobrađeno)"},
+            "peq_memory_mode_raw": {
+                "name": "Način PEQ memorije",
+                "state": {
+                    "follow_input": "Prati ulaz",
+                    "follow_output": "Prati izlaz",
+                    "disabled": "Onemogućeno"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ opcije (neobrađeno)"},
+            "polarity_raw": {
+                "name": "Polaritet",
+                "state": {
+                    "normal": "Normalan",
+                    "inverted": "Obrnut"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Okidač uključivanja",
+                "state": {
+                    "signal": "Signal",
+                    "12v": "12V",
+                    "off": "Isključeno"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Funkcija tipke A daljinskog upravljača",
+                "state": {
+                    "input_select": "Odabir ulaza",
+                    "output_select": "Odabir izlaza",
+                    "home": "Početna stranica",
+                    "brightness": "Svjetlina",
+                    "dim_screen": "Zatamnjenje zaslona",
+                    "mute": "Isključenje zvuka",
+                    "peq": "PEQ",
+                    "power_trigger": "Okidač uključivanja",
+                    "pcm_filter": "PCM filtar",
+                    "gain": "Pojačanje",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Reprodukcija/pauza",
+                    "previous_track": "Prethodna pjesma"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Funkcija tipke B daljinskog upravljača",
+                "state": {
+                    "input_select": "Odabir ulaza",
+                    "output_select": "Odabir izlaza",
+                    "home": "Početna stranica",
+                    "brightness": "Svjetlina",
+                    "dim_screen": "Zatamnjenje zaslona",
+                    "mute": "Isključenje zvuka",
+                    "peq": "PEQ",
+                    "power_trigger": "Okidač uključivanja",
+                    "pcm_filter": "PCM filtar",
+                    "gain": "Pojačanje",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Reprodukcija/pauza",
+                    "previous_track": "Prethodna pjesma"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Omogućenje daljinskog upravljača",
+                "state": {
+                    "off": "Isključeno",
+                    "on": "Uključeno"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Isključenje zvuka daljinskim upravljačem",
+                "state": {
+                    "device_mute": "Za cijeli uređaj",
+                    "input_based": "Za svaki ulaz"
+                }
+            },
+            "sampling_raw": {"name": "Uzorkovanje (neobrađeno)"},
+            "simple_raw": {
+                "name": "Jednostavno",
+                "state": {
+                    "s1": "S1: Poboljšano",
+                    "s2": "S2: bs2b, zadano",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "Odabir S/PDIF-a"},
+            "step_raw": {"name": "Korak (neobrađeno)"},
+            "theme_raw": {
+                "name": "Tema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Narančasta",
+                    "peru": "Peru",
+                    "pea_green": "Zelena kao grašak",
+                    "dark_khaki": "Tamna kaki",
+                    "rosy_brown": "Ružičastosmeđa",
+                    "blue": "Plava",
+                    "purple_magic": "Ljubičasta čarolija",
+                    "white": "Bijela"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Okidački izlaz",
+                "state": {
+                    "follow_power": "Prati napajanje",
+                    "follow_line_out": "Prati linijski izlaz"
+                }
+            },
+            "usb_mode_raw": {"name": "USB način rada"},
+            "volume_memory_mode_raw": {"name": "Način memorije glasnoće (neobrađeno)"},
+            "vu_display_mode_raw": {
+                "name": "Način VU prikaza",
+                "state": {
+                    "all_on": "Sve uključeno",
+                    "normal_page": "Normalna stranica",
+                    "fft_page": "FFT stranica",
+                    "all_off": "Sve isključeno"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Razina VU metra"},
+            "xmos_version_raw": {"name": "Verzija XMOS-a (neobrađeno)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Druga naredba je aktivna ({code})"},
+        "active_request": {"message": "Drugi zahtjev za status je aktivan ({code})"},
+        "active_route_disabled": {"message": "Aktivni signalni put je onemogućen: {field}"},
+        "active_transaction": {"message": "Druga transakcija je aktivna ({code})"},
+        "also_cleanup_failed": {"message": "{error}; zatvaranje veze nije uspjelo (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Karakteristike za upravljanje nedostaju ili nisu jednoznačne ({code})"},
+        "authorisation_ended": {"message": "Odobrenje za upravljanje je prestalo ({code})"},
+        "balance_step": {"message": "Upotrijebite vrijednosti od -9,5 do 9,5 u koracima od pola decibela"},
+        "button_changed": {"message": "Funkcija ovog gumba se promijenila"},
+        "c_presets_inactive": {"message": "C predlošci nisu aktivni"},
+        "characteristic_properties": {"message": "Nepodržana svojstva karakteristike ({code})"},
+        "choice_in_use": {"message": "Izbor koji se koristi ne može se onemogućiti; najprije ga promijenite"},
+        "choice_in_use_unknown": {"message": "Izbor koji se koristi nije poznat, pa se nijedan ne može onemogućiti"},
+        "cleanup_failed": {"message": "Zatvaranje veze nije uspjelo ({code})"},
+        "configure_both_limits": {"message": "Postavite ograničenja glasnoće za oba izlaza"},
+        "configure_high_gain_limit": {"message": "Postavite ograničenje glasnoće aktivnog izlaza za visoko pojačanje"},
+        "configure_limit": {"message": "Postavite ograničenje glasnoće aktivnog izlaza"},
+        "configure_output_limit": {"message": "Postavite ograničenje glasnoće za {output}"},
+        "control_busy": {"message": "Upravljanje uređajem je nedostupno ili zauzeto"},
+        "control_cancelled": {"message": "Zahtjev za upravljanje je otkazan"},
+        "control_expired": {"message": "Zahtjev za upravljanje uređajem je istekao"},
+        "control_in_progress": {"message": "Drugi zahtjev za upravljanje uređajem je u tijeku"},
+        "control_unavailable": {"message": "Upravljanje uređajem nije dostupno"},
+        "dac_action": {"message": "Ova radnja u načinu DAC s fiksnom glasnoćom nije provjerena"},
+        "dac_configuration": {"message": "Nepodržana konfiguracija za upravljanje u načinu DAC s fiksnom glasnoćom"},
+        "dac_input_change": {"message": "Neprovjerena promjena ulaza u načinu DAC"},
+        "dac_limits": {"message": "Način DAC zahtijeva ograničenje od 0 dB na linijskim izlazima i balans u sredini"},
+        "dac_output": {"message": "Nepodržan izlaz za način DAC s fiksnom glasnoćom"},
+        "dac_output_change": {"message": "Neprovjerena promjena izlaza u načinu DAC"},
+        "dac_requirements": {"message": "Način DAC zahtijeva ulaz USB ili OPT, balansirani linijski izlaz, nisko pojačanje, korake od 0,5 dB i onemogućenu memoriju glasnoće"},
+        "dac_setting": {"message": "Promjena ove postavke u načinu DAC s fiksnom glasnoćom nije provjerena"},
+        "dac_volume": {"message": "Fiksni DAC izlaz nema upravljanje glasnoćom"},
+        "device_changed": {"message": "Stanje uređaja promijenilo se nakon zahtjeva"},
+        "device_disconnected": {"message": "Veza s uređajem je prekinuta ({code})"},
+        "device_unavailable": {"message": "Uređaj nije dostupan ({code})"},
+        "dropped": {"message": "Nije poslano jer prethodna promjena nije uspjela"},
+        "enabled_choices_unknown": {"message": "Omogućeni izbori nisu poznati"},
+        "entry_stopping": {"message": "Unos uređaja se zaustavlja"},
+        "expired_before_sending": {"message": "Zahtjev je istekao prije slanja jer je povezivanje trajalo predugo. Ništa nije promijenjeno"},
+        "high_gain_routing": {"message": "Promjena signalnog puta uz visoko pojačanje i memoriju glasnoće nije provjerena"},
+        "inconsistent_identity": {"message": "Identitet konfiguriranog uređaja nije dosljedan"},
+        "input_after_dac": {"message": "Nakon načina DAC automatska promjena ulaza mogla bi vratiti veću glasnoću"},
+        "input_volume_memory": {"message": "Memorija glasnoće prati ulaz dok uređaj automatski prebacuje ulaze, što bi moglo vratiti veću glasnoću"},
+        "invalid_response": {"message": "Nevažeći odgovor uređaja ({code})"},
+        "invalid_volume": {"message": "Nevažeća glasnoća"},
+        "keeps_mute": {"message": "Zatraženo je isključenje zvuka"},
+        "last_choice": {"message": "Najmanje jedan izbor za {entity_id} mora ostati omogućen"},
+        "limit_exceeded": {"message": "Zatražena glasnoća premašuje postavljenu najveću vrijednost"},
+        "loud_change": {"message": "Ova promjena može učitati glasniju razinu: najprije isključite zvuk uređaja ili u opcijama integracije promijenite kada su glasne promjene dopuštene"},
+        "maybe_still_muted": {"message": "Zvuk uređaja možda je još isključen: {error}"},
+        "missing_address": {"message": "Nedostaje adresa konfiguriranog uređaja"},
+        "missing_service": {"message": "Nedostaje usluga za upravljanje ({code})"},
+        "monitoring_failed": {"message": "Trajno praćenje nije uspjelo ({code})"},
+        "mute_blocks_volume": {"message": "Zatraženo je isključenje zvuka, pa se glasnoća ne može promijeniti"},
+        "mute_or_standby_requested": {"message": "Zatraženo je isključenje zvuka ili stanje pripravnosti ({code})"},
+        "mute_requested": {"message": "Zatraženo je isključenje zvuka, pa ova promjena nije poslana"},
+        "muted_routing": {"message": "Promjena signalnog puta uz isključen zvuk nije provjerena za ovu konfiguraciju"},
+        "muted_wake": {"message": "Uključivanje iz stanja pripravnosti uz isključen zvuk nije provjereno za ovu konfiguraciju"},
+        "no_choices": {"message": "{entity_id} nema izbora koji se mogu omogućiti; odaberite jedan od senzora omogućenih ulaza, izlaza, PCM filtara, PEQ mjesta ili crossfeed predložaka"},
+        "no_session": {"message": "Nema spremne sesije ({code})"},
+        "operation_cancelled": {"message": "Bluetooth radnja je otkazana ({code})"},
+        "previous_cleanup_failed": {"message": "Zatvaranje prethodne veze nije uspjelo ({code})"},
+        "reconciliation_pending": {"message": "Usklađivanje stanja je na čekanju ({code})"},
+        "response_timeout": {"message": "Uređaj nije odgovorio na vrijeme ({code})"},
+        "retrieval_active": {"message": "Dohvaćanje statusa je još aktivno ({code})"},
+        "route_disabled": {"message": "Zatraženi signalni put je onemogućen"},
+        "route_volume_memory": {"message": "Glasnoća ili pojačanje odredišta mogu se vratiti iz memorije"},
+        "s_presets_inactive": {"message": "S predlošci nisu aktivni"},
+        "safety_status_expired": {"message": "Sigurnosni status za upravljanje je istekao ({code})"},
+        "session_changed": {"message": "Sesija se promijenila ({code})"},
+        "session_ended": {"message": "Bluetooth sesija je završila ({code})"},
+        "session_lost": {"message": "Početna sesija je izgubljena ({code})"},
+        "setting_under_mute": {"message": "Promjena ove postavke dok je zvuk isključen nije provjerena"},
+        "standby_requested": {"message": "Nije poslano jer je zatraženo stanje pripravnosti"},
+        "status_deadline": {"message": "Početni status nije primljen na vrijeme ({code})"},
+        "status_retrieval_active": {"message": "Dohvaćanje statusa je još aktivno"},
+        "stays_muted": {"message": "Zvuk uređaja ostaje isključen: {error}"},
+        "too_many_waiting": {"message": "Previše promjena čeka"},
+        "transaction_failed": {"message": "Bluetooth transakcija nije uspjela ({code})"},
+        "transition_not_confirmed": {"message": "Promjena stanja napajanja nije potvrđena ({code})"},
+        "unexpected_model": {"message": "Neočekivani model uređaja ({code})"},
+        "unexpected_setting": {"message": "Neočekivana postavka upravljanja: {field} (očekivano: {expected}, prijavljeno: {reported})"},
+        "unknown_button_function": {"message": "Funkcija ovog gumba nije poznata"},
+        "unknown_choice": {"message": "{entity_id} nema izbor {unknown}; upotrijebite {choices}"},
+        "unknown_level": {"message": "Konačna razina nije poznata"},
+        "unknown_option": {"message": "{entity_id} nema opciju {option}"},
+        "unknown_routes": {"message": "Omogućene opcije signalnog puta nisu poznate"},
+        "unknown_setting": {"message": "Trenutačna postavka nije poznata"},
+        "unknown_volume": {"message": "Glasnoća ili korak glasnoće nisu poznati"},
+        "unknown_volume_step": {"message": "Korak glasnoće nije poznat"},
+        "unsupported_request": {"message": "Nepodržana naredba ili vrijednost"},
+        "unsupported_setting": {"message": "Nepodržana postavka upravljanja: {field}"},
+        "verification_failed": {"message": "Provjera upravljanja nije uspjela ({code})"},
+        "volume_between_steps": {"message": "Trenutačna glasnoća je između dva koraka od 1 dB; najprije je prilagodite"},
+        "volume_expired": {"message": "Zahtjev za glasnoću je istekao"},
+        "volume_invalidated": {"message": "Zahtjev za glasnoću više ne vrijedi"},
+        "volume_not_numeric": {"message": "Glasnoća mora biti broj"},
+        "volume_outside_step": {"message": "Glasnoća je izvan raspona za korake od 1 dB"},
+        "volume_range": {"message": "Upotrijebite vrijednosti od -99 do 0 u koracima od pola decibela"},
+        "volume_step_mismatch": {"message": "Ciljna vrijednost ne odgovara koraku glasnoće uređaja"},
+        "volume_under_mute": {"message": "Promjena glasnoće dok je zvuk isključen može ponovno uključiti zvuk uređaja"},
+        "volume_unmeasured": {"message": "Glasnoća je izvan izmjerenog raspona"},
+        "write_capacity": {"message": "Nedovoljan kapacitet za pisanje ({code})"},
+        "wrong_device": {"message": "Povezani uređaj ne odgovara odabiru ({code})"}
+    }
+}

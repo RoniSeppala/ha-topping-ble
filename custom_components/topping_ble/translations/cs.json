@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Potvrdit TOPPING DX5 II",
+                "description": "Přidat DX5 II s adresou Bluetooth {address}? Nejprve zavřete aplikaci TOPPING. Home Assistant pouze čte stav zařízení, dokud ve volbách nepovolíte ovládání zařízení."
+            },
+            "user": {
+                "title": "Vyberte TOPPING DX5 II",
+                "description": "Nejprve zavřete aplikaci TOPPING. Home Assistant pouze čte stav zařízení, dokud ve volbách nepovolíte ovládání zařízení.",
+                "data": {
+                    "address": "Zařízení"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Zařízení se již kontroluje. Chvíli počkejte a zkuste to znovu.",
+            "device_unavailable": "Zařízení není dostupné. Zkontrolujte, zda je zapnuté a v dosahu proxy nebo adaptéru Bluetooth.",
+            "incompatible_device": "Toto zařízení neodpovídá jako DX5 II, nebo připojení Bluetooth nepodporuje zprávy, které potřebuje. Podrobnosti jsou v ladicím protokolu.",
+            "cannot_connect": "Nepodařilo se připojit, nebo bylo připojení ztraceno. Zkontrolujte, zda je zařízení zapnuté a v dosahu, zda je aplikace TOPPING zavřená a zda má proxy Bluetooth volné připojení. Potom to zkuste znovu.",
+            "response_timeout": "Zařízení neodpovědělo včas. Pokud bylo bez napájení, připojte se k němu jednou pomocí aplikace TOPPING. Potom aplikaci zavřete, zkontrolujte, zda je zařízení v dosahu, a zkuste to znovu.",
+            "unsupported_fragmentation": "Zařízení poslalo odpověď, které tato integrace nerozumí. Pokud se to stane znovu, nahlaste to s ladicím protokolem.",
+            "invalid_response": "Zařízení poslalo neplatný stav. Zkuste to znovu. Pokud se to stane znovu, nahlaste to s ladicím protokolem.",
+            "cleanup_failed": "Připojení Bluetooth se nepodařilo ukončit. Počkejte minutu a zkuste to znovu. Pokud to nepomůže, restartujte proxy Bluetooth."
+        },
+        "abort": {
+            "no_adapters": "Není dostupný žádný adaptér Bluetooth, který podporuje aktivní připojení.",
+            "no_devices": "Nebylo nalezeno žádné DX5 II. Zkontrolujte, zda je zapnuté a v dosahu a zda je aplikace TOPPING zavřená.",
+            "already_configured": "Toto zařízení je již nastaveno.",
+            "incompatible_device": "Toto zařízení není DX5 II.",
+            "no_connectable_path": "Žádné proxy ani adaptér Bluetooth v dosahu se k tomuto zařízení nemůže připojit."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Nastavení",
+                "description": "Limity hlasitosti platí pouze pro změny provedené z Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "Monitorování povoleno",
+                    "connection_mode": "Režim připojení",
+                    "polling_mode": "Interval dotazování",
+                    "control_enabled": "Ovládání zařízení",
+                    "loud_changes": "Povolit změny, které mohou obnovit hlasitější úroveň",
+                    "max_volume_hpa_se": "Maximum HPA SE (dB)",
+                    "max_volume_hpa_bal": "Maximum HPA BAL (dB)",
+                    "max_volume_lo_se": "Maximum LO SE (dB)",
+                    "max_volume_lo_bal": "Maximum LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Maximum HPA SE, vysoké zesílení (dB)",
+                    "max_volume_hpa_bal_high": "Maximum HPA BAL, vysoké zesílení (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Scény, paměť hlasitosti, režim linkového výstupu a změny vstupu nebo výstupu s pamětí hlasitosti mohou obnovit mnohem hlasitější úroveň, než je současná, například -12,5 dB místo -90 dB. V rámci limitů je zařízení během změny ztlumené a zůstane ztlumené, pokud je nová úroveň nad vaším maximem. Bez ochrany je nová úroveň slyšet okamžitě."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Zadejte hodnotu od -99 do 0 dB v krocích po 0,5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Nové připojení",
+                "persistent": "Trvalé připojení"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 sekund",
+                "30_seconds": "30 sekund",
+                "60_seconds": "60 sekund"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Pouze při ztlumení",
+                "limits": "Kdykoli, v rámci limitů hlasitosti",
+                "any": "Kdykoli, bez ochrany"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Nastavit povolené položky",
+            "description": "Nastaví, které vstupy, výstupy, filtry PCM, sloty PEQ nebo předvolby crossfeedu DX5 II nabízí. Jako cíl zvolte jeden z jeho senzorů povolených položek. Vyžaduje ovládání zařízení a používaná položka musí zůstat povolená.",
+            "fields": {
+                "choices": {
+                    "name": "Položky",
+                    "description": "Všechny položky, které mají být povolené. Každá další položka cílového senzoru bude zakázána. Použijte pouze položky tohoto senzoru, které jsou uvedené v jeho atributu choices."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Ovládání ztlumení"},
+            "power_control": {"name": "Ovládání napájení"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Dálkové ovládání"},
+            "input_options_control": {"name": "Povolený vstup {choice}"},
+            "output_options_control": {"name": "Povolený výstup {choice}"},
+            "pcm_options_control": {"name": "Povolený filtr PCM {choice}"},
+            "peq_options_control": {"name": "Povolený slot PEQ {choice}"},
+            "crossfeed_options_control": {"name": "Povolená předvolba crossfeedu {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Ovládání hlasitosti"},
+            "balance_control": {"name": "Vyvážení"}
+        },
+        "select": {
+            "input_control": {"name": "Ovládání vstupu"},
+            "output_control": {"name": "Ovládání výstupu"},
+            "brightness_type_control": {
+                "name": "Jas displeje",
+                "state": {
+                    "low": "Nízký",
+                    "medium": "Střední",
+                    "high": "Vysoký"
+                }
+            },
+            "filter_control": {
+                "name": "Filtr PCM",
+                "state": {
+                    "f_1": "F-1: Minimální fáze (výchozí)",
+                    "f_2": "F-2: Lineární fáze, strmý pokles, apodizace",
+                    "f_3": "F-3: Lineární fáze, strmý pokles",
+                    "f_4": "F-4: Lineární fáze, strmý pokles, nízké zvlnění",
+                    "f_5": "F-5: Lineární fáze, pozvolný pokles",
+                    "f_6": "F-6: Minimální fáze, strmý pokles",
+                    "f_7": "F-7: Minimální fáze, pozvolný pokles",
+                    "f_8": "F-8: Minimální fáze, pozvolný pokles, nízká disperze"
+                }
+            },
+            "display_mode_control": {
+                "name": "Režim displeje",
+                "state": {
+                    "normal": "Normální",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Motiv displeje",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oranžová",
+                    "peru": "Peru",
+                    "pea_green": "Hrášková zelená",
+                    "dark_khaki": "Tmavá khaki",
+                    "rosy_brown": "Růžovohnědá",
+                    "blue": "Modrá",
+                    "purple_magic": "Fialová magie",
+                    "white": "Bílá"
+                }
+            },
+            "polarity_control": {
+                "name": "Polarita",
+                "state": {
+                    "normal": "Normální",
+                    "inverted": "Obrácená"
+                }
+            },
+            "vu_meter_level_control": {"name": "Referenční úroveň VU metru"},
+            "vu_display_mode_control": {
+                "name": "Zobrazení VU metru",
+                "state": {
+                    "all_on": "Vše zapnuto",
+                    "normal_page": "Normální stránka",
+                    "fft_page": "Stránka FFT",
+                    "all_off": "Vše vypnuto"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Prodleva ztmavení displeje",
+                "state": {
+                    "never": "Nikdy",
+                    "10_seconds": "10 sekund",
+                    "30_seconds": "30 sekund",
+                    "60_seconds": "60 sekund"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Způsob ztmavení displeje",
+                "state": {
+                    "show_input_only": "Zobrazit pouze vstup",
+                    "completely_off": "Zcela vypnutý"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Zesílení sluchátek",
+                "state": {
+                    "low": "Nízké",
+                    "high": "Vysoké"
+                }
+            },
+            "step_control": {"name": "Ovládání kroku hlasitosti"},
+            "peq_index_control": {"name": "Slot PEQ"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Vypnuto",
+                    "c_presets": "Předvolby C",
+                    "s_presets": "Předvolby S"
+                }
+            },
+            "convolution_control": {
+                "name": "Předvolba C crossfeedu",
+                "state": {
+                    "c1": "C1: Malá místnost",
+                    "c2": "C2: Studio"
+                }
+            },
+            "simple_control": {
+                "name": "Předvolba S crossfeedu",
+                "state": {
+                    "s1": "S1: Vylepšená",
+                    "s2": "S2: bs2b (výchozí)",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Zvuk přes Bluetooth",
+                "state": {
+                    "off": "Vypnuto",
+                    "on": "Zapnuto",
+                    "bluetooth_input_only": "Pouze vstup Bluetooth"
+                }
+            },
+            "usb_mode_control": {"name": "Režim USB"},
+            "power_trigger_control": {
+                "name": "Spouštěč zapnutí",
+                "state": {
+                    "signal": "Signál",
+                    "12v": "12V",
+                    "off": "Vypnuto"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Výstup spouštěče",
+                "state": {
+                    "follow_power": "Podle napájení",
+                    "follow_line_out": "Podle linkového výstupu"
+                }
+            },
+            "language_control": {
+                "name": "Jazyk displeje",
+                "state": {
+                    "english": "Angličtina",
+                    "simplified_chinese": "Zjednodušená čínština",
+                    "japanese": "Japonština",
+                    "traditional_chinese": "Tradiční čínština"
+                }
+            },
+            "input_option_control": {
+                "name": "Přepínání vstupů",
+                "state": {
+                    "auto_detect": "Automatická detekce",
+                    "manual_selection": "Ruční výběr"
+                }
+            },
+            "spdif_select_control": {"name": "Vstup S/PDIF"},
+            "remote_mute_control": {
+                "name": "Ztlumení dálkovým ovládáním",
+                "state": {
+                    "device_mute": "Ztlumení zařízení",
+                    "input_based": "Podle jednotlivých vstupů"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Funkce stisknutí otočného ovladače",
+                "state": {
+                    "input_select": "Výběr vstupu",
+                    "output_select": "Výběr výstupu",
+                    "home": "Hlavní stránka",
+                    "brightness": "Jas",
+                    "dim_screen": "Ztmavení displeje",
+                    "mute": "Ztlumení",
+                    "peq": "PEQ",
+                    "power_trigger": "Spouštěč zapnutí",
+                    "pcm_filter": "Filtr PCM",
+                    "gain": "Zesílení",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Přehrát/Pozastavit",
+                    "previous_track": "Předchozí stopa"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Funkce dvojitého stisknutí otočného ovladače",
+                "state": {
+                    "input_select": "Výběr vstupu",
+                    "output_select": "Výběr výstupu",
+                    "home": "Hlavní stránka",
+                    "brightness": "Jas",
+                    "dim_screen": "Ztmavení displeje",
+                    "mute": "Ztlumení",
+                    "peq": "PEQ",
+                    "power_trigger": "Spouštěč zapnutí",
+                    "pcm_filter": "Filtr PCM",
+                    "gain": "Zesílení",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Přehrát/Pozastavit",
+                    "previous_track": "Předchozí stopa"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Funkce tlačítka A dálkového ovládání",
+                "state": {
+                    "input_select": "Výběr vstupu",
+                    "output_select": "Výběr výstupu",
+                    "home": "Hlavní stránka",
+                    "brightness": "Jas",
+                    "dim_screen": "Ztmavení displeje",
+                    "mute": "Ztlumení",
+                    "peq": "PEQ",
+                    "power_trigger": "Spouštěč zapnutí",
+                    "pcm_filter": "Filtr PCM",
+                    "gain": "Zesílení",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Přehrát/Pozastavit",
+                    "previous_track": "Předchozí stopa"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Funkce tlačítka B dálkového ovládání",
+                "state": {
+                    "input_select": "Výběr vstupu",
+                    "output_select": "Výběr výstupu",
+                    "home": "Hlavní stránka",
+                    "brightness": "Jas",
+                    "dim_screen": "Ztmavení displeje",
+                    "mute": "Ztlumení",
+                    "peq": "PEQ",
+                    "power_trigger": "Spouštěč zapnutí",
+                    "pcm_filter": "Filtr PCM",
+                    "gain": "Zesílení",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Přehrát/Pozastavit",
+                    "previous_track": "Předchozí stopa"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Ovládání paměti hlasitosti",
+                "state": {
+                    "follow_input": "Podle vstupu",
+                    "follow_output": "Podle výstupu",
+                    "disabled": "Vypnuto"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "Paměť PEQ",
+                "state": {
+                    "follow_input": "Podle vstupu",
+                    "follow_output": "Podle výstupu",
+                    "disabled": "Vypnuto"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Paměť crossfeedu",
+                "state": {
+                    "follow_input": "Podle vstupu",
+                    "follow_output": "Podle výstupu",
+                    "disabled": "Vypnuto"
+                }
+            },
+            "mode_control": {
+                "name": "Režim linkového výstupu",
+                "state": {
+                    "preamp": "Předzesilovač",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Načíst stav"},
+            "reconnect": {"name": "Znovu se připojit"},
+            "scene_c1": {"name": "Vyvolat scénu C1"},
+            "scene_c2": {"name": "Vyvolat scénu C2"},
+            "button_a": {"name": "Stisknout tlačítko A dálkového ovládání"},
+            "button_b": {"name": "Stisknout tlačítko B dálkového ovládání"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Napájení"},
+            "mute": {"name": "Ztlumení"}
+        },
+        "sensor": {
+            "volume": {"name": "Hlasitost"},
+            "headphone_gain": {
+                "name": "Zesílení sluchátek",
+                "state": {
+                    "low": "Nízké",
+                    "high": "Vysoké"
+                }
+            },
+            "volume_raw": {"name": "Hlasitost (nezpracováno)"},
+            "input": {"name": "Vstup"},
+            "input_code_raw": {"name": "Kód vstupu (nezpracováno)"},
+            "output": {"name": "Výstup"},
+            "output_code_raw": {"name": "Kód výstupu (nezpracováno)"},
+            "headphone_gain_code_raw": {"name": "Kód zesílení sluchátek (nezpracováno)"},
+            "volume_step": {"name": "Krok hlasitosti"},
+            "volume_memory": {
+                "name": "Paměť hlasitosti",
+                "state": {
+                    "follow_input": "Podle vstupu",
+                    "follow_output": "Podle výstupu",
+                    "disabled": "Vypnuto"
+                }
+            },
+            "output_mode": {
+                "name": "Režim výstupu",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Povolené vstupy",
+                "state": {
+                    "none": "Žádné"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Povolené výstupy",
+                "state": {
+                    "none": "Žádné"
+                }
+            },
+            "enabled_filters": {
+                "name": "Povolené filtry PCM",
+                "state": {
+                    "none": "Žádné"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Povolené sloty PEQ",
+                "state": {
+                    "none": "Žádné"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Povolené předvolby crossfeedu",
+                "state": {
+                    "none": "Žádné"
+                }
+            },
+            "sampling_rate": {"name": "Vzorkovací frekvence"},
+            "peq_boost": {"name": "Maximální zdůraznění PEQ"},
+            "control_state": {
+                "name": "Stav ovládání",
+                "state": {
+                    "available": "Dostupné",
+                    "disabled": "Vypnuto ve volbách",
+                    "no_connection": "Žádné připojení",
+                    "confirming": "Čeká se na potvrzení",
+                    "standby": "Pohotovostní režim",
+                    "unsupported_firmware": "Netestovaný firmware",
+                    "unsupported_setting": "Nepodporované nastavení"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "Povolení aptX",
+                "state": {
+                    "off": "Vypnuto",
+                    "on": "Zapnuto"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Povolení zvuku přes Bluetooth",
+                "state": {
+                    "off": "Vypnuto",
+                    "on": "Zapnuto",
+                    "bluetooth_input_only": "Pouze vstup Bluetooth"
+                }
+            },
+            "balance_raw": {"name": "Vyvážení (nezpracováno)"},
+            "brightness_type_raw": {
+                "name": "Typ jasu",
+                "state": {
+                    "low": "Nízký",
+                    "medium": "Střední",
+                    "high": "Vysoký"
+                }
+            },
+            "bt_version_raw": {"name": "Verze BT (nezpracováno)"},
+            "convolution_raw": {
+                "name": "Konvoluce",
+                "state": {
+                    "c1": "C1: Malá místnost",
+                    "c2": "C2: Studio"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Režim paměti crossfeedu",
+                "state": {
+                    "follow_input": "Podle vstupu",
+                    "follow_output": "Podle výstupu",
+                    "disabled": "Vypnuto"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Možnosti crossfeedu (nezpracováno)"},
+            "crossfeed_type_raw": {
+                "name": "Typ crossfeedu",
+                "state": {
+                    "off": "Vypnuto",
+                    "c_presets": "Předvolby C",
+                    "s_presets": "Předvolby S"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Citlivost detekce stejnosměrné složky (nezpracováno)"},
+            "dim_screen_timeout_raw": {
+                "name": "Časový limit ztmavení displeje",
+                "state": {
+                    "never": "Nikdy",
+                    "10_seconds": "10 sekund",
+                    "30_seconds": "30 sekund",
+                    "60_seconds": "60 sekund"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Typ ztmavení displeje",
+                "state": {
+                    "show_input_only": "Zobrazit pouze vstup",
+                    "completely_off": "Zcela vypnutý"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Režim displeje",
+                "state": {
+                    "normal": "Normální",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Filtr",
+                "state": {
+                    "f_1": "F-1: Minimální fáze (výchozí)",
+                    "f_2": "F-2: Lineární fáze, strmý pokles, apodizace",
+                    "f_3": "F-3: Lineární fáze, strmý pokles",
+                    "f_4": "F-4: Lineární fáze, strmý pokles, nízké zvlnění",
+                    "f_5": "F-5: Lineární fáze, pozvolný pokles",
+                    "f_6": "F-6: Minimální fáze, strmý pokles",
+                    "f_7": "F-7: Minimální fáze, pozvolný pokles",
+                    "f_8": "F-8: Minimální fáze, pozvolný pokles, nízká disperze"
+                }
+            },
+            "input_option_raw": {
+                "name": "Možnost vstupu",
+                "state": {
+                    "auto_detect": "Automatická detekce",
+                    "manual_selection": "Ruční výběr"
+                }
+            },
+            "input_options_raw": {"name": "Možnosti vstupů (nezpracováno)"},
+            "language_raw": {
+                "name": "Jazyk",
+                "state": {
+                    "english": "Angličtina",
+                    "simplified_chinese": "Zjednodušená čínština",
+                    "japanese": "Japonština",
+                    "traditional_chinese": "Tradiční čínština"
+                }
+            },
+            "mcu_version_raw": {"name": "Verze MCU (nezpracováno)"},
+            "mode_raw": {"name": "Režim (nezpracováno)"},
+            "multifunction_double_key_raw": {
+                "name": "Multifunkční tlačítko, dvojité stisknutí",
+                "state": {
+                    "input_select": "Výběr vstupu",
+                    "output_select": "Výběr výstupu",
+                    "home": "Hlavní stránka",
+                    "brightness": "Jas",
+                    "dim_screen": "Ztmavení displeje",
+                    "mute": "Ztlumení",
+                    "peq": "PEQ",
+                    "power_trigger": "Spouštěč zapnutí",
+                    "pcm_filter": "Filtr PCM",
+                    "gain": "Zesílení",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Přehrát/Pozastavit",
+                    "previous_track": "Předchozí stopa"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Multifunkční tlačítko",
+                "state": {
+                    "input_select": "Výběr vstupu",
+                    "output_select": "Výběr výstupu",
+                    "home": "Hlavní stránka",
+                    "brightness": "Jas",
+                    "dim_screen": "Ztmavení displeje",
+                    "mute": "Ztlumení",
+                    "peq": "PEQ",
+                    "power_trigger": "Spouštěč zapnutí",
+                    "pcm_filter": "Filtr PCM",
+                    "gain": "Zesílení",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Přehrát/Pozastavit",
+                    "previous_track": "Předchozí stopa"
+                }
+            },
+            "output_options_raw": {"name": "Možnosti výstupů (nezpracováno)"},
+            "pcm_options_raw": {"name": "Možnosti PCM (nezpracováno)"},
+            "peq_memory_mode_raw": {
+                "name": "Režim paměti PEQ",
+                "state": {
+                    "follow_input": "Podle vstupu",
+                    "follow_output": "Podle výstupu",
+                    "disabled": "Vypnuto"
+                }
+            },
+            "peq_options_raw": {"name": "Možnosti PEQ (nezpracováno)"},
+            "polarity_raw": {
+                "name": "Polarita",
+                "state": {
+                    "normal": "Normální",
+                    "inverted": "Obrácená"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Spouštěč zapnutí",
+                "state": {
+                    "signal": "Signál",
+                    "12v": "12V",
+                    "off": "Vypnuto"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Funkce klávesy A dálkového ovládání",
+                "state": {
+                    "input_select": "Výběr vstupu",
+                    "output_select": "Výběr výstupu",
+                    "home": "Hlavní stránka",
+                    "brightness": "Jas",
+                    "dim_screen": "Ztmavení displeje",
+                    "mute": "Ztlumení",
+                    "peq": "PEQ",
+                    "power_trigger": "Spouštěč zapnutí",
+                    "pcm_filter": "Filtr PCM",
+                    "gain": "Zesílení",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Přehrát/Pozastavit",
+                    "previous_track": "Předchozí stopa"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Funkce klávesy B dálkového ovládání",
+                "state": {
+                    "input_select": "Výběr vstupu",
+                    "output_select": "Výběr výstupu",
+                    "home": "Hlavní stránka",
+                    "brightness": "Jas",
+                    "dim_screen": "Ztmavení displeje",
+                    "mute": "Ztlumení",
+                    "peq": "PEQ",
+                    "power_trigger": "Spouštěč zapnutí",
+                    "pcm_filter": "Filtr PCM",
+                    "gain": "Zesílení",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Přehrát/Pozastavit",
+                    "previous_track": "Předchozí stopa"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Povolení dálkového ovládání",
+                "state": {
+                    "off": "Vypnuto",
+                    "on": "Zapnuto"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Ztlumení dálkovým ovládáním",
+                "state": {
+                    "device_mute": "Ztlumení zařízení",
+                    "input_based": "Podle jednotlivých vstupů"
+                }
+            },
+            "sampling_raw": {"name": "Vzorkování (nezpracováno)"},
+            "simple_raw": {
+                "name": "Jednoduchý",
+                "state": {
+                    "s1": "S1: Vylepšená",
+                    "s2": "S2: bs2b (výchozí)",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "Výběr S/PDIF"},
+            "step_raw": {"name": "Krok (nezpracováno)"},
+            "theme_raw": {
+                "name": "Motiv",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oranžová",
+                    "peru": "Peru",
+                    "pea_green": "Hrášková zelená",
+                    "dark_khaki": "Tmavá khaki",
+                    "rosy_brown": "Růžovohnědá",
+                    "blue": "Modrá",
+                    "purple_magic": "Fialová magie",
+                    "white": "Bílá"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Spouštěč, výstup",
+                "state": {
+                    "follow_power": "Podle napájení",
+                    "follow_line_out": "Podle linkového výstupu"
+                }
+            },
+            "usb_mode_raw": {"name": "Režim USB"},
+            "volume_memory_mode_raw": {"name": "Režim paměti hlasitosti (nezpracováno)"},
+            "vu_display_mode_raw": {
+                "name": "Režim zobrazení VU",
+                "state": {
+                    "all_on": "Vše zapnuto",
+                    "normal_page": "Normální stránka",
+                    "fft_page": "Stránka FFT",
+                    "all_off": "Vše vypnuto"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Úroveň VU metru"},
+            "xmos_version_raw": {"name": "Verze XMOS (nezpracováno)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Probíhá jiná operace ovládání ({code})"},
+        "active_request": {"message": "Probíhá jiný požadavek na stav ({code})"},
+        "active_route_disabled": {"message": "Aktivní signálová cesta je zakázaná: {field}"},
+        "active_transaction": {"message": "Probíhá jiná transakce ({code})"},
+        "also_cleanup_failed": {"message": "{error}; ukončení připojení se nezdařilo (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Chybějící nebo nejednoznačné charakteristiky ovládání ({code})"},
+        "authorisation_ended": {"message": "Oprávnění k ovládání skončilo ({code})"},
+        "balance_step": {"message": "Použijte hodnoty po půl decibelu od -9,5 do 9,5"},
+        "button_changed": {"message": "Funkce tohoto tlačítka se změnila"},
+        "c_presets_inactive": {"message": "Předvolby C nejsou aktivní"},
+        "characteristic_properties": {"message": "Nepodporované vlastnosti charakteristiky ({code})"},
+        "choice_in_use": {"message": "Používanou položku nelze zakázat; nejprve vyberte jinou"},
+        "choice_in_use_unknown": {"message": "Používaná položka není známá, proto nelze žádnou zakázat"},
+        "cleanup_failed": {"message": "Ukončení připojení se nezdařilo ({code})"},
+        "configure_both_limits": {"message": "Nastavte limity hlasitosti obou výstupů"},
+        "configure_high_gain_limit": {"message": "Nastavte limit hlasitosti aktivního výstupu pro vysoké zesílení"},
+        "configure_limit": {"message": "Nastavte limit hlasitosti aktivního výstupu"},
+        "configure_output_limit": {"message": "Nastavte limit hlasitosti pro {output}"},
+        "control_busy": {"message": "Ovládání zařízení je nedostupné nebo zaneprázdněné"},
+        "control_cancelled": {"message": "Požadavek na ovládání byl zrušen"},
+        "control_expired": {"message": "Platnost požadavku na ovládání zařízení vypršela"},
+        "control_in_progress": {"message": "Probíhá jiný požadavek na ovládání zařízení"},
+        "control_unavailable": {"message": "Ovládání zařízení je nedostupné"},
+        "dac_action": {"message": "Tato akce není v režimu DAC s pevnou hlasitostí ověřená"},
+        "dac_configuration": {"message": "Nepodporovaná konfigurace ovládání v režimu DAC s pevnou hlasitostí"},
+        "dac_input_change": {"message": "Neověřená změna vstupu v režimu DAC"},
+        "dac_limits": {"message": "Režim DAC vyžaduje limit 0 dB na linkových výstupech a vyvážení uprostřed"},
+        "dac_output": {"message": "Nepodporovaný výstup v režimu DAC s pevnou hlasitostí"},
+        "dac_output_change": {"message": "Neověřená změna výstupu v režimu DAC"},
+        "dac_requirements": {"message": "Režim DAC vyžaduje vstup USB nebo OPT, symetrický linkový výstup, nízké zesílení, kroky po 0,5 dB a vypnutou paměť hlasitosti"},
+        "dac_setting": {"message": "Změna tohoto nastavení není v režimu DAC s pevnou hlasitostí ověřená"},
+        "dac_volume": {"message": "Výstup v režimu DAC s pevnou hlasitostí nemá ovládání hlasitosti"},
+        "device_changed": {"message": "Stav zařízení se od odeslání požadavku změnil"},
+        "device_disconnected": {"message": "Zařízení odpojeno ({code})"},
+        "device_unavailable": {"message": "Zařízení nedostupné ({code})"},
+        "dropped": {"message": "Neodesláno, protože předchozí změna se nezdařila"},
+        "enabled_choices_unknown": {"message": "Neznámé povolené položky"},
+        "entry_stopping": {"message": "Záznam zařízení se zastavuje"},
+        "expired_before_sending": {"message": "Platnost požadavku vypršela před odesláním, protože připojování trvalo příliš dlouho. Nic se nezměnilo"},
+        "high_gain_routing": {"message": "Změna signálové cesty při vysokém zesílení s pamětí hlasitosti není ověřená"},
+        "inconsistent_identity": {"message": "Nastavená identita zařízení není konzistentní"},
+        "input_after_dac": {"message": "Po režimu DAC by automatická změna vstupu mohla obnovit vyšší hlasitost"},
+        "input_volume_memory": {"message": "Paměť hlasitosti se řídí vstupem, zatímco zařízení přepíná vstupy automaticky, což by mohlo obnovit vyšší hlasitost"},
+        "invalid_response": {"message": "Neplatná odpověď zařízení ({code})"},
+        "invalid_volume": {"message": "Neplatná hlasitost"},
+        "keeps_mute": {"message": "Bylo požadováno ztlumení"},
+        "last_choice": {"message": "Alespoň jedna položka entity {entity_id} musí zůstat povolená"},
+        "limit_exceeded": {"message": "Požadovaná hlasitost překračuje nastavené maximum"},
+        "loud_change": {"message": "Tato změna může obnovit hlasitější úroveň: nejprve zařízení ztlumte, nebo ve volbách integrace změňte, kdy jsou hlasité změny povolené"},
+        "maybe_still_muted": {"message": "Zařízení může být stále ztlumené: {error}"},
+        "missing_address": {"message": "Chybí nastavená adresa zařízení"},
+        "missing_service": {"message": "Chybí služba ovládání ({code})"},
+        "monitoring_failed": {"message": "Trvalé monitorování se nezdařilo ({code})"},
+        "mute_blocks_volume": {"message": "Bylo požadováno ztlumení, proto hlasitost nelze změnit"},
+        "mute_or_standby_requested": {"message": "Bylo požadováno ztlumení nebo pohotovostní režim ({code})"},
+        "mute_requested": {"message": "Bylo požadováno ztlumení, proto tato změna nebyla odeslána"},
+        "muted_routing": {"message": "Změna signálové cesty při ztlumení není pro tuto konfiguraci ověřená"},
+        "muted_wake": {"message": "Probuzení při ztlumení není pro tuto konfiguraci ověřené"},
+        "no_choices": {"message": "Entita {entity_id} nemá položky, které lze povolit; vyberte jeden ze senzorů povolených vstupů, výstupů, filtrů PCM, slotů PEQ nebo předvoleb crossfeedu"},
+        "no_session": {"message": "Žádná připravená relace ({code})"},
+        "operation_cancelled": {"message": "Operace Bluetooth byla zrušena ({code})"},
+        "previous_cleanup_failed": {"message": "Ukončení předchozího připojení se nezdařilo ({code})"},
+        "reconciliation_pending": {"message": "Čeká se na sladění stavu ({code})"},
+        "response_timeout": {"message": "Vypršel časový limit odpovědi zařízení ({code})"},
+        "retrieval_active": {"message": "Načítání stavu stále probíhá ({code})"},
+        "route_disabled": {"message": "Požadovaná signálová cesta je zakázaná"},
+        "route_volume_memory": {"message": "Hlasitost nebo zesílení cílové signálové cesty se mohou obnovit z paměti"},
+        "s_presets_inactive": {"message": "Předvolby S nejsou aktivní"},
+        "safety_status_expired": {"message": "Platnost bezpečnostního stavu ovládání vypršela ({code})"},
+        "session_changed": {"message": "Relace se změnila ({code})"},
+        "session_ended": {"message": "Relace Bluetooth byla ukončena ({code})"},
+        "session_lost": {"message": "Počáteční relace byla ztracena ({code})"},
+        "setting_under_mute": {"message": "Změna tohoto nastavení při ztlumení není ověřená"},
+        "standby_requested": {"message": "Neodesláno, protože byl požadován pohotovostní režim"},
+        "status_deadline": {"message": "Vypršel časový limit pro počáteční stav ({code})"},
+        "status_retrieval_active": {"message": "Načítání stavu stále probíhá"},
+        "stays_muted": {"message": "Zařízení zůstává ztlumené: {error}"},
+        "too_many_waiting": {"message": "Čeká příliš mnoho změn"},
+        "transaction_failed": {"message": "Transakce Bluetooth se nezdařila ({code})"},
+        "transition_not_confirmed": {"message": "Změna stavu napájení nebyla potvrzena ({code})"},
+        "unexpected_model": {"message": "Neočekávaný model zařízení ({code})"},
+        "unexpected_setting": {"message": "Neočekávané nastavení ovládání: {field} (očekáváno: {expected}, hlášeno: {reported})"},
+        "unknown_button_function": {"message": "Funkce tohoto tlačítka není známá"},
+        "unknown_choice": {"message": "Entita {entity_id} nemá položku {unknown}; použijte: {choices}"},
+        "unknown_level": {"message": "Výsledná úroveň není známá"},
+        "unknown_option": {"message": "Entita {entity_id} nemá možnost {option}"},
+        "unknown_routes": {"message": "Neznámé povolené možnosti signálové cesty"},
+        "unknown_setting": {"message": "Neznámé současné nastavení"},
+        "unknown_volume": {"message": "Neznámá hlasitost nebo krok hlasitosti"},
+        "unknown_volume_step": {"message": "Neznámý krok hlasitosti"},
+        "unsupported_request": {"message": "Nepodporovaný příkaz nebo hodnota"},
+        "unsupported_setting": {"message": "Nepodporované nastavení ovládání: {field}"},
+        "verification_failed": {"message": "Ověření ovládání se nezdařilo ({code})"},
+        "volume_between_steps": {"message": "Současná hlasitost je mezi dvěma kroky po 1 dB; nejprve ji upravte"},
+        "volume_expired": {"message": "Platnost požadavku na hlasitost vypršela"},
+        "volume_invalidated": {"message": "Požadavek na hlasitost byl zneplatněn"},
+        "volume_not_numeric": {"message": "Hlasitost musí být číslo"},
+        "volume_outside_step": {"message": "Hlasitost mimo rozsah pro kroky po 1 dB"},
+        "volume_range": {"message": "Použijte hodnoty po půl decibelu od -99 do 0"},
+        "volume_step_mismatch": {"message": "Cílová hodnota neodpovídá kroku hlasitosti zařízení"},
+        "volume_under_mute": {"message": "Úprava hlasitosti při ztlumení může zrušit ztlumení zařízení"},
+        "volume_unmeasured": {"message": "Hlasitost mimo změřený rozsah"},
+        "write_capacity": {"message": "Nedostatečná kapacita zápisu ({code})"},
+        "wrong_device": {"message": "Připojené zařízení neodpovídá výběru ({code})"}
+    }
+}
