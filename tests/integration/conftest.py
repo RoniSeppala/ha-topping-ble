@@ -75,7 +75,7 @@ REQUEST = bytes.fromhex(
 )
 
 
-# Must never be logged, stored or shown.
+# Shown only as an attribute. Must never be logged, recorded or in diagnostics.
 PEQ_PRESET = "Private preset name"
 
 
@@ -118,12 +118,13 @@ def peq_content(slot: int, boost: int = 0) -> dict[str, object]:
     quiet = {"enable": 1, "type": 1, "gain": 0, "frequency": 1000, "q_val": 7071}
     filters = [{**quiet, "gain": boost}, *[quiet] * 9]
     gain = {"enable": 1, "gain": 2**25}
+    names = [f"{PEQ_PRESET} {number}" for number in range(1, 8)]
     return {
-        "names": [PEQ_PRESET] * 7,
+        "names": names,
         "peq": {
             "index": slot - 1,
             "channel": 0,
-            "name": PEQ_PRESET,
+            "name": names[slot - 1] if slot <= len(names) else "",
             "gain": {"left": gain, "right": gain},
             "filters": {"left": filters, "right": filters},
         },

@@ -224,6 +224,95 @@ def test_boost_is_an_upper_bound_of_the_filter_response() -> None:
     assert closest < 0.5
 
 
+@pytest.mark.parametrize(
+    "raw,shown",
+    [
+        ("Timeless II", "Timeless II"),
+        ("Kopfhörer 低音 🎧", "Kopfhörer 低音 🎧"),
+        ("", None),
+        (" \t\r\n", None),
+        ("\u200b\u202e\x00", None),
+        ("  Two\n\tlines\u2028here ", "Two lines here"),
+        ("a\x00b\x1b[31mc\x7f\x85d", "ab[31mc d"),
+        # Marks, embeddings, overrides and isolates that change the direction.
+        ("a\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202eb", "ab"),
+        ("a\u2066\u2067\u2068\u2069b", "ab"),
+        # Half of a pair, which cannot be encoded.
+        ("a\ud800b", "ab"),
+        ("x" * 64, "x" * 64),
+        ("x" * 100_000, "x" * 64),
+        ("x" * 63 + " y", "x" * 63),
+        ("\u202e" * 100 + "late", "late"),
+    ],
+)
+def test_names_are_made_safe_to_show(raw: str, shown: str | None) -> None:
+    data = peq(2)
+    data["names"] = ["One", raw, "", "", "", "", "Seven"]
+    data["peq"]["name"] = raw
+    state = parse_peq(data)
+    assert state is not None
+    expected = {1: "One", 2: shown, 7: "Seven"}
+    assert dict(state.names) == {slot: name for slot, name in expected.items() if name}
+    for _, name in state.names:
+        name.encode()
+
+
+def test_names_need_the_active_profile_in_its_place() -> None:
+    names = [f"Private {number}" for number in range(1, 8)]
+    for slot in range(1, 8):
+        data = peq(slot)
+        data["names"] = names
+        data["peq"]["name"] = names[slot - 1]
+        state = parse_peq(data)
+        assert state is not None and state.slot == slot
+        assert state.names == tuple(enumerate(names, 1))
+        assert "Private" not in repr(state)
+        assert "Private" not in repr(PeqReply(state))
+        assert "Private" not in repr(UnrecognisedEvent(334, state))
+        # The same names in another order, for example if the list were reversed.
+        data["names"] = [*names[1:], names[0]]
+        state = parse_peq(data)
+        assert state is not None and state.slot == slot and state.names == ()
+
+
+@pytest.mark.parametrize("slot", [1, 7, 8, 10])
+@pytest.mark.parametrize(
+    "names,active",
+    [
+        (None, "Private"),
+        ("Private", "P"),
+        ({}, "Private"),
+        ([], "Private"),
+        (["Private"] * 6, "Private"),
+        (["Private"] * 8, "Private"),
+        (["Private"] * 7, "private"),
+        (["Private"] * 7, "Private "),
+        (["Private"] * 7, None),
+        ([None] * 7, None),
+        ([1] * 7, 1),
+        ([["Private"]] * 7, ["Private"]),
+    ],
+)
+def test_unreadable_names_keep_the_filters(
+    slot: int, names: object, active: object
+) -> None:
+    data = peq(slot, ((PEAKING, 60, 100, 10000),))
+    data["names"], data["peq"]["name"] = names, active
+    state = parse_peq(data)
+    assert state is not None and state.names == ()
+    assert (state.slot, state.boost) == (slot, 6)
+    del data["names"], data["peq"]["name"]
+    assert parse_peq(data) == state
+
+
+def test_one_unreadable_name_keeps_the_others() -> None:
+    data = peq(1)
+    data["names"] = ["One", None, 3, [], {}, True, "Seven"]
+    data["peq"]["name"] = "One"
+    state = parse_peq(data)
+    assert state is not None and state.names == ((1, "One"), (7, "Seven"))
+
+
 def malformed() -> list[object]:
     result: list[object] = [None, [], {}, {"peq": None}, {"peq": {"index": 1}}]
     changes: list[tuple[tuple[object, ...], object]] = [
