@@ -159,4 +159,5 @@ Decide first:
 - Setup error and troubleshooting for a DAC that does not answer after it was without power ([#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158)).
 - Agents clean up on their own when a task is done, and report it afterwards ([PR 169](https://github.com/RoniSeppala/ha-topping-ble/pull/169)).
 - Persistent mode recovers from an unexpected internal error without a reload ([#170](https://github.com/RoniSeppala/ha-topping-ble/issues/170), simulated, [PR 184](https://github.com/RoniSeppala/ha-topping-ble/pull/184)).
+- The cards accept the present option values and the translatable ones of [#174](https://github.com/RoniSeppala/ha-topping-ble/issues/174), and show options with the texts of Home Assistant ([PR 185](https://github.com/RoniSeppala/ha-topping-ble/pull/185)).
 - Preview releases up to v0.7.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).

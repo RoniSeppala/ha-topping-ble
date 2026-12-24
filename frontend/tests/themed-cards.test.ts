@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import "../src/topping-ble-card";
 import type { BaseCard } from "../src/base-card";
-import type { CardConfig, ConfigForm } from "../src/types";
+import type { CardConfig, ConfigForm, HassEntity } from "../src/types";
 import {
     CHANNEL,
     CONTROLS,
@@ -27,6 +27,7 @@ import {
     textOf,
     unavailable,
     update,
+    valueOf,
 } from "./helpers";
 
 const COMPACT = "topping-ble-compact-card";
@@ -71,7 +72,7 @@ function calls(hass: FakeHass): unknown[] {
 }
 
 function selected(key: string, option: string): unknown[] {
-    return ["select.select_option", key, { option }];
+    return ["select.select_option", key, { option: valueOf(key, option) }];
 }
 
 const STANDBY: Changes = {
@@ -322,7 +323,9 @@ describe("enabled choices", () => {
         card.requestUpdate();
         await card.updateComplete;
         expect(labels(card, "#filterControl option")).toHaveLength(3);
-        expect(find<HTMLSelectElement>(card, "#filterControl").value).toMatch(/^F-2/);
+        expect(find<HTMLSelectElement>(card, "#filterControl").value).toBe(
+            valueOf("select.filter_control", "F-2: Linear Phase Fast Roll-Off Apodizing"),
+        );
         expect(labels(card, "#peqSlotControl option")).toEqual(["EQ1", "EQ2", "EQ7"]);
         expect(find<HTMLSelectElement>(card, "#crossfeed").value).toBe("S4");
     });
@@ -1016,6 +1019,46 @@ describe("dial", () => {
         await key(card, "keyup", "ArrowUp");
         find(card, ".step.plus").click();
         expect(hass.callService).not.toHaveBeenCalled();
+    });
+});
+
+describe("texts of Home Assistant", () => {
+    const shout = (entity: HassEntity, state = entity.state) => `${state}!`;
+
+    it("name every option, and the present one", async () => {
+        const hass = { ...createFullHass(), formatEntityState: shout };
+        const at = (key: string, option: string) => `${valueOf(key, option)}!`;
+        const card = await open(hass, EXPANDED, { peq_names: { EQ1: "HD 650" } });
+        expect(labels(card, ".input button")).toEqual(["USB!", "OPT!", "COAX!"]);
+        expect(labels(card, ".output button")).toEqual(["HPA SE!", "HPA BAL!"]);
+        expect(labels(card, "#peqSlotControl option")).toEqual(["HD 650 (EQ1)", "EQ2!"]);
+        expect(labels(card, "#filterControl option")).toEqual([
+            at("select.filter_control", "F-1: Minimum Phase (Default)"),
+            at("select.filter_control", "F-3: Linear Phase Fast Roll-Off"),
+        ]);
+        expect(labels(card, "#crossfeed option")).toEqual([
+            at("select.crossfeed_type_control", "Off"),
+            at("select.convolution_control", "C1: Small Room"),
+            at("select.simple_control", "S2: bs2b-Default"),
+        ]);
+        expect(labels(card, ".segments.gain button")).toEqual([
+            at("select.headphone_gain_control", "Low"),
+            at("select.headphone_gain_control", "High"),
+        ]);
+        expect(textOf(card, ".display .subtitle")).toBe(
+            `${at("select.theme_control", "Aurora")} theme`,
+        );
+        for (const type of [COMPACT, MEDIUM]) {
+            expect(textOf(await open(hass, type), ".status")).toContain("USB!");
+        }
+    });
+
+    it("appear as soon as they are loaded", async () => {
+        const hass = createFullHass();
+        const card = await open(hass, COMPACT);
+        card.hass = { ...hass, formatEntityState: shout };
+        await card.updateComplete;
+        expect(labels(card, ".input button")).toEqual(["USB!", "OPT!", "COAX!"]);
     });
 });
 

@@ -16,6 +16,7 @@ import {
 import { describeNotice } from "./notice";
 import { formatDb, text } from "./text";
 import type { CardConfig, ConfigForm, GridOptions, HassEntity, HomeAssistant } from "./types";
+import { type Value, findOption } from "./values";
 import { type VolumeRange, clampLevel, parseLevel, readStep, readVolume, stepTarget } from "./volume";
 
 /** How long a browser may take to report a released slider. */
@@ -134,6 +135,8 @@ export abstract class BaseCard extends LitElement {
         } else if (
             wasLive === this._isLive() &&
             old?.locale?.language === hass?.locale?.language &&
+            // Home Assistant replaces it when translations have been loaded.
+            old?.formatEntityState === hass?.formatEntityState &&
             (!deviceId || old?.devices[deviceId] === hass?.devices[deviceId]) &&
             Object.values(this._ids).every((id, i) => this._seen[i] === hass?.states[id])
         ) {
@@ -172,6 +175,13 @@ export abstract class BaseCard extends LitElement {
         }
         const id = this._ids[role];
         return id === undefined ? undefined : this._hass?.states[id];
+    }
+
+    /** An option or a state of an entity as Home Assistant shows it, in the user's language. */
+    protected _format(role: EntityRole, value: string): string {
+        const id = this._ids[role];
+        const entity = id === undefined ? undefined : this._hass?.states[id];
+        return (entity && this._hass?.formatEntityState(entity, value)) || value;
     }
 
     /** Send one command. Home Assistant shows the error of a failed one. */
@@ -219,6 +229,14 @@ export abstract class BaseCard extends LitElement {
         await this._call(role, "select_option", { option });
         if (requested[role] === option) {
             delete requested[role];
+        }
+    }
+
+    /** Select what an option stands for, if the entity offers it. */
+    protected _selectValue(role: EntityRole, value: Value): void {
+        const option = findOption(selectOptions(this._entity(role)), value);
+        if (option !== undefined) {
+            void this._selectOption(role, option);
         }
     }
 
