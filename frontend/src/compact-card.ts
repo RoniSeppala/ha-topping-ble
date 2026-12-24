@@ -23,6 +23,6 @@ export class ToppingBleCompactCard extends ThemedCard {
             <div class="volume" role="group" aria-label=${text.volume}>
                 ${this._renderMuteButton()} ${this._renderBar()}
             </div>
-            ${this._renderRow("input", text.input)} ${this._renderRow("output", text.output)}`;
+            ${this._renderRows()}`;
     }
 }
