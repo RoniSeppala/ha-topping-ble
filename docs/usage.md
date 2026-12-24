@@ -537,7 +537,7 @@ The WebSocket command `topping_ble/subscribe_input_level` sends the live level o
 | `state` | Other fields |
 | --- | --- |
 | `waiting` | `reason` is null. The first level takes up to about 10 seconds |
-| `running` | `left`, `right` and 30 `bands` in dBFS from −60 to 0, where −60 also stands for everything below, and the `frequencies` of the bands in hertz. About 8 to 12 events per second |
+| `running` | `left`, `right` and 30 `bands` in dBFS from −60 to 0, where −60 also stands for everything below, and the `frequencies` of the bands in hertz. About 8 to 12 events per second, but only about 1 per second while the PEQ is read or changed |
 | `unavailable` | `reason` is `fresh_connection` (it needs the persistent connection), `no_connection`, `standby` or `no_data` (no level for 30 seconds) |
 
 - The subscription stays when the level is unavailable, and continues by itself.
