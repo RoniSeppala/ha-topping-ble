@@ -23,16 +23,17 @@ HA TOPPING BLE is a Home Assistant custom integration (`custom_components/toppin
 
 ## Workflow
 
-Implementation tasks require explicit maintainer assignment, either directly or by maintainer approval of a proposed plan. Keep reviews and planning read-only: do not edit tracked files, create worktrees or open issues or PRs until the maintainer approves the plan. Once a plan is approved (or a task is directly assigned), carry out the full workflow below through PR readiness and CI without re-asking at intermediate steps:
+Implementation tasks require explicit maintainer assignment, either directly or by maintainer approval of a proposed plan. Keep reviews and planning read-only: do not edit tracked files, create worktrees or open issues or PRs until the maintainer approves the plan. Once a plan is approved (or a task is directly assigned), carry out the full workflow below through PR readiness, CI and cleanup without re-asking at intermediate steps:
 
 1. Check open issues, PRs and remote branches for overlap, dependencies and hardware use, and apply the decision rule in [docs/agents/parallel-work.md](docs/agents/parallel-work.md). Create a focused issue `#N` if none exists (splitting distinct scopes into separate issues and PRs).
 2. Use your own isolated git worktree and branch from fresh `origin/main` and work only there. Preserve other contributors' work.
-3. Push the branch and open a draft PR (`Closes #N`) to make the assignment visible before doing the main work. Details, including issue creation, worktree lifecycle and cleanup: [docs/agents/parallel-work.md](docs/agents/parallel-work.md).
+3. Push the branch and open a draft PR (`Closes #N`) to make the assignment visible before doing the main work. Details: [docs/agents/parallel-work.md](docs/agents/parallel-work.md).
 4. Keep changes small and focused, on a branch named per [CONTRIBUTING.md](CONTRIBUTING.md). Discuss changes that go beyond the assigned task or approved plan with the maintainer first.
 5. Define acceptance criteria before implementing. Reproduce a reported defect before fixing it when feasible.
 6. Run focused checks, then broader ones, from [docs/development.md](docs/development.md). Investigate and fix failures and rerun.
 7. Review the complete diff (staged, unstaged and untracked) before publishing.
 8. Rebase on `origin/main`, push your branch, update the PR and mark it ready for review, and monitor CI to completion. Fix failures yourself.
+9. Once the task is done, [clean up](docs/agents/parallel-work.md#clean-up) without asking, then report what you removed and what you kept.
 
 ## Engineering
 
@@ -86,3 +87,4 @@ Follow [docs/releases.md](docs/releases.md). Prepare the release PR and draft on
 - [ ] [docs/roadmap.md](docs/roadmap.md) updated for this task and new tasks.
 - [ ] Full diff reviewed for unintended changes, sensitive data and policy compliance.
 - [ ] Verification results, unverified behaviour, blocked checks and limitations disclosed accurately.
+- [ ] Cleanup done and reported, or waiting only for the merge.

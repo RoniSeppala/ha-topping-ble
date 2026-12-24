@@ -157,4 +157,5 @@ Decide first:
 - Bluetooth adapters connected directly (1.27, [#164](https://github.com/RoniSeppala/ha-topping-ble/issues/164)): [supported](verification.md#local-adapter-session-v080) without the GATT client of BlueZ, tested with one adapter.
 - Pictures of all cards in the README and on a [separate page](cards.md).
 - Setup error and troubleshooting for a DAC that does not answer after it was without power ([#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158)).
+- Agents clean up on their own when a task is done, and report it afterwards ([PR 169](https://github.com/RoniSeppala/ha-topping-ble/pull/169)).
 - Preview releases up to v0.7.0 ([releases](https://github.com/RoniSeppala/ha-topping-ble/releases)).
