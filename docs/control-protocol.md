@@ -154,8 +154,8 @@ All listed values are **verified (hardware)** as accepted by the device. The lab
 - Selecting a PEQ slot sends `330`, plus `336` if PEQ was off. The device then sends an unsolicited `334` with the new slot, whose `peq.index` is one lower than `peq_index`. That message contains the user's preset names and filter values, so it must not be logged or stored in a fixture. It spans several fragments. If the connection closes during it, the device sends the remaining fragments on the next connection (**verified (hardware)**).
 - The full status holds neither the PEQ slot nor PEQ on/off. A change at the front panel is reported with `330`, `336` and `334`. The app itself shows PEQ as off after every start, even when it is on. A `334` query with empty data returns the slot, while no query for on/off is known, so a client knows it only after a reply or event. The integration sends the `334` query together with the status. A PEQ slot can also boost the signal beyond the volume setting, and the boost is not in the status.
 - PEQ on/off can be read after connecting with a `378` that repeats the current mode: the device reports it with `336`, and nothing else changes (**verified (hardware)**, PEQ on and off, PR 96). No field of the `334` reply follows on/off.
-- The `334` reply also holds a gain and ten filters per channel. The units were compared with the app's PEQ page for one slot (**verified (hardware)**): filter gain in tenths of a decibel, frequency in hertz, Q multiplied by 10,000, and types 1 peaking, 4 low shelf and 5 high shelf. The slot gain is linear, with 2^25 as 0 dB; 21171403 was shown as −4 dB. Other filter types are **unknown**. That `enable` turns the gain or a filter on is **inferred** from its name.
-- The `334` reply holds a list `names` with seven entries, and the name of the active profile in `peq.name`. That the list is in the order EQ1 to EQ7 is **inferred**. The integration therefore uses the names only if the entry of the active slot equals `peq.name` in the same reply. This says little if several entries are equal, for example without a name. The slots EQ8 to EQ10 have no entry. What an unnamed slot reports, and when a new name arrives after renaming a profile in the app, is **unknown**.
+- The `334` reply also holds a gain and ten filters per channel. The units were compared with the app's PEQ page for one slot (**verified (hardware)**): filter gain in tenths of a decibel, frequency in hertz, Q multiplied by 10,000, and types 1 peaking, 4 low shelf and 5 high shelf. Types 2 low-pass and 3 high-pass were identified later in the app ([PEQ edits](#peq-edits-pr-226)). The slot gain is linear, with 2^25 as 0 dB; 21171403 was shown as −4 dB. `enable` is the switch that the app shows for the gain (named Preamp there) and for each filter (**verified (hardware)**, PR 226).
+- The `334` reply holds a list `names`, and the name of the active profile in `peq.name`. The list is in the order of the slots: with seven different names, each entry was equal to `peq.name` while its slot was active. It has one entry for each profile, not always seven: after an eighth profile had been added in the app it had eight (**verified (hardware)**, PR 226). v0.9.0 accepts exactly seven and shows no names otherwise. The app does not accept an empty name. How the list looks when a profile between two others is deleted is **unknown**.
 - The integration calculates an upper bound for the boost of a slot: the slot gain, plus the gain of every enabled filter that boosts, plus 20·log10(√2·Q) for a shelf with a Q above 0.71, which rises above its own gain next to the corner. The bound was checked numerically against the common RBJ cookbook filters. That the device uses these filter shapes is **inferred**.
 - With Bluetooth set to Off or Bluetooth Input Only, the control link stayed up and the app could connect again, and with Off the app still listed BT as an input. The effect on Bluetooth audio was not tested.
 - Changing aptX dropped the link in the app, which reconnected without help after about a minute. On a direct connection the setter was acknowledged, and then the device stopped answering while Windows still showed the link as connected. A new connection answered within about 11 seconds (PR 96).
@@ -176,6 +176,27 @@ On 22 December 2026 the app changed the settings that had no recorded setter, an
 - **USB mode** restarted USB audio but kept the Bluetooth link.
 - **Volume memory Disabled** can recall a level too: after a scene had set Output, returning to Disabled reported −99 dB instead of the −90 dB that was active before the scene.
 - **Front panel**: language, S/PDIF input, power trigger, trigger output, knob function, remote mute, line out mode and volume memory each sent an event with their own command. Volume memory and line out mode changed the volume without a `258` event. The input switching mode was not found in the device menu.
+
+### PEQ edits (PR 226)
+
+On 24 December 2026 TOPPING Home 2.0.0 edited one spare profile and one new test profile while the phone logged Bluetooth traffic. A direct Linux connection, without authentication, then sent the same commands and read the whole slot back with `334` after each one. Conditions were −90 dB, USB, HPA BAL, PRE, low gain, firmware 611/611/260, and no outputs connected. The [fixture](../tests/unit/fixtures/dx5_ii_peq_edit_evidence.json) holds the captured frames. All statements are **verified (hardware)** unless marked.
+
+| Command | Data | Effect |
+| --- | --- | --- |
+| 326 | `peq_index`, `fir_index`, `l_or_r`, `enable`, `type`, `frequency`, `gain`, `q_val` | Writes one complete filter. The app always sends every field |
+| 328 | `peq_index`, `l_or_r`, `enable`, `gain` | Writes the slot gain (Preamp) and its switch |
+| 342 | `channel` | How the app edits: 2 both channels together, 0 left, 1 right. The `334` reply has 2 for together, and 0 for both others |
+| 330 | `peq_index` 8 | Selects EQ8. The setter counts from 1, while every other PEQ command and `peq.index` count from 0 |
+| 332 | `index`, `name`, `channel`, `filter_num`, `left_gain`, `right_gain`, `left_filters`, `right_filters` | Writes a complete slot. The app uses it to add a profile, to import one, and to copy the left channel over the right one when it returns to both channels. Captured only, not sent by us |
+| 340 | `index`, `name` | Renames a profile. Captured only, not sent by us |
+
+- **Values**: `l_or_r` is 0 left, 1 right, 2 both. `type` is 1 peaking, 2 low-pass, 3 high-pass, 4 low shelf, 5 high shelf. The app limits the filter gain and the slot gain to ±12 dB, the frequency to 20–20,000 Hz and Q to 0.1–15, and shortens a value outside to the limit. It rounds gain to 0.1 dB, and Q to 0.01. Each limit was sent directly and read back unchanged. Values outside were not sent.
+- **Nothing is saved separately.** Each confirmed value in the app sends one command at once. No message for saving was seen.
+- **The reply to `326` and `328` is empty** and no event follows, so only a `334` query confirms the result. All 36 direct edits were read back exactly, usually 1 to 2 seconds after sending, and no other filter, no other field of the slot and no status field changed. The same was true while muted, and mute held.
+- An edit applies to the slot in `peq_index`. Only the active slot was edited. Whether the device accepts an edit of another slot is **unknown**.
+- With `channel` 0 or 1, edits of the left and the right channel were independent. An edit of one channel while `channel` was 2 was not tried.
+- When the type changes, the app sets the gain to 0 dB with a second command. **Delete** in the app switches the filter off with `326`, and **Add Filter** writes 632 Hz, 0 dB and Q 0.71. The device always reports ten filters.
+- The app exports a profile as text, with one line for the preamp and one for each filter, for example `Filter 1: ON PK Fc 632 Hz Gain 0.0 dB Q 0.707`.
 
 ### Gain, volume step and balance (PR 83)
 
@@ -250,7 +271,9 @@ Compared with TOPPING Home 2.0.0 on 22 December 2026, on the settings pages show
 | Output options, manual switching range, cycle switching range | [Ranges](#remaining-settings-pr-96) of inputs, outputs, PCM filters, PEQ slots and crossfeed presets | App and direct, implemented |
 | DC protection sensitivity | High shown, `dc_detection_sensitivity` | Read only. Changing it is [excluded](#excluded-by-decision) |
 | Scene recall C1 and C2, custom buttons A and B | Buttons on the device page | App and direct, implemented. Saving a scene was not captured |
-| PEQ band editing, profile import and export, cloud presets, Auto EQ | Separate pages | Not captured |
+| PEQ band editing | Separate page | App and direct ([PEQ edits](#peq-edits-pr-226)), not implemented |
+| Adding, renaming and importing PEQ profiles | Separate page | App only ([PEQ edits](#peq-edits-pr-226)) |
+| Deleting PEQ profiles, cloud presets, Auto EQ | Separate pages | Not captured |
 | Clear Bluetooth pairings, factory reset, firmware update | Separate actions | [Excluded](#excluded-by-decision) |
 | Sampling rate, model, firmware | Read only | Status; see [sampling codes](protocol.md#sampling-codes) |
 | Live level and spectrum | Shown on the device page | [Meter stream](protocol.md#live-meter-stream) |
