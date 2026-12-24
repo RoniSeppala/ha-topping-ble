@@ -18,6 +18,8 @@ from bleak_retry_connector import device_source
 from homeassistant.components import bluetooth
 from homeassistant.core import HomeAssistant
 
+from .issues import async_note_adapter
+
 try:
     from bleak_retry_connector.bluez import wait_for_disconnect
     from habluetooth import get_manager
@@ -160,6 +162,7 @@ class KernelRoute:
     """
 
     _service: str
+    _hass: HomeAssistant
     _kernel = False
 
     def _async_get_backend_for_ble_device(self, *args: Any) -> Any:
@@ -170,6 +173,7 @@ class KernelRoute:
             return route
         if not can_use_l2cap():
             _warn_once(UNAVAILABLE + "Give it the NET_ADMIN and NET_RAW permissions")
+            async_note_adapter(self._hass, permitted=False)
             return route
         self._kernel = True
         data = MgmtClientData(
@@ -187,7 +191,7 @@ class KernelRoute:
             return
         scanner, device = args[:2]
         control = get_manager().get_bluez_mgmt_ctl()
-        if control is None or not control.load_conn_params_explicit(
+        loaded = control is not None and control.load_conn_params_explicit(
             scanner.adapter_idx,
             device.address,
             address_type(device),
@@ -195,12 +199,14 @@ class KernelRoute:
             MAX_INTERVAL,
             LATENCY,
             SUPERVISION_TIMEOUT,
-        ):
+        )
+        if not loaded:
             _warn_once(
                 "The Bluetooth adapter does not accept the connection interval of the "
                 "DAC, which will disconnect after about 50 seconds. Home Assistant "
                 "needs the NET_ADMIN and NET_RAW permissions"
             )
+        async_note_adapter(self._hass, permitted=loaded)
 
 
 def client_class(
@@ -215,6 +221,7 @@ def client_class(
         scanner.adapter_idx is None
         for scanner in bluetooth.async_current_scanners(hass)
     ):
+        async_note_adapter(hass, permitted=True)
         return base
     if not AVAILABLE or not all(
         hasattr(base, name)
@@ -222,4 +229,6 @@ def client_class(
     ):
         _warn_once(UNAVAILABLE + "This version of Home Assistant is not supported")
         return base
-    return type("LocalClient", (KernelRoute, base), {"_service": service})
+    return type(
+        "LocalClient", (KernelRoute, base), {"_service": service, "_hass": hass}
+    )

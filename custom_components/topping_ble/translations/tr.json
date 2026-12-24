@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Ses seviyesi ölçülen aralığın dışında"},
         "write_capacity": {"message": "Yetersiz yazma kapasitesi ({code})"},
         "wrong_device": {"message": "Bağlanan cihaz seçimle eşleşmiyor ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} yanıt vermiyor",
+            "description": "Home Assistant cihaza bağlanabiliyor ancak yanıt alamıyor. Bu durum, DAC elektriksiz kaldıktan sonra ortaya çıkabilir. TOPPING uygulamasıyla cihaza bir kez bağlanın, ardından uygulamayı kapatın. Uygulama bağlanamıyorsa işiniz bitene kadar seçeneklerde “İzleme etkin” seçeneğini kapatın. Home Assistant yaklaşık 5 dakika içinde kendiliğinden tekrar dener ve cihaz yanıt verdiğinde bu mesaj kaybolur."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant’ın Bluetooth için daha fazla izne ihtiyacı var",
+            "description": "NET_ADMIN ve NET_RAW izinleri olmadan, Home Assistant’ın kendi Bluetooth adaptörü üzerinden DAC ile kurulan bağlantı başarısız olabilir veya yaklaşık 50 saniye sonra kesilebilir. Home Assistant bir konteynerde çalışıyorsa bu izinleri konteynere verin ve konteyneri yeniden başlatın. ESPHome Bluetooth vekili bu izinler olmadan çalışır."
+        }
     }
 }

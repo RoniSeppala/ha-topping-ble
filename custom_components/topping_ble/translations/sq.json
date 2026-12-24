@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Volumi është jashtë gamës së matur"},
         "write_capacity": {"message": "Kapacitet i pamjaftueshëm shkrimi ({code})"},
         "wrong_device": {"message": "Pajisja e lidhur nuk përputhet me zgjedhjen ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} nuk përgjigjet",
+            "description": "Home Assistant mund të lidhet me pajisjen, por nuk merr përgjigje. Kjo mund të ndodhë pasi DAC-u ka qenë pa energji elektrike. Lidhuni një herë me të përmes aplikacionit TOPPING, pastaj mbyllni aplikacionin. Nëse aplikacioni nuk mund të lidhet, çaktivizoni “Monitorimi i aktivizuar” te opsionet derisa të përfundoni. Home Assistant provon përsëri automatikisht brenda rreth 5 minutash dhe ky mesazh zhduket kur pajisja përgjigjet."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant ka nevojë për më shumë leje për Bluetooth",
+            "description": "Pa lejet NET_ADMIN dhe NET_RAW, lidhja me DAC-un përmes përshtatësit Bluetooth të vetë Home Assistant mund të dështojë ose të ndërpritet pas rreth 50 sekondash. Nëse Home Assistant funksionon në një kontejner, jepini këto leje kontejnerit dhe niseni përsëri. Një proxy Bluetooth ESPHome funksionon pa to."
+        }
     }
 }

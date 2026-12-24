@@ -20,7 +20,7 @@ If the English text itself is unclear, [report that](https://github.com/RoniSepp
 
 | Texts | Folder | Shown by |
 | --- | --- | --- |
-| Integration: setup, options, entities, their states, services and errors | `custom_components/topping_ble/translations/` | Home Assistant |
+| Integration: setup, options, entities, their states, services, errors and repair messages | `custom_components/topping_ble/translations/` | Home Assistant |
 | Dashboard cards | `custom_components/topping_ble/frontend/translations/` | The cards |
 
 Each folder has one file per language, named after its code in the [list](#languages), for example `pt-BR.json`. `en.json` is the source.

@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Laŭteco ekster la mezurita intervalo"},
         "write_capacity": {"message": "Nesufiĉa skriba kapacito ({code})"},
         "wrong_device": {"message": "La konektita aparato ne kongruas kun la elektita ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} ne respondas",
+            "description": "Home Assistant povas konektiĝi al la aparato, sed ne ricevas respondon. Tio povas okazi, post kiam la DAC estis sen elektro. Konektiĝu al ĝi unufoje per la aplikaĵo TOPPING, poste fermu la aplikaĵon. Se la aplikaĵo ne povas konektiĝi, malŝaltu “Monitorado ŝaltita” en la opcioj, ĝis vi finos. Home Assistant mem reprovos ene de ĉirkaŭ 5 minutoj, kaj ĉi tiu mesaĝo malaperos, kiam la aparato respondos."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant bezonas pliajn permesojn por Bluetooth",
+            "description": "Sen la permesoj NET_ADMIN kaj NET_RAW, la konekto al la DAC per la propra Bluetooth-adaptilo de Home Assistant povas malsukcesi aŭ finiĝi post ĉirkaŭ 50 sekundoj. Se Home Assistant funkcias en kontenero, donu ĉi tiujn permesojn al la kontenero kaj restartigu ĝin. Bluetooth-prokurilo de ESPHome funkcias sen ili."
+        }
     }
 }

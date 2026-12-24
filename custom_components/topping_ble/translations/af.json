@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Volume is buite die gemete bereik"},
         "write_capacity": {"message": "Onvoldoende skryfkapasiteit ({code})"},
         "wrong_device": {"message": "Gekoppelde toestel stem nie ooreen met die keuse nie ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} antwoord nie",
+            "description": "Home Assistant kan aan die toestel koppel, maar kry geen antwoord nie. Dit kan gebeur nadat die DAC sonder krag was. Koppel een keer met die TOPPING-toep daaraan en maak dan die toep toe. As die toep nie kan koppel nie, skakel “Monitering geaktiveer” in die opsies af totdat jy klaar is. Home Assistant probeer self weer binne ongeveer 5 minute, en hierdie boodskap verdwyn wanneer die toestel antwoord."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant het meer toestemmings vir Bluetooth nodig",
+            "description": "Sonder die toestemmings NET_ADMIN en NET_RAW kan die verbinding met die DAC deur Home Assistant se eie Bluetooth-adapter dalk misluk of ná ongeveer 50 sekondes eindig. As Home Assistant in ’n houer (container) loop, gee hierdie toestemmings aan die houer en begin dit weer. ’n ESPHome-Bluetooth-proxy werk daarsonder."
+        }
     }
 }

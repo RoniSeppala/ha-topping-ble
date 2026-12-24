@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Volymen ligger utanför det uppmätta området"},
         "write_capacity": {"message": "Otillräcklig skrivkapacitet ({code})"},
         "wrong_device": {"message": "Den anslutna enheten stämmer inte med den valda ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} svarar inte",
+            "description": "Home Assistant kan ansluta till enheten men får inget svar. Det kan hända efter att DAC:en har varit utan ström. Anslut till den en gång med TOPPING-appen och stäng sedan appen. Om appen inte kan ansluta stänger du av ”Övervakning aktiverad” i alternativen tills du är klar. Home Assistant försöker igen av sig självt inom ungefär 5 minuter, och det här meddelandet försvinner när enheten svarar."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant behöver fler behörigheter för Bluetooth",
+            "description": "Utan behörigheterna NET_ADMIN och NET_RAW kan anslutningen till DAC:en via Home Assistants egen Bluetooth-adapter misslyckas eller brytas efter ungefär 50 sekunder. Om Home Assistant körs i en container ger du containern dessa behörigheter och startar den igen. En ESPHome Bluetooth-proxy fungerar utan dem."
+        }
     }
 }

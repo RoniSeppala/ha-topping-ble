@@ -6,7 +6,6 @@ import asyncio
 import contextlib
 import logging
 from collections.abc import Callable
-from datetime import UTC, datetime
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
@@ -583,7 +582,7 @@ class PersistentMonitor:
                 self._ready = True
                 self._healthy_since = now
                 _LOGGER.debug("Persistent monitoring validated and available")
-            self.coordinator.last_success = datetime.now(UTC)
+            self.coordinator.note_answer()
             self.coordinator.reconcile_volume_context(result)
             self.coordinator.note_dac_route(result)
             recovered = (
@@ -673,8 +672,10 @@ class PersistentMonitor:
                     ended_by = None
                 self._on_lost()
                 if not self._first.done():
+                    # The coordinator counts this failure.
                     self._first.set_result(error)
                     return
+                self.coordinator.note_failure(error)
                 if ended_by == "manual_reconnect":
                     continue
                 if ended_by == "bluetooth_restart":

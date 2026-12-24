@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Volumen fuera del intervalo medido"},
         "write_capacity": {"message": "Capacidad de escritura insuficiente ({code})"},
         "wrong_device": {"message": "El dispositivo conectado no coincide con el seleccionado ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} no responde",
+            "description": "Home Assistant puede conectarse al dispositivo, pero no recibe respuesta. Esto puede ocurrir después de que el DAC haya estado sin corriente. Conéctate a él una vez con la aplicación TOPPING y después cierra la aplicación. Si la aplicación no puede conectarse, desactiva «Monitorización activada» en las opciones hasta que hayas terminado. Home Assistant vuelve a intentarlo automáticamente en unos 5 minutos como máximo, y este mensaje desaparece cuando el dispositivo responde."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant necesita más permisos para Bluetooth",
+            "description": "Sin los permisos NET_ADMIN y NET_RAW, la conexión con el DAC a través del adaptador Bluetooth propio de Home Assistant puede fallar o cortarse después de unos 50 segundos. Si Home Assistant se ejecuta en un contenedor, da estos permisos al contenedor y vuelve a iniciarlo. Un proxy Bluetooth de ESPHome funciona sin ellos."
+        }
     }
 }

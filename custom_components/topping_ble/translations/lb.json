@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Lautstäerkt ausserhalb vum gemoossene Beräich"},
         "write_capacity": {"message": "Net genuch Schreifkapazitéit ({code})"},
         "wrong_device": {"message": "De verbonnenen Apparat passt net zur Auswiel ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} äntwert net",
+            "description": "Den Home Assistant ka sech mat dem Apparat verbannen, kritt awer keng Äntwert. Dat ka virkommen, nodeems den DAC ouni Stroum war. Verbann dech eemol mat der TOPPING-App a maach dann d’App zou. Wann d’App sech net verbanne kann, schalt „Iwwerwaachung aktivéiert“ an den Optiounen aus, bis s du fäerdeg bass. Den Home Assistant probéiert et bannent ongeféier 5 Minutte vum selwen nach eng Kéier, an dëse Message verschwënnt, wann den Apparat äntwert."
+        },
+        "adapter_permissions": {
+            "title": "Den Home Assistant brauch méi Berechtegunge fir Bluetooth",
+            "description": "Ouni d’Berechtegungen NET_ADMIN an NET_RAW kann d’Verbindung mam DAC iwwer den eegene Bluetooth-Adapter vum Home Assistant feelschloen oder no ongeféier 50 Sekonnen ofbriechen. Wann den Home Assistant an engem Container leeft, gëff dem Container dës Berechtegungen a start en nei. E Bluetooth-Proxy mat ESPHome funktionéiert ouni si."
+        }
     }
 }

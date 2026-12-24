@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Lydstyrken er uden for det målte område"},
         "write_capacity": {"message": "Utilstrækkelig skrivekapacitet ({code})"},
         "wrong_device": {"message": "Den forbundne enhed svarer ikke til den valgte ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} svarer ikke",
+            "description": "Home Assistant kan oprette forbindelse til enheden, men får intet svar. Det kan ske, efter at DAC’en har været uden strøm. Opret forbindelse til den én gang med TOPPING-appen, og luk derefter appen. Hvis appen ikke kan oprette forbindelse, skal du slå ”Overvågning aktiveret” fra i indstillingerne, indtil du er færdig. Home Assistant prøver selv igen inden for cirka 5 minutter, og denne meddelelse forsvinder, når enheden svarer."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant har brug for flere tilladelser til Bluetooth",
+            "description": "Uden tilladelserne NET_ADMIN og NET_RAW kan forbindelsen til DAC’en via Home Assistants egen Bluetooth-adapter mislykkes eller blive afbrudt efter cirka 50 sekunder. Hvis Home Assistant kører i en container, skal du give containeren disse tilladelser og starte den igen. En ESPHome Bluetooth-proxy fungerer uden dem."
+        }
     }
 }

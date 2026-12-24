@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Skaļums ir ārpus izmērītā diapazona"},
         "write_capacity": {"message": "Nepietiekama rakstīšanas ietilpība ({code})"},
         "wrong_device": {"message": "Savienotā ierīce neatbilst izvēlētajai ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} neatbild",
+            "description": "Home Assistant var izveidot savienojumu ar ierīci, bet nesaņem atbildi. Tas var notikt pēc tam, kad DAC ir bijis atvienots no strāvas. Vienreiz izveidojiet ar to savienojumu TOPPING lietotnē, pēc tam aizveriet lietotni. Ja lietotne nevar izveidot savienojumu, opcijās izslēdziet „Uzraudzība iespējota”, līdz darbs ir pabeigts. Home Assistant automātiski mēģina vēlreiz aptuveni 5 minūšu laikā, un šis ziņojums pazūd, kad ierīce atbild."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant ir vajadzīgas papildu atļaujas Bluetooth lietošanai",
+            "description": "Bez atļaujām NET_ADMIN un NET_RAW savienojums ar DAC, izmantojot paša Home Assistant Bluetooth adapteri, var neizdoties vai pārtrūkt pēc aptuveni 50 sekundēm. Ja Home Assistant darbojas konteinerā, piešķiriet šīs atļaujas konteineram un palaidiet to vēlreiz. ESPHome Bluetooth starpniekserveris darbojas bez tām."
+        }
     }
 }

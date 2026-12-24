@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Folume bûten it metten berik"},
         "write_capacity": {"message": "Net genôch skriuwkapasiteit ({code})"},
         "wrong_device": {"message": "Ferbûn apparaat komt net oerien mei de seleksje ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} antwurdet net",
+            "description": "Home Assistant kin ferbining meitsje mei it apparaat, mar kriget gjin antwurd. Dit kin barre neidat de DAC sûnder stroom west hat. Meitsje der ien kear ferbining mei fia de TOPPING-app en slút dêrnei de app. As de app gjin ferbining meitsje kin, skeakelje “Monitoring ynskeakele” dan út yn de opsjes oantst klear bist. Home Assistant probearret it binnen sa’n 5 minuten sels opnij, en dit berjocht ferdwynt as it apparaat antwurdet."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant hat mear rjochten nedich foar Bluetooth",
+            "description": "Sûnder de rjochten NET_ADMIN en NET_RAW kin de ferbining mei de DAC fia de eigen Bluetooth-adapter fan Home Assistant mislearje of nei sa’n 50 sekonden ophâlde. As Home Assistant yn in container draait, jou de container dan dizze rjochten en start him opnij. In ESPHome-Bluetooth-proxy wurket sûnder dizze rjochten."
+        }
     }
 }

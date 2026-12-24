@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Äänenvoimakkuus on mitatun alueen ulkopuolella"},
         "write_capacity": {"message": "Kirjoituskapasiteetti ei riitä ({code})"},
         "wrong_device": {"message": "Yhdistetty laite ei vastaa valintaa ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} ei vastaa",
+            "description": "Home Assistant voi yhdistää laitteeseen mutta ei saa vastausta. Näin voi käydä, kun DAC on ollut ilman virtaa. Yhdistä siihen kerran TOPPING-sovelluksella ja sulje sitten sovellus. Jos sovellus ei saa yhteyttä, poista ”Seuranta käytössä” käytöstä asetuksissa, kunnes olet valmis. Home Assistant yrittää itse uudelleen noin 5 minuutin kuluessa, ja tämä ilmoitus poistuu, kun laite vastaa."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant tarvitsee lisää käyttöoikeuksia Bluetoothia varten",
+            "description": "Ilman käyttöoikeuksia NET_ADMIN ja NET_RAW yhteys DAC:iin Home Assistantin oman Bluetooth-sovittimen kautta voi epäonnistua tai katketa noin 50 sekunnin kuluttua. Jos Home Assistant toimii kontissa, anna kontille nämä käyttöoikeudet ja käynnistä se uudelleen. ESPHomen Bluetooth-välityspalvelin toimii ilman niitä."
+        }
     }
 }

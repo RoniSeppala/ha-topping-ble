@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Toirt lasmuigh den raon tomhaiste"},
         "write_capacity": {"message": "Acmhainn scríofa neamhleor ({code})"},
         "wrong_device": {"message": "Ní hionann an gléas ceangailte agus an gléas a roghnaíodh ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "Níl {name} ag freagairt",
+            "description": "Is féidir le Home Assistant nascadh leis an ngléas, ach ní fhaigheann sé aon fhreagra. D’fhéadfadh sé seo tarlú tar éis don DAC a bheith gan chumhacht. Ceangail leis uair amháin tríd an aip TOPPING, ansin dún an aip. Mura féidir leis an aip nascadh, múch “Monatóireacht ar siúl” sna roghanna go dtí go mbeidh tú críochnaithe. Déanfaidh Home Assistant iarracht arís uaidh féin laistigh de thart ar 5 nóiméad, agus imeoidh an teachtaireacht seo nuair a fhreagróidh an gléas."
+        },
+        "adapter_permissions": {
+            "title": "Tá tuilleadh ceadanna ag teastáil ó Home Assistant le haghaidh Bluetooth",
+            "description": "Gan na ceadanna NET_ADMIN agus NET_RAW, d’fhéadfadh an nasc leis an DAC trí chuibheoir Bluetooth Home Assistant féin teip nó briseadh tar éis thart ar 50 soicind. Má tá Home Assistant ag rith i gcoimeádán, tabhair na ceadanna seo don choimeádán agus atosaigh é. Oibríonn seachfhreastalaí Bluetooth ESPHome gan iad."
+        }
     }
 }

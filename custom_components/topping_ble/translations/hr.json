@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Glasnoća je izvan izmjerenog raspona"},
         "write_capacity": {"message": "Nedovoljan kapacitet za pisanje ({code})"},
         "wrong_device": {"message": "Povezani uređaj ne odgovara odabiru ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} ne odgovara",
+            "description": "Home Assistant može se povezati s uređajem, ali ne dobiva odgovor. To se može dogoditi nakon što je DAC bio bez napajanja. Jednom se povežite s njim pomoću aplikacije TOPPING, a zatim zatvorite aplikaciju. Ako se aplikacija ne može povezati, isključite „Praćenje omogućeno” u opcijama dok ne završite. Home Assistant sam pokušava ponovno u roku od oko 5 minuta, a ova poruka nestaje kada uređaj odgovori."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant treba više dopuštenja za Bluetooth",
+            "description": "Bez dopuštenja NET_ADMIN i NET_RAW veza s DAC-om preko vlastitog Bluetooth adaptera Home Assistanta možda neće uspjeti ili se može prekinuti nakon oko 50 sekundi. Ako Home Assistant radi u kontejneru, dajte ta dopuštenja kontejneru i ponovno ga pokrenite. ESPHome Bluetooth proxy radi i bez njih."
+        }
     }
 }

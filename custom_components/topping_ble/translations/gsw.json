@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Lutsterchi usserhaub vom gmässene Beriich"},
         "write_capacity": {"message": "Z weni Schrybkapazität ({code})"},
         "wrong_device": {"message": "Ds verbundene Grät passt nid zur Uswau ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} antwortet nid",
+            "description": "Home Assistant cha sech mit em Grät verbinde, überchunt aber ke Antwort. Das cha passiere, nachdäm der DAC ke Strom het gha. Verbind di einisch mit der TOPPING-App und tue de d App zue. We sech d App nid cha verbinde, schaut «Überwachig aktiviert» i de Optione us, bis du fertig bisch. Home Assistant probiert’s innerhaub vo öppe 5 Minute vo säuber no einisch, und die Mäudig verschwindet, we ds Grät antwortet."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant bruucht meh Berächtigunge für Bluetooth",
+            "description": "Ohni d Berächtigunge NET_ADMIN und NET_RAW cha d Verbindig zum DAC über der eiget Bluetooth-Adapter vo Home Assistant fählschla oder nach öppe 50 Sekunde abbräche. We Home Assistant i mene Container louft, gib em Container die Berächtigunge und start ne nöi. E Bluetooth-Proxy mit ESPHome funktioniert ohni se."
+        }
     }
 }

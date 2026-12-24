@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "A hangerő kívül esik a mért tartományon"},
         "write_capacity": {"message": "Nem elegendő írási kapacitás ({code})"},
         "wrong_device": {"message": "A csatlakoztatott eszköz nem egyezik a kiválasztottal ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} nem válaszol",
+            "description": "A Home Assistant tud csatlakozni az eszközhöz, de nem kap választ. Ez előfordulhat azután, hogy a DAC áram nélkül volt. Csatlakozzon hozzá egyszer a TOPPING alkalmazással, majd zárja be az alkalmazást. Ha az alkalmazás nem tud csatlakozni, kapcsolja ki a „Figyelés engedélyezve” beállítást az opciókban, amíg nem végez. A Home Assistant körülbelül 5 percen belül automatikusan újra próbálkozik, és ez az üzenet eltűnik, amikor az eszköz válaszol."
+        },
+        "adapter_permissions": {
+            "title": "A Home Assistantnak több engedélyre van szüksége a Bluetoothhoz",
+            "description": "A NET_ADMIN és a NET_RAW engedély nélkül a DAC-kal a Home Assistant saját Bluetooth-adapterén keresztül létesített kapcsolat meghiúsulhat, vagy körülbelül 50 másodperc után megszakadhat. Ha a Home Assistant konténerben fut, adja meg ezeket az engedélyeket a konténernek, és indítsa el újra. Egy ESPHome Bluetooth-proxy ezek nélkül is működik."
+        }
     }
 }

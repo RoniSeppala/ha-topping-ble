@@ -4,9 +4,8 @@ Use this when: adding a platform, an option or a dependency, or checking whether
 
 Reviewed on 24 December 2026 for v0.9.0, against the [integration quality scale](https://contributors.home-assistant.io/core/quality-scale/) with its 54 rules and the [Marketplace requirements](https://contributors.home-assistant.io/marketplace/reference/repository-structure/). This is our own review. Home Assistant gives the levels of the scale only to integrations in its core, so do not claim a level.
 
-**Result:** 43 rules are done, 9 do not apply, one is an exception by decision and one is open.
+**Result:** 44 rules are done, 9 do not apply and one is an exception by decision.
 
-- **Open:** `repair-issues`.
 - **Exception:** `reconfiguration-flow`, because the maintainer [decided against it](roadmap.md#settled-decisions).
 
 A rule about documentation counts as done when the README or a document in this folder covers it, because this integration has no page on the website of Home Assistant.
@@ -74,7 +73,7 @@ A rule about documentation counts as done when the README or a document in this 
 | `exception-translations` | Done | `errors.py` |
 | `icon-translations` | Done | `icons.json`. A test requires an icon for every new entity |
 | `reconfiguration-flow` | Exception | Decided by the maintainer. The only value is the address, which is the identity of the device, so there is nothing to change |
-| `repair-issues` | Open | Planned for problems that the user can solve |
+| `repair-issues` | Done | `issues.py`, for the two problems that the user can solve: a DAC that does not answer, and missing permissions for the Bluetooth adapter |
 | `stale-devices` | Does not apply | An entry is one device, and removing the entry removes it |
 
 ## Platinum

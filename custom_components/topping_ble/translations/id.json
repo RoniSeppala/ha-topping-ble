@@ -843,5 +843,15 @@
         "volume_unmeasured": {"message": "Volume di luar rentang yang telah diukur"},
         "write_capacity": {"message": "Kapasitas tulis tidak mencukupi ({code})"},
         "wrong_device": {"message": "Perangkat yang terhubung tidak cocok dengan yang dipilih ({code})"}
+    },
+    "issues": {
+        "no_answer": {
+            "title": "{name} tidak menjawab",
+            "description": "Home Assistant dapat terhubung ke perangkat, tetapi tidak mendapat jawaban. Ini dapat terjadi setelah aliran listrik DAC sempat terputus. Hubungkan sekali dengan aplikasi TOPPING, lalu tutup aplikasi. Jika aplikasi tidak dapat terhubung, matikan “Pemantauan diaktifkan” di opsi sampai Anda selesai. Home Assistant akan mencoba lagi sendiri dalam waktu sekitar 5 menit, dan pesan ini hilang saat perangkat menjawab."
+        },
+        "adapter_permissions": {
+            "title": "Home Assistant memerlukan lebih banyak izin untuk Bluetooth",
+            "description": "Tanpa izin NET_ADMIN dan NET_RAW, koneksi ke DAC melalui adaptor Bluetooth milik Home Assistant sendiri mungkin gagal atau terputus setelah sekitar 50 detik. Jika Home Assistant berjalan dalam kontainer, berikan izin ini kepada kontainer tersebut dan mulai lagi. Proksi Bluetooth ESPHome berfungsi tanpa izin tersebut."
+        }
     }
 }
