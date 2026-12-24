@@ -116,7 +116,7 @@ To use an entity that is disabled by default, open it on the device page, select
 
 ### Values in automations
 
-Home Assistant shows options and states as texts, and translates them. Automations, scripts, templates and dashboards use fixed values instead, such as `follow_input` for "Follow input". They are the same in every language. To see the values of an entity, open **Developer tools > States** and look at its state and the attribute `options`.
+Home Assistant shows options and states as texts, and translates them. Automations, scripts, scenes, templates and dashboards use fixed values instead, such as `follow_input` for "Follow input". They are the same in every language. To see the values of an entity, open **Developer tools > States** and look at its state and the attribute `options`.
 
 **These values changed in v0.9.0.** Before, they were the English texts. Replace them wherever you used them:
 
@@ -150,6 +150,7 @@ Home Assistant shows options and states as texts, and translates them. Automatio
 - The diagnostic sensors that show the same settings changed in the same way.
 - Not changed: inputs, outputs, PEQ slots, volume step, USB mode, S/PDIF input, VU meter reference level, **Control state** and the choices of `topping_ble.set_enabled_choices`. The entity IDs and the options of the integration did not change either.
 - An old value in an action is refused with an error that lists the valid ones, and nothing is sent to the device. **A trigger or condition with an old value gives no error, it just never matches.**
+- **Save your Home Assistant scenes again if they contain a selector of the DX5 II.** A scene with an old value leaves that setting as it is and applies the rest, for example the volume. Only the log has a warning. The scenes C1 and C2 on the device are not affected.
 - **Put `off` and `on` in quotes.** Without them YAML reads them as false and true.
 
 Before v0.9.0:

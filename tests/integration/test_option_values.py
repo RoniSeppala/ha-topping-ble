@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.selector import SelectSelector
+from homeassistant.setup import async_setup_component
 
 from custom_components.topping_ble.const import (
     CONF_CONNECTION_MODE,
@@ -166,3 +167,27 @@ async def test_the_options_form_shows_translated_texts_for_stored_values(
         texts = ENGLISH["selector"][config["translation_key"]]["options"]
         assert list(texts) == config["options"]
     hass.config_entries.options.async_abort(flow["flow_id"])
+
+
+@pytest.mark.parametrize("value,applied", [("High", False), ("high", True)])
+async def test_a_scene_skips_an_old_value_with_a_warning(
+    hass: HomeAssistant,
+    setup_control: SetupControl,
+    caplog: pytest.LogCaptureFixture,
+    value: str,
+    applied: bool,
+) -> None:
+    # The behaviour of Home Assistant that docs/usage.md warns about.
+    entry = await setup_control(ControlDevice().configure)
+    entity_id = entity_ids(hass, entry)["headphone_gain_control"]
+    assert await async_setup_component(hass, "homeassistant", {})
+    assert await async_setup_component(hass, "scene", {})
+    await hass.async_block_till_done()
+    with patch.object(
+        entry.runtime_data, "async_set_setting", AsyncMock()
+    ) as set_setting:
+        await hass.services.async_call(
+            "scene", "apply", {"entities": {entity_id: value}}, blocking=True
+        )
+    assert set_setting.await_count == int(applied)
+    assert (f"Invalid state specified for {entity_id}" in caplog.text) is not applied
