@@ -110,13 +110,11 @@ class PersistentMonitor:
         try:
             result = await asyncio.wait_for(self._first, timeout=INITIAL_TIMEOUT)
         except TimeoutError:
-            raise CommunicationError(
-                "Initial status deadline exceeded", "session", "deadline"
-            ) from None
+            raise CommunicationError("status_deadline", "session", "deadline") from None
         if isinstance(result, CommunicationError):
             raise result
         if not self._ready:
-            raise CommunicationError("Initial session lost", "session", "disconnected")
+            raise CommunicationError("session_lost", "session", "disconnected")
         return self.coordinator.data
 
     def request_refresh(self) -> None:
@@ -337,7 +335,7 @@ class PersistentMonitor:
         """Operate immediately on a clean session or reconcile pending events first."""
         session = self._session
         if session is None or not self._ready:
-            raise CommunicationError("No ready session", "control", "not_ready")
+            raise CommunicationError("no_session", "control", "not_ready")
         try:
             with self.coordinator.peq.let_pass(not depends_on_peq(command)):
                 async with asyncio.timeout_at(
@@ -345,18 +343,14 @@ class PersistentMonitor:
                 ):
                     await self._operation.acquire()
         except TimeoutError:
-            raise CommunicationError(
-                "Status retrieval still active", "control", "busy"
-            ) from None
+            raise CommunicationError("retrieval_active", "control", "busy") from None
         was_submitted = self._event_during_control = False
         try:
             if self._stopping or self._session is not session or not self._ready:
-                raise CommunicationError("Session changed", "control", "not_ready")
+                raise CommunicationError("session_changed", "control", "not_ready")
             session.check_live()
             if not authorised():
-                raise ControlRejected(
-                    "Control authorisation ended", "control", "not_ready"
-                )
+                raise ControlRejected("authorisation_ended", "control", "not_ready")
             reconciled = False
             if (
                 self._control_dirty
@@ -376,12 +370,12 @@ class PersistentMonitor:
                 await self._retrieve_locked(session, read_peq=depends_on_peq(command))
                 reconciled = True
                 if self._stopping or self._session is not session or not self._ready:
-                    raise CommunicationError("Session changed", "control", "not_ready")
+                    raise CommunicationError("session_changed", "control", "not_ready")
                 session.check_live()
                 if self._control_dirty:
                     session.invalidate("state_mismatch")
                     raise CommunicationError(
-                        "State reconciliation pending", "control", "state_mismatch"
+                        "reconciliation_pending", "control", "state_mismatch"
                     )
             # Mute and volume share the fast cached path while the full-status
             # baseline remains clean and within its monotonic freshness bound. The
@@ -573,7 +567,7 @@ class PersistentMonitor:
                     )
                     session.invalidate(error.reason)
                     raise CommunicationError(
-                        "Control verification failed", "control", error.reason
+                        "verification_failed", "control", error.reason
                     ) from None
             now = self._loop.time()
             self._last_retrieve_at = now
@@ -667,7 +661,7 @@ class PersistentMonitor:
                 else:
                     _LOGGER.exception("Unexpected error in persistent monitoring")
                     error = CommunicationError(
-                        "Persistent monitoring failed", "session", "internal_failure"
+                        "monitoring_failed", "session", "internal_failure"
                     )
                     # Always wait, so that a lasting error cannot repeat at once.
                     ended_by = None

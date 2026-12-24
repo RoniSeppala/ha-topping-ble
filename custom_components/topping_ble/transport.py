@@ -21,6 +21,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from . import local_adapter
 from .control import recalls_peq
+from .errors import MESSAGES, Message
 from .peq import PeqTracker
 from .protocol import (
     ACTION_COMMANDS,
@@ -117,14 +118,24 @@ class CommunicationError(Exception):
     """A sanitised transaction failure with independent cleanup information."""
 
     def __init__(self, message: str, stage: str, reason: str) -> None:
+        """Take the key of a translatable text, or a text without translation."""
         super().__init__(message)
+        self.message = (
+            Message(message, {"code": f"{stage}/{reason}"})
+            if message in MESSAGES
+            else None
+        )
         self.stage = stage
         self.reason = reason
         self.cleanup_failed = False
         self.cleanup_resolved: bool | None = None
 
     def __str__(self) -> str:
-        description = f"{super().__str__()} ({self.stage}/{self.reason})"
+        description = (
+            f"{super().__str__()} ({self.stage}/{self.reason})"
+            if self.message is None
+            else str(self.message)
+        )
         if self.cleanup_failed:
             description += f"; cleanup failed (resolved={self.cleanup_resolved})"
         return description
@@ -210,14 +221,12 @@ class _Transaction:
                 wait_for, timeout=timeout, return_when=asyncio.FIRST_COMPLETED
             )
             if disconnected is not None and disconnected.done():
-                raise CommunicationError("Device disconnected", stage, "disconnected")
+                raise CommunicationError("device_disconnected", stage, "disconnected")
             if not task.done():
-                raise CommunicationError(
-                    "Bluetooth transaction failed", stage, "deadline"
-                )
+                raise CommunicationError("transaction_failed", stage, "deadline")
             if task.cancelled():
                 raise CommunicationError(
-                    "Bluetooth operation cancelled", stage, "backend_cancelled"
+                    "operation_cancelled", stage, "backend_cancelled"
                 )
             return task.result()
         except asyncio.CancelledError:
@@ -233,9 +242,7 @@ class _Transaction:
                 outcome = "backend_timeout"
             else:
                 outcome = "backend_failure"
-            raise CommunicationError(
-                "Bluetooth transaction failed", stage, outcome
-            ) from None
+            raise CommunicationError("transaction_failed", stage, outcome) from None
         finally:
             if not task.done():
                 task.cancel()
@@ -279,11 +286,11 @@ class _Transaction:
                         break
         if device is None:
             raise DeviceUnavailable(
-                "Device unavailable", "resolution", "no_connectable_device"
+                "device_unavailable", "resolution", "no_connectable_device"
             )
         if device.address.upper() != address:
             raise DeviceUnavailable(
-                "Device unavailable", "resolution", "identity_mismatch"
+                "device_unavailable", "resolution", "identity_mismatch"
             )
         return device
 
@@ -326,19 +333,17 @@ class _Transaction:
             client = await self._step(stage, connect(), CONNECT_TIMEOUT)
             self.connected = True
             if not client.is_connected:
-                raise CommunicationError("Device disconnected", stage, "disconnected")
+                raise CommunicationError("device_disconnected", stage, "disconnected")
             if client.address.upper() != address:
                 raise DeviceUnavailable(
-                    "Connected device does not match the selection",
+                    "wrong_device",
                     stage,
                     "identity_mismatch",
                 )
             stage = "gatt"
             service = client.services.get_service(SERVICE_UUID)
             if service is None:
-                raise IncompatibleDevice(
-                    "Missing control service", stage, "missing_service"
-                )
+                raise IncompatibleDevice("missing_service", stage, "missing_service")
             _LOGGER.debug("Transaction %d: expected service present", self.number)
             writes = [
                 char for char in service.characteristics if char.uuid == WRITE_UUID
@@ -354,7 +359,7 @@ class _Transaction:
             )
             if len(writes) != 1 or len(notifications) != 1:
                 raise IncompatibleDevice(
-                    "Missing or ambiguous control characteristics",
+                    "ambiguous_characteristics",
                     stage,
                     "characteristic_count",
                 )
@@ -369,7 +374,7 @@ class _Transaction:
             )
             if not write_supported or not notify_supported:
                 raise IncompatibleDevice(
-                    "Unsupported characteristic properties",
+                    "characteristic_properties",
                     stage,
                     "characteristic_properties",
                 )
@@ -396,7 +401,7 @@ class _Transaction:
             except CommunicationError as error:
                 if error.reason in ("deadline", "backend_timeout"):
                     raise IncompatibleDevice(
-                        "Insufficient write capacity", stage, "insufficient_capacity"
+                        "write_capacity", stage, "insufficient_capacity"
                     ) from None
                 raise
             finally:
@@ -427,7 +432,7 @@ class _Transaction:
             raise
         except Exception:
             raise CommunicationError(
-                "Bluetooth transaction failed", stage, "backend_failure"
+                "transaction_failed", stage, "backend_failure"
             ) from None
 
     async def cleanup(self) -> bool:
@@ -601,14 +606,14 @@ async def _claim(hass: HomeAssistant, address: str, transaction: _Transaction) -
                 previous.number,
             )
             raise CommunicationError(
-                "Another transaction is active", "resolution", "active_transaction"
+                "active_transaction", "resolution", "active_transaction"
             )
         previous.active = True
         _LOGGER.debug("Transaction %d: retrying previous cleanup", previous.number)
         try:
             if not await _finish(previous):
                 error = CommunicationError(
-                    "Previous connection cleanup failed", "cleanup", "previous_cleanup"
+                    "previous_cleanup_failed", "cleanup", "previous_cleanup"
                 )
                 error.cleanup_failed = True
                 error.cleanup_resolved = previous.resolved
@@ -697,7 +702,7 @@ class PersistentSession(_Transaction):
 
     def invalidate(self, reason: str) -> None:
         """End the session for a reason outside the current operation."""
-        self._fail(CommunicationError("Bluetooth session ended", "session", reason))
+        self._fail(CommunicationError("session_ended", "session", reason))
 
     def _fail(self, failure: CommunicationError) -> None:
         """Fence callbacks and pending requests before starting cleanup."""
@@ -745,7 +750,7 @@ class PersistentSession(_Transaction):
 
     def _response_timeout(self) -> CommunicationError:
         return CommunicationError(
-            "Device response timeout",
+            "response_timeout",
             "response",
             self._decoder.incomplete(self._request_generation),
         )
@@ -776,7 +781,7 @@ class PersistentSession(_Transaction):
                 and statuses[0].raw["device_name"] != "DX5 II"
             ):
                 raise IncompatibleDevice(
-                    "Unexpected device model", "response", "model_mismatch"
+                    "unexpected_model", "response", "model_mismatch"
                 )
             if self._partial_timer is not None and (
                 not self._decoder.has_partial
@@ -822,9 +827,7 @@ class PersistentSession(_Transaction):
                     assert response is not None
                     response.set_result(message)
         except ProtocolError as error:
-            self._fail(
-                CommunicationError("Invalid device response", "response", error.reason)
-            )
+            self._fail(CommunicationError("invalid_response", "response", error.reason))
         except IncompatibleDevice as error:
             self._fail(error)
 
@@ -873,9 +876,7 @@ class PersistentSession(_Transaction):
         """Query the PEQ before a control whose checks need it."""
         if not await self.read_peq():
             # Only a mute or standby request can overtake a control in progress.
-            raise ControlRejected(
-                "Mute or standby was requested", "control", "not_ready"
-            )
+            raise ControlRejected("mute_or_standby_requested", "control", "not_ready")
 
     async def _hand_over(self, control_waiting: asyncio.Event) -> None:
         """Stop waiting for an unanswered PEQ query when a control needs the link."""
@@ -1004,7 +1005,7 @@ class PersistentSession(_Transaction):
                 except TimeoutError:
                     self.invalidate("transition_timeout")
                     raise CommunicationError(
-                        "Power transition not confirmed",
+                        "transition_not_confirmed",
                         "control",
                         "transition_timeout",
                     ) from None
@@ -1160,11 +1161,11 @@ class PersistentSession(_Transaction):
         """Refuse a setter whose permission, status or context no longer holds."""
         if not authorised():
             raise ControlRejected(
-                "Control authorisation ended", "control", "not_ready", status=status
+                "authorisation_ended", "control", "not_ready", status=status
             )
         if read_at is not None and self._loop.time() - read_at > CONTROL_STATUS_MAX_AGE:
             raise ControlRejected(
-                "Control safety status expired", "control", "not_ready", status=status
+                "safety_status_expired", "control", "not_ready", status=status
             )
         try:
             policy(before)
@@ -1188,7 +1189,7 @@ class PersistentSession(_Transaction):
     async def _controlling(self, command: int) -> AsyncIterator[None]:
         """Collect state events for one control, which ends the session if it fails."""
         if self._control_events is not None:
-            raise CommunicationError("Another control is active", "control", "busy")
+            raise CommunicationError("active_control", "control", "busy")
         self._control_events = []
         try:
             yield
@@ -1202,7 +1203,7 @@ class PersistentSession(_Transaction):
             )
             self.invalidate(error.reason)
             raise CommunicationError(
-                "Control verification failed", "control", error.reason
+                "verification_failed", "control", error.reason
             ) from None
         except asyncio.CancelledError:
             self.invalidate("control_cancelled")
@@ -1312,9 +1313,7 @@ class PersistentSession(_Transaction):
         self.check_live()
         assert self.client is not None and self._write is not None
         if self._request_active:
-            raise CommunicationError(
-                "Another status request is active", "session", "active_request"
-            )
+            raise CommunicationError("active_request", "session", "active_request")
         self._request_active = True
         client, write = self.client, self._write
         response: asyncio.Future[_Result] = self._loop.create_future()
@@ -1417,7 +1416,7 @@ async def async_persistent_session(
                 primary.cleanup_resolved = session.resolved
             if strict_cleanup and completed and not cleaned:
                 cleanup_error = CommunicationError(
-                    "Connection cleanup failed", "cleanup", "cleanup_failed"
+                    "cleanup_failed", "cleanup", "cleanup_failed"
                 )
                 cleanup_error.cleanup_failed = True
                 cleanup_error.cleanup_resolved = session.resolved

@@ -51,12 +51,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ToppingConfigEntry) -> b
     from homeassistant.exceptions import ConfigEntryError
 
     from .coordinator import ToppingCoordinator
+    from .errors import Message, translated
 
     address = entry.data.get(CONF_ADDRESS)
     if not isinstance(address, str) or not address:
-        raise ConfigEntryError("Missing configured device address")
+        raise translated(ConfigEntryError, Message("missing_address"))
     if entry.unique_id != address.upper():
-        raise ConfigEntryError("Configured device identity is inconsistent")
+        raise translated(ConfigEntryError, Message("inconsistent_identity"))
     coordinator = ToppingCoordinator(hass, entry, address.upper())
 
     async def on_stop(_: Event) -> None:

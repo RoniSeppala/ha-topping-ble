@@ -9,6 +9,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .control import volume_in_half_db
 from .coordinator import ToppingConfigEntry
 from .entity import ToppingControl
+from .errors import Message, translated
 from .protocol import BALANCE_VALUES, CMD_BALANCE, CMD_VOLUME, ProtocolError
 
 
@@ -99,5 +100,5 @@ class BalanceControl(ToppingControl, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         tenths = value * 10
         if tenths not in BALANCE_VALUES:
-            raise HomeAssistantError("Use half-decibel values from -9.5 to 9.5")
+            raise translated(HomeAssistantError, Message("balance_step"))
         await self.coordinator.async_set_setting(CMD_BALANCE, int(tenths))

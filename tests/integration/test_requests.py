@@ -6,14 +6,16 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.translation import async_get_exception_message
 
 from custom_components.topping_ble import coordinator, persistent, transport
 from custom_components.topping_ble.const import (
     CONF_CONTROL_ENABLED,
     CONF_MONITORING_ENABLED,
+    DOMAIN,
 )
 
 from .conftest import (
@@ -581,3 +583,71 @@ async def test_mute_waits_for_a_volume_and_ends_later_ones(
     assert isinstance(results[2], HomeAssistantError)
     assert device.sent == [(258, 160), (260, 1)]
     assert device.mute == 1
+
+
+@pytest.mark.usefixtures("without_peq_queries")
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_connection_error_is_translated(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = ControlDevice()
+
+    def configure(gatt: SimulatedGatt) -> None:
+        device.configure(gatt)
+        gatt.write.max_write_without_response_size = 80
+
+    entry = await setup_control(configure, mode)
+    with pytest.raises(HomeAssistantError) as failure:
+        await entry.runtime_data.async_set_mute(1)
+    error = failure.value
+    assert error.translation_domain == DOMAIN
+    assert error.translation_key is not None
+    assert error.translation_placeholders is not None
+    assert error.translation_placeholders["code"].endswith("/insufficient_capacity")
+    # What Home Assistant itself makes of the key and the values.
+    assert str(error) == async_get_exception_message(
+        DOMAIN, error.translation_key, error.translation_placeholders
+    )
+
+
+@pytest.mark.usefixtures("without_peq_queries")
+async def test_error_within_another_error_uses_the_server_language(
+    hass: HomeAssistant, setup_control: SetupControl
+) -> None:
+    entry = await setup_control(ControlDevice().configure)
+    error = transport.CommunicationError("response_timeout", "response", "no_response")
+    error.cleanup_failed = True
+    key = f"component.{DOMAIN}.exceptions"
+    texts = {
+        f"{key}.response_timeout.message": "Ei vastausta ({code})",
+        f"{key}.also_cleanup_failed.message": "{error}, {resolved}",
+    }
+    hass.config.language = "fi"
+    with patch.object(
+        coordinator, "async_get_cached_translations", return_value=texts
+    ) as cached:
+        result = entry.runtime_data._connection_error(
+            error, HomeAssistantError, "maybe_still_muted"
+        )
+    cached.assert_called_with(hass, "fi", "exceptions", DOMAIN)
+    assert result.translation_key == "maybe_still_muted"
+    assert result.translation_placeholders == {
+        "error": "Ei vastausta (response/no_response), None"
+    }
+    assert str(result) == (
+        "The device may still be muted: Device response timeout "
+        "(response/no_response); cleanup failed (resolved=None)"
+    )
+
+
+async def test_failed_setup_is_translated(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    entry = create_entry(hass)
+    assert not await hass.config_entries.async_setup(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert entry.error_reason_translation_key == "device_unavailable"
+    assert entry.error_reason_translation_placeholders == {
+        "code": "resolution/no_connectable_device"
+    }
+    assert await hass.config_entries.async_unload(entry.entry_id)
