@@ -23,7 +23,12 @@ export class ToppingBlePeqCard extends ThemedCard {
         const connection = this.hass?.connection;
         const entityId = this._ids.input;
         return connection && entityId && this._isLive() && this._config?.["level"] !== false
-            ? { connection, entityId, locale: this.hass?.locale }
+            ? {
+                  connection,
+                  entityId,
+                  isAvailable: this._entity("input")?.state !== "unavailable",
+                  locale: this.hass?.locale,
+              }
             : undefined;
     });
 
@@ -53,8 +58,12 @@ export class ToppingBlePeqCard extends ThemedCard {
     }
 
     protected override _findEntities(): void {
+        const old = this._ids.peqBoost;
         super._findEntities();
-        this._editor.reset();
+        // Home Assistant also calls this when anything else in the home changed.
+        if (this._ids.peqBoost !== old) {
+            this._editor.reset();
+        }
     }
 
     override disconnectedCallback(): void {

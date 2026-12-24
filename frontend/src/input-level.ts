@@ -20,6 +20,8 @@ interface Frame {
 export interface LevelSource {
     connection: NonNullable<HomeAssistant["connection"]>;
     entityId: string;
+    /** Whether the integration has started. */
+    isAvailable: boolean;
     locale: Locale | undefined;
 }
 
@@ -32,8 +34,11 @@ export class InputLevel implements ReactiveController {
     private _inView = false;
     /** The running subscription. A new object for each, so that an old one is recognised. */
     private _running: { connection: object; entityId: string } | undefined;
-    /** For which connection and entity it does not work, for example in an older integration. */
-    private _failed: { connection: object; entityId: string } | undefined;
+    /**
+     * For what it does not work, for example in an older integration. After a restart of Home
+     * Assistant, the page can also be faster than the integration, so its start counts too.
+     */
+    private _failed: { connection: object; entityId: string; isAvailable: boolean } | undefined;
     private _state: string | undefined;
     private _reason: string | undefined;
     private _frame: Frame | undefined;
@@ -80,14 +85,15 @@ export class InputLevel implements ReactiveController {
             }
             return;
         }
-        if (isFor(this._running, source) || isFor(this._failed, source)) {
+        if (isFor(this._running, source) ||
+            (isFor(this._failed, source) && this._failed?.isAvailable === source.isAvailable)) {
             return;
         }
         this._stop();
         void this._start(source);
     };
 
-    private async _start({ connection, entityId }: LevelSource): Promise<void> {
+    private async _start({ connection, entityId, isAvailable }: LevelSource): Promise<void> {
         const running = { connection, entityId };
         this._running = running;
         try {
@@ -111,7 +117,7 @@ export class InputLevel implements ReactiveController {
         } catch {
             if (this._running === running) {
                 this._running = undefined;
-                this._failed = running;
+                this._failed = { ...running, isAvailable };
                 this._show(undefined, undefined);
             }
         }

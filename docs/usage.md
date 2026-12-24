@@ -444,7 +444,7 @@ The PEQ card has the editor. On the expanded card, **Edit filters** opens the sa
 - **Type:** with a new type, the gain becomes 0 dB, as in the TOPPING app.
 - **When a change is sent:** a slider sends its value when you release it. A number is sent when you press Enter or leave the field, and Escape drops it. The switch and the type are sent at once. The value pulses until the device has confirmed it. If that fails, the card shows the reason and the last reported value.
 - **If the filter, the slot or a limit changes elsewhere** while you hold a slider or type a number, the card drops your value, shows the new one and sends nothing.
-- **Possible boost** is how much louder the filters and the preamp can make a frequency. A change is not sent if the boost would be above the permitted one, which is the option **Maximum PEQ boost**. To get more room for a filter, first lower the gain of the preamp. A change that does not raise the boost is always possible.
+- **Possible boost** is how much louder the filters and the preamp can make a frequency. A change is not sent if the boost would be above the permitted one, which is the option **Maximum PEQ boost**. To get more room for a filter, first lower the gain of the preamp. A change that does not raise the boost is not refused for this reason.
 - **When nothing can be changed,** for example in standby or DAC mode, the card says why and still shows the curve if it is known.
 - **The curve** is calculated. For the low-pass and high-pass filters, the usual formula is used, and it was not compared with the device.
 

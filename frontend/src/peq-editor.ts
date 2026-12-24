@@ -98,6 +98,8 @@ export class PeqEditor {
     /** The edits whose calls have not ended yet, oldest first. */
     private _pending: Edit[] = [];
     private _message: string | undefined;
+    /** What the switch or the list of types was about when the user took it. */
+    private _aim: string | undefined;
     private _timer: ReturnType<typeof setTimeout> | undefined;
     private readonly _host: EditorHost;
 
@@ -107,8 +109,8 @@ export class PeqEditor {
 
     /** Forget everything, for another device. */
     reset(): void {
-        this.letGo();
-        this._hold = undefined;
+        this._drop();
+        this._aim = undefined;
         this._channel = undefined;
         this._number = 1;
         this._pending = [];
@@ -124,6 +126,27 @@ export class PeqEditor {
             this._hold.pressed = false;
         }
         this._host.requestUpdate();
+    }
+
+    /**
+     * Forget what is held, because the controls are about something else now. A gesture that
+     * goes on stays known, or its next movement would be one for the new filter.
+     */
+    private _drop(): void {
+        const hold = this._hold;
+        if (hold && (hold.pressed || (hold.typing && !hold.invalid))) {
+            this._lose(hold);
+        } else {
+            this._hold = undefined;
+        }
+        this._host.requestUpdate();
+    }
+
+    private _lose(hold: Hold): void {
+        hold.over = true;
+        hold.value = undefined;
+        delete hold.draft;
+        delete hold.invalid;
     }
 
     /** Whether a change has not been confirmed or refused yet. */
@@ -204,10 +227,7 @@ export class PeqEditor {
         }
         const reported = this._reported;
         if (this.reason() !== undefined || !reported || !this._isExpected(hold, reported)) {
-            hold.over = true;
-            hold.value = undefined;
-            delete hold.draft;
-            delete hold.invalid;
+            this._lose(hold);
             this._host.requestUpdate();
         }
     }
@@ -327,6 +347,18 @@ export class PeqEditor {
         return `${this._format(field, value)}${unit && `\u00a0${unit}`}`;
     }
 
+    /** Which numbers a field accepts. */
+    private _invalid(field: Field): string | undefined {
+        const range = this._limits?.[field];
+        return (
+            range &&
+            fill(text.peqEditor.invalid, {
+                lowest: this._withUnit(field, range.min),
+                highest: this._withUnit(field, range.max),
+            })
+        );
+    }
+
     // Sliders
 
     private _pressPointer(field: Field, event: PointerEvent): void {
@@ -334,7 +366,10 @@ export class PeqEditor {
             // This press leaves the number, but the browser reports that only afterwards.
             this._confirm(this._hold.field);
         }
+        const refused = this._hold?.invalid ? this._invalid(this._hold.field) : this._message;
         this._take(field, { pointer: event.pointerId, pressed: true });
+        // Why the number was not sent.
+        this._message = refused;
         // The pointer can be released outside the slider.
         window.addEventListener("pointerup", this._liftPointer);
     }
@@ -465,7 +500,8 @@ export class PeqEditor {
 
     /** Enter confirms a number, and Escape drops it. */
     private _pressInNumber(field: Field, event: KeyboardEvent): void {
-        if (event.key === "Enter" && !event.isComposing) {
+        // Safari reports the Enter that ends a composition only by this number.
+        if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) {
             this._confirm(field);
         } else if (event.key === "Escape") {
             this._hold = undefined;
@@ -474,10 +510,16 @@ export class PeqEditor {
     }
 
     /** Leaving the field confirms it too. Leaving the window does not. */
-    private _leaveNumber(field: Field): void {
+    private _leaveNumber(field: Field, input: HTMLInputElement): void {
         const hold = this._hold;
         if (hold?.typing && hold.field === field && document.hasFocus() && !document.hidden) {
-            this._confirm(field);
+            // A field that is removed loses the focus first. Only afterwards it is known why.
+            queueMicrotask(() => {
+                const isShown = input.isConnected && input.closest("dialog")?.open !== false;
+                if (this._hold === hold && !hold.over && isShown) {
+                    this._confirm(field);
+                }
+            });
         }
     }
 
@@ -490,7 +532,10 @@ export class PeqEditor {
             return;
         }
         const value = parseNumber(hold.draft, this._host.hass()?.locale);
-        if (value === undefined || value < range.min || value > range.max) {
+        // "20.000" can be 20 or 20,000 where there are no decimals.
+        const isUnclear =
+            range.step >= 1 && Math.abs(value ?? 0) < 1000 && /[.,]\d{3}$/.test(hold.draft.trim());
+        if (value === undefined || value < range.min || value > range.max || isUnclear) {
             hold.invalid = true;
             this._host.requestUpdate();
             return;
@@ -504,18 +549,41 @@ export class PeqEditor {
 
     private _chooseFilter(number: number): void {
         if (number !== this._number) {
-            this._hold = undefined;
+            this._drop();
             this._message = undefined;
             this._number = number;
-            this._host.requestUpdate();
         }
     }
 
     private _chooseChannel(channel: ChannelChoice): void {
-        this._hold = undefined;
+        this._drop();
         this._message = undefined;
         this._channel = channel;
-        this._host.requestUpdate();
+    }
+
+    /** What the switch and the list of types change now. */
+    private _target(): string {
+        const slot = this._requested();
+        return JSON.stringify([slot?.slot, this._channel, this._number, this._filterOf(slot)]);
+    }
+
+    /** Remember it from the first touch, because a list can stay open for a long time. */
+    private _takeAim = (event: Event): void => {
+        const control = event.currentTarget as HTMLElement;
+        if (!isOpen(control)) {
+            this._aim = this._target();
+        }
+    };
+
+    /** Send a choice, unless the filter became another one since the first touch. */
+    private _sendChoice(changes: Filter): void {
+        const aim = this._aim;
+        this._aim = undefined;
+        if (aim === undefined || aim === this._target()) {
+            void this._send(changes);
+        } else {
+            this._host.requestUpdate();
+        }
     }
 
     private _filterOf(slot: PeqSlot | undefined): Filter | undefined {
@@ -698,7 +766,9 @@ export class PeqEditor {
                     aria-checked=${on ? "true" : "false"}
                     aria-busy=${pending ? "true" : "false"}
                     ?disabled=${!usable || on === undefined}
-                    @click=${() => void this._send({ enabled: !on })}
+                    @pointerdown=${this._takeAim}
+                    @keydown=${this._takeAim}
+                    @click=${() => this._sendChoice({ enabled: !on })}
                 >
                     <span class="knob"></span>
                 </button>
@@ -711,7 +781,12 @@ export class PeqEditor {
     private _renderType(filter: Filter, slot: PeqSlot, limits: Limits, usable: boolean): TemplateResult {
         const { type } = filter;
         const types = type && !limits.types.includes(type) ? [...limits.types, type] : limits.types;
-        return html`<div class="value">
+        return html`<div
+            class="value"
+            @focusin=${this._takeAim}
+            @pointerdown=${this._takeAim}
+            @keydown=${this._takeAim}
+        >
             <span class="panel-label" aria-hidden="true">${text.peqEditor.type}</span>
             ${this._host.renderList(
                 "filterType",
@@ -722,7 +797,7 @@ export class PeqEditor {
                 this._isPending("type", slot),
                 (item) => {
                     if (limits.types.includes(item as FilterType)) {
-                        void this._send({ type: item as FilterType });
+                        this._sendChoice({ type: item as FilterType });
                     }
                 },
             )}
@@ -764,7 +839,8 @@ export class PeqEditor {
                         ?disabled=${off}
                         @input=${(event: Event) => this._type(field, event)}
                         @keydown=${(event: KeyboardEvent) => this._pressInNumber(field, event)}
-                        @blur=${() => this._leaveNumber(field)}
+                        @blur=${(event: Event) =>
+                            this._leaveNumber(field, event.target as HTMLInputElement)}
                     />
                     <span class="unit" aria-hidden="true">${unit}</span>
                 </span>
@@ -792,10 +868,7 @@ export class PeqEditor {
             </div>
             ${hold?.invalid
                 ? html`<p class="subtitle invalid" role="alert">
-                      ${fill(text.peqEditor.invalid, {
-                          lowest: this._withUnit(field, range.min),
-                          highest: this._withUnit(field, range.max),
-                      })}
+                      ${this._invalid(field)}
                   </p>`
                 : nothing}`;
     }
@@ -820,6 +893,16 @@ export class PeqEditor {
                 ${refused ? html`<p class="refusal">${this._refusal(limits)}</p>` : nothing}
             </div>
         </div>`;
+    }
+}
+
+/** Whether the control has a list that is open at the moment. */
+function isOpen(control: HTMLElement): boolean {
+    try {
+        return control.querySelector("select:open") !== null;
+    } catch {
+        // An older browser does not know the selector.
+        return false;
     }
 }
 

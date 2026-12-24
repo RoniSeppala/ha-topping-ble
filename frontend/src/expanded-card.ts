@@ -64,10 +64,14 @@ export class ToppingBleExpandedCard extends DialCard {
     }
 
     protected override _findEntities(): void {
+        const old = this._ids.peqBoost;
         super._findEntities();
         this._wantedChoices = {};
-        this._editor.reset();
-        this._dialog?.close();
+        // Home Assistant also calls this when anything else in the home changed.
+        if (this._ids.peqBoost !== old) {
+            this._editor.reset();
+            this._dialog?.close();
+        }
     }
 
     override disconnectedCallback(): void {

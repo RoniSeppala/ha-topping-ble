@@ -9,6 +9,7 @@ import {
     type Changes,
     DEVICE,
     type FakeHass,
+    OTHER_DEVICE,
     createFullHass,
     entityId,
     find,
@@ -500,6 +501,129 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
             await settle(card);
             expect(hass.callService).not.toHaveBeenCalled();
         });
+    });
+
+    describe("does not turn a gesture into one for something else", () => {
+        const BOTH = channel({ 1: FIRST, 3: { enabled: true, gain_db: -2 } });
+
+        it("when anything in the home changed", async () => {
+            const [card, hass] = await start(slot(BOTH));
+            filterButton(card, 3).click();
+            await card.updateComplete;
+            await press(card, "gain");
+            await move(card, "gain", 300);
+            const now = card.hass as FakeHass;
+            card.hass = { ...now, entities: { ...now.entities } };
+            await card.updateComplete;
+            expect(textOf(card, ".filter-name")).toBe("Filter 3");
+            await move(card, "gain", 250);
+            await release(card, "gain");
+            expect(sent(hass)).toEqual([edit({ gain: -6 }, { filter: 3 })]);
+        });
+
+        it.each([".filters button:nth-child(4)", ".filters .preamp", ".segments .right"])(
+            "when another one is chosen: %s",
+            async (other) => {
+                const [card, hass] = await start(slot(BOTH));
+                await press(card, "gain");
+                await move(card, "gain", 300);
+                await click(card, other);
+                await move(card, "gain", 250);
+                await release(card, "gain");
+                expect(hass.callService).not.toHaveBeenCalled();
+                // The next gesture is a new one.
+                await new Promise((resolve) => setTimeout(resolve, 120));
+                await press(card, "gain");
+                await move(card, "gain", 250);
+                await release(card, "gain");
+                expect(hass.callService).toHaveBeenCalledTimes(1);
+            },
+        );
+
+        it("when the device belongs to another card", async () => {
+            const hass = createFullHass(slot(BOTH), slot(BOTH));
+            const card = await open(hass, type);
+            if (type === EXPANDED) {
+                await click(card, ".open-editor");
+            }
+            await press(card, "gain");
+            await move(card, "gain", 300);
+            const slider = track(card, "gain");
+            card.setConfig({ type: `custom:${type}`, device_id: OTHER_DEVICE });
+            await card.updateComplete;
+            slider.value = "250";
+            slider.dispatchEvent(new Event("input", { bubbles: true }));
+            slider.dispatchEvent(new Event("change", { bubbles: true }));
+            await settle(card);
+            expect(hass.callService).not.toHaveBeenCalled();
+        });
+
+        it.each(["another slot", "another value"])(
+            "when %s arrives while the list of types is open",
+            async (what) => {
+                const [card, hass] = await start();
+                const list = find<HTMLSelectElement>(card, "#filterType");
+                list.dispatchEvent(pointer("pointerdown"));
+                await update(
+                    card,
+                    what === "another slot"
+                        ? slot(BASE, BASE, { slot: 5 })
+                        : slot(channel({ 1: { ...FIRST, gain_db: -9 } })),
+                );
+                list.value = "low_shelf";
+                list.dispatchEvent(new Event("change", { bubbles: true }));
+                await settle(card);
+                expect(hass.callService).not.toHaveBeenCalled();
+                expect(list.value).toBe("peaking");
+                find(card, ".filter-switch").dispatchEvent(pointer("pointerdown"));
+                await update(card, slot(BASE, BASE, { slot: 6 }));
+                await click(card, ".filter-switch");
+                expect(hass.callService).not.toHaveBeenCalled();
+            },
+        );
+    });
+
+    it("sends no number of a field that is removed", async () => {
+        const [card, hass] = await start();
+        await write(card, "gain", "-5");
+        // Browsers take the focus away before they tell the card.
+        exact(card, "gain").dispatchEvent(new Event("blur"));
+        card.remove();
+        await settle(card);
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("keeps the result of a change when anything in the home changed", async () => {
+        const [card, hass] = await start();
+        const calls = holdCalls(hass);
+        await confirm(card, "gain", "1");
+        const now = card.hass as FakeHass;
+        card.hass = { ...now, entities: { ...now.entities } };
+        calls[0]?.reject(new Error("Not confirmed"));
+        await settle(card);
+        expect(textOf(card, ".editor-status")).toBe("Not confirmed");
+        expect(has(card, ".editor .track")).toBe(true);
+    });
+
+    it("says why a number was not sent when a slider is taken next", async () => {
+        const [card, hass] = await start();
+        await write(card, "gain", "12");
+        await press(card, "q");
+        expect(textOf(card, ".editor-status")).toContain("6.0 dB");
+        await release(card, "q");
+        await write(card, "gain", "99");
+        await press(card, "q");
+        expect(textOf(card, ".editor-status")).toContain("12.0 dB");
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("does not guess whether 20.000 has decimals", async () => {
+        const [card, hass] = await start();
+        await confirm(card, "frequency", "20.000");
+        expect(exact(card, "frequency").getAttribute("aria-invalid")).toBe("true");
+        expect(hass.callService).not.toHaveBeenCalled();
+        await confirm(card, "frequency", "20,000");
+        expect(sent(hass)).toEqual([edit({ frequency: 20000 })]);
     });
 
     it.each<[string, Changes, RegExp]>([

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "../src/topping-ble-card";
 import type { BaseCard } from "../src/base-card";
-import { DEVICE, type FakeHass, createFullHass, entityId, find, has, mount, settle, textOf } from "./helpers";
+import { DEVICE, type FakeHass, createFullHass, entityId, find, has, mount, settle, textOf, unavailable, update } from "./helpers";
 
 const FREQUENCIES = Array.from({ length: 30 }, (_, i) => Math.round(39 * 1.24 ** i));
 const RUNNING = {
@@ -131,6 +131,18 @@ describe("the input level", () => {
         await settle(card);
         expect(has(card, ".input-level")).toBe(false);
         expect(subscribeMessage).toHaveBeenCalledTimes(1);
+    });
+
+    it("tries again when the integration has started after the page", async () => {
+        const { card, subscribeMessage, open } = await start();
+        await update(card, unavailable("sensor.input"));
+        await show(card);
+        open[0]?.settle({ code: "unknown_command" });
+        await settle(card);
+        expect(subscribeMessage).toHaveBeenCalledTimes(1);
+        await update(card, { "sensor.input": { state: "USB" } });
+        await settle(card);
+        expect(subscribeMessage).toHaveBeenCalledTimes(2);
     });
 
     it("starts again after the connection was lost", async () => {

@@ -289,3 +289,19 @@ for (const type of ["topping-ble-medium-card", PEQ]) {
         expect(drawn).toEqual([true, true]);
     });
 }
+
+for (const type of [PEQ, EXPANDED]) {
+    test(`sends no number when the page is left: ${type}`, async ({ page }) => {
+        const fake = await fakeEditor(page);
+        const card = await openCard(page, type);
+        if (type === EXPANDED) {
+            await card.locator(".open-editor").click();
+        }
+        await card.locator(".gain .exact").click();
+        await page.keyboard.press("ControlOrMeta+a");
+        await page.keyboard.type("-5");
+        await card.evaluate((element) => element.remove());
+        await page.waitForTimeout(300);
+        expect(fake.calls).toEqual([]);
+    });
+}
