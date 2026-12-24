@@ -297,11 +297,15 @@ export abstract class ThemedCard extends BaseCard {
         );
     }
 
-    /** The same as a row of buttons with its title at the side. */
-    protected _renderRow(route: "input" | "output", label: string): TemplateResult {
-        return html`<div class="line ${route}">
-            <span class="label" aria-hidden="true">${label}</span>
-            ${this._renderChoices("pills", label, this._routes(route))}
+    /** Inputs and outputs as rows of buttons, with their titles in a common column at the side. */
+    protected _renderRows(): TemplateResult {
+        const row = (route: "input" | "output", label: string) =>
+            html`<div class="line ${route}">
+                <span class="label" aria-hidden="true">${label}</span>
+                ${this._renderChoices("pills", label, this._routes(route))}
+            </div>`;
+        return html`<div class="lines">
+            ${row("input", text.input)} ${row("output", text.output)}
         </div>`;
     }
 

@@ -63,7 +63,6 @@ var ce=globalThis,ue=ce.ShadowRoot&&(ce.ShadyCSS===void 0||ce.ShadyCSS.nativeSha
 
     .header,
     .volume,
-    .line,
     .display {
         display: flex;
         align-items: center;
@@ -289,13 +288,17 @@ var ce=globalThis,ue=ce.ShadowRoot&&(ce.ShadyCSS===void 0||ce.ShadyCSS.nativeSha
         color: var(--on-accent);
     }
 
-    .line .label {
-        flex: none;
-        width: 42px;
+    /* The column of the titles is as wide as the longest one, so that the buttons are aligned. */
+    .lines {
+        display: grid;
+        grid-template-columns: minmax(42px, auto) minmax(0, 1fr);
+        align-items: baseline;
+        gap: inherit;
+        column-gap: 12px;
     }
 
     .line {
-        align-items: baseline;
+        display: contents;
     }
 
     .segments {
@@ -1025,6 +1028,10 @@ var ce=globalThis,ue=ce.ShadowRoot&&(ce.ShadyCSS===void 0||ce.ShadyCSS.nativeSha
             grid-template-columns: minmax(0, 1fr);
         }
 
+        .lines {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
         .line .label {
             display: none;
         }
@@ -1081,9 +1088,11 @@ var ce=globalThis,ue=ce.ShadowRoot&&(ce.ShadyCSS===void 0||ce.ShadyCSS.nativeSha
             @click=${()=>this._stepVolume(e)}
         >
             <ha-icon icon="mdi:${s}" aria-hidden="true"></ha-icon>
-        </button>`}_share(){let{range:e,shown:t}=this._volumeView(),n=this._drag?.top??Math.max(e?.ceiling??-1/0,t??-1/0);return e&&t!==void 0&&n>e.min?(t-e.min)/(n-e.min):0}_route(e){let t=`${e}Control`,n=this._entity(t),s=ie(n),r=s?n?.state:this._value(e)??n?.state,o=r!==void 0&&!["unavailable","unknown"].includes(r),d=s??this._enabled(e==="input"?"enabledInputs":"enabledOutputs")??[],l=o&&!d.includes(r)?[...d,r]:d;return{role:t,control:n,shown:l,active:r,usable:s!==void 0}}_routes(e){let{role:t,control:n,shown:s,active:r,usable:o}=this._route(e);return s.map(d=>({label:this._format(t,d),icon:Mt(e,d),active:d===r,pending:d===r&&g(n),usable:o,choose:()=>{this._selectOption(t,d)}}))}_renderRouteList(e,t){let{role:n,control:s,shown:r,active:o,usable:d}=this._route(e);return this._renderList(e,t,r.map(l=>[l,this._format(n,l)]),o,d,g(s),l=>{this._selectOption(n,l)})}_renderRow(e,t){return u`<div class="line ${e}">
-            <span class="label" aria-hidden="true">${t}</span>
-            ${this._renderChoices("pills",t,this._routes(e))}
+        </button>`}_share(){let{range:e,shown:t}=this._volumeView(),n=this._drag?.top??Math.max(e?.ceiling??-1/0,t??-1/0);return e&&t!==void 0&&n>e.min?(t-e.min)/(n-e.min):0}_route(e){let t=`${e}Control`,n=this._entity(t),s=ie(n),r=s?n?.state:this._value(e)??n?.state,o=r!==void 0&&!["unavailable","unknown"].includes(r),d=s??this._enabled(e==="input"?"enabledInputs":"enabledOutputs")??[],l=o&&!d.includes(r)?[...d,r]:d;return{role:t,control:n,shown:l,active:r,usable:s!==void 0}}_routes(e){let{role:t,control:n,shown:s,active:r,usable:o}=this._route(e);return s.map(d=>({label:this._format(t,d),icon:Mt(e,d),active:d===r,pending:d===r&&g(n),usable:o,choose:()=>{this._selectOption(t,d)}}))}_renderRouteList(e,t){let{role:n,control:s,shown:r,active:o,usable:d}=this._route(e);return this._renderList(e,t,r.map(l=>[l,this._format(n,l)]),o,d,g(s),l=>{this._selectOption(n,l)})}_renderRows(){let e=(t,n)=>u`<div class="line ${t}">
+                <span class="label" aria-hidden="true">${n}</span>
+                ${this._renderChoices("pills",n,this._routes(t))}
+            </div>`;return u`<div class="lines">
+            ${e("input",a.input)} ${e("output",a.output)}
         </div>`}_optionChoices(e){let t=this._entity(e);return(ie(t)??[]).map(n=>({label:this._format(e,n),active:n===t?.state,pending:n===t?.state&&g(t),usable:!0,choose:()=>{this._selectOption(e,n)}}))}_renderChoices(e,t,n,s=""){let r=n.length>4?Math.ceil(n.length/2):n.length||1;return u`<div
             class="${e} ${s} ${r>3?"tight":""}"
             style="--columns: ${r}"
@@ -1156,7 +1165,7 @@ var ce=globalThis,ue=ce.ShadowRoot&&(ce.ShadyCSS===void 0||ce.ShadyCSS.nativeSha
             <div class="volume" role="group" aria-label=${a.volume}>
                 ${this._renderMuteButton()} ${this._renderBar()}
             </div>
-            ${this._renderRow("input",a.input)} ${this._renderRow("output",a.output)}`}};var Gt=120,re=92,ae=135,oe=270,zt=46,z=class extends ${_turn;disconnectedCallback(){super.disconnectedCallback(),this._endTurn()}updated(e){super.updated(e),this._turn&&!this._drag&&this._endTurn()}_renderDial(){let{range:e,shown:t,level:n,muted:s,pending:r,mute:o}=this._volumeView(),d=e&&(this._drag?.top??Math.max(e.ceiling,t??e.min)),l=this._share(),[p,h]=le(ae+l*oe,re),f=r||g(o),_=A`
+            ${this._renderRows()}`}};var Gt=120,re=92,ae=135,oe=270,zt=46,z=class extends ${_turn;disconnectedCallback(){super.disconnectedCallback(),this._endTurn()}updated(e){super.updated(e),this._turn&&!this._drag&&this._endTurn()}_renderDial(){let{range:e,shown:t,level:n,muted:s,pending:r,mute:o}=this._volumeView(),d=e&&(this._drag?.top??Math.max(e.ceiling,t??e.min)),l=this._share(),[p,h]=le(ae+l*oe,re),f=r||g(o),_=A`
             ${Array.from({length:zt},(T,j)=>{let I=j/(zt-1),[v,K]=le(ae+I*oe,108),[de,Zt]=le(ae+I*oe,j%5?112:116),Yt=e!==void 0&&I<=l;return A`<line class=${Yt?"tick lit":"tick"}
                     x1=${v} y1=${K} x2=${de} y2=${Zt}></line>`})}
             <path class="arc" d=${Ft}></path>
@@ -1293,7 +1302,7 @@ var ce=globalThis,ue=ce.ShadowRoot&&(ce.ShadyCSS===void 0||ce.ShadyCSS.nativeSha
             <div class="pad" role="group" aria-label=${a.volume}>
                 ${this._renderLevel()} ${this._renderSteps()}
             </div>
-            ${this._renderRow("input",a.input)} ${this._renderRow("output",a.output)}
+            ${this._renderRows()}
             ${this._renderActions()}`}};var nt=class extends ${getCardSize(){return 5}getGridOptions(){return{columns:12,min_columns:9}}renderContent(e){return u`${this._renderHeader(e)}
             <div class="volume" role="group" aria-label=${a.volume}>${this._renderBar()}</div>
             ${this._renderSteps()}

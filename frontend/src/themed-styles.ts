@@ -32,7 +32,6 @@ export const themedStyles = css`
 
     .header,
     .volume,
-    .line,
     .display {
         display: flex;
         align-items: center;
@@ -258,13 +257,17 @@ export const themedStyles = css`
         color: var(--on-accent);
     }
 
-    .line .label {
-        flex: none;
-        width: 42px;
+    /* The column of the titles is as wide as the longest one, so that the buttons are aligned. */
+    .lines {
+        display: grid;
+        grid-template-columns: minmax(42px, auto) minmax(0, 1fr);
+        align-items: baseline;
+        gap: inherit;
+        column-gap: 12px;
     }
 
     .line {
-        align-items: baseline;
+        display: contents;
     }
 
     .segments {
@@ -991,6 +994,10 @@ export const themedStyles = css`
 
     @container (max-width: 300px) {
         .panels.three {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .lines {
             grid-template-columns: minmax(0, 1fr);
         }
 

@@ -8,6 +8,8 @@ import { openCard, watch } from "./helpers";
 const FILES: Record<string, object> = {
     fi: { input: "Tulo (testi)", output: "Lähtö (testi)" },
     ar: { input: "اختبار الإدخال", output: "اختبار الإخراج" },
+    // Longer than the column of these labels in English, and one longer than the other.
+    ka: { input: "Test of an input", output: "Test of an output" },
 };
 
 /** Change the language of the user, as the profile page does. */
@@ -23,6 +25,33 @@ async function changeLanguage(page: Page, language: string): Promise<void> {
         });
     }, language);
 }
+
+test("keeps the buttons clear of long labels", async ({ page }) => {
+    await page.route("**/topping_ble/translations/ka.json*", (route) =>
+        route.fulfill({ json: FILES.ka }),
+    );
+    const card = await openCard(page, "topping-ble-compact-card");
+    const edges = (route: string) =>
+        card.locator(`.line.${route}`).evaluate((line) => {
+            const text = document.createRange();
+            text.selectNodeContents(line.querySelector(".label") as Element);
+            return {
+                label: text.getBoundingClientRect().right,
+                buttons: line.querySelector("button")?.getBoundingClientRect().left ?? 0,
+            };
+        });
+    try {
+        await changeLanguage(page, "ka");
+        await page.reload();
+        await expect(card.locator(".line.output .label")).toHaveText("Test of an output");
+        const [input, output] = [await edges("input"), await edges("output")];
+        expect(input.label).toBeLessThan(input.buttons);
+        expect(output.label).toBeLessThan(output.buttons);
+        expect(input.buttons).toBeCloseTo(output.buttons, 0);
+    } finally {
+        await changeLanguage(page, "en");
+    }
+});
 
 test("follows the language of the user, also from right to left", async ({ page }) => {
     const seen = watch(page);

@@ -22,7 +22,7 @@ export class ToppingBleRemoteCard extends ThemedCard {
             <div class="pad" role="group" aria-label=${text.volume}>
                 ${this._renderLevel()} ${this._renderSteps()}
             </div>
-            ${this._renderRow("input", text.input)} ${this._renderRow("output", text.output)}
+            ${this._renderRows()}
             ${this._renderActions()}`;
     }
 }
