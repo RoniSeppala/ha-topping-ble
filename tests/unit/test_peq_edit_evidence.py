@@ -102,6 +102,24 @@ def test_an_added_profile_makes_the_list_of_names_longer() -> None:
     assert names[:7] == [f"Profile {number}" for number in range(1, 8)]
 
 
+def test_deleting_a_profile_moves_the_later_ones_up() -> None:
+    middle, last = EVIDENCE["deleted"]
+    for record in (middle, last):
+        request, reply = decode_frame(record["request"]), decode_frame(record["reply"])
+        assert (request["cmd"], request["data"]) == (338, {"index": 7})
+        assert (reply["cmd"], reply["data"], reply["errcode"]) == (338, {}, 0)
+        before, after = record["before"]["names"], record["after"]["names"]
+        assert after == before[:7] + before[8:]
+    # The active profile was EQ9 and is now EQ8. The event counts from 1.
+    assert middle["before"]["names"][7:] == ["TestB", "TestC"]
+    assert (middle["before"]["index"], middle["after"]["index"]) == (8, 7)
+    events = [decode_frame(event) for event in middle["events"]]
+    assert {(event["cmd"], event["data"]["peq_index"]) for event in events} == {
+        (330, 8)
+    }
+    assert len(last["after"]["names"]) == 7
+
+
 @pytest.mark.parametrize(
     ("signal", "expected", "loudest", "linear"),
     [

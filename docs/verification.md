@@ -29,10 +29,11 @@ The safety-relevant column is the physical Home Assistant test. It includes test
 | Dashboard card of v0.6.1 | Not applicable | Done, in a real browser | Done in persistent mode (ESPHome proxy, v0.6.1) | [Results](#esphome-proxy-session-v061) |
 | Compact, medium and expanded cards | Not applicable | Done, in a real browser | Done in persistent mode (ESPHome proxy, v0.7.0) | [Results](#v070-acceptance-sessions) |
 | Queue of changes, and volume without a status read before it | Not applicable | Done | Done (bridge, v0.7.0, both modes) | [Results](#v070-acceptance-sessions) |
-| Bluetooth adapter connected directly | Not applicable | Done | Done with one adapter in WSL (v0.8.0 candidate, both modes). It had failed in v0.7.0 | [Results](#local-adapter-session-v080) |
+| Bluetooth adapter connected directly | Not applicable | Done | Done with one adapter in WSL (v0.8.0 candidate, both modes) and another one in native Linux (v0.9.0, both modes). It had failed in v0.7.0 | [v0.8.0](#local-adapter-session-v080), [v0.9.0](#native-linux-session-v090) |
+| Dial and remote cards, buttons A, B, C1 and C2 on the cards, names of PEQ profiles, and texts in other languages | Not applicable | Done, in real browsers | Done in a test installation (v0.9.0, local adapter). Names are shown only with exactly seven profiles | [Results](#native-linux-session-v090) |
 | Sensors and action for the enabled choices | Not applicable | Done | Done (bridge, v0.7.0, both modes; names compared with the menus of the device) | [Results](#v070-acceptance-sessions) |
 
-"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter was tested in [v0.7.0](#native-adapter-session-v070) and [v0.8.0](#local-adapter-session-v080).
+"Bridge" means a real Home Assistant Core connected to the DX5 II through a private test bridge to a Windows Bluetooth adapter. It does not verify the Home Assistant local-adapter or ESPHome proxy route. "ESPHome proxy" means the maintainer's own Home Assistant with a proxy as its only Bluetooth adapter. A local adapter was tested in [v0.7.0](#native-adapter-session-v070), [v0.8.0](#local-adapter-session-v080) and [v0.9.0](#native-linux-session-v090).
 
 ## Simulated and direct tests
 
@@ -275,7 +276,7 @@ On 23 December 2026, from 19:18 to 20:08, the maintainer supervised a test witho
 
 The maintainer confirmed that the display followed the changes and that nothing unexpected happened. At the end all status values were the same as at the start. The causes are described under [local adapters and BlueZ](bluetooth.md#local-adapters-and-bluez).
 
-Between the two columns the device was turned off and on. It then answered neither the changed BlueZ nor the maintainer's own Home Assistant with its ESPHome proxy, until the TOPPING app had connected once. That is not related to the adapter, and is followed up in [#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158).
+Between the two columns the device was turned off and on. It then answered neither the changed BlueZ nor the maintainer's own Home Assistant with its ESPHome proxy, until the TOPPING app had connected once. That is not related to the adapter, and was [explained later](control-protocol.md#authentication-after-a-power-cut-pr-226) for [#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158).
 
 #### Repeated test with the unchanged BlueZ
 
@@ -310,3 +311,26 @@ A script compared the full status after each change with the expected one, and a
 Two earlier runs on the same day led to this version. A read-only script proved the method first: it held a connection for 78 seconds. The first run in Home Assistant then used BlueZ by mistake, because the integration asked too early whether the adapter could see the device. A regression test covers that.
 
 **Limits:** one adapter, inside WSL, with firmware V2.63. Not tested: Home Assistant OS, a Raspberry Pi or another adapter, a local adapter together with a proxy, several Bluetooth devices at once, and sessions longer than 15 minutes.
+
+### Native Linux session (v0.9.0)
+
+On 24 December 2026, in the evening, the maintainer supervised a test of v0.9.0 ([#222](https://github.com/RoniSeppala/ha-topping-ble/issues/222)) in a test Home Assistant that existed only for this session. It ran in the Home Assistant 2026.12.2 container on Fedora 45 with BlueZ 5.88 and an Intel AX211 adapter, with the permissions `NET_ADMIN` and `NET_RAW`. Only power and USB were connected to the DX5 II (firmware V2.63). It was at −90 dB, USB and HPA BAL, and the limits were −82 dB. The cards ran in a real browser.
+
+| Area | Result |
+| --- | --- |
+| Setup with v0.8.0, then update to v0.9.0 | Pass. Setup took 13.5 s. The update kept all entities and options |
+| Automation with an option value of v0.9.0 | Pass. The same automation with the old value changed nothing |
+| Volume, mute, and refusal of a volume above the limit | Pass in persistent and fresh mode |
+| Buttons A and B on the remote card, set to mute | Pass. The card showed the change after about 5.3 s |
+| Scenes C1 and C2 while not muted | Refused with a message, as intended |
+| Options, cards and an error message in English, Finnish and Arabic | Pass, with decimal commas in Finnish, and from right to left in Arabic |
+| Knob turned down while the dial was held, and while a slider was held | Pass. Both followed the device, and nothing was sent when they were released |
+| 15 minutes in persistent mode | Pass, one connection throughout |
+| Names of the PEQ profiles | Pass with seven profiles: the names were in the order EQ1 to EQ7. **Fail** with eight: no names were shown |
+| PEQ slot EQ8 chosen on the device | **Fail**: the filters of EQ8 were read, but **PEQ slot** was unknown |
+
+The two failures change no setting, and are to be fixed for v0.10.0 ([#223](https://github.com/RoniSeppala/ha-topping-ble/issues/223)). The maintainer compared the display with Home Assistant during the test, and nothing unexpected happened. At the end the status and the filters of EQ1 to EQ7 were the same as in a backup from the start.
+
+The same session recorded the [PEQ edits](control-protocol.md#peq-edits-pr-226), the [live meter stream](protocol.md#live-meter-stream) and the [authentication after a power cut](control-protocol.md#authentication-after-a-power-cut-pr-226) without Home Assistant, over a direct connection and an ESPHome proxy.
+
+**Limits:** one adapter, one computer, and a test installation. Not tested: Home Assistant with the ESPHome proxy, a new name in Home Assistant after a profile was renamed, the messages under **Repairs**, and the recovery from an internal error.

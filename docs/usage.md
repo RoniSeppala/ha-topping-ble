@@ -427,13 +427,13 @@ The device appears to accept one control connection at a time, so the TOPPING ap
 
 ### After the DAC was without power
 
-In our tests, the DX5 II accepted connections after it had been turned off completely and on again, but it did not answer Home Assistant until the TOPPING app had connected to it once. After that, Home Assistant worked normally. If the DAC does not answer three times, a message appears under **Settings > System > Repairs**. It disappears when the DAC answers.
+After the DX5 II was without power, even for 10 seconds, it accepts connections but does not answer Home Assistant until the TOPPING app has connected to it once. After that, Home Assistant works normally until the next power cut. This happens for example after a power failure, or if you turn the DAC off with a switchable socket. Standby does not cause it, so use standby instead where you can. Your settings and PEQ profiles are kept. If the DAC does not answer three times, a message appears under **Settings > System > Repairs**. It disappears when the DAC answers.
 
 1. Turn the DAC on and connect to it with the TOPPING app. If the app cannot connect, turn off **Monitoring enabled** in the options until you are done.
 2. Close the app, so that it releases the connection.
 3. Try the setup again. If the integration is already set up, it reconnects by itself within about 5 minutes. To reconnect sooner, reload the entry.
 
-Standby did not cause this in our tests. Whether a short power cut does is not known. The reason is not fully understood ([#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158)).
+As far as we know, the DAC waits until the app has identified itself once after each start. The integration cannot do that ([#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158), [details](control-protocol.md#authentication-after-a-power-cut-pr-226)). It makes no difference whether you use a Bluetooth adapter or an ESPHome proxy.
 
 ### Diagnostics download
 

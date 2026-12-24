@@ -192,7 +192,7 @@ Your entity IDs can differ. Nothing happens if a control is unavailable, for exa
 - Only the DX5 II is supported so far, and control is available only with the tested firmware, V2.63.
 - A Bluetooth adapter connected directly to Home Assistant is new and was tested with only one adapter. A Home Assistant update could stop it from working. [Details](docs/usage.md#direct-bluetooth-adapter).
 - Some features were tested only in a test installation or a simulation. [This list](docs/untested.md) names them.
-- After the DAC was without power, it may not answer Home Assistant until the TOPPING app has connected to it once.
+- After the DAC was without power, it does not answer Home Assistant until the TOPPING app has connected to it once. Standby is not affected.
 - Volume cannot be changed while the device is muted, because the device would unmute itself.
 - The device does not tell whether PEQ is on when Home Assistant connects. The PEQ switch is unknown until it changes, and always in fresh connection mode.
 - PEQ filters are shown, but cannot be edited. Scenes can be recalled, but not saved. Use the TOPPING app or the device for that.
