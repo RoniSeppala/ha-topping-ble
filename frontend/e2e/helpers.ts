@@ -107,7 +107,7 @@ export const SETTINGS: typeof AWAKE = {
     "select.usb_mode_control": ["UAC 2.0", { options: ["UAC 1.0", "UAC 2.0"] }],
     "select.audio_bt_enable_control": ["on", { options: ["off", "on", "bluetooth_input_only"] }],
     "switch.aptx_enable_control": ["on"],
-    "select.spdif_select_control": ["OPT", { options: ["OPT", "COAX"] }],
+    "select.spdif_select_control": ["1", { options: ["1", "2"] }],
     "number.balance_control": ["-1.5", { min: -9.5, max: 9.5, step: 0.5, unit_of_measurement: "dB" }],
     "select.step_control": ["0.5 dB", { options: ["0.5 dB", "1 dB"] }],
     "select.polarity_control": ["normal", { options: ["normal", "inverted"] }],
@@ -119,7 +119,7 @@ export const SETTINGS: typeof AWAKE = {
         "completely_off",
         { options: ["show_input_only", "completely_off"] },
     ],
-    "select.vu_meter_level_control": ["4 dBu", { options: ["4 dBu", "10 dBu"] }],
+    "select.vu_meter_level_control": ["+4dBu", { options: ["+4dBu", "+10dBu"] }],
     "select.vu_display_mode_control": [
         "normal_page",
         { options: ["all_on", "normal_page", "fft_page", "all_off"] },

@@ -16,6 +16,7 @@ import {
     entityId,
     find,
     has,
+    holdCalls,
     mount,
     settle,
     textOf,
@@ -247,7 +248,7 @@ describe("the settings card", () => {
         const card = await open(hass);
         await choose(card, "usbModeControl", "UAC 1.0");
         await settle(card);
-        expect(textOf(card, ".editor-status")).toBe("Invented refusal");
+        expect(textOf(card, ".editor-status")).toMatch(/: Invented refusal$/);
         expect(find<HTMLSelectElement>(card, "#usbModeControl").value).toBe("UAC 2.0");
         hass.callService.mockResolvedValue(undefined);
         await choose(card, "usbModeControl", "UAC 1.0");
@@ -260,6 +261,107 @@ describe("the settings card", () => {
         find(card, "#tab-output").click();
         await card.updateComplete;
         expect(textOf(card, ".editor-status")).toBe("");
+    });
+
+    it("sends a balance that is taken back while another one is on its way", async () => {
+        const hass = createSettingsHass();
+        const pending = holdCalls(hass);
+        const card = await open(hass, { tab: "output" });
+        await choose(card, "balanceControl", "9.5");
+        await choose(card, "balanceControl", "-1.5");
+        expect(calls(hass).map((call) => (call as unknown[])[2])).toEqual([
+            { value: 9.5 },
+            { value: -1.5 },
+        ]);
+        pending.forEach((call) => call.resolve());
+        await settle(card);
+        await choose(card, "balanceControl", "-1.5");
+        expect(calls(hass)).toHaveLength(2);
+    });
+
+    it("compares the balance as a number", async () => {
+        const hass = createSettingsHass({ "number.balance_control": { state: "-3.0" } });
+        const card = await open(hass, { tab: "output" });
+        const list = find<HTMLSelectElement>(card, "#balanceControl");
+        expect(list.value).toBe("-3");
+        await choose(card, "balanceControl", "-3");
+        expect(calls(hass)).toEqual([]);
+        await choose(card, "balanceControl", "0");
+        expect(calls(hass)).toHaveLength(1);
+    });
+
+    it("shows why the power button was refused", async () => {
+        const hass = createSettingsHass();
+        hass.callService.mockRejectedValue(new Error("Invented refusal"));
+        const card = await open(hass);
+        find(card, ".powerControl").click();
+        await settle(card);
+        expect(textOf(card, ".editor-status")).toContain("Invented refusal");
+    });
+
+    it("shows a late refusal only in the tab of its setting", async () => {
+        const hass = createSettingsHass();
+        const pending = holdCalls(hass);
+        const card = await open(hass);
+        await choose(card, "usbModeControl", "UAC 1.0");
+        find(card, "#tab-output").click();
+        pending[0]?.reject(new Error("Late refusal"));
+        await settle(card);
+        expect(textOf(card, ".editor-status")).toBe("");
+        find(card, "#tab-input").click();
+        await card.updateComplete;
+        expect(textOf(card, ".editor-status")).toContain("Late refusal");
+        // A change elsewhere makes it outdated.
+        await update(card, { "select.usb_mode_control": { state: "UAC 1.0" } });
+        expect(textOf(card, ".editor-status")).toBe("");
+    });
+
+    it("does not lose a refusal when the entity stops showing the refused value", async () => {
+        const hass = createSettingsHass();
+        const pending = holdCalls(hass);
+        const card = await open(hass);
+        await choose(card, "usbModeControl", "UAC 1.0");
+        const attributes = (pending: boolean) => ({ pending });
+        await update(card, {
+            "select.usb_mode_control": { state: "UAC 1.0", attributes: attributes(true) },
+        });
+        pending[0]?.reject(new Error("Not confirmed"));
+        await settle(card);
+        await update(card, {
+            "select.usb_mode_control": { state: "UAC 2.0", attributes: attributes(false) },
+        });
+        expect(textOf(card, ".editor-status")).toContain("Not confirmed");
+    });
+
+    it("does not show the refusal of another device", async () => {
+        const hass = createSettingsHass({}, {});
+        const pending = holdCalls(hass);
+        const card = await open(hass);
+        await choose(card, "usbModeControl", "UAC 1.0");
+        card.setConfig({ type: `custom:${TYPE}`, device_id: OTHER_DEVICE });
+        await card.updateComplete;
+        pending[0]?.reject(new Error("Late refusal"));
+        await settle(card);
+        expect(textOf(card, ".editor-status")).toBe("");
+    });
+
+    it("explains a missing setting also after a refusal", async () => {
+        const hass = createSettingsHass();
+        hass.callService.mockRejectedValue(new Error("Busy"));
+        const card = await open(hass);
+        await choose(card, "usbModeControl", "UAC 1.0");
+        await settle(card);
+        await update(card, unavailable("select.spdif_select_control"));
+        const parts = card.shadowRoot?.querySelectorAll(".editor-status p");
+        expect(parts).toHaveLength(2);
+    });
+
+    it("does not call a device unreachable whose settings are known", async () => {
+        const gone = { "sensor.control_state": null, "switch.power_control": null };
+        const card = await open(createSettingsHass(gone));
+        expect(textOf(card, ".notice")).toBe("");
+        const lost = await open(createSettingsHass({ ...STANDBY, ...gone }));
+        expect(textOf(lost, ".notice")).toContain("cannot be reached");
     });
 
     it("explains why nothing can be changed, and sends nothing", async () => {
@@ -394,6 +496,9 @@ describe("the settings card", () => {
         hass.localize = (key) =>
             key === "component.topping_ble.entity.select.usb_mode_control.name" ? "USB-tila" : "";
         const card = await open(hass);
+        expect(label()).toBe("My USB");
+        card.hass = { ...hass, config: { language: "en" }, entities: { ...hass.entities } };
+        await card.updateComplete;
         expect(label()).toBe("My USB");
         // The registry has the names in the language of the server.
         card.hass = { ...hass, config: { language: "fi" }, entities: { ...hass.entities } };

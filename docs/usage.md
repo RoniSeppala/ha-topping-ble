@@ -463,6 +463,7 @@ The settings card has the tabs Input, Output, Display and Advanced, similar to t
 - **Nothing is changed by opening a tab** or by moving through the card with the keyboard. A setting is sent once you choose a value. With the arrow keys, you can move between the tabs.
 - **If a change is refused,** the card shows the reason from the integration and the reported value. For example, some settings can [recall a louder level](#changes-that-can-recall-a-louder-level).
 - **Entities that you disabled** in Home Assistant are left out, and so is a tab without any settings.
+- **If you renamed an entity**, the card shows your name. Only if the language in your profile is another one than that of Home Assistant itself, it shows the translated original name.
 
 ### Choices on the device
 

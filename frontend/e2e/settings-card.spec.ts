@@ -67,7 +67,7 @@ test("shows the reported values with the names of Home Assistant", async ({ page
             "Input switching": "Auto Detect",
             "USB mode": "UAC 2.0",
             "Bluetooth audio": "On",
-            "S/PDIF input": "OPT",
+            "S/PDIF input": "1",
         },
         output: {
             "PCM filter": "F-3: Linear Phase Fast Roll-Off",
@@ -83,7 +83,7 @@ test("shows the reported values with the names of Home Assistant", async ({ page
             "Display brightness": "Medium",
             "Dim screen delay": "30 Seconds",
             "Dim screen style": "Completely Off",
-            "VU meter reference level": "4 dBu",
+            "VU meter reference level": "+4dBu",
             "VU meter display": "Normal page",
         },
         advanced: {
@@ -171,7 +171,7 @@ test("sends a choice, but nothing by moving through the card", async ({ page, br
             ["select_option", expect.objectContaining({ option: "inverted" })],
             ["set_value", expect.objectContaining({ value: 0 })],
         ]);
-    await expect(card.locator(".editor-status")).toHaveText("Invented refusal");
+    await expect(card.locator(".editor-status")).toContainText("Invented refusal");
     await expect(card.locator("#polarityControl")).toHaveValue("normal");
     await expect(card.locator("#balanceControl")).toHaveValue("-1.5");
 });

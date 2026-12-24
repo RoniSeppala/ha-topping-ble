@@ -745,7 +745,9 @@ export abstract class ThemedCard extends BaseCard {
                 { entity_id: id },
             );
         } catch (error) {
-            this._onRefusal(error);
+            if (this._ids[group] === id) {
+                this._onRefusal(error, group);
+            }
         }
         if (wanted[group] === list) {
             delete wanted[group];

@@ -5,7 +5,6 @@ import { repeat } from "lit/directives/repeat.js";
 
 import { switchEntity } from "./base-card";
 import { type EntityRole, isPending, translationKey, withValue } from "./entities";
-import { describeNotice } from "./notice";
 import { messageOf } from "./peq-editor";
 import { type EnabledRole, THEMED_ROLES, ThemedCard, names, renderSwitch } from "./themed-card";
 import { formatDb, text } from "./text";
@@ -61,6 +60,14 @@ const TABS: Record<Tab, readonly EntityRole[]> = {
     ],
 };
 const NAMES = Object.keys(TABS) as Tab[];
+/** Why a change was refused, until its setting changes. */
+interface Refusal {
+    role: EntityRole;
+    message: string;
+    /** The reported value afterwards. */
+    state?: string;
+}
+
 /** More values than any number of the device has. */
 const MOST_VALUES = 200;
 
@@ -84,8 +91,7 @@ export class ToppingBleSettingsCard extends ThemedCard {
 
     /** The tab that the user opened. */
     private _tab: Tab | undefined;
-    /** Why the last change was refused. */
-    private _refusal: string | undefined;
+    private _refusal: Refusal | undefined;
 
     protected override checkConfig(config: CardConfig): void {
         if (config["tab"] !== undefined && !isTab(config["tab"])) {
@@ -114,9 +120,9 @@ export class ToppingBleSettingsCard extends ThemedCard {
         this._refusal = undefined;
     }
 
-    protected override _onRefusal(error: unknown): void {
+    protected override _onRefusal(error: unknown, role: EntityRole): void {
         // Home Assistant shows it too, but only for a moment.
-        this._refusal = messageOf(error) ?? text.peqEditor.failed;
+        this._refusal = { role, message: messageOf(error) ?? text.peqEditor.failed };
         this.requestUpdate();
     }
 
@@ -155,10 +161,38 @@ export class ToppingBleSettingsCard extends ThemedCard {
                   </div>`}`;
     }
 
+    protected override _notice(): string | undefined {
+        const notice = super._notice();
+        // This card has no volume and mute, but its own settings show a connection just as well.
+        const isReachable = NAMES.some((tab) =>
+            TABS[tab].some((role) => !isEnabledRole(role) && withValue(this._setting(role))),
+        );
+        return notice === text.notice.unreachable && isReachable ? undefined : notice;
+    }
+
+    /** The message of the last refusal, in the tab of its setting and until that changes. */
+    private _refusalIn(tab: Tab): string | undefined {
+        const refusal = this._refusal;
+        // The power button is in no tab.
+        const home = refusal && NAMES.find((name) => TABS[name].includes(refusal.role));
+        if (!refusal || (home ?? tab) !== tab) {
+            return undefined;
+        }
+        const entity = withValue(this._setting(refusal.role));
+        if (entity && !isPending(entity)) {
+            // Until now, the entity could still show the refused value.
+            refusal.state ??= entity.state;
+            if (refusal.state !== entity.state) {
+                this._refusal = undefined;
+                return undefined;
+            }
+        }
+        return `${this._nameOf(refusal.role)}: ${refusal.message}`;
+    }
+
     /** Only show another tab. Nothing is sent. */
     private _openTab(tab: Tab): void {
         this._tab = tab;
-        this._refusal = undefined;
         this.requestUpdate();
     }
 
@@ -186,10 +220,10 @@ export class ToppingBleSettingsCard extends ThemedCard {
         const isBlocked = roles.some((role) => !withValue(this._setting(role)));
         // The card explains everything else below the tabs.
         const reason =
-            this._isLive() && isBlocked && !describeNotice((role) => this._entity(role))
+            this._isLive() && isBlocked && !this._notice()
                 ? text.notice.unavailable
                 : undefined;
-        const shown = this._refusal ?? reason;
+        const shown = [this._refusalIn(tab), reason].filter((item) => item !== undefined);
         // An own element for each setting, so that no list becomes one for another setting.
         return html`${repeat(
                 roles,
@@ -200,7 +234,7 @@ export class ToppingBleSettingsCard extends ThemedCard {
                         : this._renderSetting(role),
             )}
             <div class="editor-status" role="status" aria-live="polite">
-                ${shown ? html`<p>${shown}</p>` : nothing}
+                ${shown.map((item) => html`<p>${item}</p>`)}
             </div>`;
     }
 
@@ -215,7 +249,7 @@ export class ToppingBleSettingsCard extends ThemedCard {
         const own = hass?.entities[this._ids[role] ?? ""]?.name ?? undefined;
         // The name in the registry has the language of the server, but also includes a new
         // name from the user. In another language, the translation is the better one.
-        const isOwnLanguage = hass?.locale?.language === hass?.config?.language;
+        const isOwnLanguage = english(hass?.locale?.language) === english(hass?.config?.language);
         const translated = hass?.localize?.(translationKey(role)) || undefined;
         return (isOwnLanguage ? (own ?? translated) : (translated ?? own)) ?? role;
     }
@@ -257,7 +291,11 @@ export class ToppingBleSettingsCard extends ThemedCard {
             value,
             value !== undefined && options !== undefined,
             isPending(entity),
-            (option) => void this._selectOption(role, option),
+            (option) => {
+                if (this._setting(role)) {
+                    void this._selectOption(role, option);
+                }
+            },
         );
     }
 
@@ -284,13 +322,21 @@ export class ToppingBleSettingsCard extends ThemedCard {
             entity !== undefined && values.length > 0,
             isPending(entity),
             (option) => {
-                const value = Number(option);
-                if (this._setting("balanceControl") === entity && value !== present) {
-                    void this._call("balanceControl", "set_value", { value });
+                // Also the present value, if another one is on its way.
+                const now = withValue(this._setting("balanceControl"));
+                // Home Assistant can write the same number as -3.0.
+                if (now && this._isNew("balanceControl", option, String(Number(now.state)))) {
+                    const value = Number(option);
+                    void this._sendValue("balanceControl", option, "set_value", { value });
                 }
             },
         );
     }
+}
+
+/** British and American English are one language for the names of a server. */
+function english(language: string | undefined): string | undefined {
+    return language === "en-GB" ? "en" : language;
 }
 
 function isEnabledRole(role: EntityRole): role is EnabledRole {
