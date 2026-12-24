@@ -1,0 +1,105 @@
+{
+    "unknown": "Ukjent",
+    "unconfirmed": "Ventar på stadfesting",
+    "power": "Straum",
+    "powerOff": "Kvilemodus",
+    "volume": "Volum",
+    "volumeUp": "Skru opp volumet",
+    "volumeDown": "Skru ned volumet",
+    "mute": "Lydlaus",
+    "muted": "På lydlaus",
+    "muteUnknown": "Lydlaus: ukjent",
+    "input": "Inngang",
+    "output": "Utgang",
+    "card": {
+        "name": "TOPPING BLE",
+        "description": "Styrer ein TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING BLE kompakt",
+        "description": "Av/på, volum, inngang og utgang på liten plass."
+    },
+    "mediumCard": {
+        "name": "TOPPING BLE middels",
+        "description": "Legg til PEQ med kurve, høg forsterking og crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING BLE utvida",
+        "description": "Eit komplett kontrollpanel med volumhjul og innstillingar for lyd og skjerm."
+    },
+    "dialCard": {
+        "name": "TOPPING BLE hjul",
+        "description": "Eit stort volumhjul med av/på og lydlaus."
+    },
+    "remoteCard": {
+        "name": "TOPPING BLE fjernkontroll",
+        "description": "Fungerer som ein fjernkontroll, med knappane A, B, C1 og C2."
+    },
+    "offline": "Ikkje tilkopla",
+    "unavailable": "Utilgjengeleg",
+    "tuning": "Lydtilpassing",
+    "sound": "Lyd og DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ-profil",
+    "preset": "Førehandsinnstilling",
+    "on": "På",
+    "off": "Av",
+    "curve": "Berekna PEQ-kurve",
+    "curveOf": "Berekna PEQ-kurve, mellom {lowest} og {highest}",
+    "left": "Venstre",
+    "right": "Høgre",
+    "gain": "Forsterking",
+    "highGain": "Høg forsterking",
+    "crossfeed": "Crossfeed",
+    "filter": "PCM-filter",
+    "display": "Skjerm",
+    "theme": "Tema: {name}",
+    "brightness": "Lysstyrke på skjermen",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Namn på PEQ-plassane",
+    "actions": {
+        "title": "Knappane på fjernkontrollen",
+        "scene": "Scene",
+        "hint": "Ei scene tek om lag fem sekund. Eit trykk kan bli avvist, fordi det kan gjenopprette eit høgare lydnivå.",
+        "pressing": "Ventar på at eininga skal utføre funksjonen til knappen.",
+        "recalling": "Eininga gjenopprettar scena. Det tek fem sekund eller lenger. Fram til då verkar berre lydlaus.",
+        "dacMode": "Desse knappane kan ikkje brukast medan modusen for linjeutgangen er DAC.",
+        "unknownFunction": "Ein knapp kan ikkje brukast så lenge funksjonen er ukjend."
+    },
+    "choices": "Val på eininga",
+    "choicesHint": "Berre dei markerte vala er tilgjengelege på dette kortet og med dreieknappen og fjernkontrollen.",
+    "choiceInUse": "Dette valet er i bruk, så det kan ikkje slåast av",
+    "choiceGroups": {
+        "enabledInputs": "Inngangar",
+        "enabledOutputs": "Utgangar",
+        "enabledPeqSlots": "PEQ-plassar",
+        "enabledFilters": "PCM-filter",
+        "enabledCrossfeed": "Førehandsinnstillingar for crossfeed"
+    },
+    "form": {
+        "device_id": "Eining",
+        "name": "Namn"
+    },
+    "hint": {
+        "noDevice": "Vel ei TOPPING-eining i innstillingane for dette kortet.",
+        "notFound": "Den valde eininga vart ikkje funnen, eller ho har ingen TOPPING BLE-entitetar."
+    },
+    "notice": {
+        "disconnected": "Det er inga tilkopling til Home Assistant. Verdiane kan vere utdaterte.",
+        "unreachable": "Overvaking er slått av, eller det er ikkje mogleg å nå eininga.",
+        "muted": "Volumet kan ikkje endrast medan eininga er på lydlaus.",
+        "fixedVolume": "Volumet er fast, fordi modusen for linjeutgangen er DAC.",
+        "noLimit": "Før du stiller inn eit maksimum for volumet i innstillingane for TOPPING BLE, kan du berre skru volumet ned.",
+        "unavailable": "Nokre kontrollar er ikkje tilgjengelege akkurat no.",
+        "unknownState": "Eininga kan ikkje styrast akkurat no."
+    },
+    "controlState": {
+        "disabled": "Slå på «Styring av eininga» i innstillingane for TOPPING BLE for å styre eininga.",
+        "no_connection": "Det er inga tilkopling til eininga.",
+        "confirming": "Ventar på at eininga skal stadfeste ei endring.",
+        "standby": "Eininga er i kvilemodus. Slå henne på for å bruke dei andre kontrollane.",
+        "unsupported_firmware": "Styring er ikkje testa med fastvara på denne eininga, så styringa blir verande slått av.",
+        "unsupported_setting": "Styring er ikkje støtta med dei noverande innstillingane på eininga."
+    },
+    "unsupportedSetting": "Styring er ikkje støtta med dei noverande innstillingane på eininga: {detail}"
+}

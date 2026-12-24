@@ -1,0 +1,105 @@
+{
+    "unknown": "Nežinoma",
+    "unconfirmed": "Laukiama patvirtinimo",
+    "power": "Maitinimas",
+    "powerOff": "Budėjimo režimas",
+    "volume": "Garsumas",
+    "volumeUp": "Padidinti garsumą",
+    "volumeDown": "Sumažinti garsumą",
+    "mute": "Nutildyti",
+    "muted": "Nutildyta",
+    "muteUnknown": "Nutildymas: nežinoma",
+    "input": "Įvestis",
+    "output": "Išvestis",
+    "card": {
+        "name": "TOPPING BLE",
+        "description": "Valdo TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING BLE kompaktiška",
+        "description": "Maitinimas, garsumas, įvestis ir išvestis mažoje vietoje."
+    },
+    "mediumCard": {
+        "name": "TOPPING BLE vidutinė",
+        "description": "Papildomai rodo PEQ su kreive, didelį stiprinimą ir crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING BLE išplėstinė",
+        "description": "Visas valdymo skydelis su garsumo reguliatoriumi, garso ir ekrano nustatymais."
+    },
+    "dialCard": {
+        "name": "TOPPING BLE reguliatorius",
+        "description": "Didelis garsumo reguliatorius su maitinimo ir nutildymo mygtukais."
+    },
+    "remoteCard": {
+        "name": "TOPPING BLE pultas",
+        "description": "Veikia kaip nuotolinio valdymo pultas su mygtukais A, B, C1 ir C2."
+    },
+    "offline": "Neprijungta",
+    "unavailable": "Nepasiekiama",
+    "tuning": "Garso derinimas",
+    "sound": "Garsas ir DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ profilis",
+    "preset": "Išankstinis nustatymas",
+    "on": "Įjungta",
+    "off": "Išjungta",
+    "curve": "Apskaičiuota PEQ kreivė",
+    "curveOf": "Apskaičiuota PEQ kreivė, nuo {lowest} iki {highest}",
+    "left": "Kairė",
+    "right": "Dešinė",
+    "gain": "Stiprinimas",
+    "highGain": "Didelis stiprinimas",
+    "crossfeed": "Crossfeed",
+    "filter": "PCM filtras",
+    "display": "Ekranas",
+    "theme": "Tema: {name}",
+    "brightness": "Ekrano ryškumas",
+    "peqName": "{name} ({slot})",
+    "peqNames": "PEQ vietų pavadinimai",
+    "actions": {
+        "title": "Nuotolinio valdymo pulto mygtukai",
+        "scene": "Scena",
+        "hint": "Scenos atkūrimas trunka apie penkias sekundes. Paspaudimas gali būti atmestas, nes jis gali atkurti didesnį garso lygį.",
+        "pressing": "Laukiama, kol prietaisas įvykdys mygtuko funkciją.",
+        "recalling": "Prietaisas atkuria sceną. Tai trunka penkias sekundes arba ilgiau. Iki tol veikia tik nutildymas.",
+        "dacMode": "Šių mygtukų negalima naudoti, kol linijinės išvesties režimas yra DAC.",
+        "unknownFunction": "Mygtuko negalima naudoti, kol jo funkcija nežinoma."
+    },
+    "choices": "Pasirinkimai prietaise",
+    "choicesHint": "Tik pažymėti pasirinkimai siūlomi šioje kortelėje ir pasiekiami rankenėle bei nuotolinio valdymo pultu.",
+    "choiceInUse": "Šis pasirinkimas naudojamas, todėl jo negalima išjungti",
+    "choiceGroups": {
+        "enabledInputs": "Įvestys",
+        "enabledOutputs": "Išvestys",
+        "enabledPeqSlots": "PEQ vietos",
+        "enabledFilters": "PCM filtrai",
+        "enabledCrossfeed": "Crossfeed išankstiniai nustatymai"
+    },
+    "form": {
+        "device_id": "Prietaisas",
+        "name": "Pavadinimas"
+    },
+    "hint": {
+        "noDevice": "Šios kortelės nustatymuose pasirinkite TOPPING prietaisą.",
+        "notFound": "Pasirinktas prietaisas nerastas arba neturi TOPPING BLE subjektų."
+    },
+    "notice": {
+        "disconnected": "Nėra ryšio su Home Assistant. Reikšmės gali būti pasenusios.",
+        "unreachable": "Stebėjimas išjungtas arba prietaisas nepasiekiamas.",
+        "muted": "Garsumo negalima keisti, kol prietaisas nutildytas.",
+        "fixedVolume": "Garsumas fiksuotas, nes linijinės išvesties režimas yra DAC.",
+        "noLimit": "Garsumą galima tik mažinti, kol TOPPING BLE parinktyse nenustatysite maksimalaus garsumo.",
+        "unavailable": "Kai kurie valdikliai šiuo metu nepasiekiami.",
+        "unknownState": "Prietaiso šiuo metu valdyti negalima."
+    },
+    "controlState": {
+        "disabled": "Norėdami valdyti prietaisą, TOPPING BLE parinktyse įjunkite parinktį „Prietaiso valdymas“.",
+        "no_connection": "Nėra ryšio su prietaisu.",
+        "confirming": "Laukiama, kol prietaisas patvirtins pakeitimą.",
+        "standby": "Prietaisas veikia budėjimo režimu. Įjunkite jį, kad galėtumėte naudoti kitus valdiklius.",
+        "unsupported_firmware": "Valdymas neišbandytas su šio prietaiso programine įranga, todėl lieka išjungtas.",
+        "unsupported_setting": "Valdymas nepalaikomas su dabartiniais prietaiso nustatymais."
+    },
+    "unsupportedSetting": "Valdymas nepalaikomas su dabartiniais prietaiso nustatymais: {detail}"
+}

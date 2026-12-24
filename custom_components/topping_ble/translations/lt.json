@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Patvirtinkite TOPPING DX5 II",
+                "description": "Pridėti DX5 II, kurio Bluetooth adresas yra {address}? Pirmiausia uždarykite TOPPING programėlę. Home Assistant tik skaito prietaiso būseną, kol parinktyse neįjungsite prietaiso valdymo."
+            },
+            "user": {
+                "title": "Pasirinkite TOPPING DX5 II",
+                "description": "Pirmiausia uždarykite TOPPING programėlę. Home Assistant tik skaito prietaiso būseną, kol parinktyse neįjungsite prietaiso valdymo.",
+                "data": {
+                    "address": "Prietaisas"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Prietaisas jau tikrinamas. Šiek tiek palaukite ir bandykite dar kartą.",
+            "device_unavailable": "Prietaisas nepasiekiamas. Patikrinkite, ar jis įjungtas ir ar yra Bluetooth tarpinio serverio arba adapterio veikimo zonoje.",
+            "incompatible_device": "Šis prietaisas atsako ne taip kaip DX5 II arba Bluetooth ryšys nepalaiko jam reikalingų pranešimų. Išsamią informaciją rasite derinimo žurnale.",
+            "cannot_connect": "Nepavyko prisijungti arba ryšys nutrūko. Patikrinkite, ar prietaisas įjungtas ir yra veikimo zonoje, ar TOPPING programėlė uždaryta ir ar Bluetooth tarpinis serveris turi laisvą ryšį. Tada bandykite dar kartą.",
+            "response_timeout": "Prietaisas laiku neatsakė. Jei jis buvo atjungtas nuo elektros, vieną kartą prisijunkite prie jo TOPPING programėle. Tada uždarykite programėlę, patikrinkite, ar prietaisas yra veikimo zonoje, ir bandykite dar kartą.",
+            "unsupported_fragmentation": "Prietaisas atsiuntė atsakymą, kurio ši integracija nesupranta. Jei tai pasikartos, praneškite apie tai ir pridėkite derinimo žurnalą.",
+            "invalid_response": "Prietaisas atsiuntė netinkamą būseną. Bandykite dar kartą. Jei tai pasikartos, praneškite apie tai ir pridėkite derinimo žurnalą.",
+            "cleanup_failed": "Nepavyko uždaryti Bluetooth ryšio. Palaukite minutę ir bandykite dar kartą. Jei tai nepadeda, paleiskite Bluetooth tarpinį serverį iš naujo."
+        },
+        "abort": {
+            "no_adapters": "Nėra Bluetooth adapterio, galinčio užmegzti aktyvų ryšį.",
+            "no_devices": "DX5 II nerastas. Patikrinkite, ar jis įjungtas ir yra veikimo zonoje ir ar TOPPING programėlė uždaryta.",
+            "already_configured": "Šis prietaisas jau sukonfigūruotas.",
+            "incompatible_device": "Prietaisas nėra DX5 II.",
+            "no_connectable_path": "Joks veikimo zonoje esantis Bluetooth tarpinis serveris ar adapteris negali prisijungti prie šio prietaiso."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Nustatymai",
+                "description": "Garsumo ribos taikomos tik pakeitimams, atliekamiems iš Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "Stebėjimas įjungtas",
+                    "connection_mode": "Ryšio režimas",
+                    "polling_mode": "Apklausos intervalas",
+                    "control_enabled": "Prietaiso valdymas",
+                    "loud_changes": "Leisti pakeitimus, kurie gali atkurti didesnį garso lygį",
+                    "max_volume_hpa_se": "Maksimalus HPA SE garsumas (dB)",
+                    "max_volume_hpa_bal": "Maksimalus HPA BAL garsumas (dB)",
+                    "max_volume_lo_se": "Maksimalus LO SE garsumas (dB)",
+                    "max_volume_lo_bal": "Maksimalus LO BAL garsumas (dB)",
+                    "max_volume_hpa_se_high": "Maksimalus HPA SE garsumas, didelis stiprinimas (dB)",
+                    "max_volume_hpa_bal_high": "Maksimalus HPA BAL garsumas, didelis stiprinimas (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Scenos, garsumo atmintis, linijinės išvesties režimas ir įvesties ar išvesties keitimas, kai naudojama garsumo atmintis, gali atkurti garso lygį, gerokai didesnį už dabartinį, pavyzdžiui, -12,5 dB vietoj -90 dB. Laikantis ribų, prietaisas keitimo metu nutildomas ir lieka nutildytas, jei naujas lygis viršija jūsų nustatytą maksimalų garsumą. Be apsaugos naujas lygis pasigirsta iš karto."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Įveskite reikšmę nuo -99 iki 0 dB, 0,5 dB žingsniais."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Kaskart naujas ryšys",
+                "persistent": "Nuolatinis ryšys"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 sekundžių",
+                "30_seconds": "30 sekundžių",
+                "60_seconds": "60 sekundžių"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Tik kol prietaisas nutildytas",
+                "limits": "Bet kada, laikantis garsumo ribų",
+                "any": "Bet kada, be apsaugos"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Nustatyti įjungtus pasirinkimus",
+            "description": "Nustato, kurias įvestis, išvestis, PCM filtrus, PEQ vietas arba crossfeed išankstinius nustatymus siūlo DX5 II. Kaip taikinį nurodykite vieną iš jo įjungtų pasirinkimų jutiklių. Turi būti įjungtas prietaiso valdymas, o naudojamas pasirinkimas turi likti įjungtas.",
+            "fields": {
+                "choices": {
+                    "name": "Pasirinkimai",
+                    "description": "Visi pasirinkimai, kurie turi būti įjungti. Visi kiti nurodyto jutiklio pasirinkimai išjungiami. Naudokite tik to jutiklio pasirinkimus, išvardytus jo atribute choices."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Nutildymo valdymas"},
+            "power_control": {"name": "Maitinimo valdymas"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Nuotolinio valdymo pultas"},
+            "input_options_control": {"name": "Įjungta įvestis {choice}"},
+            "output_options_control": {"name": "Įjungta išvestis {choice}"},
+            "pcm_options_control": {"name": "Įjungtas PCM filtras {choice}"},
+            "peq_options_control": {"name": "Įjungta PEQ vieta {choice}"},
+            "crossfeed_options_control": {"name": "Įjungtas crossfeed išankstinis nustatymas {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Garsumo valdymas"},
+            "balance_control": {"name": "Balansas"}
+        },
+        "select": {
+            "input_control": {"name": "Įvesties valdymas"},
+            "output_control": {"name": "Išvesties valdymas"},
+            "brightness_type_control": {
+                "name": "Ekrano ryškumas",
+                "state": {
+                    "low": "Mažas",
+                    "medium": "Vidutinis",
+                    "high": "Didelis"
+                }
+            },
+            "filter_control": {
+                "name": "PCM filtras",
+                "state": {
+                    "f_1": "F-1: minimali fazė (numatytasis)",
+                    "f_2": "F-2: tiesinė fazė, greitas slopinimas, apodizing",
+                    "f_3": "F-3: tiesinė fazė, greitas slopinimas",
+                    "f_4": "F-4: tiesinė fazė, greitas slopinimas, mažas netolygumas",
+                    "f_5": "F-5: tiesinė fazė, lėtas slopinimas",
+                    "f_6": "F-6: minimali fazė, greitas slopinimas",
+                    "f_7": "F-7: minimali fazė, lėtas slopinimas",
+                    "f_8": "F-8: minimali fazė, lėtas slopinimas, maža dispersija"
+                }
+            },
+            "display_mode_control": {
+                "name": "Ekrano režimas",
+                "state": {
+                    "normal": "Normalus",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Ekrano tema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oranžinė",
+                    "peru": "Peru",
+                    "pea_green": "Žirnių žalia",
+                    "dark_khaki": "Tamsi chaki",
+                    "rosy_brown": "Rausvai ruda",
+                    "blue": "Mėlyna",
+                    "purple_magic": "Violetinė magija",
+                    "white": "Balta"
+                }
+            },
+            "polarity_control": {
+                "name": "Poliškumas",
+                "state": {
+                    "normal": "Normalus",
+                    "inverted": "Invertuotas"
+                }
+            },
+            "vu_meter_level_control": {"name": "VU matuoklio atskaitos lygis"},
+            "vu_display_mode_control": {
+                "name": "VU matuoklio rodymas",
+                "state": {
+                    "all_on": "Visi įjungti",
+                    "normal_page": "Įprastas puslapis",
+                    "fft_page": "FFT puslapis",
+                    "all_off": "Visi išjungti"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Ekrano pritemdymo delsa",
+                "state": {
+                    "never": "Niekada",
+                    "10_seconds": "10 sekundžių",
+                    "30_seconds": "30 sekundžių",
+                    "60_seconds": "60 sekundžių"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Ekrano pritemdymo būdas",
+                "state": {
+                    "show_input_only": "Rodyti tik įvestį",
+                    "completely_off": "Visiškai išjungtas"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Ausinių stiprinimas",
+                "state": {
+                    "low": "Mažas",
+                    "high": "Didelis"
+                }
+            },
+            "step_control": {"name": "Garsumo žingsnio valdymas"},
+            "peq_index_control": {"name": "PEQ vieta"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Išjungta",
+                    "c_presets": "C išankstiniai nustatymai",
+                    "s_presets": "S išankstiniai nustatymai"
+                }
+            },
+            "convolution_control": {
+                "name": "Crossfeed C išankstinis nustatymas",
+                "state": {
+                    "c1": "C1: mažas kambarys",
+                    "c2": "C2: studija"
+                }
+            },
+            "simple_control": {
+                "name": "Crossfeed S išankstinis nustatymas",
+                "state": {
+                    "s1": "S1: patobulintas",
+                    "s2": "S2: bs2b, numatytasis",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth garsas",
+                "state": {
+                    "off": "Išjungta",
+                    "on": "Įjungta",
+                    "bluetooth_input_only": "Tik Bluetooth įvestis"
+                }
+            },
+            "usb_mode_control": {"name": "USB režimas"},
+            "power_trigger_control": {
+                "name": "Maitinimo trigeris",
+                "state": {
+                    "signal": "Signalas",
+                    "12v": "12V",
+                    "off": "Išjungta"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Trigerio išvestis",
+                "state": {
+                    "follow_power": "Pagal maitinimą",
+                    "follow_line_out": "Pagal linijinę išvestį"
+                }
+            },
+            "language_control": {
+                "name": "Ekrano kalba",
+                "state": {
+                    "english": "Anglų",
+                    "simplified_chinese": "Supaprastinta kinų",
+                    "japanese": "Japonų",
+                    "traditional_chinese": "Tradicinė kinų"
+                }
+            },
+            "input_option_control": {
+                "name": "Įvesties perjungimas",
+                "state": {
+                    "auto_detect": "Automatinis aptikimas",
+                    "manual_selection": "Rankinis pasirinkimas"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF įvestis"},
+            "remote_mute_control": {
+                "name": "Nutildymas pultu",
+                "state": {
+                    "device_mute": "Prietaiso nutildymas",
+                    "input_based": "Pagal įvestį"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Rankenėlės paspaudimo funkcija",
+                "state": {
+                    "input_select": "Įvesties pasirinkimas",
+                    "output_select": "Išvesties pasirinkimas",
+                    "home": "Pagrindinis puslapis",
+                    "brightness": "Ryškumas",
+                    "dim_screen": "Ekrano pritemdymas",
+                    "mute": "Nutildymas",
+                    "peq": "PEQ",
+                    "power_trigger": "Maitinimo trigeris",
+                    "pcm_filter": "PCM filtras",
+                    "gain": "Stiprinimas",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Paleisti/pristabdyti",
+                    "previous_track": "Ankstesnis takelis"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Rankenėlės dvigubo paspaudimo funkcija",
+                "state": {
+                    "input_select": "Įvesties pasirinkimas",
+                    "output_select": "Išvesties pasirinkimas",
+                    "home": "Pagrindinis puslapis",
+                    "brightness": "Ryškumas",
+                    "dim_screen": "Ekrano pritemdymas",
+                    "mute": "Nutildymas",
+                    "peq": "PEQ",
+                    "power_trigger": "Maitinimo trigeris",
+                    "pcm_filter": "PCM filtras",
+                    "gain": "Stiprinimas",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Paleisti/pristabdyti",
+                    "previous_track": "Ankstesnis takelis"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Pulto mygtuko A funkcija",
+                "state": {
+                    "input_select": "Įvesties pasirinkimas",
+                    "output_select": "Išvesties pasirinkimas",
+                    "home": "Pagrindinis puslapis",
+                    "brightness": "Ryškumas",
+                    "dim_screen": "Ekrano pritemdymas",
+                    "mute": "Nutildymas",
+                    "peq": "PEQ",
+                    "power_trigger": "Maitinimo trigeris",
+                    "pcm_filter": "PCM filtras",
+                    "gain": "Stiprinimas",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Paleisti/pristabdyti",
+                    "previous_track": "Ankstesnis takelis"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Pulto mygtuko B funkcija",
+                "state": {
+                    "input_select": "Įvesties pasirinkimas",
+                    "output_select": "Išvesties pasirinkimas",
+                    "home": "Pagrindinis puslapis",
+                    "brightness": "Ryškumas",
+                    "dim_screen": "Ekrano pritemdymas",
+                    "mute": "Nutildymas",
+                    "peq": "PEQ",
+                    "power_trigger": "Maitinimo trigeris",
+                    "pcm_filter": "PCM filtras",
+                    "gain": "Stiprinimas",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Paleisti/pristabdyti",
+                    "previous_track": "Ankstesnis takelis"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Garsumo atminties valdymas",
+                "state": {
+                    "follow_input": "Pagal įvestį",
+                    "follow_output": "Pagal išvestį",
+                    "disabled": "Išjungta"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ atmintis",
+                "state": {
+                    "follow_input": "Pagal įvestį",
+                    "follow_output": "Pagal išvestį",
+                    "disabled": "Išjungta"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed atmintis",
+                "state": {
+                    "follow_input": "Pagal įvestį",
+                    "follow_output": "Pagal išvestį",
+                    "disabled": "Išjungta"
+                }
+            },
+            "mode_control": {
+                "name": "Linijinės išvesties režimas",
+                "state": {
+                    "preamp": "Pirminis stiprintuvas",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Gauti būseną"},
+            "reconnect": {"name": "Prisijungti iš naujo"},
+            "scene_c1": {"name": "Atkurti sceną C1"},
+            "scene_c2": {"name": "Atkurti sceną C2"},
+            "button_a": {"name": "Paspausti pulto mygtuką A"},
+            "button_b": {"name": "Paspausti pulto mygtuką B"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Maitinimas"},
+            "mute": {"name": "Nutildymas"}
+        },
+        "sensor": {
+            "volume": {"name": "Garsumas"},
+            "headphone_gain": {
+                "name": "Ausinių stiprinimas",
+                "state": {
+                    "low": "Mažas",
+                    "high": "Didelis"
+                }
+            },
+            "volume_raw": {"name": "Garsumas (neapdorotas)"},
+            "input": {"name": "Įvestis"},
+            "input_code_raw": {"name": "Įvesties kodas (neapdorotas)"},
+            "output": {"name": "Išvestis"},
+            "output_code_raw": {"name": "Išvesties kodas (neapdorotas)"},
+            "headphone_gain_code_raw": {"name": "Ausinių stiprinimo kodas (neapdorotas)"},
+            "volume_step": {"name": "Garsumo žingsnis"},
+            "volume_memory": {
+                "name": "Garsumo atmintis",
+                "state": {
+                    "follow_input": "Pagal įvestį",
+                    "follow_output": "Pagal išvestį",
+                    "disabled": "Išjungta"
+                }
+            },
+            "output_mode": {
+                "name": "Išvesties režimas",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Įjungtos įvestys",
+                "state": {
+                    "none": "Nėra"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Įjungtos išvestys",
+                "state": {
+                    "none": "Nėra"
+                }
+            },
+            "enabled_filters": {
+                "name": "Įjungti PCM filtrai",
+                "state": {
+                    "none": "Nėra"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Įjungtos PEQ vietos",
+                "state": {
+                    "none": "Nėra"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Įjungti crossfeed išankstiniai nustatymai",
+                "state": {
+                    "none": "Nėra"
+                }
+            },
+            "sampling_rate": {"name": "Diskretizavimo dažnis"},
+            "peq_boost": {"name": "Didžiausias PEQ pakėlimas"},
+            "control_state": {
+                "name": "Valdymo būsena",
+                "state": {
+                    "available": "Galimas",
+                    "disabled": "Išjungtas parinktyse",
+                    "no_connection": "Nėra ryšio",
+                    "confirming": "Laukiama patvirtinimo",
+                    "standby": "Budėjimo režimas",
+                    "unsupported_firmware": "Neišbandyta programinė įranga",
+                    "unsupported_setting": "Nepalaikomas nustatymas"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX įjungimas",
+                "state": {
+                    "off": "Išjungta",
+                    "on": "Įjungta"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth garso įjungimas",
+                "state": {
+                    "off": "Išjungta",
+                    "on": "Įjungta",
+                    "bluetooth_input_only": "Tik Bluetooth įvestis"
+                }
+            },
+            "balance_raw": {"name": "Balansas (neapdorotas)"},
+            "brightness_type_raw": {
+                "name": "Ryškumo tipas",
+                "state": {
+                    "low": "Mažas",
+                    "medium": "Vidutinis",
+                    "high": "Didelis"
+                }
+            },
+            "bt_version_raw": {"name": "BT versija (neapdorota)"},
+            "convolution_raw": {
+                "name": "Konvoliucija",
+                "state": {
+                    "c1": "C1: mažas kambarys",
+                    "c2": "C2: studija"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Crossfeed atminties režimas",
+                "state": {
+                    "follow_input": "Pagal įvestį",
+                    "follow_output": "Pagal išvestį",
+                    "disabled": "Išjungta"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Crossfeed parinktys (neapdorotos)"},
+            "crossfeed_type_raw": {
+                "name": "Crossfeed tipas",
+                "state": {
+                    "off": "Išjungta",
+                    "c_presets": "C išankstiniai nustatymai",
+                    "s_presets": "S išankstiniai nustatymai"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Nuolatinės srovės aptikimo jautrumas (neapdorotas)"},
+            "dim_screen_timeout_raw": {
+                "name": "Ekrano pritemdymo laikas",
+                "state": {
+                    "never": "Niekada",
+                    "10_seconds": "10 sekundžių",
+                    "30_seconds": "30 sekundžių",
+                    "60_seconds": "60 sekundžių"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Ekrano pritemdymo tipas",
+                "state": {
+                    "show_input_only": "Rodyti tik įvestį",
+                    "completely_off": "Visiškai išjungtas"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Ekrano režimas",
+                "state": {
+                    "normal": "Normalus",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Filtras",
+                "state": {
+                    "f_1": "F-1: minimali fazė (numatytasis)",
+                    "f_2": "F-2: tiesinė fazė, greitas slopinimas, apodizing",
+                    "f_3": "F-3: tiesinė fazė, greitas slopinimas",
+                    "f_4": "F-4: tiesinė fazė, greitas slopinimas, mažas netolygumas",
+                    "f_5": "F-5: tiesinė fazė, lėtas slopinimas",
+                    "f_6": "F-6: minimali fazė, greitas slopinimas",
+                    "f_7": "F-7: minimali fazė, lėtas slopinimas",
+                    "f_8": "F-8: minimali fazė, lėtas slopinimas, maža dispersija"
+                }
+            },
+            "input_option_raw": {
+                "name": "Įvesties parinktis",
+                "state": {
+                    "auto_detect": "Automatinis aptikimas",
+                    "manual_selection": "Rankinis pasirinkimas"
+                }
+            },
+            "input_options_raw": {"name": "Įvesties parinktys (neapdorotos)"},
+            "language_raw": {
+                "name": "Kalba",
+                "state": {
+                    "english": "Anglų",
+                    "simplified_chinese": "Supaprastinta kinų",
+                    "japanese": "Japonų",
+                    "traditional_chinese": "Tradicinė kinų"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU versija (neapdorota)"},
+            "mode_raw": {"name": "Režimas (neapdorotas)"},
+            "multifunction_double_key_raw": {
+                "name": "Daugiafunkcio klavišo dvigubas paspaudimas",
+                "state": {
+                    "input_select": "Įvesties pasirinkimas",
+                    "output_select": "Išvesties pasirinkimas",
+                    "home": "Pagrindinis puslapis",
+                    "brightness": "Ryškumas",
+                    "dim_screen": "Ekrano pritemdymas",
+                    "mute": "Nutildymas",
+                    "peq": "PEQ",
+                    "power_trigger": "Maitinimo trigeris",
+                    "pcm_filter": "PCM filtras",
+                    "gain": "Stiprinimas",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Paleisti/pristabdyti",
+                    "previous_track": "Ankstesnis takelis"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Daugiafunkcis klavišas",
+                "state": {
+                    "input_select": "Įvesties pasirinkimas",
+                    "output_select": "Išvesties pasirinkimas",
+                    "home": "Pagrindinis puslapis",
+                    "brightness": "Ryškumas",
+                    "dim_screen": "Ekrano pritemdymas",
+                    "mute": "Nutildymas",
+                    "peq": "PEQ",
+                    "power_trigger": "Maitinimo trigeris",
+                    "pcm_filter": "PCM filtras",
+                    "gain": "Stiprinimas",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Paleisti/pristabdyti",
+                    "previous_track": "Ankstesnis takelis"
+                }
+            },
+            "output_options_raw": {"name": "Išvesties parinktys (neapdorotos)"},
+            "pcm_options_raw": {"name": "PCM parinktys (neapdorotos)"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ atminties režimas",
+                "state": {
+                    "follow_input": "Pagal įvestį",
+                    "follow_output": "Pagal išvestį",
+                    "disabled": "Išjungta"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ parinktys (neapdorotos)"},
+            "polarity_raw": {
+                "name": "Poliškumas",
+                "state": {
+                    "normal": "Normalus",
+                    "inverted": "Invertuotas"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Maitinimo trigeris",
+                "state": {
+                    "signal": "Signalas",
+                    "12v": "12V",
+                    "off": "Išjungta"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Pulto klavišo A funkcija",
+                "state": {
+                    "input_select": "Įvesties pasirinkimas",
+                    "output_select": "Išvesties pasirinkimas",
+                    "home": "Pagrindinis puslapis",
+                    "brightness": "Ryškumas",
+                    "dim_screen": "Ekrano pritemdymas",
+                    "mute": "Nutildymas",
+                    "peq": "PEQ",
+                    "power_trigger": "Maitinimo trigeris",
+                    "pcm_filter": "PCM filtras",
+                    "gain": "Stiprinimas",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Paleisti/pristabdyti",
+                    "previous_track": "Ankstesnis takelis"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Pulto klavišo B funkcija",
+                "state": {
+                    "input_select": "Įvesties pasirinkimas",
+                    "output_select": "Išvesties pasirinkimas",
+                    "home": "Pagrindinis puslapis",
+                    "brightness": "Ryškumas",
+                    "dim_screen": "Ekrano pritemdymas",
+                    "mute": "Nutildymas",
+                    "peq": "PEQ",
+                    "power_trigger": "Maitinimo trigeris",
+                    "pcm_filter": "PCM filtras",
+                    "gain": "Stiprinimas",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Paleisti/pristabdyti",
+                    "previous_track": "Ankstesnis takelis"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Pulto įjungimas",
+                "state": {
+                    "off": "Išjungta",
+                    "on": "Įjungta"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Nutildymas pultu",
+                "state": {
+                    "device_mute": "Prietaiso nutildymas",
+                    "input_based": "Pagal įvestį"
+                }
+            },
+            "sampling_raw": {"name": "Diskretizavimas (neapdorotas)"},
+            "simple_raw": {
+                "name": "Paprastas",
+                "state": {
+                    "s1": "S1: patobulintas",
+                    "s2": "S2: bs2b, numatytasis",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF pasirinkimas"},
+            "step_raw": {"name": "Žingsnis (neapdorotas)"},
+            "theme_raw": {
+                "name": "Tema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Oranžinė",
+                    "peru": "Peru",
+                    "pea_green": "Žirnių žalia",
+                    "dark_khaki": "Tamsi chaki",
+                    "rosy_brown": "Rausvai ruda",
+                    "blue": "Mėlyna",
+                    "purple_magic": "Violetinė magija",
+                    "white": "Balta"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Trigerio išvesties režimas",
+                "state": {
+                    "follow_power": "Pagal maitinimą",
+                    "follow_line_out": "Pagal linijinę išvestį"
+                }
+            },
+            "usb_mode_raw": {"name": "USB režimas"},
+            "volume_memory_mode_raw": {"name": "Garsumo atminties režimas (neapdorotas)"},
+            "vu_display_mode_raw": {
+                "name": "VU rodymo režimas",
+                "state": {
+                    "all_on": "Visi įjungti",
+                    "normal_page": "Įprastas puslapis",
+                    "fft_page": "FFT puslapis",
+                    "all_off": "Visi išjungti"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VU matuoklio lygis"},
+            "xmos_version_raw": {"name": "XMOS versija (neapdorota)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Jau vykdomas kitas valdymo veiksmas ({code})"},
+        "active_request": {"message": "Jau vykdoma kita būsenos užklausa ({code})"},
+        "active_route_disabled": {"message": "Aktyvi įvestis arba išvestis yra išjungta: {field}"},
+        "active_transaction": {"message": "Jau vykdoma kita transakcija ({code})"},
+        "also_cleanup_failed": {"message": "{error}; nepavyko tinkamai uždaryti ryšio (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Trūksta valdymo charakteristikų arba jos nevienareikšmės ({code})"},
+        "authorisation_ended": {"message": "Valdymo leidimas nebegalioja ({code})"},
+        "balance_step": {"message": "Naudokite reikšmes nuo -9,5 iki 9,5 pusės decibelo žingsniais"},
+        "button_changed": {"message": "Šio mygtuko funkcija pasikeitė"},
+        "c_presets_inactive": {"message": "C išankstiniai nustatymai neaktyvūs"},
+        "characteristic_properties": {"message": "Nepalaikomos charakteristikos savybės ({code})"},
+        "choice_in_use": {"message": "Naudojamo pasirinkimo negalima išjungti; pirmiausia jį pakeiskite"},
+        "choice_in_use_unknown": {"message": "Naudojamas pasirinkimas nežinomas, todėl nė vieno negalima išjungti"},
+        "cleanup_failed": {"message": "Nepavyko tinkamai uždaryti ryšio ({code})"},
+        "configure_both_limits": {"message": "Nustatykite abiejų išvesčių garsumo ribas"},
+        "configure_high_gain_limit": {"message": "Nustatykite aktyvios išvesties garsumo ribą, taikomą esant dideliam stiprinimui"},
+        "configure_limit": {"message": "Nustatykite aktyvios išvesties garsumo ribą"},
+        "configure_output_limit": {"message": "Nustatykite išvesties {output} garsumo ribą"},
+        "control_busy": {"message": "Prietaiso valdymas nepasiekiamas arba užimtas"},
+        "control_cancelled": {"message": "Valdymo užklausa atšaukta"},
+        "control_expired": {"message": "Prietaiso valdymo užklausa nebegalioja"},
+        "control_in_progress": {"message": "Jau vykdoma kita prietaiso valdymo užklausa"},
+        "control_unavailable": {"message": "Prietaiso valdymas nepasiekiamas"},
+        "dac_action": {"message": "Šis veiksmas DAC režimu su fiksuotu garsumu nepatikrintas"},
+        "dac_configuration": {"message": "Nepalaikoma DAC režimo su fiksuotu garsumu valdymo konfigūracija"},
+        "dac_input_change": {"message": "Nepatikrintas įvesties keitimas DAC režimu"},
+        "dac_limits": {"message": "DAC režimui reikia 0 dB ribos linijinėms išvestims ir per vidurį nustatyto balanso"},
+        "dac_output": {"message": "Nepalaikoma DAC režimo su fiksuotu garsumu išvestis"},
+        "dac_output_change": {"message": "Nepatikrintas išvesties keitimas DAC režimu"},
+        "dac_requirements": {"message": "DAC režimui reikia USB arba OPT įvesties, balansinės linijinės išvesties, mažo stiprinimo, 0,5 dB žingsnio ir išjungtos garsumo atminties"},
+        "dac_setting": {"message": "Šio nustatymo keitimas DAC režimu su fiksuotu garsumu nepatikrintas"},
+        "dac_volume": {"message": "DAC išvesties garsumas fiksuotas, todėl jo valdyti negalima"},
+        "device_changed": {"message": "Po užklausos pateikimo prietaiso būsena pasikeitė"},
+        "device_disconnected": {"message": "Prietaisas atsijungė ({code})"},
+        "device_unavailable": {"message": "Prietaisas nepasiekiamas ({code})"},
+        "dropped": {"message": "Neišsiųsta, nes ankstesnis pakeitimas nepavyko"},
+        "enabled_choices_unknown": {"message": "Įjungti pasirinkimai nežinomi"},
+        "entry_stopping": {"message": "Prietaiso įrašas stabdomas"},
+        "expired_before_sending": {"message": "Užklausa nustojo galioti dar prieš ją išsiunčiant, nes prisijungimas truko per ilgai. Niekas nebuvo pakeista"},
+        "high_gain_routing": {"message": "Įvesties ar išvesties keitimas esant dideliam stiprinimui, kai naudojama garsumo atmintis, nepatikrintas"},
+        "inconsistent_identity": {"message": "Sukonfigūruoto prietaiso tapatybė nenuosekli"},
+        "input_after_dac": {"message": "Po DAC režimo automatinis įvesties pakeitimas galėtų atkurti didesnį garsumą"},
+        "input_volume_memory": {"message": "Garsumo atmintis priklauso nuo įvesties, o prietaisas įvestis perjungia automatiškai, todėl galėtų būti atkurtas didesnis garsumas"},
+        "invalid_response": {"message": "Netinkamas prietaiso atsakymas ({code})"},
+        "invalid_volume": {"message": "Netinkamas garsumas"},
+        "keeps_mute": {"message": "Buvo paprašyta nutildyti"},
+        "last_choice": {"message": "Turi likti įjungtas bent vienas {entity_id} pasirinkimas"},
+        "limit_exceeded": {"message": "Prašomas garsumas viršija nustatytą maksimalų garsumą"},
+        "loud_change": {"message": "Šis pakeitimas gali atkurti didesnį garso lygį: pirmiausia nutildykite prietaisą arba integracijos parinktyse pakeiskite, kada tokie pakeitimai leidžiami"},
+        "maybe_still_muted": {"message": "Prietaisas gali vis dar būti nutildytas: {error}"},
+        "missing_address": {"message": "Trūksta sukonfigūruoto prietaiso adreso"},
+        "missing_service": {"message": "Trūksta valdymo paslaugos ({code})"},
+        "monitoring_failed": {"message": "Nuolatinis stebėjimas nepavyko ({code})"},
+        "mute_blocks_volume": {"message": "Buvo paprašyta nutildyti, todėl garsumo keisti negalima"},
+        "mute_or_standby_requested": {"message": "Buvo paprašyta nutildyti arba perjungti į budėjimo režimą ({code})"},
+        "mute_requested": {"message": "Buvo paprašyta nutildyti, todėl šis pakeitimas neišsiųstas"},
+        "muted_routing": {"message": "Įvesties ar išvesties keitimas, kai prietaisas nutildytas, šiai konfigūracijai nepatikrintas"},
+        "muted_wake": {"message": "Įjungimas iš budėjimo režimo, kai prietaisas nutildytas, šiai konfigūracijai nepatikrintas"},
+        "no_choices": {"message": "{entity_id} neturi pasirinkimų, kuriuos būtų galima įjungti; pasirinkite vieną iš įjungtų įvesčių, išvesčių, PCM filtrų, PEQ vietų arba crossfeed išankstinių nustatymų jutiklių"},
+        "no_session": {"message": "Nėra parengto seanso ({code})"},
+        "operation_cancelled": {"message": "Bluetooth operacija atšaukta ({code})"},
+        "previous_cleanup_failed": {"message": "Nepavyko tinkamai uždaryti ankstesnio ryšio ({code})"},
+        "reconciliation_pending": {"message": "Laukiama būsenos suderinimo ({code})"},
+        "response_timeout": {"message": "Baigėsi prietaiso atsakymo laukimo laikas ({code})"},
+        "retrieval_active": {"message": "Būsena vis dar gaunama ({code})"},
+        "route_disabled": {"message": "Prašoma įvestis arba išvestis yra išjungta"},
+        "route_volume_memory": {"message": "Pasirinktos įvesties ar išvesties garsumas arba stiprinimas gali būti atkurtas iš atminties"},
+        "s_presets_inactive": {"message": "S išankstiniai nustatymai neaktyvūs"},
+        "safety_status_expired": {"message": "Valdymo saugos būsena nebegalioja ({code})"},
+        "session_changed": {"message": "Seansas pasikeitė ({code})"},
+        "session_ended": {"message": "Bluetooth seansas baigėsi ({code})"},
+        "session_lost": {"message": "Pradinis seansas nutrūko ({code})"},
+        "setting_under_mute": {"message": "Šio nustatymo keitimas, kai prietaisas nutildytas, nepatikrintas"},
+        "standby_requested": {"message": "Neišsiųsta, nes buvo paprašyta perjungti į budėjimo režimą"},
+        "status_deadline": {"message": "Viršytas pradinės būsenos gavimo terminas ({code})"},
+        "status_retrieval_active": {"message": "Būsena vis dar gaunama"},
+        "stays_muted": {"message": "Prietaisas lieka nutildytas: {error}"},
+        "too_many_waiting": {"message": "Laukia per daug pakeitimų"},
+        "transaction_failed": {"message": "Bluetooth transakcija nepavyko ({code})"},
+        "transition_not_confirmed": {"message": "Maitinimo būsenos pakeitimas nepatvirtintas ({code})"},
+        "unexpected_model": {"message": "Netikėtas prietaiso modelis ({code})"},
+        "unexpected_setting": {"message": "Netikėtas valdymo nustatymas: {field} (tikėtasi {expected}, gauta {reported})"},
+        "unknown_button_function": {"message": "Šio mygtuko funkcija nežinoma"},
+        "unknown_choice": {"message": "{entity_id} neturi pasirinkimo {unknown}; naudokite {choices}"},
+        "unknown_level": {"message": "Po pakeitimo būsiantis garso lygis nežinomas"},
+        "unknown_option": {"message": "{entity_id} neturi parinkties {option}"},
+        "unknown_routes": {"message": "Įjungtos įvesčių ir išvesčių parinktys nežinomos"},
+        "unknown_setting": {"message": "Dabartinis nustatymas nežinomas"},
+        "unknown_volume": {"message": "Garsumas arba garsumo žingsnis nežinomas"},
+        "unknown_volume_step": {"message": "Garsumo žingsnis nežinomas"},
+        "unsupported_request": {"message": "Nepalaikoma komanda arba reikšmė"},
+        "unsupported_setting": {"message": "Nepalaikomas valdymo nustatymas: {field}"},
+        "verification_failed": {"message": "Valdymo patikra nepavyko ({code})"},
+        "volume_between_steps": {"message": "Dabartinis garsumas yra tarp dviejų 1 dB žingsnių; pirmiausia jį pakoreguokite"},
+        "volume_expired": {"message": "Garsumo užklausa nebegalioja"},
+        "volume_invalidated": {"message": "Garsumo užklausa anuliuota"},
+        "volume_not_numeric": {"message": "Garsumas turi būti skaičius"},
+        "volume_outside_step": {"message": "Garsumas nepatenka į 1 dB žingsnio diapazoną"},
+        "volume_range": {"message": "Naudokite reikšmes nuo -99 iki 0 pusės decibelo žingsniais"},
+        "volume_step_mismatch": {"message": "Tikslinė reikšmė neatitinka prietaiso garsumo žingsnio"},
+        "volume_under_mute": {"message": "Keičiant garsumą, kai prietaisas nutildytas, jo garsas gali vėl įsijungti"},
+        "volume_unmeasured": {"message": "Garsumas nepatenka į išmatuotą diapazoną"},
+        "write_capacity": {"message": "Nepakankama rašymo talpa ({code})"},
+        "wrong_device": {"message": "Prijungtas prietaisas neatitinka pasirinktojo ({code})"}
+    }
+}

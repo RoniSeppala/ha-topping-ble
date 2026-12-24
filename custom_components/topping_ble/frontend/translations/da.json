@@ -1,0 +1,105 @@
+{
+    "unknown": "Ukendt",
+    "unconfirmed": "Venter på bekræftelse",
+    "power": "Strøm",
+    "powerOff": "Standby",
+    "volume": "Lydstyrke",
+    "volumeUp": "Skru op for lydstyrken",
+    "volumeDown": "Skru ned for lydstyrken",
+    "mute": "Lydløs",
+    "muted": "På lydløs",
+    "muteUnknown": "Lydløs: ukendt",
+    "input": "Indgang",
+    "output": "Udgang",
+    "card": {
+        "name": "TOPPING BLE",
+        "description": "Styrer en TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING BLE kompakt",
+        "description": "Tænd/sluk, lydstyrke, indgang og udgang på lidt plads."
+    },
+    "mediumCard": {
+        "name": "TOPPING BLE mellem",
+        "description": "Tilføjer PEQ med kurve, høj forstærkning og crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING BLE udvidet",
+        "description": "Et komplet betjeningspanel med lydstyrkehjul samt lyd- og skærmindstillinger."
+    },
+    "dialCard": {
+        "name": "TOPPING BLE hjul",
+        "description": "Et stort lydstyrkehjul med tænd/sluk og lydløs."
+    },
+    "remoteCard": {
+        "name": "TOPPING BLE fjernbetjening",
+        "description": "Fungerer som en fjernbetjening med knapperne A, B, C1 og C2."
+    },
+    "offline": "Ikke forbundet",
+    "unavailable": "Utilgængelig",
+    "tuning": "Lydtilpasning",
+    "sound": "Lyd og DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ-profil",
+    "preset": "Forudindstilling",
+    "on": "Til",
+    "off": "Fra",
+    "curve": "Beregnet PEQ-kurve",
+    "curveOf": "Beregnet PEQ-kurve, mellem {lowest} og {highest}",
+    "left": "Venstre",
+    "right": "Højre",
+    "gain": "Forstærkning",
+    "highGain": "Høj forstærkning",
+    "crossfeed": "Crossfeed",
+    "filter": "PCM-filter",
+    "display": "Skærm",
+    "theme": "Tema: {name}",
+    "brightness": "Skærmens lysstyrke",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Navne på PEQ-pladserne",
+    "actions": {
+        "title": "Knapper på fjernbetjeningen",
+        "scene": "Scene",
+        "hint": "En scene tager omkring fem sekunder. Et tryk kan blive afvist, fordi det kan gendanne et højere lydniveau.",
+        "pressing": "Venter på, at enheden udfører knappens funktion.",
+        "recalling": "Enheden gendanner scenen. Det tager fem sekunder eller længere. Indtil da virker kun lydløs.",
+        "dacMode": "Disse knapper kan ikke bruges, mens linjeudgangens tilstand er DAC.",
+        "unknownFunction": "En knap kan ikke bruges, så længe dens funktion er ukendt."
+    },
+    "choices": "Valgmuligheder på enheden",
+    "choicesHint": "Kun de markerede valgmuligheder tilbydes på dette kort og med drejeknappen og fjernbetjeningen.",
+    "choiceInUse": "Denne valgmulighed er i brug, så den kan ikke slås fra",
+    "choiceGroups": {
+        "enabledInputs": "Indgange",
+        "enabledOutputs": "Udgange",
+        "enabledPeqSlots": "PEQ-pladser",
+        "enabledFilters": "PCM-filtre",
+        "enabledCrossfeed": "Crossfeed-forudindstillinger"
+    },
+    "form": {
+        "device_id": "Enhed",
+        "name": "Navn"
+    },
+    "hint": {
+        "noDevice": "Vælg en TOPPING-enhed i indstillingerne for dette kort.",
+        "notFound": "Den valgte enhed blev ikke fundet, eller den har ingen TOPPING BLE-entiteter."
+    },
+    "notice": {
+        "disconnected": "Der er ingen forbindelse til Home Assistant. Værdierne kan være forældede.",
+        "unreachable": "Overvågning er slået fra, eller der er ikke kontakt til enheden.",
+        "muted": "Lydstyrken kan ikke ændres, mens enheden er på lydløs.",
+        "fixedVolume": "Lydstyrken er fast, fordi linjeudgangens tilstand er DAC.",
+        "noLimit": "Indtil du indstiller et maksimum for lydstyrken i indstillingerne for TOPPING BLE, kan du kun skrue ned for lydstyrken.",
+        "unavailable": "Nogle betjeningselementer er ikke tilgængelige i øjeblikket.",
+        "unknownState": "Enheden kan ikke styres i øjeblikket."
+    },
+    "controlState": {
+        "disabled": "Slå ”Styring af enheden” til i indstillingerne for TOPPING BLE for at styre enheden.",
+        "no_connection": "Der er ingen forbindelse til enheden.",
+        "confirming": "Venter på, at enheden bekræfter en ændring.",
+        "standby": "Enheden er på standby. Tænd den for at bruge de andre betjeningselementer.",
+        "unsupported_firmware": "Styring er ikke testet med denne enheds firmware, så styringen forbliver slået fra.",
+        "unsupported_setting": "Styring understøttes ikke med enhedens nuværende indstillinger."
+    },
+    "unsupportedSetting": "Styring understøttes ikke med enhedens nuværende indstillinger: {detail}"
+}
