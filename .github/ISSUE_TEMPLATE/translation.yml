@@ -1,0 +1,55 @@
+name: Mistake in a language
+description: Report a wrong, unclear or cut-off text of the integration or the dashboard cards, in any language
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Thank you for helping. Every language except English is machine translated, and you know your language better than a machine does.
+
+              You can also correct the text yourself: the [translation guide](https://github.com/RoniSeppala/ha-topping-ble/blob/main/docs/translations.md#correct-a-text) shows how.
+
+              This issue is public. Remove Bluetooth addresses, device names and network details from everything you attach.
+    - type: input
+      id: language
+      attributes:
+          label: Language
+          description: As it is called in your Home Assistant profile. For a mistake in the English text, write English.
+          placeholder: "Finnish"
+      validations:
+          required: true
+    - type: dropdown
+      id: place
+      attributes:
+          label: Where did you see the text?
+          options:
+              - On a dashboard card
+              - Name or state of an entity
+              - Setup or options
+              - Error message
+              - Somewhere else, or in several places
+      validations:
+          required: true
+    - type: textarea
+      id: present
+      attributes:
+          label: The text as it is now
+          description: Copy it if you can, or attach a screenshot. For several mistakes, write one per line.
+      validations:
+          required: true
+    - type: textarea
+      id: better
+      attributes:
+          label: Your better text
+          description: If you are not sure, describe what is wrong instead.
+      validations:
+          required: true
+    - type: textarea
+      id: reason
+      attributes:
+          label: Anything else?
+          description: For example, why the text is wrong, or where Home Assistant uses another word for the same thing.
+    - type: input
+      id: version
+      attributes:
+          label: Version of the integration
+          placeholder: "0.9.0"
