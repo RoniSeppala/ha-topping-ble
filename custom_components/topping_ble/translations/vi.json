@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Xác nhận TOPPING DX5 II",
+                "description": "Thêm DX5 II có địa chỉ Bluetooth {address}? Trước tiên, hãy đóng ứng dụng TOPPING. Home Assistant chỉ đọc trạng thái của thiết bị cho đến khi bạn bật tính năng điều khiển thiết bị trong phần tùy chọn."
+            },
+            "user": {
+                "title": "Chọn một TOPPING DX5 II",
+                "description": "Trước tiên, hãy đóng ứng dụng TOPPING. Home Assistant chỉ đọc trạng thái của thiết bị cho đến khi bạn bật tính năng điều khiển thiết bị trong phần tùy chọn.",
+                "data": {
+                    "address": "Thiết bị"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Thiết bị đang được kiểm tra. Hãy chờ một lát rồi thử lại.",
+            "device_unavailable": "Thiết bị không khả dụng. Hãy kiểm tra xem thiết bị có đang bật và nằm trong phạm vi của proxy hoặc bộ điều hợp Bluetooth không.",
+            "incompatible_device": "Thiết bị này không phản hồi giống DX5 II, hoặc kết nối Bluetooth không hỗ trợ các thông điệp cần thiết. Xem chi tiết trong nhật ký gỡ lỗi.",
+            "cannot_connect": "Không thể kết nối hoặc kết nối đã bị mất. Hãy kiểm tra để chắc chắn rằng thiết bị đang bật và trong phạm vi, ứng dụng TOPPING đã đóng và proxy Bluetooth của bạn còn kết nối trống. Sau đó thử lại.",
+            "response_timeout": "Thiết bị không phản hồi kịp thời. Nếu thiết bị từng bị ngắt nguồn điện, hãy kết nối với thiết bị một lần bằng ứng dụng TOPPING. Sau đó đóng ứng dụng, kiểm tra xem thiết bị có trong phạm vi không rồi thử lại.",
+            "unsupported_fragmentation": "Thiết bị đã gửi một phản hồi mà bộ tích hợp này không hiểu. Nếu lỗi này lặp lại, hãy báo cáo kèm nhật ký gỡ lỗi.",
+            "invalid_response": "Thiết bị đã gửi trạng thái không hợp lệ. Hãy thử lại. Nếu lỗi này lặp lại, hãy báo cáo kèm nhật ký gỡ lỗi.",
+            "cleanup_failed": "Không thể đóng kết nối Bluetooth. Hãy chờ một phút rồi thử lại. Nếu vẫn không được, hãy khởi động lại proxy Bluetooth."
+        },
+        "abort": {
+            "no_adapters": "Không có bộ điều hợp Bluetooth nào hỗ trợ kết nối chủ động.",
+            "no_devices": "Không tìm thấy DX5 II. Hãy kiểm tra để chắc chắn rằng thiết bị đang bật và trong phạm vi, và ứng dụng TOPPING đã đóng.",
+            "already_configured": "Thiết bị này đã được cấu hình.",
+            "incompatible_device": "Thiết bị không phải là DX5 II.",
+            "no_connectable_path": "Không có proxy hoặc bộ điều hợp Bluetooth nào trong phạm vi có thể kết nối với thiết bị này."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Cài đặt",
+                "description": "Giới hạn âm lượng chỉ áp dụng cho các thay đổi được thực hiện từ Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "Bật theo dõi",
+                    "connection_mode": "Chế độ kết nối",
+                    "polling_mode": "Khoảng thời gian thăm dò",
+                    "control_enabled": "Điều khiển thiết bị",
+                    "loud_changes": "Cho phép các thay đổi có thể nạp lại mức âm lượng lớn hơn",
+                    "max_volume_hpa_se": "Âm lượng tối đa HPA SE (dB)",
+                    "max_volume_hpa_bal": "Âm lượng tối đa HPA BAL (dB)",
+                    "max_volume_lo_se": "Âm lượng tối đa LO SE (dB)",
+                    "max_volume_lo_bal": "Âm lượng tối đa LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Âm lượng tối đa HPA SE, gain cao (dB)",
+                    "max_volume_hpa_bal_high": "Âm lượng tối đa HPA BAL, gain cao (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Cảnh, bộ nhớ âm lượng, chế độ đầu ra line, cũng như việc đổi đầu vào hoặc đầu ra khi dùng bộ nhớ âm lượng có thể nạp lại mức âm lượng lớn hơn nhiều so với mức hiện tại, ví dụ -12,5 dB thay vì -90 dB. Nếu chọn trong giới hạn âm lượng, thiết bị sẽ tắt tiếng trong khi thay đổi và vẫn tắt tiếng nếu mức mới cao hơn mức tối đa của bạn. Nếu không có bảo vệ, bạn sẽ nghe thấy mức mới ngay lập tức."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Nhập giá trị từ -99 đến 0 dB theo bước 0,5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Kết nối mới mỗi lần",
+                "persistent": "Kết nối liên tục"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 giây",
+                "30_seconds": "30 giây",
+                "60_seconds": "60 giây"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Chỉ khi đang tắt tiếng",
+                "limits": "Bất cứ lúc nào, trong giới hạn âm lượng",
+                "any": "Bất cứ lúc nào, không có bảo vệ"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Đặt các lựa chọn được bật",
+            "description": "Đặt những đầu vào, đầu ra, bộ lọc PCM, khe PEQ hoặc cài sẵn crossfeed mà DX5 II cung cấp. Hãy chọn mục tiêu là một trong các cảm biến về lựa chọn được bật của thiết bị. Cần bật điều khiển thiết bị, và lựa chọn đang dùng phải được giữ ở trạng thái bật.",
+            "fields": {
+                "choices": {
+                    "name": "Lựa chọn",
+                    "description": "Tất cả các lựa chọn cần bật. Mọi lựa chọn khác của cảm biến mục tiêu sẽ bị tắt. Chỉ dùng các lựa chọn của cảm biến đó, được liệt kê trong thuộc tính choices của nó."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Điều khiển tắt tiếng"},
+            "power_control": {"name": "Điều khiển nguồn"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Điều khiển từ xa"},
+            "input_options_control": {"name": "Đầu vào được bật {choice}"},
+            "output_options_control": {"name": "Đầu ra được bật {choice}"},
+            "pcm_options_control": {"name": "Phạm vi chọn bộ lọc PCM {choice}"},
+            "peq_options_control": {"name": "Phạm vi chọn PEQ {choice}"},
+            "crossfeed_options_control": {"name": "Phạm vi chọn crossfeed {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Điều khiển âm lượng"},
+            "balance_control": {"name": "Cân bằng"}
+        },
+        "select": {
+            "input_control": {"name": "Điều khiển đầu vào"},
+            "output_control": {"name": "Điều khiển đầu ra"},
+            "brightness_type_control": {
+                "name": "Độ sáng màn hình",
+                "state": {
+                    "low": "Thấp",
+                    "medium": "Vừa",
+                    "high": "Cao"
+                }
+            },
+            "filter_control": {
+                "name": "Bộ lọc PCM",
+                "state": {
+                    "f_1": "F-1: Pha tối thiểu (mặc định)",
+                    "f_2": "F-2: Pha tuyến tính, roll-off nhanh, apodizing",
+                    "f_3": "F-3: Pha tuyến tính, roll-off nhanh",
+                    "f_4": "F-4: Pha tuyến tính, roll-off nhanh, độ gợn thấp",
+                    "f_5": "F-5: Pha tuyến tính, roll-off chậm",
+                    "f_6": "F-6: Pha tối thiểu, roll-off nhanh",
+                    "f_7": "F-7: Pha tối thiểu, roll-off chậm",
+                    "f_8": "F-8: Pha tối thiểu, roll-off chậm, độ tán sắc thấp"
+                }
+            },
+            "display_mode_control": {
+                "name": "Chế độ màn hình",
+                "state": {
+                    "normal": "Bình thường",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Chủ đề màn hình",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Cam",
+                    "peru": "Peru",
+                    "pea_green": "Xanh đậu Hà Lan",
+                    "dark_khaki": "Kaki đậm",
+                    "rosy_brown": "Nâu hồng",
+                    "blue": "Xanh lam",
+                    "purple_magic": "Phép thuật tím",
+                    "white": "Trắng"
+                }
+            },
+            "polarity_control": {
+                "name": "Cực tính",
+                "state": {
+                    "normal": "Bình thường",
+                    "inverted": "Đảo ngược"
+                }
+            },
+            "vu_meter_level_control": {"name": "Mức tham chiếu của đồng hồ VU"},
+            "vu_display_mode_control": {
+                "name": "Hiển thị đồng hồ VU",
+                "state": {
+                    "all_on": "Bật tất cả",
+                    "normal_page": "Trang bình thường",
+                    "fft_page": "Trang FFT",
+                    "all_off": "Tắt tất cả"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Thời gian chờ làm tối màn hình",
+                "state": {
+                    "never": "Không bao giờ",
+                    "10_seconds": "10 giây",
+                    "30_seconds": "30 giây",
+                    "60_seconds": "60 giây"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Kiểu làm tối màn hình",
+                "state": {
+                    "show_input_only": "Chỉ hiện đầu vào",
+                    "completely_off": "Tắt hoàn toàn"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Gain tai nghe",
+                "state": {
+                    "low": "Thấp",
+                    "high": "Cao"
+                }
+            },
+            "step_control": {"name": "Điều khiển bước âm lượng"},
+            "peq_index_control": {"name": "Khe PEQ"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Tắt",
+                    "c_presets": "Cài sẵn C",
+                    "s_presets": "Cài sẵn S"
+                }
+            },
+            "convolution_control": {
+                "name": "Cài sẵn crossfeed C",
+                "state": {
+                    "c1": "C1: Phòng nhỏ",
+                    "c2": "C2: Phòng thu"
+                }
+            },
+            "simple_control": {
+                "name": "Cài sẵn crossfeed S",
+                "state": {
+                    "s1": "S1: Cải tiến",
+                    "s2": "S2: bs2b-Mặc định",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Âm thanh Bluetooth",
+                "state": {
+                    "off": "Tắt",
+                    "on": "Bật",
+                    "bluetooth_input_only": "Chỉ khi dùng đầu vào Bluetooth"
+                }
+            },
+            "usb_mode_control": {"name": "Chế độ USB"},
+            "power_trigger_control": {
+                "name": "Trigger nguồn",
+                "state": {
+                    "signal": "Tín hiệu",
+                    "12v": "12V",
+                    "off": "Tắt"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Đầu ra trigger",
+                "state": {
+                    "follow_power": "Theo nguồn",
+                    "follow_line_out": "Theo đầu ra line"
+                }
+            },
+            "language_control": {
+                "name": "Ngôn ngữ màn hình",
+                "state": {
+                    "english": "Tiếng Anh",
+                    "simplified_chinese": "Tiếng Trung giản thể",
+                    "japanese": "Tiếng Nhật",
+                    "traditional_chinese": "Tiếng Trung phồn thể"
+                }
+            },
+            "input_option_control": {
+                "name": "Chuyển đầu vào",
+                "state": {
+                    "auto_detect": "Tự động phát hiện",
+                    "manual_selection": "Chọn thủ công"
+                }
+            },
+            "spdif_select_control": {"name": "Đầu vào S/PDIF"},
+            "remote_mute_control": {
+                "name": "Tắt tiếng bằng điều khiển từ xa",
+                "state": {
+                    "device_mute": "Toàn bộ thiết bị",
+                    "input_based": "Theo từng đầu vào"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Chức năng nhấn núm xoay",
+                "state": {
+                    "input_select": "Chọn đầu vào",
+                    "output_select": "Chọn đầu ra",
+                    "home": "Trang chính",
+                    "brightness": "Độ sáng",
+                    "dim_screen": "Làm tối màn hình",
+                    "mute": "Tắt tiếng",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger nguồn",
+                    "pcm_filter": "Bộ lọc PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Phát/tạm dừng",
+                    "previous_track": "Bài hát trước"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Chức năng nhấn đúp núm xoay",
+                "state": {
+                    "input_select": "Chọn đầu vào",
+                    "output_select": "Chọn đầu ra",
+                    "home": "Trang chính",
+                    "brightness": "Độ sáng",
+                    "dim_screen": "Làm tối màn hình",
+                    "mute": "Tắt tiếng",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger nguồn",
+                    "pcm_filter": "Bộ lọc PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Phát/tạm dừng",
+                    "previous_track": "Bài hát trước"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Chức năng nút A trên điều khiển từ xa",
+                "state": {
+                    "input_select": "Chọn đầu vào",
+                    "output_select": "Chọn đầu ra",
+                    "home": "Trang chính",
+                    "brightness": "Độ sáng",
+                    "dim_screen": "Làm tối màn hình",
+                    "mute": "Tắt tiếng",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger nguồn",
+                    "pcm_filter": "Bộ lọc PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Phát/tạm dừng",
+                    "previous_track": "Bài hát trước"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Chức năng nút B trên điều khiển từ xa",
+                "state": {
+                    "input_select": "Chọn đầu vào",
+                    "output_select": "Chọn đầu ra",
+                    "home": "Trang chính",
+                    "brightness": "Độ sáng",
+                    "dim_screen": "Làm tối màn hình",
+                    "mute": "Tắt tiếng",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger nguồn",
+                    "pcm_filter": "Bộ lọc PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Phát/tạm dừng",
+                    "previous_track": "Bài hát trước"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Điều khiển bộ nhớ âm lượng",
+                "state": {
+                    "follow_input": "Theo đầu vào",
+                    "follow_output": "Theo đầu ra",
+                    "disabled": "Đã tắt"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "Bộ nhớ PEQ",
+                "state": {
+                    "follow_input": "Theo đầu vào",
+                    "follow_output": "Theo đầu ra",
+                    "disabled": "Đã tắt"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Bộ nhớ crossfeed",
+                "state": {
+                    "follow_input": "Theo đầu vào",
+                    "follow_output": "Theo đầu ra",
+                    "disabled": "Đã tắt"
+                }
+            },
+            "mode_control": {
+                "name": "Chế độ đầu ra line",
+                "state": {
+                    "preamp": "Tiền khuếch đại",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Lấy trạng thái"},
+            "reconnect": {"name": "Kết nối lại"},
+            "scene_c1": {"name": "Nạp lại cảnh C1"},
+            "scene_c2": {"name": "Nạp lại cảnh C2"},
+            "button_a": {"name": "Nhấn nút A trên điều khiển từ xa"},
+            "button_b": {"name": "Nhấn nút B trên điều khiển từ xa"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Nguồn"},
+            "mute": {"name": "Tắt tiếng"}
+        },
+        "sensor": {
+            "volume": {"name": "Âm lượng"},
+            "headphone_gain": {
+                "name": "Gain tai nghe",
+                "state": {
+                    "low": "Thấp",
+                    "high": "Cao"
+                }
+            },
+            "volume_raw": {"name": "Âm lượng (giá trị thô)"},
+            "input": {"name": "Đầu vào"},
+            "input_code_raw": {"name": "Mã đầu vào (giá trị thô)"},
+            "output": {"name": "Đầu ra"},
+            "output_code_raw": {"name": "Mã đầu ra (giá trị thô)"},
+            "headphone_gain_code_raw": {"name": "Mã gain tai nghe (giá trị thô)"},
+            "volume_step": {"name": "Bước âm lượng"},
+            "volume_memory": {
+                "name": "Bộ nhớ âm lượng",
+                "state": {
+                    "follow_input": "Theo đầu vào",
+                    "follow_output": "Theo đầu ra",
+                    "disabled": "Đã tắt"
+                }
+            },
+            "output_mode": {
+                "name": "Chế độ đầu ra",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Đầu vào được bật",
+                "state": {
+                    "none": "Không có"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Đầu ra được bật",
+                "state": {
+                    "none": "Không có"
+                }
+            },
+            "enabled_filters": {
+                "name": "Bộ lọc PCM được bật",
+                "state": {
+                    "none": "Không có"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Khe PEQ được bật",
+                "state": {
+                    "none": "Không có"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Cài sẵn crossfeed được bật",
+                "state": {
+                    "none": "Không có"
+                }
+            },
+            "sampling_rate": {"name": "Tần số lấy mẫu"},
+            "peq_boost": {"name": "Mức tăng tối đa của PEQ"},
+            "control_state": {
+                "name": "Trạng thái điều khiển",
+                "state": {
+                    "available": "Khả dụng",
+                    "disabled": "Đã tắt trong tùy chọn",
+                    "no_connection": "Không có kết nối",
+                    "confirming": "Đang chờ xác nhận",
+                    "standby": "Chế độ chờ",
+                    "unsupported_firmware": "Firmware chưa được thử nghiệm",
+                    "unsupported_setting": "Cài đặt không được hỗ trợ"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "Bật aptX",
+                "state": {
+                    "off": "Tắt",
+                    "on": "Bật"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bật âm thanh Bluetooth",
+                "state": {
+                    "off": "Tắt",
+                    "on": "Bật",
+                    "bluetooth_input_only": "Chỉ khi dùng đầu vào Bluetooth"
+                }
+            },
+            "balance_raw": {"name": "Cân bằng (giá trị thô)"},
+            "brightness_type_raw": {
+                "name": "Loại độ sáng",
+                "state": {
+                    "low": "Thấp",
+                    "medium": "Vừa",
+                    "high": "Cao"
+                }
+            },
+            "bt_version_raw": {"name": "Phiên bản BT (giá trị thô)"},
+            "convolution_raw": {
+                "name": "Convolution",
+                "state": {
+                    "c1": "C1: Phòng nhỏ",
+                    "c2": "C2: Phòng thu"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Chế độ bộ nhớ crossfeed",
+                "state": {
+                    "follow_input": "Theo đầu vào",
+                    "follow_output": "Theo đầu ra",
+                    "disabled": "Đã tắt"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Tùy chọn crossfeed (giá trị thô)"},
+            "crossfeed_type_raw": {
+                "name": "Loại crossfeed",
+                "state": {
+                    "off": "Tắt",
+                    "c_presets": "Cài sẵn C",
+                    "s_presets": "Cài sẵn S"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Độ nhạy phát hiện DC (giá trị thô)"},
+            "dim_screen_timeout_raw": {
+                "name": "Thời hạn làm tối màn hình",
+                "state": {
+                    "never": "Không bao giờ",
+                    "10_seconds": "10 giây",
+                    "30_seconds": "30 giây",
+                    "60_seconds": "60 giây"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Loại làm tối màn hình",
+                "state": {
+                    "show_input_only": "Chỉ hiện đầu vào",
+                    "completely_off": "Tắt hoàn toàn"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Chế độ màn hình",
+                "state": {
+                    "normal": "Bình thường",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Bộ lọc",
+                "state": {
+                    "f_1": "F-1: Pha tối thiểu (mặc định)",
+                    "f_2": "F-2: Pha tuyến tính, roll-off nhanh, apodizing",
+                    "f_3": "F-3: Pha tuyến tính, roll-off nhanh",
+                    "f_4": "F-4: Pha tuyến tính, roll-off nhanh, độ gợn thấp",
+                    "f_5": "F-5: Pha tuyến tính, roll-off chậm",
+                    "f_6": "F-6: Pha tối thiểu, roll-off nhanh",
+                    "f_7": "F-7: Pha tối thiểu, roll-off chậm",
+                    "f_8": "F-8: Pha tối thiểu, roll-off chậm, độ tán sắc thấp"
+                }
+            },
+            "input_option_raw": {
+                "name": "Tùy chọn đầu vào",
+                "state": {
+                    "auto_detect": "Tự động phát hiện",
+                    "manual_selection": "Chọn thủ công"
+                }
+            },
+            "input_options_raw": {"name": "Tùy chọn đầu vào (giá trị thô)"},
+            "language_raw": {
+                "name": "Ngôn ngữ",
+                "state": {
+                    "english": "Tiếng Anh",
+                    "simplified_chinese": "Tiếng Trung giản thể",
+                    "japanese": "Tiếng Nhật",
+                    "traditional_chinese": "Tiếng Trung phồn thể"
+                }
+            },
+            "mcu_version_raw": {"name": "Phiên bản MCU (giá trị thô)"},
+            "mode_raw": {"name": "Chế độ (giá trị thô)"},
+            "multifunction_double_key_raw": {
+                "name": "Phím đa chức năng (nhấn đúp)",
+                "state": {
+                    "input_select": "Chọn đầu vào",
+                    "output_select": "Chọn đầu ra",
+                    "home": "Trang chính",
+                    "brightness": "Độ sáng",
+                    "dim_screen": "Làm tối màn hình",
+                    "mute": "Tắt tiếng",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger nguồn",
+                    "pcm_filter": "Bộ lọc PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Phát/tạm dừng",
+                    "previous_track": "Bài hát trước"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Phím đa chức năng",
+                "state": {
+                    "input_select": "Chọn đầu vào",
+                    "output_select": "Chọn đầu ra",
+                    "home": "Trang chính",
+                    "brightness": "Độ sáng",
+                    "dim_screen": "Làm tối màn hình",
+                    "mute": "Tắt tiếng",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger nguồn",
+                    "pcm_filter": "Bộ lọc PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Phát/tạm dừng",
+                    "previous_track": "Bài hát trước"
+                }
+            },
+            "output_options_raw": {"name": "Tùy chọn đầu ra (giá trị thô)"},
+            "pcm_options_raw": {"name": "Tùy chọn PCM (giá trị thô)"},
+            "peq_memory_mode_raw": {
+                "name": "Chế độ bộ nhớ PEQ",
+                "state": {
+                    "follow_input": "Theo đầu vào",
+                    "follow_output": "Theo đầu ra",
+                    "disabled": "Đã tắt"
+                }
+            },
+            "peq_options_raw": {"name": "Tùy chọn PEQ (giá trị thô)"},
+            "polarity_raw": {
+                "name": "Cực tính",
+                "state": {
+                    "normal": "Bình thường",
+                    "inverted": "Đảo ngược"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Trigger nguồn",
+                "state": {
+                    "signal": "Tín hiệu",
+                    "12v": "12V",
+                    "off": "Tắt"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Chức năng phím A trên điều khiển từ xa",
+                "state": {
+                    "input_select": "Chọn đầu vào",
+                    "output_select": "Chọn đầu ra",
+                    "home": "Trang chính",
+                    "brightness": "Độ sáng",
+                    "dim_screen": "Làm tối màn hình",
+                    "mute": "Tắt tiếng",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger nguồn",
+                    "pcm_filter": "Bộ lọc PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Phát/tạm dừng",
+                    "previous_track": "Bài hát trước"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Chức năng phím B trên điều khiển từ xa",
+                "state": {
+                    "input_select": "Chọn đầu vào",
+                    "output_select": "Chọn đầu ra",
+                    "home": "Trang chính",
+                    "brightness": "Độ sáng",
+                    "dim_screen": "Làm tối màn hình",
+                    "mute": "Tắt tiếng",
+                    "peq": "PEQ",
+                    "power_trigger": "Trigger nguồn",
+                    "pcm_filter": "Bộ lọc PCM",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Phát/tạm dừng",
+                    "previous_track": "Bài hát trước"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Bật điều khiển từ xa",
+                "state": {
+                    "off": "Tắt",
+                    "on": "Bật"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Tắt tiếng bằng điều khiển từ xa",
+                "state": {
+                    "device_mute": "Toàn bộ thiết bị",
+                    "input_based": "Theo từng đầu vào"
+                }
+            },
+            "sampling_raw": {"name": "Lấy mẫu (giá trị thô)"},
+            "simple_raw": {
+                "name": "Đơn giản",
+                "state": {
+                    "s1": "S1: Cải tiến",
+                    "s2": "S2: bs2b-Mặc định",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "Chọn S/PDIF"},
+            "step_raw": {"name": "Bước (giá trị thô)"},
+            "theme_raw": {
+                "name": "Chủ đề",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Cam",
+                    "peru": "Peru",
+                    "pea_green": "Xanh đậu Hà Lan",
+                    "dark_khaki": "Kaki đậm",
+                    "rosy_brown": "Nâu hồng",
+                    "blue": "Xanh lam",
+                    "purple_magic": "Phép thuật tím",
+                    "white": "Trắng"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Trigger out",
+                "state": {
+                    "follow_power": "Theo nguồn",
+                    "follow_line_out": "Theo đầu ra line"
+                }
+            },
+            "usb_mode_raw": {"name": "Chế độ USB"},
+            "volume_memory_mode_raw": {"name": "Chế độ bộ nhớ âm lượng (giá trị thô)"},
+            "vu_display_mode_raw": {
+                "name": "Chế độ hiển thị VU",
+                "state": {
+                    "all_on": "Bật tất cả",
+                    "normal_page": "Trang bình thường",
+                    "fft_page": "Trang FFT",
+                    "all_off": "Tắt tất cả"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Mức của đồng hồ VU"},
+            "xmos_version_raw": {"name": "Phiên bản XMOS (giá trị thô)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Một thao tác điều khiển khác đang hoạt động ({code})"},
+        "active_request": {"message": "Một yêu cầu trạng thái khác đang hoạt động ({code})"},
+        "active_route_disabled": {"message": "Tuyến đầu vào/đầu ra đang dùng đã bị tắt: {field}"},
+        "active_transaction": {"message": "Một giao dịch khác đang hoạt động ({code})"},
+        "also_cleanup_failed": {"message": "{error}; không thể đóng kết nối đúng cách (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Đặc tính (characteristic) điều khiển bị thiếu hoặc không rõ ràng ({code})"},
+        "authorisation_ended": {"message": "Quyền điều khiển đã kết thúc ({code})"},
+        "balance_step": {"message": "Dùng giá trị từ -9,5 đến 9,5 theo bước 0,5 dB"},
+        "button_changed": {"message": "Chức năng của nút này đã thay đổi"},
+        "c_presets_inactive": {"message": "Cài sẵn C hiện không được sử dụng"},
+        "characteristic_properties": {"message": "Thuộc tính của đặc tính (characteristic) không được hỗ trợ ({code})"},
+        "choice_in_use": {"message": "Không thể tắt lựa chọn đang dùng; hãy đổi sang lựa chọn khác trước"},
+        "choice_in_use_unknown": {"message": "Không xác định được lựa chọn đang dùng nên không thể tắt lựa chọn nào"},
+        "cleanup_failed": {"message": "Không thể đóng kết nối đúng cách ({code})"},
+        "configure_both_limits": {"message": "Hãy đặt giới hạn âm lượng cho cả hai đầu ra"},
+        "configure_high_gain_limit": {"message": "Hãy đặt giới hạn âm lượng khi gain cao cho đầu ra đang dùng"},
+        "configure_limit": {"message": "Hãy đặt giới hạn âm lượng cho đầu ra đang dùng"},
+        "configure_output_limit": {"message": "Hãy đặt giới hạn âm lượng cho {output}"},
+        "control_busy": {"message": "Điều khiển thiết bị không khả dụng hoặc đang bận"},
+        "control_cancelled": {"message": "Yêu cầu điều khiển đã bị hủy"},
+        "control_expired": {"message": "Yêu cầu điều khiển thiết bị đã hết hạn"},
+        "control_in_progress": {"message": "Một yêu cầu điều khiển thiết bị khác đang được thực hiện"},
+        "control_unavailable": {"message": "Điều khiển thiết bị không khả dụng"},
+        "dac_action": {"message": "Thao tác này trong chế độ DAC có âm lượng cố định chưa được kiểm chứng"},
+        "dac_configuration": {"message": "Cấu hình không được hỗ trợ để điều khiển trong chế độ DAC có âm lượng cố định"},
+        "dac_input_change": {"message": "Việc đổi đầu vào này trong chế độ DAC chưa được kiểm chứng"},
+        "dac_limits": {"message": "Chế độ DAC cần giới hạn âm lượng 0 dB ở các đầu ra line và cân bằng ở giữa"},
+        "dac_output": {"message": "Đầu ra không được hỗ trợ trong chế độ DAC có âm lượng cố định"},
+        "dac_output_change": {"message": "Việc đổi đầu ra này trong chế độ DAC chưa được kiểm chứng"},
+        "dac_requirements": {"message": "Chế độ DAC cần đầu vào USB hoặc OPT, đầu ra line balanced, gain thấp, bước âm lượng 0,5 dB và bộ nhớ âm lượng đã tắt"},
+        "dac_setting": {"message": "Việc thay đổi cài đặt này trong chế độ DAC có âm lượng cố định chưa được kiểm chứng"},
+        "dac_volume": {"message": "Đầu ra DAC có âm lượng cố định nên không điều khiển được âm lượng"},
+        "device_changed": {"message": "Thiết bị đã thay đổi kể từ khi có yêu cầu"},
+        "device_disconnected": {"message": "Thiết bị đã ngắt kết nối ({code})"},
+        "device_unavailable": {"message": "Thiết bị không khả dụng ({code})"},
+        "dropped": {"message": "Không được gửi vì thay đổi trước đó không thành công"},
+        "enabled_choices_unknown": {"message": "Không xác định được các lựa chọn được bật"},
+        "entry_stopping": {"message": "Mục cấu hình của thiết bị đang dừng"},
+        "expired_before_sending": {"message": "Yêu cầu đã hết hạn trước khi được gửi vì kết nối mất quá nhiều thời gian. Không có gì bị thay đổi"},
+        "high_gain_routing": {"message": "Việc chuyển đầu vào/đầu ra ở gain cao khi dùng bộ nhớ âm lượng chưa được kiểm chứng"},
+        "inconsistent_identity": {"message": "Thông tin nhận dạng của thiết bị đã cấu hình không nhất quán"},
+        "input_after_dac": {"message": "Sau chế độ DAC, việc tự động đổi đầu vào có thể khôi phục âm lượng lớn hơn"},
+        "input_volume_memory": {"message": "Bộ nhớ âm lượng theo đầu vào trong khi thiết bị tự động chuyển đầu vào, điều này có thể khôi phục âm lượng lớn hơn"},
+        "invalid_response": {"message": "Phản hồi của thiết bị không hợp lệ ({code})"},
+        "invalid_volume": {"message": "Âm lượng không hợp lệ"},
+        "keeps_mute": {"message": "Đã có yêu cầu tắt tiếng"},
+        "last_choice": {"message": "Ít nhất một lựa chọn của {entity_id} phải được giữ ở trạng thái bật"},
+        "limit_exceeded": {"message": "Âm lượng được yêu cầu vượt quá mức tối đa đã đặt"},
+        "loud_change": {"message": "Thay đổi này có thể nạp lại mức âm lượng lớn hơn: hãy tắt tiếng thiết bị trước, hoặc đổi thời điểm cho phép các thay đổi có thể gây âm lượng lớn trong tùy chọn của bộ tích hợp"},
+        "maybe_still_muted": {"message": "Thiết bị có thể vẫn đang tắt tiếng: {error}"},
+        "missing_address": {"message": "Thiếu địa chỉ của thiết bị đã cấu hình"},
+        "missing_service": {"message": "Thiếu dịch vụ điều khiển ({code})"},
+        "monitoring_failed": {"message": "Theo dõi qua kết nối liên tục không thành công ({code})"},
+        "mute_blocks_volume": {"message": "Đã có yêu cầu tắt tiếng nên không thể thay đổi âm lượng"},
+        "mute_or_standby_requested": {"message": "Đã có yêu cầu tắt tiếng hoặc chuyển sang chế độ chờ ({code})"},
+        "mute_requested": {"message": "Đã có yêu cầu tắt tiếng nên thay đổi này không được gửi"},
+        "muted_routing": {"message": "Việc chuyển đầu vào/đầu ra khi đang tắt tiếng chưa được kiểm chứng với cấu hình này"},
+        "muted_wake": {"message": "Việc bật thiết bị từ chế độ chờ khi đang tắt tiếng chưa được kiểm chứng với cấu hình này"},
+        "no_choices": {"message": "{entity_id} không có lựa chọn nào để bật; hãy chọn một trong các cảm biến về đầu vào, đầu ra, bộ lọc PCM, khe PEQ hoặc cài sẵn crossfeed được bật"},
+        "no_session": {"message": "Không có phiên nào sẵn sàng ({code})"},
+        "operation_cancelled": {"message": "Thao tác Bluetooth đã bị hủy ({code})"},
+        "previous_cleanup_failed": {"message": "Không thể đóng kết nối trước đó đúng cách ({code})"},
+        "reconciliation_pending": {"message": "Việc đối chiếu trạng thái chưa hoàn tất ({code})"},
+        "response_timeout": {"message": "Hết thời gian chờ thiết bị phản hồi ({code})"},
+        "retrieval_active": {"message": "Vẫn đang lấy trạng thái ({code})"},
+        "route_disabled": {"message": "Tuyến đầu vào/đầu ra được yêu cầu đã bị tắt"},
+        "route_volume_memory": {"message": "Âm lượng hoặc gain của đầu vào/đầu ra đích có thể được khôi phục từ bộ nhớ"},
+        "s_presets_inactive": {"message": "Cài sẵn S hiện không được sử dụng"},
+        "safety_status_expired": {"message": "Trạng thái dùng để kiểm tra an toàn điều khiển đã hết hạn ({code})"},
+        "session_changed": {"message": "Phiên đã thay đổi ({code})"},
+        "session_ended": {"message": "Phiên Bluetooth đã kết thúc ({code})"},
+        "session_lost": {"message": "Phiên ban đầu đã bị mất ({code})"},
+        "setting_under_mute": {"message": "Việc thay đổi cài đặt này khi đang tắt tiếng chưa được kiểm chứng"},
+        "standby_requested": {"message": "Không được gửi vì đã có yêu cầu chuyển sang chế độ chờ"},
+        "status_deadline": {"message": "Đã quá thời hạn lấy trạng thái ban đầu ({code})"},
+        "status_retrieval_active": {"message": "Vẫn đang lấy trạng thái"},
+        "stays_muted": {"message": "Thiết bị vẫn tắt tiếng: {error}"},
+        "too_many_waiting": {"message": "Có quá nhiều thay đổi đang chờ"},
+        "transaction_failed": {"message": "Giao dịch Bluetooth không thành công ({code})"},
+        "transition_not_confirmed": {"message": "Việc chuyển trạng thái nguồn chưa được xác nhận ({code})"},
+        "unexpected_model": {"message": "Mẫu thiết bị không như mong đợi ({code})"},
+        "unexpected_setting": {"message": "Cài đặt điều khiển không như mong đợi: {field} (mong đợi {expected}, thiết bị báo {reported})"},
+        "unknown_button_function": {"message": "Không xác định được chức năng của nút này"},
+        "unknown_choice": {"message": "{entity_id} không có lựa chọn {unknown}; hãy dùng {choices}"},
+        "unknown_level": {"message": "Không xác định được mức âm lượng sau khi thay đổi"},
+        "unknown_option": {"message": "{entity_id} không có tùy chọn {option}"},
+        "unknown_routes": {"message": "Không xác định được các lựa chọn đầu vào/đầu ra được bật"},
+        "unknown_setting": {"message": "Không xác định được cài đặt hiện tại"},
+        "unknown_volume": {"message": "Không xác định được âm lượng hoặc bước âm lượng"},
+        "unknown_volume_step": {"message": "Không xác định được bước âm lượng"},
+        "unsupported_request": {"message": "Lệnh hoặc giá trị không được hỗ trợ"},
+        "unsupported_setting": {"message": "Cài đặt điều khiển không được hỗ trợ: {field}"},
+        "verification_failed": {"message": "Kiểm chứng thao tác điều khiển không thành công ({code})"},
+        "volume_between_steps": {"message": "Âm lượng hiện tại nằm giữa hai bước 1 dB; hãy điều chỉnh âm lượng trước"},
+        "volume_expired": {"message": "Yêu cầu âm lượng đã hết hạn"},
+        "volume_invalidated": {"message": "Yêu cầu âm lượng không còn hiệu lực"},
+        "volume_not_numeric": {"message": "Âm lượng phải là một số"},
+        "volume_outside_step": {"message": "Âm lượng nằm ngoài phạm vi của bước 1 dB"},
+        "volume_range": {"message": "Dùng giá trị từ -99 đến 0 theo bước 0,5 dB"},
+        "volume_step_mismatch": {"message": "Giá trị đích không khớp với bước âm lượng của thiết bị"},
+        "volume_under_mute": {"message": "Điều chỉnh âm lượng khi đang tắt tiếng có thể làm thiết bị bật tiếng trở lại"},
+        "volume_unmeasured": {"message": "Âm lượng nằm ngoài phạm vi đã đo"},
+        "write_capacity": {"message": "Không đủ dung lượng ghi ({code})"},
+        "wrong_device": {"message": "Thiết bị đã kết nối không khớp với thiết bị được chọn ({code})"}
+    }
+}

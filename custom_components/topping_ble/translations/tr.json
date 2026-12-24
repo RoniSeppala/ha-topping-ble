@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "TOPPING DX5 II cihazını onaylayın",
+                "description": "Bluetooth adresi {address} olan DX5 II eklensin mi? Önce TOPPING uygulamasını kapatın. Seçeneklerde cihaz kontrolünü etkinleştirene kadar Home Assistant yalnızca cihazın durumunu okur."
+            },
+            "user": {
+                "title": "Bir TOPPING DX5 II seçin",
+                "description": "Önce TOPPING uygulamasını kapatın. Seçeneklerde cihaz kontrolünü etkinleştirene kadar Home Assistant yalnızca cihazın durumunu okur.",
+                "data": {
+                    "address": "Cihaz"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Cihaz şu anda zaten inceleniyor. Biraz bekleyip tekrar deneyin.",
+            "device_unavailable": "Cihaz kullanılamıyor. Açık olduğundan ve bir Bluetooth vekilinin veya adaptörünün kapsama alanında bulunduğundan emin olun.",
+            "incompatible_device": "Bu cihaz bir DX5 II gibi yanıt vermiyor veya Bluetooth bağlantısı gereken mesajları desteklemiyor. Ayrıntılar hata ayıklama günlüğündedir.",
+            "cannot_connect": "Bağlantı kurulamadı veya kesildi. Cihazın açık ve kapsama alanında olduğundan, TOPPING uygulamasının kapalı olduğundan ve Bluetooth vekilinizde boş bir bağlantı bulunduğundan emin olun. Ardından tekrar deneyin.",
+            "response_timeout": "Cihaz zamanında yanıt vermedi. Cihazın elektriği kesildiyse TOPPING uygulamasıyla bir kez bağlanın. Ardından uygulamayı kapatın, cihazın kapsama alanında olduğundan emin olun ve tekrar deneyin.",
+            "unsupported_fragmentation": "Cihaz, bu entegrasyonun anlamadığı bir yanıt gönderdi. Bu durum yinelenirse hata ayıklama günlüğüyle birlikte bildirin.",
+            "invalid_response": "Cihaz geçersiz bir durum gönderdi. Tekrar deneyin. Bu durum yinelenirse hata ayıklama günlüğüyle birlikte bildirin.",
+            "cleanup_failed": "Bluetooth bağlantısı kapatılamadı. Bir dakika bekleyip tekrar deneyin. Sorun çözülmezse Bluetooth vekilini yeniden başlatın."
+        },
+        "abort": {
+            "no_adapters": "Aktif bağlantı kurabilen bir Bluetooth adaptörü yok.",
+            "no_devices": "DX5 II bulunamadı. Cihazın açık ve kapsama alanında, TOPPING uygulamasının ise kapalı olduğundan emin olun.",
+            "already_configured": "Bu cihaz zaten yapılandırılmış.",
+            "incompatible_device": "Cihaz bir DX5 II değil.",
+            "no_connectable_path": "Kapsama alanındaki hiçbir Bluetooth vekili veya adaptörü bu cihaza bağlanamıyor."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Ayarlar",
+                "description": "Ses seviyesi sınırları yalnızca Home Assistant’tan yapılan değişikliklere uygulanır.",
+                "data": {
+                    "monitoring_enabled": "İzleme etkin",
+                    "connection_mode": "Bağlantı modu",
+                    "polling_mode": "Yoklama aralığı",
+                    "control_enabled": "Cihaz kontrolü",
+                    "loud_changes": "Daha yüksek bir ses seviyesini geri yükleyebilecek değişikliklere izin ver",
+                    "max_volume_hpa_se": "HPA SE maksimumu (dB)",
+                    "max_volume_hpa_bal": "HPA BAL maksimumu (dB)",
+                    "max_volume_lo_se": "LO SE maksimumu (dB)",
+                    "max_volume_lo_bal": "LO BAL maksimumu (dB)",
+                    "max_volume_hpa_se_high": "HPA SE maksimumu, yüksek kazanç (dB)",
+                    "max_volume_hpa_bal_high": "HPA BAL maksimumu, yüksek kazanç (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Sahneler, ses seviyesi belleği, hat çıkışı modu ve ses seviyesi belleği açıkken yapılan giriş veya çıkış değişiklikleri, mevcut seviyenin çok üzerinde bir ses seviyesini geri yükleyebilir; örneğin -90 dB yerine -12,5 dB. “Ses seviyesi sınırları içinde” seçeneğinde cihaz, değişiklik sırasında sessize alınır ve yeni seviye belirlediğiniz maksimumun üzerindeyse sessizde kalır. Koruma olmadan yeni seviye hemen duyulur."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "-99 ile 0 dB arasında, 0,5’lik adımlarla bir değer girin."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Her seferinde yeni bağlantı",
+                "persistent": "Kalıcı bağlantı"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 saniye",
+                "30_seconds": "30 saniye",
+                "60_seconds": "60 saniye"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Yalnızca sessizdeyken",
+                "limits": "Her zaman, ses seviyesi sınırları içinde",
+                "any": "Her zaman, koruma olmadan"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Etkin seçenekleri ayarla",
+            "description": "DX5 II’nin hangi girişleri, çıkışları, PCM filtrelerini, PEQ yuvalarını veya crossfeed ön ayarlarını sunacağını ayarlar. Hedef olarak etkin seçenekleri gösteren sensörlerden birini seçin. Cihaz kontrolü gerekir ve kullanımdaki seçenek etkin kalmalıdır.",
+            "fields": {
+                "choices": {
+                    "name": "Seçenekler",
+                    "description": "Etkin olması istenen tüm seçenekler. Hedeflenen sensörün diğer tüm seçenekleri devre dışı bırakılır. Yalnızca o sensörün seçeneklerini kullanın; bunlar sensörün choices özniteliğinde listelenir."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Sessize alma kontrolü"},
+            "power_control": {"name": "Güç kontrolü"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Uzaktan kumanda"},
+            "input_options_control": {"name": "Girişi etkinleştir: {choice}"},
+            "output_options_control": {"name": "Çıkışı etkinleştir: {choice}"},
+            "pcm_options_control": {"name": "PCM filtresini etkinleştir: {choice}"},
+            "peq_options_control": {"name": "PEQ yuvasını etkinleştir: {choice}"},
+            "crossfeed_options_control": {"name": "Crossfeed ön ayarını etkinleştir: {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Ses seviyesi kontrolü"},
+            "balance_control": {"name": "Denge"}
+        },
+        "select": {
+            "input_control": {"name": "Giriş kontrolü"},
+            "output_control": {"name": "Çıkış kontrolü"},
+            "brightness_type_control": {
+                "name": "Ekran parlaklığı",
+                "state": {
+                    "low": "Düşük",
+                    "medium": "Orta",
+                    "high": "Yüksek"
+                }
+            },
+            "filter_control": {
+                "name": "PCM filtresi",
+                "state": {
+                    "f_1": "F-1: Minimum faz (varsayılan)",
+                    "f_2": "F-2: Doğrusal faz, hızlı roll-off, apodizing",
+                    "f_3": "F-3: Doğrusal faz, hızlı roll-off",
+                    "f_4": "F-4: Doğrusal faz, hızlı roll-off, düşük dalgalanma",
+                    "f_5": "F-5: Doğrusal faz, yavaş roll-off",
+                    "f_6": "F-6: Minimum faz, hızlı roll-off",
+                    "f_7": "F-7: Minimum faz, yavaş roll-off",
+                    "f_8": "F-8: Minimum faz, yavaş roll-off, düşük dispersiyon"
+                }
+            },
+            "display_mode_control": {
+                "name": "Ekran modu",
+                "state": {
+                    "normal": "Normal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Ekran teması",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Turuncu",
+                    "peru": "Peru",
+                    "pea_green": "Bezelye yeşili",
+                    "dark_khaki": "Koyu haki",
+                    "rosy_brown": "Gül kurusu",
+                    "blue": "Mavi",
+                    "purple_magic": "Mor büyü",
+                    "white": "Beyaz"
+                }
+            },
+            "polarity_control": {
+                "name": "Polarite",
+                "state": {
+                    "normal": "Normal",
+                    "inverted": "Ters"
+                }
+            },
+            "vu_meter_level_control": {"name": "VU metre referans seviyesi"},
+            "vu_display_mode_control": {
+                "name": "VU metre gösterimi",
+                "state": {
+                    "all_on": "Tümü açık",
+                    "normal_page": "Normal sayfa",
+                    "fft_page": "FFT sayfası",
+                    "all_off": "Tümü kapalı"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Ekran karartma gecikmesi",
+                "state": {
+                    "never": "Asla",
+                    "10_seconds": "10 saniye",
+                    "30_seconds": "30 saniye",
+                    "60_seconds": "60 saniye"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Ekran karartma biçimi",
+                "state": {
+                    "show_input_only": "Yalnızca girişi göster",
+                    "completely_off": "Tamamen kapalı"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Kulaklık kazancı",
+                "state": {
+                    "low": "Düşük",
+                    "high": "Yüksek"
+                }
+            },
+            "step_control": {"name": "Ses seviyesi adımı kontrolü"},
+            "peq_index_control": {"name": "PEQ yuvası"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Kapalı",
+                    "c_presets": "C ön ayarları",
+                    "s_presets": "S ön ayarları"
+                }
+            },
+            "convolution_control": {
+                "name": "Crossfeed C ön ayarı",
+                "state": {
+                    "c1": "C1: Küçük oda",
+                    "c2": "C2: Stüdyo"
+                }
+            },
+            "simple_control": {
+                "name": "Crossfeed S ön ayarı",
+                "state": {
+                    "s1": "S1: Geliştirilmiş",
+                    "s2": "S2: bs2b varsayılanı",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth ses",
+                "state": {
+                    "off": "Kapalı",
+                    "on": "Açık",
+                    "bluetooth_input_only": "Yalnızca Bluetooth girişi"
+                }
+            },
+            "usb_mode_control": {"name": "USB modu"},
+            "power_trigger_control": {
+                "name": "Güç tetikleyicisi",
+                "state": {
+                    "signal": "Sinyal",
+                    "12v": "12V",
+                    "off": "Kapalı"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Tetikleme çıkışı",
+                "state": {
+                    "follow_power": "Güç durumuna göre",
+                    "follow_line_out": "Hat çıkışına göre"
+                }
+            },
+            "language_control": {
+                "name": "Ekran dili",
+                "state": {
+                    "english": "İngilizce",
+                    "simplified_chinese": "Basitleştirilmiş Çince",
+                    "japanese": "Japonca",
+                    "traditional_chinese": "Geleneksel Çince"
+                }
+            },
+            "input_option_control": {
+                "name": "Giriş değiştirme",
+                "state": {
+                    "auto_detect": "Otomatik algılama",
+                    "manual_selection": "Manuel seçim"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF girişi"},
+            "remote_mute_control": {
+                "name": "Kumandayla sessize alma",
+                "state": {
+                    "device_mute": "Cihazı sessize alma",
+                    "input_based": "Girişe göre"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Döner düğmeye basma işlevi",
+                "state": {
+                    "input_select": "Giriş seçimi",
+                    "output_select": "Çıkış seçimi",
+                    "home": "Ana sayfa",
+                    "brightness": "Parlaklık",
+                    "dim_screen": "Ekranı karart",
+                    "mute": "Sessize al",
+                    "peq": "PEQ",
+                    "power_trigger": "Güç tetikleyicisi",
+                    "pcm_filter": "PCM filtresi",
+                    "gain": "Kazanç",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Oynat/duraklat",
+                    "previous_track": "Önceki parça"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Döner düğmeye çift basma işlevi",
+                "state": {
+                    "input_select": "Giriş seçimi",
+                    "output_select": "Çıkış seçimi",
+                    "home": "Ana sayfa",
+                    "brightness": "Parlaklık",
+                    "dim_screen": "Ekranı karart",
+                    "mute": "Sessize al",
+                    "peq": "PEQ",
+                    "power_trigger": "Güç tetikleyicisi",
+                    "pcm_filter": "PCM filtresi",
+                    "gain": "Kazanç",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Oynat/duraklat",
+                    "previous_track": "Önceki parça"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Kumandanın A tuşunun işlevi",
+                "state": {
+                    "input_select": "Giriş seçimi",
+                    "output_select": "Çıkış seçimi",
+                    "home": "Ana sayfa",
+                    "brightness": "Parlaklık",
+                    "dim_screen": "Ekranı karart",
+                    "mute": "Sessize al",
+                    "peq": "PEQ",
+                    "power_trigger": "Güç tetikleyicisi",
+                    "pcm_filter": "PCM filtresi",
+                    "gain": "Kazanç",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Oynat/duraklat",
+                    "previous_track": "Önceki parça"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Kumandanın B tuşunun işlevi",
+                "state": {
+                    "input_select": "Giriş seçimi",
+                    "output_select": "Çıkış seçimi",
+                    "home": "Ana sayfa",
+                    "brightness": "Parlaklık",
+                    "dim_screen": "Ekranı karart",
+                    "mute": "Sessize al",
+                    "peq": "PEQ",
+                    "power_trigger": "Güç tetikleyicisi",
+                    "pcm_filter": "PCM filtresi",
+                    "gain": "Kazanç",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Oynat/duraklat",
+                    "previous_track": "Önceki parça"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Ses seviyesi belleği kontrolü",
+                "state": {
+                    "follow_input": "Girişe göre",
+                    "follow_output": "Çıkışa göre",
+                    "disabled": "Devre dışı"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ belleği",
+                "state": {
+                    "follow_input": "Girişe göre",
+                    "follow_output": "Çıkışa göre",
+                    "disabled": "Devre dışı"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed belleği",
+                "state": {
+                    "follow_input": "Girişe göre",
+                    "follow_output": "Çıkışa göre",
+                    "disabled": "Devre dışı"
+                }
+            },
+            "mode_control": {
+                "name": "Hat çıkışı modu",
+                "state": {
+                    "preamp": "Preamfi",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Durumu al"},
+            "reconnect": {"name": "Yeniden bağlan"},
+            "scene_c1": {"name": "C1 sahnesini geri yükle"},
+            "scene_c2": {"name": "C2 sahnesini geri yükle"},
+            "button_a": {"name": "Kumandanın A tuşuna bas"},
+            "button_b": {"name": "Kumandanın B tuşuna bas"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Güç"},
+            "mute": {"name": "Sessiz"}
+        },
+        "sensor": {
+            "volume": {"name": "Ses seviyesi"},
+            "headphone_gain": {
+                "name": "Kulaklık kazancı",
+                "state": {
+                    "low": "Düşük",
+                    "high": "Yüksek"
+                }
+            },
+            "volume_raw": {"name": "Ses seviyesi (ham)"},
+            "input": {"name": "Giriş"},
+            "input_code_raw": {"name": "Giriş kodu (ham)"},
+            "output": {"name": "Çıkış"},
+            "output_code_raw": {"name": "Çıkış kodu (ham)"},
+            "headphone_gain_code_raw": {"name": "Kulaklık kazancı kodu (ham)"},
+            "volume_step": {"name": "Ses seviyesi adımı"},
+            "volume_memory": {
+                "name": "Ses seviyesi belleği",
+                "state": {
+                    "follow_input": "Girişe göre",
+                    "follow_output": "Çıkışa göre",
+                    "disabled": "Devre dışı"
+                }
+            },
+            "output_mode": {
+                "name": "Çıkış modu",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Etkin girişler",
+                "state": {
+                    "none": "Hiçbiri"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Etkin çıkışlar",
+                "state": {
+                    "none": "Hiçbiri"
+                }
+            },
+            "enabled_filters": {
+                "name": "Etkin PCM filtreleri",
+                "state": {
+                    "none": "Hiçbiri"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Etkin PEQ yuvaları",
+                "state": {
+                    "none": "Hiçbiri"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Etkin crossfeed ön ayarları",
+                "state": {
+                    "none": "Hiçbiri"
+                }
+            },
+            "sampling_rate": {"name": "Örnekleme hızı"},
+            "peq_boost": {"name": "PEQ maksimum yükseltmesi"},
+            "control_state": {
+                "name": "Kontrol durumu",
+                "state": {
+                    "available": "Mevcut",
+                    "disabled": "Seçeneklerde kapalı",
+                    "no_connection": "Bağlantı yok",
+                    "confirming": "Onay bekleniyor",
+                    "standby": "Bekleme modu",
+                    "unsupported_firmware": "Test edilmemiş donanım yazılımı",
+                    "unsupported_setting": "Desteklenmeyen ayar"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX etkinleştirme",
+                "state": {
+                    "off": "Kapalı",
+                    "on": "Açık"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth ses etkinleştirme",
+                "state": {
+                    "off": "Kapalı",
+                    "on": "Açık",
+                    "bluetooth_input_only": "Yalnızca Bluetooth girişi"
+                }
+            },
+            "balance_raw": {"name": "Denge (ham)"},
+            "brightness_type_raw": {
+                "name": "Parlaklık türü",
+                "state": {
+                    "low": "Düşük",
+                    "medium": "Orta",
+                    "high": "Yüksek"
+                }
+            },
+            "bt_version_raw": {"name": "BT sürümü (ham)"},
+            "convolution_raw": {
+                "name": "Konvolüsyon",
+                "state": {
+                    "c1": "C1: Küçük oda",
+                    "c2": "C2: Stüdyo"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Crossfeed belleği modu",
+                "state": {
+                    "follow_input": "Girişe göre",
+                    "follow_output": "Çıkışa göre",
+                    "disabled": "Devre dışı"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Crossfeed seçenekleri (ham)"},
+            "crossfeed_type_raw": {
+                "name": "Crossfeed türü",
+                "state": {
+                    "off": "Kapalı",
+                    "c_presets": "C ön ayarları",
+                    "s_presets": "S ön ayarları"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "DC algılama hassasiyeti (ham)"},
+            "dim_screen_timeout_raw": {
+                "name": "Ekran karartma süresi",
+                "state": {
+                    "never": "Asla",
+                    "10_seconds": "10 saniye",
+                    "30_seconds": "30 saniye",
+                    "60_seconds": "60 saniye"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Ekran karartma türü",
+                "state": {
+                    "show_input_only": "Yalnızca girişi göster",
+                    "completely_off": "Tamamen kapalı"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Ekran modu",
+                "state": {
+                    "normal": "Normal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Filtre",
+                "state": {
+                    "f_1": "F-1: Minimum faz (varsayılan)",
+                    "f_2": "F-2: Doğrusal faz, hızlı roll-off, apodizing",
+                    "f_3": "F-3: Doğrusal faz, hızlı roll-off",
+                    "f_4": "F-4: Doğrusal faz, hızlı roll-off, düşük dalgalanma",
+                    "f_5": "F-5: Doğrusal faz, yavaş roll-off",
+                    "f_6": "F-6: Minimum faz, hızlı roll-off",
+                    "f_7": "F-7: Minimum faz, yavaş roll-off",
+                    "f_8": "F-8: Minimum faz, yavaş roll-off, düşük dispersiyon"
+                }
+            },
+            "input_option_raw": {
+                "name": "Giriş seçeneği",
+                "state": {
+                    "auto_detect": "Otomatik algılama",
+                    "manual_selection": "Manuel seçim"
+                }
+            },
+            "input_options_raw": {"name": "Giriş seçenekleri (ham)"},
+            "language_raw": {
+                "name": "Dil",
+                "state": {
+                    "english": "İngilizce",
+                    "simplified_chinese": "Basitleştirilmiş Çince",
+                    "japanese": "Japonca",
+                    "traditional_chinese": "Geleneksel Çince"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU sürümü (ham)"},
+            "mode_raw": {"name": "Mod (ham)"},
+            "multifunction_double_key_raw": {
+                "name": "Çok işlevli tuşa çift basma",
+                "state": {
+                    "input_select": "Giriş seçimi",
+                    "output_select": "Çıkış seçimi",
+                    "home": "Ana sayfa",
+                    "brightness": "Parlaklık",
+                    "dim_screen": "Ekranı karart",
+                    "mute": "Sessize al",
+                    "peq": "PEQ",
+                    "power_trigger": "Güç tetikleyicisi",
+                    "pcm_filter": "PCM filtresi",
+                    "gain": "Kazanç",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Oynat/duraklat",
+                    "previous_track": "Önceki parça"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Çok işlevli tuş",
+                "state": {
+                    "input_select": "Giriş seçimi",
+                    "output_select": "Çıkış seçimi",
+                    "home": "Ana sayfa",
+                    "brightness": "Parlaklık",
+                    "dim_screen": "Ekranı karart",
+                    "mute": "Sessize al",
+                    "peq": "PEQ",
+                    "power_trigger": "Güç tetikleyicisi",
+                    "pcm_filter": "PCM filtresi",
+                    "gain": "Kazanç",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Oynat/duraklat",
+                    "previous_track": "Önceki parça"
+                }
+            },
+            "output_options_raw": {"name": "Çıkış seçenekleri (ham)"},
+            "pcm_options_raw": {"name": "PCM seçenekleri (ham)"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ belleği modu",
+                "state": {
+                    "follow_input": "Girişe göre",
+                    "follow_output": "Çıkışa göre",
+                    "disabled": "Devre dışı"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ seçenekleri (ham)"},
+            "polarity_raw": {
+                "name": "Polarite",
+                "state": {
+                    "normal": "Normal",
+                    "inverted": "Ters"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Güç tetikleyicisi",
+                "state": {
+                    "signal": "Sinyal",
+                    "12v": "12V",
+                    "off": "Kapalı"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Kumanda A tuşu işlevi",
+                "state": {
+                    "input_select": "Giriş seçimi",
+                    "output_select": "Çıkış seçimi",
+                    "home": "Ana sayfa",
+                    "brightness": "Parlaklık",
+                    "dim_screen": "Ekranı karart",
+                    "mute": "Sessize al",
+                    "peq": "PEQ",
+                    "power_trigger": "Güç tetikleyicisi",
+                    "pcm_filter": "PCM filtresi",
+                    "gain": "Kazanç",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Oynat/duraklat",
+                    "previous_track": "Önceki parça"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Kumanda B tuşu işlevi",
+                "state": {
+                    "input_select": "Giriş seçimi",
+                    "output_select": "Çıkış seçimi",
+                    "home": "Ana sayfa",
+                    "brightness": "Parlaklık",
+                    "dim_screen": "Ekranı karart",
+                    "mute": "Sessize al",
+                    "peq": "PEQ",
+                    "power_trigger": "Güç tetikleyicisi",
+                    "pcm_filter": "PCM filtresi",
+                    "gain": "Kazanç",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Oynat/duraklat",
+                    "previous_track": "Önceki parça"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Uzaktan kumanda etkinleştirme",
+                "state": {
+                    "off": "Kapalı",
+                    "on": "Açık"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Kumandayla sessize alma",
+                "state": {
+                    "device_mute": "Cihazı sessize alma",
+                    "input_based": "Girişe göre"
+                }
+            },
+            "sampling_raw": {"name": "Örnekleme (ham)"},
+            "simple_raw": {
+                "name": "Basit",
+                "state": {
+                    "s1": "S1: Geliştirilmiş",
+                    "s2": "S2: bs2b varsayılanı",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF seçimi"},
+            "step_raw": {"name": "Adım (ham)"},
+            "theme_raw": {
+                "name": "Tema",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Turuncu",
+                    "peru": "Peru",
+                    "pea_green": "Bezelye yeşili",
+                    "dark_khaki": "Koyu haki",
+                    "rosy_brown": "Gül kurusu",
+                    "blue": "Mavi",
+                    "purple_magic": "Mor büyü",
+                    "white": "Beyaz"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Tetikleme çıkışı modu",
+                "state": {
+                    "follow_power": "Güç durumuna göre",
+                    "follow_line_out": "Hat çıkışına göre"
+                }
+            },
+            "usb_mode_raw": {"name": "USB modu"},
+            "volume_memory_mode_raw": {"name": "Ses seviyesi belleği modu (ham)"},
+            "vu_display_mode_raw": {
+                "name": "VU gösterim modu",
+                "state": {
+                    "all_on": "Tümü açık",
+                    "normal_page": "Normal sayfa",
+                    "fft_page": "FFT sayfası",
+                    "all_off": "Tümü kapalı"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VU metre seviyesi"},
+            "xmos_version_raw": {"name": "XMOS sürümü (ham)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Başka bir kontrol işlemi sürüyor ({code})"},
+        "active_request": {"message": "Başka bir durum isteği sürüyor ({code})"},
+        "active_route_disabled": {"message": "Kullanımdaki ses yolu devre dışı: {field}"},
+        "active_transaction": {"message": "Başka bir Bluetooth işlemi sürüyor ({code})"},
+        "also_cleanup_failed": {"message": "{error}; bağlantı düzgün kapatılamadı (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Kontrol karakteristikleri eksik veya belirsiz ({code})"},
+        "authorisation_ended": {"message": "Kontrol yetkisi sona erdi ({code})"},
+        "balance_step": {"message": "-9,5 ile 9,5 arasında yarım desibellik değerler kullanın"},
+        "button_changed": {"message": "Bu tuşun işlevi değişti"},
+        "c_presets_inactive": {"message": "C ön ayarları kullanımda değil"},
+        "characteristic_properties": {"message": "Karakteristiğin özellikleri desteklenmiyor ({code})"},
+        "choice_in_use": {"message": "Kullanımdaki seçenek devre dışı bırakılamaz; önce onu değiştirin"},
+        "choice_in_use_unknown": {"message": "Kullanımdaki seçenek bilinmediğinden hiçbir seçenek devre dışı bırakılamaz"},
+        "cleanup_failed": {"message": "Bağlantı düzgün kapatılamadı ({code})"},
+        "configure_both_limits": {"message": "Her iki çıkışın da ses seviyesi sınırını ayarlayın"},
+        "configure_high_gain_limit": {"message": "Kullanımdaki çıkışın yüksek kazanç için ses seviyesi sınırını ayarlayın"},
+        "configure_limit": {"message": "Kullanımdaki çıkışın ses seviyesi sınırını ayarlayın"},
+        "configure_output_limit": {"message": "{output} çıkışının ses seviyesi sınırını ayarlayın"},
+        "control_busy": {"message": "Cihaz kontrolü kullanılamıyor veya meşgul"},
+        "control_cancelled": {"message": "Kontrol isteği iptal edildi"},
+        "control_expired": {"message": "Cihaz kontrolü isteğinin süresi doldu"},
+        "control_in_progress": {"message": "Başka bir cihaz kontrolü isteği sürüyor"},
+        "control_unavailable": {"message": "Cihaz kontrolü kullanılamıyor"},
+        "dac_action": {"message": "Bu işlemin sabit seviyeli DAC modunda güvenli olduğu doğrulanmadı"},
+        "dac_configuration": {"message": "Sabit seviyeli DAC modu için desteklenmeyen kontrol yapılandırması"},
+        "dac_input_change": {"message": "DAC modunda bu giriş değişikliğinin güvenli olduğu doğrulanmadı"},
+        "dac_limits": {"message": "DAC modu için hat çıkışlarında 0 dB sınırı ve ortalanmış denge gerekir"},
+        "dac_output": {"message": "Sabit seviyeli DAC modunda desteklenmeyen çıkış"},
+        "dac_output_change": {"message": "DAC modunda bu çıkış değişikliğinin güvenli olduğu doğrulanmadı"},
+        "dac_requirements": {"message": "DAC modu için USB veya OPT girişi, balanslı hat çıkışı, düşük kazanç, 0,5 dB’lik adımlar ve devre dışı ses seviyesi belleği gerekir"},
+        "dac_setting": {"message": "Sabit seviyeli DAC modunda bu ayarı değiştirmenin güvenli olduğu doğrulanmadı"},
+        "dac_volume": {"message": "Sabit seviyeli DAC çıkışında ses seviyesi kontrolü yoktur"},
+        "device_changed": {"message": "Cihaz, istekten sonra değişti"},
+        "device_disconnected": {"message": "Cihazın bağlantısı kesildi ({code})"},
+        "device_unavailable": {"message": "Cihaz kullanılamıyor ({code})"},
+        "dropped": {"message": "Önceki değişiklik başarısız olduğu için gönderilmedi"},
+        "enabled_choices_unknown": {"message": "Etkin seçenekler bilinmiyor"},
+        "entry_stopping": {"message": "Cihaz girdisi durduruluyor"},
+        "expired_before_sending": {"message": "Bağlantı çok uzun sürdüğü için isteğin süresi gönderilmeden doldu. Hiçbir şey değiştirilmedi"},
+        "high_gain_routing": {"message": "Ses seviyesi belleği açıkken yüksek kazançla ses yolu değiştirmenin güvenli olduğu doğrulanmadı"},
+        "inconsistent_identity": {"message": "Yapılandırılmış cihaz kimliği tutarsız"},
+        "input_after_dac": {"message": "DAC modundan sonra otomatik bir giriş değişikliği daha yüksek bir ses seviyesini geri yükleyebilir"},
+        "input_volume_memory": {"message": "Cihaz girişleri otomatik değiştirirken ses seviyesi belleği girişe göre çalışıyor; bu, daha yüksek bir ses seviyesini geri yükleyebilir"},
+        "invalid_response": {"message": "Geçersiz cihaz yanıtı ({code})"},
+        "invalid_volume": {"message": "Geçersiz ses seviyesi"},
+        "keeps_mute": {"message": "Sessize alma istendi"},
+        "last_choice": {"message": "{entity_id} varlığının en az bir seçeneği etkin kalmalıdır"},
+        "limit_exceeded": {"message": "İstenen ses seviyesi, ayarlanan maksimumu aşıyor"},
+        "loud_change": {"message": "Bu değişiklik daha yüksek bir ses seviyesini geri yükleyebilir: önce cihazı sessize alın veya entegrasyon seçeneklerinde bu tür değişikliklere ne zaman izin verileceğini değiştirin"},
+        "maybe_still_muted": {"message": "Cihaz hâlâ sessizde olabilir: {error}"},
+        "missing_address": {"message": "Yapılandırılmış cihaz adresi eksik"},
+        "missing_service": {"message": "Kontrol hizmeti eksik ({code})"},
+        "monitoring_failed": {"message": "Kalıcı bağlantıyla izleme başarısız oldu ({code})"},
+        "mute_blocks_volume": {"message": "Sessize alma istendiği için ses seviyesi değiştirilemez"},
+        "mute_or_standby_requested": {"message": "Sessize alma veya bekleme modu istendi ({code})"},
+        "mute_requested": {"message": "Sessize alma istendiği için bu değişiklik gönderilmedi"},
+        "muted_routing": {"message": "Bu yapılandırmada sessizdeyken ses yolu değiştirmenin güvenli olduğu doğrulanmadı"},
+        "muted_wake": {"message": "Bu yapılandırmada cihazı sessizdeyken bekleme modundan çıkarmanın güvenli olduğu doğrulanmadı"},
+        "no_choices": {"message": "{entity_id} varlığında etkinleştirilecek seçenek yok; etkin girişler, çıkışlar, PCM filtreleri, PEQ yuvaları veya crossfeed ön ayarları sensörlerinden birini seçin"},
+        "no_session": {"message": "Hazır oturum yok ({code})"},
+        "operation_cancelled": {"message": "Bluetooth işlemi iptal edildi ({code})"},
+        "previous_cleanup_failed": {"message": "Önceki bağlantı düzgün kapatılamadı ({code})"},
+        "reconciliation_pending": {"message": "Durum eşitlemesi bekleniyor ({code})"},
+        "response_timeout": {"message": "Cihaz yanıtı zaman aşımına uğradı ({code})"},
+        "retrieval_active": {"message": "Durum alma işlemi hâlâ sürüyor ({code})"},
+        "route_disabled": {"message": "İstenen ses yolu devre dışı"},
+        "route_volume_memory": {"message": "Hedefin ses seviyesi veya kazancı bellekteki değere dönebilir"},
+        "s_presets_inactive": {"message": "S ön ayarları kullanımda değil"},
+        "safety_status_expired": {"message": "Kontrol için güvenlik durumunun süresi doldu ({code})"},
+        "session_changed": {"message": "Oturum değişti ({code})"},
+        "session_ended": {"message": "Bluetooth oturumu sona erdi ({code})"},
+        "session_lost": {"message": "İlk oturum kesildi ({code})"},
+        "setting_under_mute": {"message": "Sessizdeyken bu ayarı değiştirmenin güvenli olduğu doğrulanmadı"},
+        "standby_requested": {"message": "Bekleme modu istendiği için gönderilmedi"},
+        "status_deadline": {"message": "İlk durum için tanınan süre aşıldı ({code})"},
+        "status_retrieval_active": {"message": "Durum alma işlemi hâlâ sürüyor"},
+        "stays_muted": {"message": "Cihaz sessizde kalıyor: {error}"},
+        "too_many_waiting": {"message": "Bekleyen çok fazla değişiklik var"},
+        "transaction_failed": {"message": "Bluetooth işlemi başarısız oldu ({code})"},
+        "transition_not_confirmed": {"message": "Güç durumu değişikliği onaylanmadı ({code})"},
+        "unexpected_model": {"message": "Beklenmeyen cihaz modeli ({code})"},
+        "unexpected_setting": {"message": "Beklenmeyen kontrol ayarı: {field} (beklenen: {expected}, bildirilen: {reported})"},
+        "unknown_button_function": {"message": "Bu tuşun işlevi bilinmiyor"},
+        "unknown_choice": {"message": "{entity_id} varlığında {unknown} seçeneği yok; şunları kullanın: {choices}"},
+        "unknown_level": {"message": "Ortaya çıkacak ses seviyesi bilinmiyor"},
+        "unknown_option": {"message": "{entity_id} varlığında {option} seçeneği yok"},
+        "unknown_routes": {"message": "Etkin ses yolu seçenekleri bilinmiyor"},
+        "unknown_setting": {"message": "Mevcut ayar bilinmiyor"},
+        "unknown_volume": {"message": "Ses seviyesi veya ses seviyesi adımı bilinmiyor"},
+        "unknown_volume_step": {"message": "Ses seviyesi adımı bilinmiyor"},
+        "unsupported_request": {"message": "Desteklenmeyen komut veya değer"},
+        "unsupported_setting": {"message": "Desteklenmeyen kontrol ayarı: {field}"},
+        "verification_failed": {"message": "Kontrol doğrulaması başarısız oldu ({code})"},
+        "volume_between_steps": {"message": "Mevcut ses seviyesi 1 dB’lik iki adımın arasında; önce onu ayarlayın"},
+        "volume_expired": {"message": "Ses seviyesi isteğinin süresi doldu"},
+        "volume_invalidated": {"message": "Ses seviyesi isteği geçersiz kılındı"},
+        "volume_not_numeric": {"message": "Ses seviyesi sayısal olmalıdır"},
+        "volume_outside_step": {"message": "Ses seviyesi 1 dB aralığının dışında"},
+        "volume_range": {"message": "-99 ile 0 arasında yarım desibellik değerler kullanın"},
+        "volume_step_mismatch": {"message": "Hedef, cihazın ses seviyesi adımına uymuyor"},
+        "volume_under_mute": {"message": "Sessizdeyken ses seviyesini ayarlamak cihazı sessizden çıkarabilir"},
+        "volume_unmeasured": {"message": "Ses seviyesi ölçülen aralığın dışında"},
+        "write_capacity": {"message": "Yetersiz yazma kapasitesi ({code})"},
+        "wrong_device": {"message": "Bağlanan cihaz seçimle eşleşmiyor ({code})"}
+    }
+}

@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "ยืนยัน TOPPING DX5 II",
+                "description": "เพิ่ม DX5 II ที่มีที่อยู่ Bluetooth {address} หรือไม่ ก่อนอื่นให้ปิดแอป TOPPING จากนั้น Home Assistant จะอ่านเฉพาะสถานะของอุปกรณ์ จนกว่าคุณจะเปิดใช้การควบคุมอุปกรณ์ในหน้าตัวเลือก"
+            },
+            "user": {
+                "title": "เลือก TOPPING DX5 II",
+                "description": "ก่อนอื่นให้ปิดแอป TOPPING จากนั้น Home Assistant จะอ่านเฉพาะสถานะของอุปกรณ์ จนกว่าคุณจะเปิดใช้การควบคุมอุปกรณ์ในหน้าตัวเลือก",
+                "data": {
+                    "address": "อุปกรณ์"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "กำลังตรวจสอบอุปกรณ์นี้อยู่แล้ว รอสักครู่แล้วลองอีกครั้ง",
+            "device_unavailable": "อุปกรณ์ไม่พร้อมใช้งาน ตรวจสอบว่าอุปกรณ์เปิดอยู่และอยู่ในระยะของพร็อกซีหรืออะแดปเตอร์ Bluetooth",
+            "incompatible_device": "อุปกรณ์นี้ไม่ได้ตอบกลับแบบ DX5 II หรือการเชื่อมต่อ Bluetooth ไม่รองรับข้อความที่จำเป็น ดูรายละเอียดได้ในบันทึกดีบัก",
+            "cannot_connect": "เชื่อมต่อไม่ได้ หรือการเชื่อมต่อขาดหาย ตรวจสอบว่าอุปกรณ์เปิดอยู่และอยู่ในระยะ แอป TOPPING ปิดอยู่ และพร็อกซี Bluetooth มีการเชื่อมต่อว่าง แล้วลองอีกครั้ง",
+            "response_timeout": "อุปกรณ์ไม่ตอบกลับภายในเวลาที่กำหนด หากอุปกรณ์เคยถูกตัดไฟ ให้เชื่อมต่อด้วยแอป TOPPING หนึ่งครั้ง จากนั้นปิดแอป ตรวจสอบว่าอุปกรณ์อยู่ในระยะ แล้วลองอีกครั้ง",
+            "unsupported_fragmentation": "อุปกรณ์ส่งการตอบกลับที่อินทิเกรชันนี้ไม่เข้าใจ หากเกิดขึ้นอีก ให้รายงานพร้อมบันทึกดีบัก",
+            "invalid_response": "อุปกรณ์ส่งสถานะที่ไม่ถูกต้อง ลองอีกครั้ง หากเกิดขึ้นอีก ให้รายงานพร้อมบันทึกดีบัก",
+            "cleanup_failed": "ปิดการเชื่อมต่อ Bluetooth ไม่ได้ รอหนึ่งนาทีแล้วลองอีกครั้ง หากยังไม่ได้ผล ให้รีสตาร์ทพร็อกซี Bluetooth"
+        },
+        "abort": {
+            "no_adapters": "ไม่มีอะแดปเตอร์ Bluetooth ที่รองรับการเชื่อมต่อแบบแอ็กทีฟ",
+            "no_devices": "ไม่พบ DX5 II ตรวจสอบว่าอุปกรณ์เปิดอยู่และอยู่ในระยะ และแอป TOPPING ปิดอยู่",
+            "already_configured": "อุปกรณ์นี้ได้รับการตั้งค่าไว้แล้ว",
+            "incompatible_device": "อุปกรณ์นี้ไม่ใช่ DX5 II",
+            "no_connectable_path": "ไม่มีพร็อกซีหรืออะแดปเตอร์ Bluetooth ในระยะที่เชื่อมต่อกับอุปกรณ์นี้ได้"
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "การตั้งค่า",
+                "description": "ขีดจำกัดระดับเสียงใช้กับการเปลี่ยนแปลงที่ทำจาก Home Assistant เท่านั้น",
+                "data": {
+                    "monitoring_enabled": "เปิดใช้การติดตามสถานะ",
+                    "connection_mode": "โหมดการเชื่อมต่อ",
+                    "polling_mode": "ช่วงเวลาการอ่านสถานะ",
+                    "control_enabled": "การควบคุมอุปกรณ์",
+                    "loud_changes": "อนุญาตการเปลี่ยนแปลงที่อาจเรียกคืนระดับเสียงที่ดังกว่า",
+                    "max_volume_hpa_se": "ระดับเสียงสูงสุด HPA SE (dB)",
+                    "max_volume_hpa_bal": "ระดับเสียงสูงสุด HPA BAL (dB)",
+                    "max_volume_lo_se": "ระดับเสียงสูงสุด LO SE (dB)",
+                    "max_volume_lo_bal": "ระดับเสียงสูงสุด LO BAL (dB)",
+                    "max_volume_hpa_se_high": "ระดับเสียงสูงสุด HPA SE เกนสูง (dB)",
+                    "max_volume_hpa_bal_high": "ระดับเสียงสูงสุด HPA BAL เกนสูง (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "ซีน หน่วยความจำระดับเสียง โหมด Line Out และการเปลี่ยนอินพุตหรือเอาต์พุตเมื่อใช้หน่วยความจำระดับเสียง อาจเรียกคืนระดับเสียงที่ดังกว่าปัจจุบันมาก เช่น -12.5 dB แทนที่จะเป็น -90 dB หากเลือก “ทุกเมื่อ ภายในขีดจำกัดระดับเสียง” อุปกรณ์จะปิดเสียงระหว่างการเปลี่ยนแปลง และจะยังคงปิดเสียงไว้หากระดับเสียงใหม่สูงกว่าค่าสูงสุดของคุณ หากเลือก “ทุกเมื่อ โดยไม่มีการป้องกัน” จะได้ยินเสียงที่ระดับใหม่ทันที"
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "ป้อนค่าตั้งแต่ -99 ถึง 0 dB โดยปรับขั้นละ 0.5"}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "เชื่อมต่อใหม่ทุกครั้ง",
+                "persistent": "เชื่อมต่อค้างไว้"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 วินาที",
+                "30_seconds": "30 วินาที",
+                "60_seconds": "60 วินาที"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "เฉพาะขณะปิดเสียงอยู่",
+                "limits": "ทุกเมื่อ ภายในขีดจำกัดระดับเสียง",
+                "any": "ทุกเมื่อ โดยไม่มีการป้องกัน"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "ตั้งค่าตัวเลือกที่เปิดใช้",
+            "description": "กำหนดว่า DX5 II จะมีอินพุต เอาต์พุต ฟิลเตอร์ PCM สล็อต PEQ หรือพรีเซ็ต Crossfeed ใดให้เลือก ให้กำหนดเป้าหมายเป็นเซ็นเซอร์ตัวเลือกที่เปิดใช้ตัวใดตัวหนึ่งของอุปกรณ์ ต้องเปิดการควบคุมอุปกรณ์ และตัวเลือกที่ใช้งานอยู่ต้องเปิดใช้ไว้",
+            "fields": {
+                "choices": {
+                    "name": "ตัวเลือก",
+                    "description": "ตัวเลือกทั้งหมดที่ต้องการเปิดใช้ ตัวเลือกอื่นทั้งหมดของเซ็นเซอร์เป้าหมายจะถูกปิดใช้ ใช้เฉพาะตัวเลือกของเซ็นเซอร์นั้น ซึ่งแสดงอยู่ในแอตทริบิวต์ choices"
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "ควบคุมการปิดเสียง"},
+            "power_control": {"name": "ควบคุมการเปิด/ปิดเครื่อง"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "รีโมต"},
+            "input_options_control": {"name": "เปิดใช้อินพุต {choice}"},
+            "output_options_control": {"name": "เปิดใช้เอาต์พุต {choice}"},
+            "pcm_options_control": {"name": "เปิดใช้ฟิลเตอร์ PCM {choice}"},
+            "peq_options_control": {"name": "เปิดใช้สล็อต PEQ {choice}"},
+            "crossfeed_options_control": {"name": "เปิดใช้พรีเซ็ต Crossfeed {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "ควบคุมระดับเสียง"},
+            "balance_control": {"name": "สมดุลซ้าย/ขวา"}
+        },
+        "select": {
+            "input_control": {"name": "ควบคุมอินพุต"},
+            "output_control": {"name": "ควบคุมเอาต์พุต"},
+            "brightness_type_control": {
+                "name": "ความสว่างหน้าจอ",
+                "state": {
+                    "low": "ต่ำ",
+                    "medium": "ปานกลาง",
+                    "high": "สูง"
+                }
+            },
+            "filter_control": {
+                "name": "ฟิลเตอร์ PCM",
+                "state": {
+                    "f_1": "F-1: Minimum Phase (ค่าเริ่มต้น)",
+                    "f_2": "F-2: Linear Phase Fast Roll-Off Apodizing",
+                    "f_3": "F-3: Linear Phase Fast Roll-Off",
+                    "f_4": "F-4: Linear Phase Fast Roll-Off Low Ripple",
+                    "f_5": "F-5: Linear Phase Slow Roll-Off",
+                    "f_6": "F-6: Minimum Phase Fast Roll-Off",
+                    "f_7": "F-7: Minimum Phase Slow Roll-Off",
+                    "f_8": "F-8: Minimum Phase Slow Roll-Off Low Dispersion"
+                }
+            },
+            "display_mode_control": {
+                "name": "โหมดหน้าจอ",
+                "state": {
+                    "normal": "ปกติ",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "ธีมหน้าจอ",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "สีส้ม",
+                    "peru": "Peru",
+                    "pea_green": "สีเขียวถั่ว",
+                    "dark_khaki": "สีกากีเข้ม",
+                    "rosy_brown": "สีน้ำตาลอมชมพู",
+                    "blue": "สีน้ำเงิน",
+                    "purple_magic": "เวทมนตร์สีม่วง",
+                    "white": "สีขาว"
+                }
+            },
+            "polarity_control": {
+                "name": "ขั้วสัญญาณ",
+                "state": {
+                    "normal": "ปกติ",
+                    "inverted": "กลับขั้ว"
+                }
+            },
+            "vu_meter_level_control": {"name": "ระดับอ้างอิงของมิเตอร์ VU"},
+            "vu_display_mode_control": {
+                "name": "การแสดงมิเตอร์ VU",
+                "state": {
+                    "all_on": "เปิดทั้งหมด",
+                    "normal_page": "หน้าปกติ",
+                    "fft_page": "หน้า FFT",
+                    "all_off": "ปิดทั้งหมด"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "หน่วงเวลาหรี่หน้าจอ",
+                "state": {
+                    "never": "ไม่หรี่",
+                    "10_seconds": "10 วินาที",
+                    "30_seconds": "30 วินาที",
+                    "60_seconds": "60 วินาที"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "รูปแบบการหรี่หน้าจอ",
+                "state": {
+                    "show_input_only": "แสดงเฉพาะอินพุต",
+                    "completely_off": "ปิดหน้าจอทั้งหมด"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "เกนหูฟัง",
+                "state": {
+                    "low": "ต่ำ",
+                    "high": "สูง"
+                }
+            },
+            "step_control": {"name": "ควบคุมขั้นระดับเสียง"},
+            "peq_index_control": {"name": "สล็อต PEQ"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "ปิด",
+                    "c_presets": "พรีเซ็ต C",
+                    "s_presets": "พรีเซ็ต S"
+                }
+            },
+            "convolution_control": {
+                "name": "พรีเซ็ต C ของ Crossfeed",
+                "state": {
+                    "c1": "C1: ห้องเล็ก",
+                    "c2": "C2: สตูดิโอ"
+                }
+            },
+            "simple_control": {
+                "name": "พรีเซ็ต S ของ Crossfeed",
+                "state": {
+                    "s1": "S1: ปรับปรุงแล้ว",
+                    "s2": "S2: bs2b-ค่าเริ่มต้น",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "เสียง Bluetooth",
+                "state": {
+                    "off": "ปิด",
+                    "on": "เปิด",
+                    "bluetooth_input_only": "เฉพาะอินพุต Bluetooth"
+                }
+            },
+            "usb_mode_control": {"name": "โหมด USB"},
+            "power_trigger_control": {
+                "name": "ทริกเกอร์เปิดเครื่อง",
+                "state": {
+                    "signal": "สัญญาณ",
+                    "12v": "12V",
+                    "off": "ปิด"
+                }
+            },
+            "trigger_out_control": {
+                "name": "เอาต์พุตทริกเกอร์",
+                "state": {
+                    "follow_power": "ตามการเปิด/ปิดเครื่อง",
+                    "follow_line_out": "ตาม Line Out"
+                }
+            },
+            "language_control": {
+                "name": "ภาษาหน้าจอ",
+                "state": {
+                    "english": "อังกฤษ",
+                    "simplified_chinese": "จีนตัวย่อ",
+                    "japanese": "ญี่ปุ่น",
+                    "traditional_chinese": "จีนตัวเต็ม"
+                }
+            },
+            "input_option_control": {
+                "name": "การสลับอินพุต",
+                "state": {
+                    "auto_detect": "ตรวจจับอัตโนมัติ",
+                    "manual_selection": "เลือกด้วยตนเอง"
+                }
+            },
+            "spdif_select_control": {"name": "อินพุต S/PDIF"},
+            "remote_mute_control": {
+                "name": "การปิดเสียงด้วยรีโมต",
+                "state": {
+                    "device_mute": "ปิดเสียงทั้งอุปกรณ์",
+                    "input_based": "แยกตามอินพุต"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "ฟังก์ชันกดปุ่มหมุน",
+                "state": {
+                    "input_select": "เลือกอินพุต",
+                    "output_select": "เลือกเอาต์พุต",
+                    "home": "หน้าหลัก",
+                    "brightness": "ความสว่าง",
+                    "dim_screen": "หรี่หน้าจอ",
+                    "mute": "ปิดเสียง",
+                    "peq": "PEQ",
+                    "power_trigger": "ทริกเกอร์เปิดเครื่อง",
+                    "pcm_filter": "ฟิลเตอร์ PCM",
+                    "gain": "เกน",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "เล่น/หยุดชั่วคราว",
+                    "previous_track": "แทร็กก่อนหน้า"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "ฟังก์ชันกดปุ่มหมุนสองครั้ง",
+                "state": {
+                    "input_select": "เลือกอินพุต",
+                    "output_select": "เลือกเอาต์พุต",
+                    "home": "หน้าหลัก",
+                    "brightness": "ความสว่าง",
+                    "dim_screen": "หรี่หน้าจอ",
+                    "mute": "ปิดเสียง",
+                    "peq": "PEQ",
+                    "power_trigger": "ทริกเกอร์เปิดเครื่อง",
+                    "pcm_filter": "ฟิลเตอร์ PCM",
+                    "gain": "เกน",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "เล่น/หยุดชั่วคราว",
+                    "previous_track": "แทร็กก่อนหน้า"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "ฟังก์ชันปุ่ม A ของรีโมต",
+                "state": {
+                    "input_select": "เลือกอินพุต",
+                    "output_select": "เลือกเอาต์พุต",
+                    "home": "หน้าหลัก",
+                    "brightness": "ความสว่าง",
+                    "dim_screen": "หรี่หน้าจอ",
+                    "mute": "ปิดเสียง",
+                    "peq": "PEQ",
+                    "power_trigger": "ทริกเกอร์เปิดเครื่อง",
+                    "pcm_filter": "ฟิลเตอร์ PCM",
+                    "gain": "เกน",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "เล่น/หยุดชั่วคราว",
+                    "previous_track": "แทร็กก่อนหน้า"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "ฟังก์ชันปุ่ม B ของรีโมต",
+                "state": {
+                    "input_select": "เลือกอินพุต",
+                    "output_select": "เลือกเอาต์พุต",
+                    "home": "หน้าหลัก",
+                    "brightness": "ความสว่าง",
+                    "dim_screen": "หรี่หน้าจอ",
+                    "mute": "ปิดเสียง",
+                    "peq": "PEQ",
+                    "power_trigger": "ทริกเกอร์เปิดเครื่อง",
+                    "pcm_filter": "ฟิลเตอร์ PCM",
+                    "gain": "เกน",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "เล่น/หยุดชั่วคราว",
+                    "previous_track": "แทร็กก่อนหน้า"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "ควบคุมหน่วยความจำระดับเสียง",
+                "state": {
+                    "follow_input": "ตามอินพุต",
+                    "follow_output": "ตามเอาต์พุต",
+                    "disabled": "ปิดใช้"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "หน่วยความจำ PEQ",
+                "state": {
+                    "follow_input": "ตามอินพุต",
+                    "follow_output": "ตามเอาต์พุต",
+                    "disabled": "ปิดใช้"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "หน่วยความจำ Crossfeed",
+                "state": {
+                    "follow_input": "ตามอินพุต",
+                    "follow_output": "ตามเอาต์พุต",
+                    "disabled": "ปิดใช้"
+                }
+            },
+            "mode_control": {
+                "name": "โหมด Line Out",
+                "state": {
+                    "preamp": "ปรีแอมป์",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "ดึงสถานะ"},
+            "reconnect": {"name": "เชื่อมต่อใหม่"},
+            "scene_c1": {"name": "เรียกใช้ซีน C1"},
+            "scene_c2": {"name": "เรียกใช้ซีน C2"},
+            "button_a": {"name": "กดปุ่ม A ของรีโมต"},
+            "button_b": {"name": "กดปุ่ม B ของรีโมต"}
+        },
+        "binary_sensor": {
+            "power": {"name": "การเปิด/ปิดเครื่อง"},
+            "mute": {"name": "การปิดเสียง"}
+        },
+        "sensor": {
+            "volume": {"name": "ระดับเสียง"},
+            "headphone_gain": {
+                "name": "เกนหูฟัง",
+                "state": {
+                    "low": "ต่ำ",
+                    "high": "สูง"
+                }
+            },
+            "volume_raw": {"name": "ระดับเสียง (ค่าดิบ)"},
+            "input": {"name": "อินพุต"},
+            "input_code_raw": {"name": "รหัสอินพุต (ค่าดิบ)"},
+            "output": {"name": "เอาต์พุต"},
+            "output_code_raw": {"name": "รหัสเอาต์พุต (ค่าดิบ)"},
+            "headphone_gain_code_raw": {"name": "รหัสเกนหูฟัง (ค่าดิบ)"},
+            "volume_step": {"name": "ขั้นระดับเสียง"},
+            "volume_memory": {
+                "name": "หน่วยความจำระดับเสียง",
+                "state": {
+                    "follow_input": "ตามอินพุต",
+                    "follow_output": "ตามเอาต์พุต",
+                    "disabled": "ปิดใช้"
+                }
+            },
+            "output_mode": {
+                "name": "โหมดเอาต์พุต",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "อินพุตที่เปิดใช้",
+                "state": {
+                    "none": "ไม่มี"
+                }
+            },
+            "enabled_outputs": {
+                "name": "เอาต์พุตที่เปิดใช้",
+                "state": {
+                    "none": "ไม่มี"
+                }
+            },
+            "enabled_filters": {
+                "name": "ฟิลเตอร์ PCM ที่เปิดใช้",
+                "state": {
+                    "none": "ไม่มี"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "สล็อต PEQ ที่เปิดใช้",
+                "state": {
+                    "none": "ไม่มี"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "พรีเซ็ต Crossfeed ที่เปิดใช้",
+                "state": {
+                    "none": "ไม่มี"
+                }
+            },
+            "sampling_rate": {"name": "อัตราการสุ่มตัวอย่าง"},
+            "peq_boost": {"name": "การบูสต์สูงสุดของ PEQ"},
+            "control_state": {
+                "name": "สถานะการควบคุม",
+                "state": {
+                    "available": "พร้อมใช้งาน",
+                    "disabled": "ปิดอยู่ในหน้าตัวเลือก",
+                    "no_connection": "ไม่มีการเชื่อมต่อ",
+                    "confirming": "กำลังรอการยืนยัน",
+                    "standby": "สแตนด์บาย",
+                    "unsupported_firmware": "เฟิร์มแวร์ที่ยังไม่ได้ทดสอบ",
+                    "unsupported_setting": "การตั้งค่าที่ไม่รองรับ"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "การเปิดใช้ aptX",
+                "state": {
+                    "off": "ปิด",
+                    "on": "เปิด"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "การเปิดใช้เสียง Bluetooth",
+                "state": {
+                    "off": "ปิด",
+                    "on": "เปิด",
+                    "bluetooth_input_only": "เฉพาะอินพุต Bluetooth"
+                }
+            },
+            "balance_raw": {"name": "สมดุลซ้าย/ขวา (ค่าดิบ)"},
+            "brightness_type_raw": {
+                "name": "ประเภทความสว่าง",
+                "state": {
+                    "low": "ต่ำ",
+                    "medium": "ปานกลาง",
+                    "high": "สูง"
+                }
+            },
+            "bt_version_raw": {"name": "เวอร์ชัน BT (ค่าดิบ)"},
+            "convolution_raw": {
+                "name": "คอนโวลูชัน",
+                "state": {
+                    "c1": "C1: ห้องเล็ก",
+                    "c2": "C2: สตูดิโอ"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "โหมดหน่วยความจำ Crossfeed",
+                "state": {
+                    "follow_input": "ตามอินพุต",
+                    "follow_output": "ตามเอาต์พุต",
+                    "disabled": "ปิดใช้"
+                }
+            },
+            "crossfeed_options_raw": {"name": "ตัวเลือก Crossfeed (ค่าดิบ)"},
+            "crossfeed_type_raw": {
+                "name": "ประเภท Crossfeed",
+                "state": {
+                    "off": "ปิด",
+                    "c_presets": "พรีเซ็ต C",
+                    "s_presets": "พรีเซ็ต S"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "ความไวการตรวจจับไฟ DC (ค่าดิบ)"},
+            "dim_screen_timeout_raw": {
+                "name": "ระยะเวลาก่อนหรี่หน้าจอ",
+                "state": {
+                    "never": "ไม่หรี่",
+                    "10_seconds": "10 วินาที",
+                    "30_seconds": "30 วินาที",
+                    "60_seconds": "60 วินาที"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "ประเภทการหรี่หน้าจอ",
+                "state": {
+                    "show_input_only": "แสดงเฉพาะอินพุต",
+                    "completely_off": "ปิดหน้าจอทั้งหมด"
+                }
+            },
+            "display_mode_raw": {
+                "name": "โหมดหน้าจอ",
+                "state": {
+                    "normal": "ปกติ",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "ฟิลเตอร์",
+                "state": {
+                    "f_1": "F-1: Minimum Phase (ค่าเริ่มต้น)",
+                    "f_2": "F-2: Linear Phase Fast Roll-Off Apodizing",
+                    "f_3": "F-3: Linear Phase Fast Roll-Off",
+                    "f_4": "F-4: Linear Phase Fast Roll-Off Low Ripple",
+                    "f_5": "F-5: Linear Phase Slow Roll-Off",
+                    "f_6": "F-6: Minimum Phase Fast Roll-Off",
+                    "f_7": "F-7: Minimum Phase Slow Roll-Off",
+                    "f_8": "F-8: Minimum Phase Slow Roll-Off Low Dispersion"
+                }
+            },
+            "input_option_raw": {
+                "name": "ตัวเลือกการสลับอินพุต",
+                "state": {
+                    "auto_detect": "ตรวจจับอัตโนมัติ",
+                    "manual_selection": "เลือกด้วยตนเอง"
+                }
+            },
+            "input_options_raw": {"name": "ตัวเลือกอินพุต (ค่าดิบ)"},
+            "language_raw": {
+                "name": "ภาษา",
+                "state": {
+                    "english": "อังกฤษ",
+                    "simplified_chinese": "จีนตัวย่อ",
+                    "japanese": "ญี่ปุ่น",
+                    "traditional_chinese": "จีนตัวเต็ม"
+                }
+            },
+            "mcu_version_raw": {"name": "เวอร์ชัน MCU (ค่าดิบ)"},
+            "mode_raw": {"name": "โหมด (ค่าดิบ)"},
+            "multifunction_double_key_raw": {
+                "name": "กดปุ่มมัลติฟังก์ชันสองครั้ง",
+                "state": {
+                    "input_select": "เลือกอินพุต",
+                    "output_select": "เลือกเอาต์พุต",
+                    "home": "หน้าหลัก",
+                    "brightness": "ความสว่าง",
+                    "dim_screen": "หรี่หน้าจอ",
+                    "mute": "ปิดเสียง",
+                    "peq": "PEQ",
+                    "power_trigger": "ทริกเกอร์เปิดเครื่อง",
+                    "pcm_filter": "ฟิลเตอร์ PCM",
+                    "gain": "เกน",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "เล่น/หยุดชั่วคราว",
+                    "previous_track": "แทร็กก่อนหน้า"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "ปุ่มมัลติฟังก์ชัน",
+                "state": {
+                    "input_select": "เลือกอินพุต",
+                    "output_select": "เลือกเอาต์พุต",
+                    "home": "หน้าหลัก",
+                    "brightness": "ความสว่าง",
+                    "dim_screen": "หรี่หน้าจอ",
+                    "mute": "ปิดเสียง",
+                    "peq": "PEQ",
+                    "power_trigger": "ทริกเกอร์เปิดเครื่อง",
+                    "pcm_filter": "ฟิลเตอร์ PCM",
+                    "gain": "เกน",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "เล่น/หยุดชั่วคราว",
+                    "previous_track": "แทร็กก่อนหน้า"
+                }
+            },
+            "output_options_raw": {"name": "ตัวเลือกเอาต์พุต (ค่าดิบ)"},
+            "pcm_options_raw": {"name": "ตัวเลือก PCM (ค่าดิบ)"},
+            "peq_memory_mode_raw": {
+                "name": "โหมดหน่วยความจำ PEQ",
+                "state": {
+                    "follow_input": "ตามอินพุต",
+                    "follow_output": "ตามเอาต์พุต",
+                    "disabled": "ปิดใช้"
+                }
+            },
+            "peq_options_raw": {"name": "ตัวเลือก PEQ (ค่าดิบ)"},
+            "polarity_raw": {
+                "name": "ขั้วสัญญาณ",
+                "state": {
+                    "normal": "ปกติ",
+                    "inverted": "กลับขั้ว"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "ทริกเกอร์เปิดเครื่อง",
+                "state": {
+                    "signal": "สัญญาณ",
+                    "12v": "12V",
+                    "off": "ปิด"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "ฟังก์ชันคีย์ A ของรีโมต",
+                "state": {
+                    "input_select": "เลือกอินพุต",
+                    "output_select": "เลือกเอาต์พุต",
+                    "home": "หน้าหลัก",
+                    "brightness": "ความสว่าง",
+                    "dim_screen": "หรี่หน้าจอ",
+                    "mute": "ปิดเสียง",
+                    "peq": "PEQ",
+                    "power_trigger": "ทริกเกอร์เปิดเครื่อง",
+                    "pcm_filter": "ฟิลเตอร์ PCM",
+                    "gain": "เกน",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "เล่น/หยุดชั่วคราว",
+                    "previous_track": "แทร็กก่อนหน้า"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "ฟังก์ชันคีย์ B ของรีโมต",
+                "state": {
+                    "input_select": "เลือกอินพุต",
+                    "output_select": "เลือกเอาต์พุต",
+                    "home": "หน้าหลัก",
+                    "brightness": "ความสว่าง",
+                    "dim_screen": "หรี่หน้าจอ",
+                    "mute": "ปิดเสียง",
+                    "peq": "PEQ",
+                    "power_trigger": "ทริกเกอร์เปิดเครื่อง",
+                    "pcm_filter": "ฟิลเตอร์ PCM",
+                    "gain": "เกน",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "เล่น/หยุดชั่วคราว",
+                    "previous_track": "แทร็กก่อนหน้า"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "การเปิดใช้รีโมต",
+                "state": {
+                    "off": "ปิด",
+                    "on": "เปิด"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "การปิดเสียงด้วยรีโมต",
+                "state": {
+                    "device_mute": "ปิดเสียงทั้งอุปกรณ์",
+                    "input_based": "แยกตามอินพุต"
+                }
+            },
+            "sampling_raw": {"name": "การสุ่มตัวอย่าง (ค่าดิบ)"},
+            "simple_raw": {
+                "name": "แบบง่าย",
+                "state": {
+                    "s1": "S1: ปรับปรุงแล้ว",
+                    "s2": "S2: bs2b-ค่าเริ่มต้น",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "การเลือก S/PDIF"},
+            "step_raw": {"name": "ขั้น (ค่าดิบ)"},
+            "theme_raw": {
+                "name": "ธีม",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "สีส้ม",
+                    "peru": "Peru",
+                    "pea_green": "สีเขียวถั่ว",
+                    "dark_khaki": "สีกากีเข้ม",
+                    "rosy_brown": "สีน้ำตาลอมชมพู",
+                    "blue": "สีน้ำเงิน",
+                    "purple_magic": "เวทมนตร์สีม่วง",
+                    "white": "สีขาว"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "สัญญาณทริกเกอร์ออก",
+                "state": {
+                    "follow_power": "ตามการเปิด/ปิดเครื่อง",
+                    "follow_line_out": "ตาม Line Out"
+                }
+            },
+            "usb_mode_raw": {"name": "โหมด USB"},
+            "volume_memory_mode_raw": {"name": "โหมดหน่วยความจำระดับเสียง (ค่าดิบ)"},
+            "vu_display_mode_raw": {
+                "name": "โหมดการแสดง VU",
+                "state": {
+                    "all_on": "เปิดทั้งหมด",
+                    "normal_page": "หน้าปกติ",
+                    "fft_page": "หน้า FFT",
+                    "all_off": "ปิดทั้งหมด"
+                }
+            },
+            "vu_meter_level_raw": {"name": "ระดับของมิเตอร์ VU"},
+            "xmos_version_raw": {"name": "เวอร์ชัน XMOS (ค่าดิบ)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "มีการควบคุมอื่นกำลังทำงานอยู่ ({code})"},
+        "active_request": {"message": "มีคำขอสถานะอื่นกำลังทำงานอยู่ ({code})"},
+        "active_route_disabled": {"message": "อินพุตหรือเอาต์พุตที่ใช้งานอยู่ถูกปิดใช้: {field}"},
+        "active_transaction": {"message": "มีทรานแซกชันอื่นกำลังทำงานอยู่ ({code})"},
+        "also_cleanup_failed": {"message": "{error}; ล้างการเชื่อมต่อไม่สำเร็จ (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "ไม่มี characteristic สำหรับการควบคุมหรือระบุได้ไม่ชัดเจน ({code})"},
+        "authorisation_ended": {"message": "การอนุญาตให้ควบคุมสิ้นสุดแล้ว ({code})"},
+        "balance_step": {"message": "ใช้ค่าตั้งแต่ -9.5 ถึง 9.5 ขั้นละ 0.5 dB"},
+        "button_changed": {"message": "ฟังก์ชันของปุ่มนี้เปลี่ยนไปแล้ว"},
+        "c_presets_inactive": {"message": "ไม่ได้ใช้งานพรีเซ็ต C อยู่"},
+        "characteristic_properties": {"message": "ไม่รองรับคุณสมบัติของ characteristic ({code})"},
+        "choice_in_use": {"message": "ปิดใช้ตัวเลือกที่ใช้งานอยู่ไม่ได้ ให้เปลี่ยนไปใช้ตัวเลือกอื่นก่อน"},
+        "choice_in_use_unknown": {"message": "ไม่ทราบตัวเลือกที่ใช้งานอยู่ จึงปิดใช้ตัวเลือกใดไม่ได้"},
+        "cleanup_failed": {"message": "ล้างการเชื่อมต่อไม่สำเร็จ ({code})"},
+        "configure_both_limits": {"message": "ตั้งค่าขีดจำกัดระดับเสียงของเอาต์พุตทั้งสอง"},
+        "configure_high_gain_limit": {"message": "ตั้งค่าขีดจำกัดระดับเสียงสำหรับเกนสูงของเอาต์พุตที่ใช้งานอยู่"},
+        "configure_limit": {"message": "ตั้งค่าขีดจำกัดระดับเสียงของเอาต์พุตที่ใช้งานอยู่"},
+        "configure_output_limit": {"message": "ตั้งค่าขีดจำกัดระดับเสียงของ {output}"},
+        "control_busy": {"message": "การควบคุมอุปกรณ์ไม่พร้อมใช้งานหรือไม่ว่าง"},
+        "control_cancelled": {"message": "คำขอควบคุมถูกยกเลิก"},
+        "control_expired": {"message": "คำขอควบคุมอุปกรณ์หมดอายุแล้ว"},
+        "control_in_progress": {"message": "มีคำขอควบคุมอุปกรณ์อื่นกำลังดำเนินการอยู่"},
+        "control_unavailable": {"message": "การควบคุมอุปกรณ์ไม่พร้อมใช้งาน"},
+        "dac_action": {"message": "การดำเนินการนี้ในโหมด DAC ที่ระดับเสียงคงที่ยังไม่ได้รับการตรวจสอบ"},
+        "dac_configuration": {"message": "ไม่รองรับการกำหนดค่านี้สำหรับการควบคุมในโหมด DAC ที่ระดับเสียงคงที่"},
+        "dac_input_change": {"message": "การเปลี่ยนอินพุตนี้ในโหมด DAC ยังไม่ได้รับการตรวจสอบ"},
+        "dac_limits": {"message": "โหมด DAC ต้องตั้งขีดจำกัดระดับเสียงของเอาต์พุต Line Out เป็น 0 dB และตั้งสมดุลซ้าย/ขวาไว้ตรงกลาง"},
+        "dac_output": {"message": "ไม่รองรับเอาต์พุตนี้ในโหมด DAC ที่ระดับเสียงคงที่"},
+        "dac_output_change": {"message": "การเปลี่ยนเอาต์พุตนี้ในโหมด DAC ยังไม่ได้รับการตรวจสอบ"},
+        "dac_requirements": {"message": "โหมด DAC ต้องใช้อินพุต USB หรือ OPT, เอาต์พุต Line Out แบบบาลานซ์, เกนต่ำ, ขั้นละ 0.5 dB และปิดใช้หน่วยความจำระดับเสียง"},
+        "dac_setting": {"message": "การเปลี่ยนการตั้งค่านี้ในโหมด DAC ที่ระดับเสียงคงที่ยังไม่ได้รับการตรวจสอบ"},
+        "dac_volume": {"message": "เอาต์พุต DAC ที่ระดับเสียงคงที่ไม่มีการควบคุมระดับเสียง"},
+        "device_changed": {"message": "อุปกรณ์เปลี่ยนแปลงไปแล้วหลังจากส่งคำขอ"},
+        "device_disconnected": {"message": "อุปกรณ์ตัดการเชื่อมต่อแล้ว ({code})"},
+        "device_unavailable": {"message": "อุปกรณ์ไม่พร้อมใช้งาน ({code})"},
+        "dropped": {"message": "ไม่ได้ส่ง เพราะการเปลี่ยนแปลงก่อนหน้านี้ไม่สำเร็จ"},
+        "enabled_choices_unknown": {"message": "ไม่ทราบตัวเลือกที่เปิดใช้"},
+        "entry_stopping": {"message": "รายการอุปกรณ์กำลังหยุดทำงาน"},
+        "expired_before_sending": {"message": "คำขอหมดอายุก่อนที่จะส่ง เพราะการเชื่อมต่อใช้เวลานานเกินไป ไม่มีการเปลี่ยนแปลงใดๆ"},
+        "high_gain_routing": {"message": "การสลับอินพุตหรือเอาต์พุตที่เกนสูงเมื่อใช้หน่วยความจำระดับเสียงยังไม่ได้รับการตรวจสอบ"},
+        "inconsistent_identity": {"message": "ข้อมูลระบุตัวตนของอุปกรณ์ที่ตั้งค่าไว้ไม่ตรงกัน"},
+        "input_after_dac": {"message": "หลังออกจากโหมด DAC การเปลี่ยนอินพุตอัตโนมัติอาจเรียกคืนระดับเสียงที่ดังกว่า"},
+        "input_volume_memory": {"message": "หน่วยความจำระดับเสียงเป็นไปตามอินพุตขณะที่อุปกรณ์สลับอินพุตอัตโนมัติ ซึ่งอาจเรียกคืนระดับเสียงที่ดังกว่า"},
+        "invalid_response": {"message": "การตอบกลับของอุปกรณ์ไม่ถูกต้อง ({code})"},
+        "invalid_volume": {"message": "ระดับเสียงไม่ถูกต้อง"},
+        "keeps_mute": {"message": "มีการขอให้ปิดเสียง"},
+        "last_choice": {"message": "ต้องเปิดใช้ตัวเลือกของ {entity_id} ไว้อย่างน้อยหนึ่งตัวเลือก"},
+        "limit_exceeded": {"message": "ระดับเสียงที่ขอเกินค่าสูงสุดที่ตั้งไว้"},
+        "loud_change": {"message": "การเปลี่ยนแปลงนี้อาจเรียกคืนระดับเสียงที่ดังกว่า: ให้ปิดเสียงอุปกรณ์ก่อน หรือเปลี่ยนเงื่อนไขที่อนุญาตการเปลี่ยนแปลงดังกล่าวในหน้าตัวเลือกของอินทิเกรชัน"},
+        "maybe_still_muted": {"message": "อุปกรณ์อาจยังปิดเสียงอยู่: {error}"},
+        "missing_address": {"message": "ไม่มีที่อยู่ของอุปกรณ์ที่ตั้งค่าไว้"},
+        "missing_service": {"message": "ไม่มีเซอร์วิสสำหรับการควบคุม ({code})"},
+        "monitoring_failed": {"message": "การติดตามสถานะแบบเชื่อมต่อค้างไว้ล้มเหลว ({code})"},
+        "mute_blocks_volume": {"message": "มีการขอให้ปิดเสียง จึงเปลี่ยนระดับเสียงไม่ได้"},
+        "mute_or_standby_requested": {"message": "มีการขอให้ปิดเสียงหรือเข้าสู่สแตนด์บาย ({code})"},
+        "mute_requested": {"message": "มีการขอให้ปิดเสียง จึงไม่ได้ส่งการเปลี่ยนแปลงนี้"},
+        "muted_routing": {"message": "การสลับอินพุตหรือเอาต์พุตขณะปิดเสียงยังไม่ได้รับการตรวจสอบสำหรับการกำหนดค่านี้"},
+        "muted_wake": {"message": "การปลุกอุปกรณ์ขณะปิดเสียงยังไม่ได้รับการตรวจสอบสำหรับการกำหนดค่านี้"},
+        "no_choices": {"message": "{entity_id} ไม่มีตัวเลือกให้เปิดใช้ ให้เลือกเซ็นเซอร์ตัวใดตัวหนึ่งของอินพุต เอาต์พุต ฟิลเตอร์ PCM สล็อต PEQ หรือพรีเซ็ต Crossfeed ที่เปิดใช้"},
+        "no_session": {"message": "ไม่มีเซสชันที่พร้อมใช้งาน ({code})"},
+        "operation_cancelled": {"message": "การทำงานของ Bluetooth ถูกยกเลิก ({code})"},
+        "previous_cleanup_failed": {"message": "การล้างการเชื่อมต่อครั้งก่อนไม่สำเร็จ ({code})"},
+        "reconciliation_pending": {"message": "กำลังรอการตรวจเทียบสถานะ ({code})"},
+        "response_timeout": {"message": "อุปกรณ์ไม่ตอบกลับภายในเวลาที่กำหนด ({code})"},
+        "retrieval_active": {"message": "ยังดึงสถานะอยู่ ({code})"},
+        "route_disabled": {"message": "อินพุตหรือเอาต์พุตที่ขอถูกปิดใช้"},
+        "route_volume_memory": {"message": "ระดับเสียงหรือเกนของอินพุตหรือเอาต์พุตปลายทางอาจถูกเรียกคืนจากหน่วยความจำ"},
+        "s_presets_inactive": {"message": "ไม่ได้ใช้งานพรีเซ็ต S อยู่"},
+        "safety_status_expired": {"message": "สถานะความปลอดภัยสำหรับการควบคุมหมดอายุแล้ว ({code})"},
+        "session_changed": {"message": "เซสชันเปลี่ยนไปแล้ว ({code})"},
+        "session_ended": {"message": "เซสชัน Bluetooth สิ้นสุดแล้ว ({code})"},
+        "session_lost": {"message": "เซสชันเริ่มต้นขาดหาย ({code})"},
+        "setting_under_mute": {"message": "การเปลี่ยนการตั้งค่านี้ขณะปิดเสียงยังไม่ได้รับการตรวจสอบ"},
+        "standby_requested": {"message": "ไม่ได้ส่ง เพราะมีการขอให้เข้าสู่สแตนด์บาย"},
+        "status_deadline": {"message": "การรับสถานะเริ่มต้นเกินเวลาที่กำหนด ({code})"},
+        "status_retrieval_active": {"message": "ยังดึงสถานะอยู่"},
+        "stays_muted": {"message": "อุปกรณ์ยังคงปิดเสียงไว้: {error}"},
+        "too_many_waiting": {"message": "มีการเปลี่ยนแปลงที่รออยู่มากเกินไป"},
+        "transaction_failed": {"message": "ทรานแซกชัน Bluetooth ล้มเหลว ({code})"},
+        "transition_not_confirmed": {"message": "ยังไม่มีการยืนยันการเปิดเครื่องหรือเข้าสู่สแตนด์บาย ({code})"},
+        "unexpected_model": {"message": "รุ่นของอุปกรณ์ไม่ตรงกับที่คาดไว้ ({code})"},
+        "unexpected_setting": {"message": "การตั้งค่าการควบคุมไม่ตรงกับที่คาดไว้: {field} (คาดไว้ {expected}, ได้รับ {reported})"},
+        "unknown_button_function": {"message": "ไม่ทราบฟังก์ชันของปุ่มนี้"},
+        "unknown_choice": {"message": "{entity_id} ไม่มีตัวเลือก {unknown} ให้ใช้ {choices}"},
+        "unknown_level": {"message": "ไม่ทราบระดับเสียงหลังการเปลี่ยนแปลง"},
+        "unknown_option": {"message": "{entity_id} ไม่มีตัวเลือก {option}"},
+        "unknown_routes": {"message": "ไม่ทราบอินพุตและเอาต์พุตที่เปิดใช้"},
+        "unknown_setting": {"message": "ไม่ทราบการตั้งค่าปัจจุบัน"},
+        "unknown_volume": {"message": "ไม่ทราบระดับเสียงหรือขั้นระดับเสียง"},
+        "unknown_volume_step": {"message": "ไม่ทราบขั้นระดับเสียง"},
+        "unsupported_request": {"message": "ไม่รองรับคำสั่งหรือค่านี้"},
+        "unsupported_setting": {"message": "ไม่รองรับการตั้งค่าการควบคุม: {field}"},
+        "verification_failed": {"message": "การตรวจสอบผลการควบคุมไม่สำเร็จ ({code})"},
+        "volume_between_steps": {"message": "ระดับเสียงปัจจุบันอยู่ระหว่างขั้น 1 dB สองขั้น ให้ปรับระดับเสียงก่อน"},
+        "volume_expired": {"message": "คำขอเปลี่ยนระดับเสียงหมดอายุแล้ว"},
+        "volume_invalidated": {"message": "คำขอเปลี่ยนระดับเสียงใช้ไม่ได้แล้ว"},
+        "volume_not_numeric": {"message": "ระดับเสียงต้องเป็นตัวเลข"},
+        "volume_outside_step": {"message": "ระดับเสียงอยู่นอกช่วงของขั้น 1 dB"},
+        "volume_range": {"message": "ใช้ค่าตั้งแต่ -99 ถึง 0 ขั้นละ 0.5 dB"},
+        "volume_step_mismatch": {"message": "ค่าเป้าหมายไม่ตรงกับขั้นระดับเสียงของอุปกรณ์"},
+        "volume_under_mute": {"message": "การปรับระดับเสียงขณะปิดเสียงอาจทำให้อุปกรณ์เลิกปิดเสียง"},
+        "volume_unmeasured": {"message": "ระดับเสียงอยู่นอกช่วงที่วัดไว้"},
+        "write_capacity": {"message": "ความจุในการเขียนไม่เพียงพอ ({code})"},
+        "wrong_device": {"message": "อุปกรณ์ที่เชื่อมต่อไม่ตรงกับที่เลือกไว้ ({code})"}
+    }
+}

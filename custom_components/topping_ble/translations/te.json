@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "TOPPING DX5 II ని నిర్ధారించండి",
+                "description": "Bluetooth అడ్రస్ {address} ఉన్న DX5 II ని జోడించాలా? ముందుగా TOPPING యాప్‌ను మూసివేయండి. మీరు ఆప్షన్‌లలో పరికర నియంత్రణను ఎనేబుల్ చేసే వరకు, Home Assistant పరికరం స్థితిని మాత్రమే చదువుతుంది."
+            },
+            "user": {
+                "title": "ఒక TOPPING DX5 II ని ఎంచుకోండి",
+                "description": "ముందుగా TOPPING యాప్‌ను మూసివేయండి. మీరు ఆప్షన్‌లలో పరికర నియంత్రణను ఎనేబుల్ చేసే వరకు, Home Assistant పరికరం స్థితిని మాత్రమే చదువుతుంది.",
+                "data": {
+                    "address": "పరికరం"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "పరికరాన్ని ఇప్పటికే తనిఖీ చేస్తున్నాం. కాసేపు ఆగి మళ్లీ ప్రయత్నించండి.",
+            "device_unavailable": "పరికరం అందుబాటులో లేదు. అది ఆన్‌లో ఉందో లేదో, Bluetooth ప్రాక్సీ లేదా అడాప్టర్ పరిధిలో ఉందో లేదో చూడండి.",
+            "incompatible_device": "ఈ పరికరం DX5 II లాగా సమాధానం ఇవ్వడం లేదు, లేదా దానికి అవసరమైన మెసేజ్‌లకు Bluetooth కనెక్షన్ సపోర్ట్ చేయడం లేదు. వివరాలు డీబగ్ లాగ్‌లో ఉన్నాయి.",
+            "cannot_connect": "కనెక్ట్ చేయడం సాధ్యం కాలేదు, లేదా కనెక్షన్ తెగిపోయింది. పరికరం ఆన్‌లో, పరిధిలో ఉందని, TOPPING యాప్ మూసి ఉందని, మీ Bluetooth ప్రాక్సీలో ఖాళీ కనెక్షన్ ఉందని సరిచూసుకోండి. తర్వాత మళ్లీ ప్రయత్నించండి.",
+            "response_timeout": "పరికరం సమయానికి సమాధానం ఇవ్వలేదు. దానికి కరెంటు సరఫరా లేకుండా ఉండి ఉంటే, TOPPING యాప్‌తో ఒకసారి దానికి కనెక్ట్ చేయండి. తర్వాత యాప్‌ను మూసివేసి, పరికరం పరిధిలో ఉందని సరిచూసుకుని, మళ్లీ ప్రయత్నించండి.",
+            "unsupported_fragmentation": "ఈ ఇంటిగ్రేషన్‌కు అర్థం కాని సమాధానాన్ని పరికరం పంపింది. ఇది మళ్లీ జరిగితే, డీబగ్ లాగ్‌తో రిపోర్ట్ చేయండి.",
+            "invalid_response": "పరికరం చెల్లని స్థితిని పంపింది. మళ్లీ ప్రయత్నించండి. ఇది మళ్లీ జరిగితే, డీబగ్ లాగ్‌తో రిపోర్ట్ చేయండి.",
+            "cleanup_failed": "Bluetooth కనెక్షన్‌ను మూసివేయడం సాధ్యం కాలేదు. ఒక నిమిషం ఆగి మళ్లీ ప్రయత్నించండి. అది పనిచేయకపోతే, Bluetooth ప్రాక్సీని రీస్టార్ట్ చేయండి."
+        },
+        "abort": {
+            "no_adapters": "యాక్టివ్ కనెక్షన్‌లు చేయగల Bluetooth అడాప్టర్ ఏదీ అందుబాటులో లేదు.",
+            "no_devices": "DX5 II ఏదీ కనబడలేదు. అది ఆన్‌లో, పరిధిలో ఉందని, TOPPING యాప్ మూసి ఉందని సరిచూసుకోండి.",
+            "already_configured": "ఈ పరికరం ఇప్పటికే కాన్ఫిగర్ చేయబడింది.",
+            "incompatible_device": "ఈ పరికరం DX5 II కాదు.",
+            "no_connectable_path": "పరిధిలో ఉన్న ఏ Bluetooth ప్రాక్సీ లేదా అడాప్టర్ ఈ పరికరానికి కనెక్ట్ కాలేకపోతోంది."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "సెట్టింగ్‌లు",
+                "description": "వాల్యూమ్ పరిమితులు Home Assistant నుండి చేసే మార్పులకు మాత్రమే వర్తిస్తాయి.",
+                "data": {
+                    "monitoring_enabled": "పర్యవేక్షణ ఎనేబుల్ చేయబడింది",
+                    "connection_mode": "కనెక్షన్ మోడ్",
+                    "polling_mode": "స్థితిని అడిగే విరామం",
+                    "control_enabled": "పరికర నియంత్రణ",
+                    "loud_changes": "మరింత ఎక్కువ శబ్ద స్థాయిని మళ్లీ లోడ్ చేయగల మార్పులను అనుమతించండి",
+                    "max_volume_hpa_se": "HPA SE గరిష్ఠం (dB)",
+                    "max_volume_hpa_bal": "HPA BAL గరిష్ఠం (dB)",
+                    "max_volume_lo_se": "LO SE గరిష్ఠం (dB)",
+                    "max_volume_lo_bal": "LO BAL గరిష్ఠం (dB)",
+                    "max_volume_hpa_se_high": "HPA SE గరిష్ఠం, అధిక గెయిన్ (dB)",
+                    "max_volume_hpa_bal_high": "HPA BAL గరిష్ఠం, అధిక గెయిన్ (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "సీన్‌లు, వాల్యూమ్ మెమరీ, లైన్ అవుట్ మోడ్, అలాగే వాల్యూమ్ మెమరీ ఉన్నప్పుడు చేసే ఇన్‌పుట్ లేదా అవుట్‌పుట్ మార్పులు ప్రస్తుత స్థాయి కంటే చాలా ఎక్కువ శబ్ద స్థాయిని మళ్లీ లోడ్ చేసే అవకాశం ఉంది, ఉదాహరణకు -90 dB కి బదులుగా -12.5 dB. “పరిమితులలోపు” అయితే, మార్పు జరిగేటప్పుడు పరికరం మ్యూట్ అవుతుంది; కొత్త స్థాయి మీ గరిష్ఠం కంటే ఎక్కువగా ఉంటే మ్యూట్‌లోనే ఉంటుంది. “రక్షణ లేకుండా” అయితే, కొత్త స్థాయి వెంటనే వినిపిస్తుంది."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "-99 నుండి 0 dB వరకు, 0.5 స్టెప్‌లలో ఒక విలువను నమోదు చేయండి."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "కొత్త కనెక్షన్",
+                "persistent": "నిరంతర కనెక్షన్"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 సెకన్లు",
+                "30_seconds": "30 సెకన్లు",
+                "60_seconds": "60 సెకన్లు"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "మ్యూట్‌లో ఉన్నప్పుడు మాత్రమే",
+                "limits": "ఎప్పుడైనా, వాల్యూమ్ పరిమితులలోపు",
+                "any": "ఎప్పుడైనా, రక్షణ లేకుండా"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "ఎనేబుల్ చేసిన ఎంపికలను సెట్ చేయండి",
+            "description": "DX5 II ఏ ఇన్‌పుట్‌లు, అవుట్‌పుట్‌లు, PCM ఫిల్టర్‌లు, PEQ స్లాట్‌లు లేదా క్రాస్‌ఫీడ్ ప్రీసెట్‌లను అందించాలో సెట్ చేస్తుంది. ఎనేబుల్ చేసిన ఎంపికల కోసం ఉన్న దాని సెన్సార్‌లలో ఒకదాన్ని టార్గెట్‌గా ఎంచుకోండి. దీనికి పరికర నియంత్రణ అవసరం, ఉపయోగంలో ఉన్న ఎంపిక ఎనేబుల్ అయి ఉండాలి.",
+            "fields": {
+                "choices": {
+                    "name": "ఎంపికలు",
+                    "description": "ఎనేబుల్ చేయాల్సిన ఎంపికలన్నీ. టార్గెట్ సెన్సార్‌లోని మిగతా ఎంపికలన్నీ డిజేబుల్ అవుతాయి. ఆ సెన్సార్ ఎంపికలను మాత్రమే ఉపయోగించండి; అవి దాని choices యాట్రిబ్యూట్‌లో ఉన్నాయి."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "మ్యూట్ నియంత్రణ"},
+            "power_control": {"name": "పవర్ నియంత్రణ"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "రిమోట్ కంట్రోల్"},
+            "input_options_control": {"name": "ఎనేబుల్ చేసిన ఇన్‌పుట్ {choice}"},
+            "output_options_control": {"name": "ఎనేబుల్ చేసిన అవుట్‌పుట్ {choice}"},
+            "pcm_options_control": {"name": "ఎనేబుల్ చేసిన PCM ఫిల్టర్ {choice}"},
+            "peq_options_control": {"name": "ఎనేబుల్ చేసిన PEQ స్లాట్ {choice}"},
+            "crossfeed_options_control": {"name": "ఎనేబుల్ చేసిన క్రాస్‌ఫీడ్ ప్రీసెట్ {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "వాల్యూమ్ నియంత్రణ"},
+            "balance_control": {"name": "బ్యాలెన్స్"}
+        },
+        "select": {
+            "input_control": {"name": "ఇన్‌పుట్ నియంత్రణ"},
+            "output_control": {"name": "అవుట్‌పుట్ నియంత్రణ"},
+            "brightness_type_control": {
+                "name": "డిస్‌ప్లే ప్రకాశం",
+                "state": {
+                    "low": "తక్కువ",
+                    "medium": "మధ్యస్థం",
+                    "high": "అధికం"
+                }
+            },
+            "filter_control": {
+                "name": "PCM ఫిల్టర్",
+                "state": {
+                    "f_1": "F-1: మినిమమ్ ఫేజ్ (డిఫాల్ట్)",
+                    "f_2": "F-2: లీనియర్ ఫేజ్, వేగవంతమైన రోల్-ఆఫ్, అపోడైజింగ్",
+                    "f_3": "F-3: లీనియర్ ఫేజ్, వేగవంతమైన రోల్-ఆఫ్",
+                    "f_4": "F-4: లీనియర్ ఫేజ్, వేగవంతమైన రోల్-ఆఫ్, తక్కువ రిపుల్",
+                    "f_5": "F-5: లీనియర్ ఫేజ్, నెమ్మదైన రోల్-ఆఫ్",
+                    "f_6": "F-6: మినిమమ్ ఫేజ్, వేగవంతమైన రోల్-ఆఫ్",
+                    "f_7": "F-7: మినిమమ్ ఫేజ్, నెమ్మదైన రోల్-ఆఫ్",
+                    "f_8": "F-8: మినిమమ్ ఫేజ్, నెమ్మదైన రోల్-ఆఫ్, తక్కువ డిస్పర్షన్"
+                }
+            },
+            "display_mode_control": {
+                "name": "డిస్‌ప్లే మోడ్",
+                "state": {
+                    "normal": "సాధారణం",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "డిస్‌ప్లే థీమ్",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "నారింజ",
+                    "peru": "Peru",
+                    "pea_green": "బఠానీ ఆకుపచ్చ",
+                    "dark_khaki": "ముదురు ఖాకీ",
+                    "rosy_brown": "గులాబీ గోధుమ",
+                    "blue": "నీలం",
+                    "purple_magic": "ఊదా మ్యాజిక్",
+                    "white": "తెలుపు"
+                }
+            },
+            "polarity_control": {
+                "name": "పోలారిటీ",
+                "state": {
+                    "normal": "సాధారణం",
+                    "inverted": "విలోమం"
+                }
+            },
+            "vu_meter_level_control": {"name": "VU మీటర్ రిఫరెన్స్ స్థాయి"},
+            "vu_display_mode_control": {
+                "name": "VU మీటర్ ప్రదర్శన",
+                "state": {
+                    "all_on": "అన్నీ ఆన్",
+                    "normal_page": "సాధారణ పేజీ",
+                    "fft_page": "FFT పేజీ",
+                    "all_off": "అన్నీ ఆఫ్"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "స్క్రీన్ డిమ్ ఆలస్యం",
+                "state": {
+                    "never": "ఎప్పుడూ వద్దు",
+                    "10_seconds": "10 సెకన్లు",
+                    "30_seconds": "30 సెకన్లు",
+                    "60_seconds": "60 సెకన్లు"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "స్క్రీన్ డిమ్ శైలి",
+                "state": {
+                    "show_input_only": "ఇన్‌పుట్ మాత్రమే చూపించు",
+                    "completely_off": "పూర్తిగా ఆఫ్"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "హెడ్‌ఫోన్ గెయిన్",
+                "state": {
+                    "low": "తక్కువ",
+                    "high": "అధికం"
+                }
+            },
+            "step_control": {"name": "వాల్యూమ్ స్టెప్ నియంత్రణ"},
+            "peq_index_control": {"name": "PEQ స్లాట్"},
+            "crossfeed_type_control": {
+                "name": "క్రాస్‌ఫీడ్",
+                "state": {
+                    "off": "ఆఫ్",
+                    "c_presets": "C ప్రీసెట్‌లు",
+                    "s_presets": "S ప్రీసెట్‌లు"
+                }
+            },
+            "convolution_control": {
+                "name": "క్రాస్‌ఫీడ్ C ప్రీసెట్",
+                "state": {
+                    "c1": "C1: చిన్న గది",
+                    "c2": "C2: స్టూడియో"
+                }
+            },
+            "simple_control": {
+                "name": "క్రాస్‌ఫీడ్ S ప్రీసెట్",
+                "state": {
+                    "s1": "S1: మెరుగుపరచినది",
+                    "s2": "S2: bs2b-డిఫాల్ట్",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth ఆడియో",
+                "state": {
+                    "off": "ఆఫ్",
+                    "on": "ఆన్",
+                    "bluetooth_input_only": "Bluetooth ఇన్‌పుట్ మాత్రమే"
+                }
+            },
+            "usb_mode_control": {"name": "USB మోడ్"},
+            "power_trigger_control": {
+                "name": "పవర్ ట్రిగ్గర్",
+                "state": {
+                    "signal": "సిగ్నల్",
+                    "12v": "12V",
+                    "off": "ఆఫ్"
+                }
+            },
+            "trigger_out_control": {
+                "name": "ట్రిగ్గర్ అవుట్‌పుట్",
+                "state": {
+                    "follow_power": "పవర్‌ను బట్టి",
+                    "follow_line_out": "లైన్ అవుట్‌ను బట్టి"
+                }
+            },
+            "language_control": {
+                "name": "డిస్‌ప్లే భాష",
+                "state": {
+                    "english": "ఇంగ్లీష్",
+                    "simplified_chinese": "సరళీకృత చైనీస్",
+                    "japanese": "జపనీస్",
+                    "traditional_chinese": "సాంప్రదాయ చైనీస్"
+                }
+            },
+            "input_option_control": {
+                "name": "ఇన్‌పుట్ మార్పిడి",
+                "state": {
+                    "auto_detect": "ఆటోమేటిక్ గుర్తింపు",
+                    "manual_selection": "మాన్యువల్ ఎంపిక"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF ఇన్‌పుట్"},
+            "remote_mute_control": {
+                "name": "రిమోట్ మ్యూట్",
+                "state": {
+                    "device_mute": "పరికరం మ్యూట్",
+                    "input_based": "ఇన్‌పుట్ వారీగా"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "నాబ్ నొక్కినప్పుడు ఫంక్షన్",
+                "state": {
+                    "input_select": "ఇన్‌పుట్ ఎంపిక",
+                    "output_select": "అవుట్‌పుట్ ఎంపిక",
+                    "home": "హోమ్",
+                    "brightness": "ప్రకాశం",
+                    "dim_screen": "స్క్రీన్ డిమ్",
+                    "mute": "మ్యూట్",
+                    "peq": "PEQ",
+                    "power_trigger": "పవర్ ట్రిగ్గర్",
+                    "pcm_filter": "PCM ఫిల్టర్",
+                    "gain": "గెయిన్",
+                    "crossfeed": "క్రాస్‌ఫీడ్",
+                    "play_pause": "ప్లే/పాజ్",
+                    "previous_track": "మునుపటి ట్రాక్"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "నాబ్ రెండుసార్లు నొక్కినప్పుడు ఫంక్షన్",
+                "state": {
+                    "input_select": "ఇన్‌పుట్ ఎంపిక",
+                    "output_select": "అవుట్‌పుట్ ఎంపిక",
+                    "home": "హోమ్",
+                    "brightness": "ప్రకాశం",
+                    "dim_screen": "స్క్రీన్ డిమ్",
+                    "mute": "మ్యూట్",
+                    "peq": "PEQ",
+                    "power_trigger": "పవర్ ట్రిగ్గర్",
+                    "pcm_filter": "PCM ఫిల్టర్",
+                    "gain": "గెయిన్",
+                    "crossfeed": "క్రాస్‌ఫీడ్",
+                    "play_pause": "ప్లే/పాజ్",
+                    "previous_track": "మునుపటి ట్రాక్"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "రిమోట్ బటన్ A ఫంక్షన్",
+                "state": {
+                    "input_select": "ఇన్‌పుట్ ఎంపిక",
+                    "output_select": "అవుట్‌పుట్ ఎంపిక",
+                    "home": "హోమ్",
+                    "brightness": "ప్రకాశం",
+                    "dim_screen": "స్క్రీన్ డిమ్",
+                    "mute": "మ్యూట్",
+                    "peq": "PEQ",
+                    "power_trigger": "పవర్ ట్రిగ్గర్",
+                    "pcm_filter": "PCM ఫిల్టర్",
+                    "gain": "గెయిన్",
+                    "crossfeed": "క్రాస్‌ఫీడ్",
+                    "play_pause": "ప్లే/పాజ్",
+                    "previous_track": "మునుపటి ట్రాక్"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "రిమోట్ బటన్ B ఫంక్షన్",
+                "state": {
+                    "input_select": "ఇన్‌పుట్ ఎంపిక",
+                    "output_select": "అవుట్‌పుట్ ఎంపిక",
+                    "home": "హోమ్",
+                    "brightness": "ప్రకాశం",
+                    "dim_screen": "స్క్రీన్ డిమ్",
+                    "mute": "మ్యూట్",
+                    "peq": "PEQ",
+                    "power_trigger": "పవర్ ట్రిగ్గర్",
+                    "pcm_filter": "PCM ఫిల్టర్",
+                    "gain": "గెయిన్",
+                    "crossfeed": "క్రాస్‌ఫీడ్",
+                    "play_pause": "ప్లే/పాజ్",
+                    "previous_track": "మునుపటి ట్రాక్"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "వాల్యూమ్ మెమరీ నియంత్రణ",
+                "state": {
+                    "follow_input": "ఇన్‌పుట్‌ను బట్టి",
+                    "follow_output": "అవుట్‌పుట్‌ను బట్టి",
+                    "disabled": "డిజేబుల్ చేయబడింది"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ మెమరీ",
+                "state": {
+                    "follow_input": "ఇన్‌పుట్‌ను బట్టి",
+                    "follow_output": "అవుట్‌పుట్‌ను బట్టి",
+                    "disabled": "డిజేబుల్ చేయబడింది"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "క్రాస్‌ఫీడ్ మెమరీ",
+                "state": {
+                    "follow_input": "ఇన్‌పుట్‌ను బట్టి",
+                    "follow_output": "అవుట్‌పుట్‌ను బట్టి",
+                    "disabled": "డిజేబుల్ చేయబడింది"
+                }
+            },
+            "mode_control": {
+                "name": "లైన్ అవుట్ మోడ్",
+                "state": {
+                    "preamp": "ప్రీయాంప్",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "స్థితిని పొందండి"},
+            "reconnect": {"name": "మళ్లీ కనెక్ట్ చేయండి"},
+            "scene_c1": {"name": "సీన్ C1 ని మళ్లీ లోడ్ చేయండి"},
+            "scene_c2": {"name": "సీన్ C2 ని మళ్లీ లోడ్ చేయండి"},
+            "button_a": {"name": "రిమోట్ బటన్ A ని నొక్కండి"},
+            "button_b": {"name": "రిమోట్ బటన్ B ని నొక్కండి"}
+        },
+        "binary_sensor": {
+            "power": {"name": "పవర్"},
+            "mute": {"name": "మ్యూట్"}
+        },
+        "sensor": {
+            "volume": {"name": "వాల్యూమ్"},
+            "headphone_gain": {
+                "name": "హెడ్‌ఫోన్ గెయిన్",
+                "state": {
+                    "low": "తక్కువ",
+                    "high": "అధికం"
+                }
+            },
+            "volume_raw": {"name": "వాల్యూమ్ (ముడి డేటా)"},
+            "input": {"name": "ఇన్‌పుట్"},
+            "input_code_raw": {"name": "ఇన్‌పుట్ కోడ్ (ముడి డేటా)"},
+            "output": {"name": "అవుట్‌పుట్"},
+            "output_code_raw": {"name": "అవుట్‌పుట్ కోడ్ (ముడి డేటా)"},
+            "headphone_gain_code_raw": {"name": "హెడ్‌ఫోన్ గెయిన్ కోడ్ (ముడి డేటా)"},
+            "volume_step": {"name": "వాల్యూమ్ స్టెప్"},
+            "volume_memory": {
+                "name": "వాల్యూమ్ మెమరీ",
+                "state": {
+                    "follow_input": "ఇన్‌పుట్‌ను బట్టి",
+                    "follow_output": "అవుట్‌పుట్‌ను బట్టి",
+                    "disabled": "డిజేబుల్ చేయబడింది"
+                }
+            },
+            "output_mode": {
+                "name": "అవుట్‌పుట్ మోడ్",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "ఎనేబుల్ చేసిన ఇన్‌పుట్‌లు",
+                "state": {
+                    "none": "ఏవీ లేవు"
+                }
+            },
+            "enabled_outputs": {
+                "name": "ఎనేబుల్ చేసిన అవుట్‌పుట్‌లు",
+                "state": {
+                    "none": "ఏవీ లేవు"
+                }
+            },
+            "enabled_filters": {
+                "name": "ఎనేబుల్ చేసిన PCM ఫిల్టర్‌లు",
+                "state": {
+                    "none": "ఏవీ లేవు"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "ఎనేబుల్ చేసిన PEQ స్లాట్‌లు",
+                "state": {
+                    "none": "ఏవీ లేవు"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "ఎనేబుల్ చేసిన క్రాస్‌ఫీడ్ ప్రీసెట్‌లు",
+                "state": {
+                    "none": "ఏవీ లేవు"
+                }
+            },
+            "sampling_rate": {"name": "శాంప్లింగ్ రేట్"},
+            "peq_boost": {"name": "PEQ గరిష్ఠ బూస్ట్"},
+            "control_state": {
+                "name": "నియంత్రణ స్థితి",
+                "state": {
+                    "available": "అందుబాటులో ఉంది",
+                    "disabled": "ఆప్షన్‌లలో ఆఫ్ చేయబడింది",
+                    "no_connection": "కనెక్షన్ లేదు",
+                    "confirming": "నిర్ధారణ కోసం వేచి ఉంది",
+                    "standby": "స్టాండ్‌బై",
+                    "unsupported_firmware": "పరీక్షించని ఫర్మ్‌వేర్",
+                    "unsupported_setting": "సపోర్ట్ లేని సెట్టింగ్"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX ఆన్/ఆఫ్ స్థితి",
+                "state": {
+                    "off": "ఆఫ్",
+                    "on": "ఆన్"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth ఆడియో ఆన్/ఆఫ్ స్థితి",
+                "state": {
+                    "off": "ఆఫ్",
+                    "on": "ఆన్",
+                    "bluetooth_input_only": "Bluetooth ఇన్‌పుట్ మాత్రమే"
+                }
+            },
+            "balance_raw": {"name": "బ్యాలెన్స్ (ముడి డేటా)"},
+            "brightness_type_raw": {
+                "name": "ప్రకాశం రకం",
+                "state": {
+                    "low": "తక్కువ",
+                    "medium": "మధ్యస్థం",
+                    "high": "అధికం"
+                }
+            },
+            "bt_version_raw": {"name": "BT వెర్షన్ (ముడి డేటా)"},
+            "convolution_raw": {
+                "name": "కన్వల్యూషన్",
+                "state": {
+                    "c1": "C1: చిన్న గది",
+                    "c2": "C2: స్టూడియో"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "క్రాస్‌ఫీడ్ మెమరీ మోడ్",
+                "state": {
+                    "follow_input": "ఇన్‌పుట్‌ను బట్టి",
+                    "follow_output": "అవుట్‌పుట్‌ను బట్టి",
+                    "disabled": "డిజేబుల్ చేయబడింది"
+                }
+            },
+            "crossfeed_options_raw": {"name": "క్రాస్‌ఫీడ్ ఆప్షన్‌లు (ముడి డేటా)"},
+            "crossfeed_type_raw": {
+                "name": "క్రాస్‌ఫీడ్ రకం",
+                "state": {
+                    "off": "ఆఫ్",
+                    "c_presets": "C ప్రీసెట్‌లు",
+                    "s_presets": "S ప్రీసెట్‌లు"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "DC గుర్తింపు సున్నితత్వం (ముడి డేటా)"},
+            "dim_screen_timeout_raw": {
+                "name": "స్క్రీన్ డిమ్ సమయం",
+                "state": {
+                    "never": "ఎప్పుడూ వద్దు",
+                    "10_seconds": "10 సెకన్లు",
+                    "30_seconds": "30 సెకన్లు",
+                    "60_seconds": "60 సెకన్లు"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "స్క్రీన్ డిమ్ రకం",
+                "state": {
+                    "show_input_only": "ఇన్‌పుట్ మాత్రమే చూపించు",
+                    "completely_off": "పూర్తిగా ఆఫ్"
+                }
+            },
+            "display_mode_raw": {
+                "name": "డిస్‌ప్లే మోడ్",
+                "state": {
+                    "normal": "సాధారణం",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "ఫిల్టర్",
+                "state": {
+                    "f_1": "F-1: మినిమమ్ ఫేజ్ (డిఫాల్ట్)",
+                    "f_2": "F-2: లీనియర్ ఫేజ్, వేగవంతమైన రోల్-ఆఫ్, అపోడైజింగ్",
+                    "f_3": "F-3: లీనియర్ ఫేజ్, వేగవంతమైన రోల్-ఆఫ్",
+                    "f_4": "F-4: లీనియర్ ఫేజ్, వేగవంతమైన రోల్-ఆఫ్, తక్కువ రిపుల్",
+                    "f_5": "F-5: లీనియర్ ఫేజ్, నెమ్మదైన రోల్-ఆఫ్",
+                    "f_6": "F-6: మినిమమ్ ఫేజ్, వేగవంతమైన రోల్-ఆఫ్",
+                    "f_7": "F-7: మినిమమ్ ఫేజ్, నెమ్మదైన రోల్-ఆఫ్",
+                    "f_8": "F-8: మినిమమ్ ఫేజ్, నెమ్మదైన రోల్-ఆఫ్, తక్కువ డిస్పర్షన్"
+                }
+            },
+            "input_option_raw": {
+                "name": "ఇన్‌పుట్ ఆప్షన్",
+                "state": {
+                    "auto_detect": "ఆటోమేటిక్ గుర్తింపు",
+                    "manual_selection": "మాన్యువల్ ఎంపిక"
+                }
+            },
+            "input_options_raw": {"name": "ఇన్‌పుట్ ఆప్షన్‌లు (ముడి డేటా)"},
+            "language_raw": {
+                "name": "భాష",
+                "state": {
+                    "english": "ఇంగ్లీష్",
+                    "simplified_chinese": "సరళీకృత చైనీస్",
+                    "japanese": "జపనీస్",
+                    "traditional_chinese": "సాంప్రదాయ చైనీస్"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU వెర్షన్ (ముడి డేటా)"},
+            "mode_raw": {"name": "మోడ్ (ముడి డేటా)"},
+            "multifunction_double_key_raw": {
+                "name": "మల్టీఫంక్షన్ కీ రెండుసార్లు నొక్కడం",
+                "state": {
+                    "input_select": "ఇన్‌పుట్ ఎంపిక",
+                    "output_select": "అవుట్‌పుట్ ఎంపిక",
+                    "home": "హోమ్",
+                    "brightness": "ప్రకాశం",
+                    "dim_screen": "స్క్రీన్ డిమ్",
+                    "mute": "మ్యూట్",
+                    "peq": "PEQ",
+                    "power_trigger": "పవర్ ట్రిగ్గర్",
+                    "pcm_filter": "PCM ఫిల్టర్",
+                    "gain": "గెయిన్",
+                    "crossfeed": "క్రాస్‌ఫీడ్",
+                    "play_pause": "ప్లే/పాజ్",
+                    "previous_track": "మునుపటి ట్రాక్"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "మల్టీఫంక్షన్ కీ",
+                "state": {
+                    "input_select": "ఇన్‌పుట్ ఎంపిక",
+                    "output_select": "అవుట్‌పుట్ ఎంపిక",
+                    "home": "హోమ్",
+                    "brightness": "ప్రకాశం",
+                    "dim_screen": "స్క్రీన్ డిమ్",
+                    "mute": "మ్యూట్",
+                    "peq": "PEQ",
+                    "power_trigger": "పవర్ ట్రిగ్గర్",
+                    "pcm_filter": "PCM ఫిల్టర్",
+                    "gain": "గెయిన్",
+                    "crossfeed": "క్రాస్‌ఫీడ్",
+                    "play_pause": "ప్లే/పాజ్",
+                    "previous_track": "మునుపటి ట్రాక్"
+                }
+            },
+            "output_options_raw": {"name": "అవుట్‌పుట్ ఆప్షన్‌లు (ముడి డేటా)"},
+            "pcm_options_raw": {"name": "PCM ఆప్షన్‌లు (ముడి డేటా)"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ మెమరీ మోడ్",
+                "state": {
+                    "follow_input": "ఇన్‌పుట్‌ను బట్టి",
+                    "follow_output": "అవుట్‌పుట్‌ను బట్టి",
+                    "disabled": "డిజేబుల్ చేయబడింది"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ ఆప్షన్‌లు (ముడి డేటా)"},
+            "polarity_raw": {
+                "name": "పోలారిటీ",
+                "state": {
+                    "normal": "సాధారణం",
+                    "inverted": "విలోమం"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "పవర్ ట్రిగ్గర్",
+                "state": {
+                    "signal": "సిగ్నల్",
+                    "12v": "12V",
+                    "off": "ఆఫ్"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "రిమోట్ A కీ ఫంక్షన్",
+                "state": {
+                    "input_select": "ఇన్‌పుట్ ఎంపిక",
+                    "output_select": "అవుట్‌పుట్ ఎంపిక",
+                    "home": "హోమ్",
+                    "brightness": "ప్రకాశం",
+                    "dim_screen": "స్క్రీన్ డిమ్",
+                    "mute": "మ్యూట్",
+                    "peq": "PEQ",
+                    "power_trigger": "పవర్ ట్రిగ్గర్",
+                    "pcm_filter": "PCM ఫిల్టర్",
+                    "gain": "గెయిన్",
+                    "crossfeed": "క్రాస్‌ఫీడ్",
+                    "play_pause": "ప్లే/పాజ్",
+                    "previous_track": "మునుపటి ట్రాక్"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "రిమోట్ B కీ ఫంక్షన్",
+                "state": {
+                    "input_select": "ఇన్‌పుట్ ఎంపిక",
+                    "output_select": "అవుట్‌పుట్ ఎంపిక",
+                    "home": "హోమ్",
+                    "brightness": "ప్రకాశం",
+                    "dim_screen": "స్క్రీన్ డిమ్",
+                    "mute": "మ్యూట్",
+                    "peq": "PEQ",
+                    "power_trigger": "పవర్ ట్రిగ్గర్",
+                    "pcm_filter": "PCM ఫిల్టర్",
+                    "gain": "గెయిన్",
+                    "crossfeed": "క్రాస్‌ఫీడ్",
+                    "play_pause": "ప్లే/పాజ్",
+                    "previous_track": "మునుపటి ట్రాక్"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "రిమోట్ ఆన్/ఆఫ్ స్థితి",
+                "state": {
+                    "off": "ఆఫ్",
+                    "on": "ఆన్"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "రిమోట్ మ్యూట్",
+                "state": {
+                    "device_mute": "పరికరం మ్యూట్",
+                    "input_based": "ఇన్‌పుట్ వారీగా"
+                }
+            },
+            "sampling_raw": {"name": "శాంప్లింగ్ (ముడి డేటా)"},
+            "simple_raw": {
+                "name": "సింపుల్",
+                "state": {
+                    "s1": "S1: మెరుగుపరచినది",
+                    "s2": "S2: bs2b-డిఫాల్ట్",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF ఎంపిక"},
+            "step_raw": {"name": "స్టెప్ (ముడి డేటా)"},
+            "theme_raw": {
+                "name": "థీమ్",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "నారింజ",
+                    "peru": "Peru",
+                    "pea_green": "బఠానీ ఆకుపచ్చ",
+                    "dark_khaki": "ముదురు ఖాకీ",
+                    "rosy_brown": "గులాబీ గోధుమ",
+                    "blue": "నీలం",
+                    "purple_magic": "ఊదా మ్యాజిక్",
+                    "white": "తెలుపు"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "ట్రిగ్గర్ అవుట్",
+                "state": {
+                    "follow_power": "పవర్‌ను బట్టి",
+                    "follow_line_out": "లైన్ అవుట్‌ను బట్టి"
+                }
+            },
+            "usb_mode_raw": {"name": "USB మోడ్"},
+            "volume_memory_mode_raw": {"name": "వాల్యూమ్ మెమరీ మోడ్ (ముడి డేటా)"},
+            "vu_display_mode_raw": {
+                "name": "VU ప్రదర్శన మోడ్",
+                "state": {
+                    "all_on": "అన్నీ ఆన్",
+                    "normal_page": "సాధారణ పేజీ",
+                    "fft_page": "FFT పేజీ",
+                    "all_off": "అన్నీ ఆఫ్"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VU మీటర్ స్థాయి"},
+            "xmos_version_raw": {"name": "XMOS వెర్షన్ (ముడి డేటా)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "మరో నియంత్రణ చర్య జరుగుతోంది ({code})"},
+        "active_request": {"message": "మరో స్థితి అభ్యర్థన జరుగుతోంది ({code})"},
+        "active_route_disabled": {"message": "యాక్టివ్ ఆడియో మార్గం డిజేబుల్ చేయబడింది: {field}"},
+        "active_transaction": {"message": "మరో ట్రాన్సాక్షన్ జరుగుతోంది ({code})"},
+        "also_cleanup_failed": {"message": "{error}; కనెక్షన్‌ను సరిగ్గా మూసివేయడం విఫలమైంది (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "నియంత్రణ క్యారెక్టరిస్టిక్‌లు లేవు లేదా స్పష్టంగా లేవు ({code})"},
+        "authorisation_ended": {"message": "నియంత్రణ అనుమతి ముగిసింది ({code})"},
+        "balance_step": {"message": "-9.5 నుండి 9.5 వరకు, అర డెసిబెల్ స్టెప్‌లలో ఉన్న విలువలను ఉపయోగించండి"},
+        "button_changed": {"message": "ఈ బటన్ ఫంక్షన్ మారింది"},
+        "c_presets_inactive": {"message": "C ప్రీసెట్‌లు యాక్టివ్‌గా లేవు"},
+        "characteristic_properties": {"message": "సపోర్ట్ లేని క్యారెక్టరిస్టిక్ లక్షణాలు ({code})"},
+        "choice_in_use": {"message": "ఉపయోగంలో ఉన్న ఎంపికను డిజేబుల్ చేయడం కుదరదు; ముందుగా దాన్ని మార్చండి"},
+        "choice_in_use_unknown": {"message": "ఉపయోగంలో ఉన్న ఎంపిక ఏదో తెలియదు, కాబట్టి దేన్నీ డిజేబుల్ చేయడం కుదరదు"},
+        "cleanup_failed": {"message": "కనెక్షన్‌ను సరిగ్గా మూసివేయడం విఫలమైంది ({code})"},
+        "configure_both_limits": {"message": "రెండు అవుట్‌పుట్‌ల వాల్యూమ్ పరిమితులనూ సెట్ చేయండి"},
+        "configure_high_gain_limit": {"message": "యాక్టివ్ అవుట్‌పుట్‌కు అధిక గెయిన్ వాల్యూమ్ పరిమితిని సెట్ చేయండి"},
+        "configure_limit": {"message": "యాక్టివ్ అవుట్‌పుట్‌కు వాల్యూమ్ పరిమితిని సెట్ చేయండి"},
+        "configure_output_limit": {"message": "{output} అవుట్‌పుట్‌కు వాల్యూమ్ పరిమితిని సెట్ చేయండి"},
+        "control_busy": {"message": "పరికర నియంత్రణ అందుబాటులో లేదు లేదా బిజీగా ఉంది"},
+        "control_cancelled": {"message": "నియంత్రణ అభ్యర్థన రద్దు చేయబడింది"},
+        "control_expired": {"message": "పరికర నియంత్రణ అభ్యర్థన గడువు ముగిసింది"},
+        "control_in_progress": {"message": "మరో పరికర నియంత్రణ అభ్యర్థన జరుగుతోంది"},
+        "control_unavailable": {"message": "పరికర నియంత్రణ అందుబాటులో లేదు"},
+        "dac_action": {"message": "స్థిర వాల్యూమ్ DAC మోడ్‌లో ఈ చర్య ధ్రువీకరించబడలేదు"},
+        "dac_configuration": {"message": "స్థిర వాల్యూమ్ DAC మోడ్‌కు సపోర్ట్ లేని నియంత్రణ కాన్ఫిగరేషన్"},
+        "dac_input_change": {"message": "ధ్రువీకరించబడని DAC ఇన్‌పుట్ మార్పు"},
+        "dac_limits": {"message": "DAC మోడ్‌కు లైన్ అవుట్‌పుట్‌లపై 0 dB పరిమితి, మధ్యలో ఉన్న బ్యాలెన్స్ అవసరం"},
+        "dac_output": {"message": "స్థిర వాల్యూమ్ DAC మోడ్‌కు సపోర్ట్ లేని అవుట్‌పుట్"},
+        "dac_output_change": {"message": "ధ్రువీకరించబడని DAC అవుట్‌పుట్ మార్పు"},
+        "dac_requirements": {"message": "DAC మోడ్‌కు USB లేదా OPT ఇన్‌పుట్, బ్యాలెన్స్‌డ్ లైన్ అవుట్‌పుట్, తక్కువ గెయిన్, 0.5 dB స్టెప్‌లు, డిజేబుల్ చేసిన వాల్యూమ్ మెమరీ అవసరం"},
+        "dac_setting": {"message": "స్థిర వాల్యూమ్ DAC మోడ్‌లో ఈ సెట్టింగ్‌ను మార్చడం ధ్రువీకరించబడలేదు"},
+        "dac_volume": {"message": "స్థిర వాల్యూమ్ DAC అవుట్‌పుట్‌కు వాల్యూమ్ నియంత్రణ లేదు"},
+        "device_changed": {"message": "అభ్యర్థన తర్వాత పరికరం మారింది"},
+        "device_disconnected": {"message": "పరికరం డిస్‌కనెక్ట్ అయింది ({code})"},
+        "device_unavailable": {"message": "పరికరం అందుబాటులో లేదు ({code})"},
+        "dropped": {"message": "పంపబడలేదు, ఎందుకంటే దీనికి ముందు మార్పు విఫలమైంది"},
+        "enabled_choices_unknown": {"message": "ఎనేబుల్ చేసిన ఎంపికలు తెలియవు"},
+        "entry_stopping": {"message": "పరికరం ఎంట్రీ ఆగిపోతోంది"},
+        "expired_before_sending": {"message": "కనెక్ట్ కావడానికి ఎక్కువ సమయం పట్టడంతో, పంపడానికి ముందే అభ్యర్థన గడువు ముగిసింది. ఏదీ మార్చబడలేదు"},
+        "high_gain_routing": {"message": "వాల్యూమ్ మెమరీతో అధిక గెయిన్‌లో ఆడియో మార్గం మార్చడం ధ్రువీకరించబడలేదు"},
+        "inconsistent_identity": {"message": "కాన్ఫిగర్ చేసిన పరికరం గుర్తింపు సరిపోలడం లేదు"},
+        "input_after_dac": {"message": "DAC మోడ్ తర్వాత, ఆటోమేటిక్ ఇన్‌పుట్ మార్పు మరింత ఎక్కువ వాల్యూమ్‌ను మళ్లీ లోడ్ చేసే అవకాశం ఉంది"},
+        "input_volume_memory": {"message": "పరికరం ఇన్‌పుట్‌లను ఆటోమేటిక్‌గా మార్చేటప్పుడు వాల్యూమ్ మెమరీ ఇన్‌పుట్‌ను బట్టి మారుతుంది, ఇది మరింత ఎక్కువ వాల్యూమ్‌ను మళ్లీ లోడ్ చేసే అవకాశం ఉంది"},
+        "invalid_response": {"message": "పరికరం సమాధానం చెల్లదు ({code})"},
+        "invalid_volume": {"message": "చెల్లని వాల్యూమ్"},
+        "keeps_mute": {"message": "మ్యూట్ చేయమని కోరారు"},
+        "last_choice": {"message": "{entity_id} లో కనీసం ఒక ఎంపిక ఎనేబుల్ అయి ఉండాలి"},
+        "limit_exceeded": {"message": "కోరిన వాల్యూమ్ సెట్ చేసిన గరిష్ఠాన్ని మించిపోయింది"},
+        "loud_change": {"message": "ఈ మార్పు మరింత ఎక్కువ శబ్ద స్థాయిని మళ్లీ లోడ్ చేసే అవకాశం ఉంది: ముందుగా పరికరాన్ని మ్యూట్ చేయండి, లేదా శబ్దాన్ని పెంచగల మార్పులను ఎప్పుడు అనుమతించాలో ఇంటిగ్రేషన్ ఆప్షన్‌లలో మార్చండి"},
+        "maybe_still_muted": {"message": "పరికరం ఇంకా మ్యూట్‌లో ఉండవచ్చు: {error}"},
+        "missing_address": {"message": "కాన్ఫిగర్ చేసిన పరికరం అడ్రస్ లేదు"},
+        "missing_service": {"message": "నియంత్రణ సర్వీస్ లేదు ({code})"},
+        "monitoring_failed": {"message": "నిరంతర కనెక్షన్‌తో పర్యవేక్షణ విఫలమైంది ({code})"},
+        "mute_blocks_volume": {"message": "మ్యూట్ చేయమని కోరారు, కాబట్టి వాల్యూమ్‌ను మార్చడం కుదరదు"},
+        "mute_or_standby_requested": {"message": "మ్యూట్ లేదా స్టాండ్‌బై కోరారు ({code})"},
+        "mute_requested": {"message": "మ్యూట్ చేయమని కోరారు, కాబట్టి ఈ మార్పు పంపబడలేదు"},
+        "muted_routing": {"message": "ఈ కాన్ఫిగరేషన్‌లో, మ్యూట్‌లో ఉన్నప్పుడు ఆడియో మార్గం మార్చడం ధ్రువీకరించబడలేదు"},
+        "muted_wake": {"message": "ఈ కాన్ఫిగరేషన్‌లో, మ్యూట్‌లో ఉన్నప్పుడు పరికరాన్ని ఆన్ చేయడం ధ్రువీకరించబడలేదు"},
+        "no_choices": {"message": "{entity_id} లో ఎనేబుల్ చేయడానికి ఎంపికలు లేవు; ఎనేబుల్ చేసిన ఇన్‌పుట్‌లు, అవుట్‌పుట్‌లు, PCM ఫిల్టర్‌లు, PEQ స్లాట్‌లు లేదా క్రాస్‌ఫీడ్ ప్రీసెట్‌ల సెన్సార్‌లలో ఒకదాన్ని ఎంచుకోండి"},
+        "no_session": {"message": "సిద్ధంగా ఉన్న సెషన్ లేదు ({code})"},
+        "operation_cancelled": {"message": "Bluetooth చర్య రద్దు చేయబడింది ({code})"},
+        "previous_cleanup_failed": {"message": "మునుపటి కనెక్షన్‌ను సరిగ్గా మూసివేయడం విఫలమైంది ({code})"},
+        "reconciliation_pending": {"message": "స్థితి సరిపోల్చడం పెండింగ్‌లో ఉంది ({code})"},
+        "response_timeout": {"message": "పరికరం సమయానికి సమాధానం ఇవ్వలేదు ({code})"},
+        "retrieval_active": {"message": "స్థితిని పొందడం ఇంకా జరుగుతోంది ({code})"},
+        "route_disabled": {"message": "కోరిన ఆడియో మార్గం డిజేబుల్ చేయబడింది"},
+        "route_volume_memory": {"message": "మారబోయే మార్గం వాల్యూమ్ లేదా గెయిన్ మెమరీ నుండి మళ్లీ లోడ్ కావచ్చు"},
+        "s_presets_inactive": {"message": "S ప్రీసెట్‌లు యాక్టివ్‌గా లేవు"},
+        "safety_status_expired": {"message": "నియంత్రణ భద్రతా స్థితి గడువు ముగిసింది ({code})"},
+        "session_changed": {"message": "సెషన్ మారింది ({code})"},
+        "session_ended": {"message": "Bluetooth సెషన్ ముగిసింది ({code})"},
+        "session_lost": {"message": "ప్రారంభ సెషన్ తెగిపోయింది ({code})"},
+        "setting_under_mute": {"message": "మ్యూట్‌లో ఉన్నప్పుడు ఈ సెట్టింగ్‌ను మార్చడం ధ్రువీకరించబడలేదు"},
+        "standby_requested": {"message": "పంపబడలేదు, ఎందుకంటే స్టాండ్‌బై కోరారు"},
+        "status_deadline": {"message": "ప్రారంభ స్థితిని పొందే గడువు దాటింది ({code})"},
+        "status_retrieval_active": {"message": "స్థితిని పొందడం ఇంకా జరుగుతోంది"},
+        "stays_muted": {"message": "పరికరం మ్యూట్‌లోనే ఉంటుంది: {error}"},
+        "too_many_waiting": {"message": "చాలా ఎక్కువ మార్పులు వేచి ఉన్నాయి"},
+        "transaction_failed": {"message": "Bluetooth ట్రాన్సాక్షన్ విఫలమైంది ({code})"},
+        "transition_not_confirmed": {"message": "పవర్ మార్పు నిర్ధారించబడలేదు ({code})"},
+        "unexpected_model": {"message": "ఊహించని పరికరం మోడల్ ({code})"},
+        "unexpected_setting": {"message": "ఊహించని నియంత్రణ సెట్టింగ్: {field} (ఊహించినది: {expected}, పరికరం తెలిపినది: {reported})"},
+        "unknown_button_function": {"message": "ఈ బటన్ ఫంక్షన్ తెలియదు"},
+        "unknown_choice": {"message": "{entity_id} లో {unknown} అనే ఎంపిక లేదు; వీటిని ఉపయోగించండి: {choices}"},
+        "unknown_level": {"message": "మార్పు తర్వాత శబ్ద స్థాయి ఎంత ఉంటుందో తెలియదు"},
+        "unknown_option": {"message": "{entity_id} లో {option} అనే ఆప్షన్ లేదు"},
+        "unknown_routes": {"message": "ఎనేబుల్ చేసిన ఆడియో మార్గం ఆప్షన్‌లు తెలియవు"},
+        "unknown_setting": {"message": "ప్రస్తుత సెట్టింగ్ తెలియదు"},
+        "unknown_volume": {"message": "వాల్యూమ్ లేదా వాల్యూమ్ స్టెప్ తెలియదు"},
+        "unknown_volume_step": {"message": "వాల్యూమ్ స్టెప్ తెలియదు"},
+        "unsupported_request": {"message": "సపోర్ట్ లేని కమాండ్ లేదా విలువ"},
+        "unsupported_setting": {"message": "సపోర్ట్ లేని నియంత్రణ సెట్టింగ్: {field}"},
+        "verification_failed": {"message": "నియంత్రణను ధ్రువీకరించడం విఫలమైంది ({code})"},
+        "volume_between_steps": {"message": "ప్రస్తుత వాల్యూమ్ రెండు 1 dB స్టెప్‌ల మధ్య ఉంది; ముందుగా దాన్ని సర్దుబాటు చేయండి"},
+        "volume_expired": {"message": "వాల్యూమ్ అభ్యర్థన గడువు ముగిసింది"},
+        "volume_invalidated": {"message": "వాల్యూమ్ అభ్యర్థన చెల్లకుండా పోయింది"},
+        "volume_not_numeric": {"message": "వాల్యూమ్ తప్పనిసరిగా ఒక సంఖ్య అయి ఉండాలి"},
+        "volume_outside_step": {"message": "వాల్యూమ్ 1 dB స్టెప్‌ల పరిధికి బయట ఉంది"},
+        "volume_range": {"message": "-99 నుండి 0 వరకు, అర డెసిబెల్ స్టెప్‌లలో ఉన్న విలువలను ఉపయోగించండి"},
+        "volume_step_mismatch": {"message": "కోరిన విలువ పరికరం వాల్యూమ్ స్టెప్‌కు సరిపోలడం లేదు"},
+        "volume_under_mute": {"message": "మ్యూట్‌లో ఉన్నప్పుడు వాల్యూమ్‌ను మారిస్తే పరికరం అన్‌మ్యూట్ కావచ్చు"},
+        "volume_unmeasured": {"message": "వాల్యూమ్ కొలిచిన పరిధికి బయట ఉంది"},
+        "write_capacity": {"message": "రైట్ సామర్థ్యం సరిపోదు ({code})"},
+        "wrong_device": {"message": "కనెక్ట్ అయిన పరికరం ఎంచుకున్న దానితో సరిపోలడం లేదు ({code})"}
+    }
+}

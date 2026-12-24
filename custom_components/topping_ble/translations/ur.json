@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "TOPPING DX5 II کی تصدیق کریں",
+                "description": "Bluetooth پتے {address} والا DX5 II شامل کریں؟ پہلے TOPPING ایپ بند کریں۔ جب تک آپ اختیارات میں آلے کا کنٹرول آن نہیں کرتے، Home Assistant آلے کی صرف حالت پڑھتا ہے۔"
+            },
+            "user": {
+                "title": "TOPPING DX5 II منتخب کریں",
+                "description": "پہلے TOPPING ایپ بند کریں۔ جب تک آپ اختیارات میں آلے کا کنٹرول آن نہیں کرتے، Home Assistant آلے کی صرف حالت پڑھتا ہے۔",
+                "data": {
+                    "address": "آلہ"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "آلے کی جانچ پہلے سے جاری ہے۔ تھوڑا انتظار کر کے دوبارہ کوشش کریں۔",
+            "device_unavailable": "آلہ دستیاب نہیں ہے۔ دیکھیں کہ وہ آن ہے اور کسی Bluetooth پراکسی یا اڈاپٹر کی رینج میں ہے۔",
+            "incompatible_device": "یہ آلہ DX5 II کی طرح جواب نہیں دیتا، یا Bluetooth کنکشن ان پیغامات کو سپورٹ نہیں کرتا جو اس کے لیے ضروری ہیں۔ تفصیلات ڈیبگ لاگ میں ہیں۔",
+            "cannot_connect": "کنکشن نہیں ہو سکا، یا ٹوٹ گیا۔ دیکھیں کہ آلہ آن ہے اور رینج میں ہے، TOPPING ایپ بند ہے اور آپ کی Bluetooth پراکسی میں ایک کنکشن خالی ہے۔ پھر دوبارہ کوشش کریں۔",
+            "response_timeout": "آلے نے وقت پر جواب نہیں دیا۔ اگر اس کی بجلی بند رہی ہو تو اسے ایک بار TOPPING ایپ سے کنیکٹ کریں۔ پھر ایپ بند کریں، دیکھیں کہ آلہ رینج میں ہے اور دوبارہ کوشش کریں۔",
+            "unsupported_fragmentation": "آلے نے ایسا جواب بھیجا جسے یہ انٹیگریشن نہیں سمجھتی۔ اگر ایسا دوبارہ ہو تو ڈیبگ لاگ کے ساتھ اس کی رپورٹ کریں۔",
+            "invalid_response": "آلے نے غلط حالت بھیجی۔ دوبارہ کوشش کریں۔ اگر ایسا پھر ہو تو ڈیبگ لاگ کے ساتھ اس کی رپورٹ کریں۔",
+            "cleanup_failed": "Bluetooth کنکشن بند نہیں ہو سکا۔ ایک منٹ انتظار کر کے دوبارہ کوشش کریں۔ اگر اس سے فائدہ نہ ہو تو Bluetooth پراکسی کو ری اسٹارٹ کریں۔"
+        },
+        "abort": {
+            "no_adapters": "ایسا کوئی Bluetooth اڈاپٹر دستیاب نہیں ہے جو فعال کنکشن بنا سکے۔",
+            "no_devices": "کوئی DX5 II نہیں ملا۔ دیکھیں کہ وہ آن ہے اور رینج میں ہے، اور TOPPING ایپ بند ہے۔",
+            "already_configured": "یہ آلہ پہلے سے کنفیگر ہے۔",
+            "incompatible_device": "یہ آلہ DX5 II نہیں ہے۔",
+            "no_connectable_path": "رینج میں موجود کوئی بھی Bluetooth پراکسی یا اڈاپٹر اس آلے سے کنیکٹ نہیں ہو سکتا۔"
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "ترتیبات",
+                "description": "والیوم کی حدیں صرف Home Assistant سے کی گئی تبدیلیوں پر لاگو ہوتی ہیں۔",
+                "data": {
+                    "monitoring_enabled": "مانیٹرنگ آن",
+                    "connection_mode": "کنکشن موڈ",
+                    "polling_mode": "حالت پوچھنے کا وقفہ",
+                    "control_enabled": "آلے کا کنٹرول",
+                    "loud_changes": "ایسی تبدیلیوں کی اجازت دیں جو زیادہ اونچا لیول واپس لا سکتی ہیں",
+                    "max_volume_hpa_se": "HPA SE کا زیادہ سے زیادہ والیوم (dB)",
+                    "max_volume_hpa_bal": "HPA BAL کا زیادہ سے زیادہ والیوم (dB)",
+                    "max_volume_lo_se": "LO SE کا زیادہ سے زیادہ والیوم (dB)",
+                    "max_volume_lo_bal": "LO BAL کا زیادہ سے زیادہ والیوم (dB)",
+                    "max_volume_hpa_se_high": "HPA SE کا زیادہ سے زیادہ والیوم، ہائی گین (dB)",
+                    "max_volume_hpa_bal_high": "HPA BAL کا زیادہ سے زیادہ والیوم، ہائی گین (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "سین، والیوم میموری، لائن آؤٹ موڈ، اور والیوم میموری کے ساتھ ان پٹ یا آؤٹ پٹ کی تبدیلیاں موجودہ لیول سے کہیں زیادہ اونچا لیول واپس لا سکتی ہیں، مثلاً ‎-90 dB کی جگہ ‎-12.5 dB۔ حدوں کے اندر والے آپشن میں آلہ تبدیلی کے دوران میوٹ رہتا ہے، اور اگر نیا لیول آپ کے زیادہ سے زیادہ والیوم سے اوپر ہو تو میوٹ ہی رہتا ہے۔ حفاظت کے بغیر، نیا لیول فوراً سنائی دیتا ہے۔"
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "‎-99 سے 0 dB تک کی ویلیو 0.5 کے اسٹیپ میں درج کریں۔"}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "ہر بار نیا کنکشن",
+                "persistent": "مستقل کنکشن"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 سیکنڈ",
+                "30_seconds": "30 سیکنڈ",
+                "60_seconds": "60 سیکنڈ"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "صرف میوٹ ہونے پر",
+                "limits": "کسی بھی وقت، والیوم کی حدوں کے اندر",
+                "any": "کسی بھی وقت، حفاظت کے بغیر"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "فعال آپشنز سیٹ کریں",
+            "description": "طے کرتا ہے کہ DX5 II کون سے ان پٹ، آؤٹ پٹ، PCM فلٹر، PEQ سلاٹ یا کراس فیڈ پری سیٹ پیش کرے۔ ہدف کے لیے فعال آپشنز والا اس کا کوئی سینسر منتخب کریں۔ اس کے لیے آلے کا کنٹرول ضروری ہے، اور زیرِ استعمال آپشن فعال رہنا چاہیے۔",
+            "fields": {
+                "choices": {
+                    "name": "آپشنز",
+                    "description": "وہ تمام آپشنز جنہیں فعال رکھنا ہے۔ منتخب سینسر کا ہر دوسرا آپشن غیر فعال ہو جاتا ہے۔ صرف اسی سینسر کے آپشنز استعمال کریں، جو اس کے choices ایٹریبیوٹ میں درج ہیں۔"
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "میوٹ کنٹرول"},
+            "power_control": {"name": "پاور کنٹرول"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "ریموٹ کنٹرول"},
+            "input_options_control": {"name": "فعال ان پٹ {choice}"},
+            "output_options_control": {"name": "فعال آؤٹ پٹ {choice}"},
+            "pcm_options_control": {"name": "فعال PCM فلٹر {choice}"},
+            "peq_options_control": {"name": "فعال PEQ سلاٹ {choice}"},
+            "crossfeed_options_control": {"name": "فعال کراس فیڈ پری سیٹ {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "والیوم کنٹرول"},
+            "balance_control": {"name": "بیلنس"}
+        },
+        "select": {
+            "input_control": {"name": "ان پٹ کنٹرول"},
+            "output_control": {"name": "آؤٹ پٹ کنٹرول"},
+            "brightness_type_control": {
+                "name": "ڈسپلے کی چمک",
+                "state": {
+                    "low": "کم",
+                    "medium": "درمیانی",
+                    "high": "زیادہ"
+                }
+            },
+            "filter_control": {
+                "name": "PCM فلٹر",
+                "state": {
+                    "f_1": "F-1: منیمم فیز (ڈیفالٹ)",
+                    "f_2": "F-2: لینیئر فیز، فاسٹ رول آف، اپوڈائزنگ",
+                    "f_3": "F-3: لینیئر فیز، فاسٹ رول آف",
+                    "f_4": "F-4: لینیئر فیز، فاسٹ رول آف، کم رپل",
+                    "f_5": "F-5: لینیئر فیز، سلو رول آف",
+                    "f_6": "F-6: منیمم فیز، فاسٹ رول آف",
+                    "f_7": "F-7: منیمم فیز، سلو رول آف",
+                    "f_8": "F-8: منیمم فیز، سلو رول آف، کم ڈسپرشن"
+                }
+            },
+            "display_mode_control": {
+                "name": "ڈسپلے موڈ",
+                "state": {
+                    "normal": "نارمل",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "ڈسپلے تھیم",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "نارنجی",
+                    "peru": "Peru",
+                    "pea_green": "مٹر جیسا سبز",
+                    "dark_khaki": "گہرا خاکی",
+                    "rosy_brown": "گلابی بھورا",
+                    "blue": "نیلا",
+                    "purple_magic": "جامنی جادو",
+                    "white": "سفید"
+                }
+            },
+            "polarity_control": {
+                "name": "پولیرٹی",
+                "state": {
+                    "normal": "نارمل",
+                    "inverted": "انورٹڈ"
+                }
+            },
+            "vu_meter_level_control": {"name": "VU میٹر کا ریفرنس لیول"},
+            "vu_display_mode_control": {
+                "name": "VU میٹر ڈسپلے",
+                "state": {
+                    "all_on": "سب آن",
+                    "normal_page": "نارمل صفحہ",
+                    "fft_page": "FFT صفحہ",
+                    "all_off": "سب آف"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "اسکرین مدھم ہونے کا وقت",
+                "state": {
+                    "never": "کبھی نہیں",
+                    "10_seconds": "10 سیکنڈ",
+                    "30_seconds": "30 سیکنڈ",
+                    "60_seconds": "60 سیکنڈ"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "اسکرین مدھم ہونے کا طریقہ",
+                "state": {
+                    "show_input_only": "صرف ان پٹ دکھائیں",
+                    "completely_off": "مکمل طور پر آف"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "ہیڈفون گین",
+                "state": {
+                    "low": "کم",
+                    "high": "ہائی"
+                }
+            },
+            "step_control": {"name": "والیوم اسٹیپ کنٹرول"},
+            "peq_index_control": {"name": "PEQ سلاٹ"},
+            "crossfeed_type_control": {
+                "name": "کراس فیڈ",
+                "state": {
+                    "off": "آف",
+                    "c_presets": "C پری سیٹس",
+                    "s_presets": "S پری سیٹس"
+                }
+            },
+            "convolution_control": {
+                "name": "کراس فیڈ C پری سیٹ",
+                "state": {
+                    "c1": "C1: چھوٹا کمرہ",
+                    "c2": "C2: اسٹوڈیو"
+                }
+            },
+            "simple_control": {
+                "name": "کراس فیڈ S پری سیٹ",
+                "state": {
+                    "s1": "S1: بہتر",
+                    "s2": "S2: bs2b-ڈیفالٹ",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth آڈیو",
+                "state": {
+                    "off": "آف",
+                    "on": "آن",
+                    "bluetooth_input_only": "صرف Bluetooth ان پٹ پر"
+                }
+            },
+            "usb_mode_control": {"name": "USB موڈ"},
+            "power_trigger_control": {
+                "name": "پاور ٹرگر",
+                "state": {
+                    "signal": "سگنل",
+                    "12v": "12V",
+                    "off": "آف"
+                }
+            },
+            "trigger_out_control": {
+                "name": "ٹرگر آؤٹ پٹ",
+                "state": {
+                    "follow_power": "پاور کے مطابق",
+                    "follow_line_out": "لائن آؤٹ کے مطابق"
+                }
+            },
+            "language_control": {
+                "name": "ڈسپلے کی زبان",
+                "state": {
+                    "english": "انگریزی",
+                    "simplified_chinese": "آسان چینی",
+                    "japanese": "جاپانی",
+                    "traditional_chinese": "روایتی چینی"
+                }
+            },
+            "input_option_control": {
+                "name": "ان پٹ بدلنے کا طریقہ",
+                "state": {
+                    "auto_detect": "خودکار شناخت",
+                    "manual_selection": "دستی انتخاب"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF ان پٹ"},
+            "remote_mute_control": {
+                "name": "ریموٹ میوٹ",
+                "state": {
+                    "device_mute": "پورا آلہ میوٹ",
+                    "input_based": "ان پٹ کے مطابق"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "ناب دبانے کا فنکشن",
+                "state": {
+                    "input_select": "ان پٹ کا انتخاب",
+                    "output_select": "آؤٹ پٹ کا انتخاب",
+                    "home": "مرکزی صفحہ",
+                    "brightness": "چمک",
+                    "dim_screen": "اسکرین مدھم کریں",
+                    "mute": "میوٹ",
+                    "peq": "PEQ",
+                    "power_trigger": "پاور ٹرگر",
+                    "pcm_filter": "PCM فلٹر",
+                    "gain": "گین",
+                    "crossfeed": "کراس فیڈ",
+                    "play_pause": "چلائیں/روکیں",
+                    "previous_track": "پچھلا ٹریک"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "ناب دو بار دبانے کا فنکشن",
+                "state": {
+                    "input_select": "ان پٹ کا انتخاب",
+                    "output_select": "آؤٹ پٹ کا انتخاب",
+                    "home": "مرکزی صفحہ",
+                    "brightness": "چمک",
+                    "dim_screen": "اسکرین مدھم کریں",
+                    "mute": "میوٹ",
+                    "peq": "PEQ",
+                    "power_trigger": "پاور ٹرگر",
+                    "pcm_filter": "PCM فلٹر",
+                    "gain": "گین",
+                    "crossfeed": "کراس فیڈ",
+                    "play_pause": "چلائیں/روکیں",
+                    "previous_track": "پچھلا ٹریک"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "ریموٹ بٹن A کا فنکشن",
+                "state": {
+                    "input_select": "ان پٹ کا انتخاب",
+                    "output_select": "آؤٹ پٹ کا انتخاب",
+                    "home": "مرکزی صفحہ",
+                    "brightness": "چمک",
+                    "dim_screen": "اسکرین مدھم کریں",
+                    "mute": "میوٹ",
+                    "peq": "PEQ",
+                    "power_trigger": "پاور ٹرگر",
+                    "pcm_filter": "PCM فلٹر",
+                    "gain": "گین",
+                    "crossfeed": "کراس فیڈ",
+                    "play_pause": "چلائیں/روکیں",
+                    "previous_track": "پچھلا ٹریک"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "ریموٹ بٹن B کا فنکشن",
+                "state": {
+                    "input_select": "ان پٹ کا انتخاب",
+                    "output_select": "آؤٹ پٹ کا انتخاب",
+                    "home": "مرکزی صفحہ",
+                    "brightness": "چمک",
+                    "dim_screen": "اسکرین مدھم کریں",
+                    "mute": "میوٹ",
+                    "peq": "PEQ",
+                    "power_trigger": "پاور ٹرگر",
+                    "pcm_filter": "PCM فلٹر",
+                    "gain": "گین",
+                    "crossfeed": "کراس فیڈ",
+                    "play_pause": "چلائیں/روکیں",
+                    "previous_track": "پچھلا ٹریک"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "والیوم میموری کنٹرول",
+                "state": {
+                    "follow_input": "ان پٹ کے مطابق",
+                    "follow_output": "آؤٹ پٹ کے مطابق",
+                    "disabled": "غیر فعال"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ میموری",
+                "state": {
+                    "follow_input": "ان پٹ کے مطابق",
+                    "follow_output": "آؤٹ پٹ کے مطابق",
+                    "disabled": "غیر فعال"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "کراس فیڈ میموری",
+                "state": {
+                    "follow_input": "ان پٹ کے مطابق",
+                    "follow_output": "آؤٹ پٹ کے مطابق",
+                    "disabled": "غیر فعال"
+                }
+            },
+            "mode_control": {
+                "name": "لائن آؤٹ موڈ",
+                "state": {
+                    "preamp": "پری ایمپ",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "حالت حاصل کریں"},
+            "reconnect": {"name": "دوبارہ کنیکٹ کریں"},
+            "scene_c1": {"name": "سین C1 لوڈ کریں"},
+            "scene_c2": {"name": "سین C2 لوڈ کریں"},
+            "button_a": {"name": "ریموٹ بٹن A دبائیں"},
+            "button_b": {"name": "ریموٹ بٹن B دبائیں"}
+        },
+        "binary_sensor": {
+            "power": {"name": "پاور"},
+            "mute": {"name": "میوٹ"}
+        },
+        "sensor": {
+            "volume": {"name": "والیوم"},
+            "headphone_gain": {
+                "name": "ہیڈفون گین",
+                "state": {
+                    "low": "کم",
+                    "high": "ہائی"
+                }
+            },
+            "volume_raw": {"name": "والیوم (اصل ویلیو)"},
+            "input": {"name": "ان پٹ"},
+            "input_code_raw": {"name": "ان پٹ کوڈ (اصل ویلیو)"},
+            "output": {"name": "آؤٹ پٹ"},
+            "output_code_raw": {"name": "آؤٹ پٹ کوڈ (اصل ویلیو)"},
+            "headphone_gain_code_raw": {"name": "ہیڈفون گین کوڈ (اصل ویلیو)"},
+            "volume_step": {"name": "والیوم اسٹیپ"},
+            "volume_memory": {
+                "name": "والیوم میموری",
+                "state": {
+                    "follow_input": "ان پٹ کے مطابق",
+                    "follow_output": "آؤٹ پٹ کے مطابق",
+                    "disabled": "غیر فعال"
+                }
+            },
+            "output_mode": {
+                "name": "آؤٹ پٹ موڈ",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "فعال ان پٹس",
+                "state": {
+                    "none": "کوئی نہیں"
+                }
+            },
+            "enabled_outputs": {
+                "name": "فعال آؤٹ پٹس",
+                "state": {
+                    "none": "کوئی نہیں"
+                }
+            },
+            "enabled_filters": {
+                "name": "فعال PCM فلٹرز",
+                "state": {
+                    "none": "کوئی نہیں"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "فعال PEQ سلاٹس",
+                "state": {
+                    "none": "کوئی نہیں"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "فعال کراس فیڈ پری سیٹس",
+                "state": {
+                    "none": "کوئی نہیں"
+                }
+            },
+            "sampling_rate": {"name": "سیمپلنگ ریٹ"},
+            "peq_boost": {"name": "PEQ کا زیادہ سے زیادہ بوسٹ"},
+            "control_state": {
+                "name": "کنٹرول کی حالت",
+                "state": {
+                    "available": "دستیاب",
+                    "disabled": "اختیارات میں بند ہے",
+                    "no_connection": "کوئی کنکشن نہیں",
+                    "confirming": "تصدیق کا انتظار",
+                    "standby": "اسٹینڈ بائی",
+                    "unsupported_firmware": "بغیر جانچ کا فرم ویئر",
+                    "unsupported_setting": "غیر تعاون یافتہ ترتیب"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX فعال",
+                "state": {
+                    "off": "آف",
+                    "on": "آن"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth آڈیو فعال",
+                "state": {
+                    "off": "آف",
+                    "on": "آن",
+                    "bluetooth_input_only": "صرف Bluetooth ان پٹ پر"
+                }
+            },
+            "balance_raw": {"name": "بیلنس (اصل ویلیو)"},
+            "brightness_type_raw": {
+                "name": "چمک کی قسم",
+                "state": {
+                    "low": "کم",
+                    "medium": "درمیانی",
+                    "high": "زیادہ"
+                }
+            },
+            "bt_version_raw": {"name": "BT ورژن (اصل ویلیو)"},
+            "convolution_raw": {
+                "name": "کنوولوشن",
+                "state": {
+                    "c1": "C1: چھوٹا کمرہ",
+                    "c2": "C2: اسٹوڈیو"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "کراس فیڈ میموری موڈ",
+                "state": {
+                    "follow_input": "ان پٹ کے مطابق",
+                    "follow_output": "آؤٹ پٹ کے مطابق",
+                    "disabled": "غیر فعال"
+                }
+            },
+            "crossfeed_options_raw": {"name": "کراس فیڈ آپشنز (اصل ویلیو)"},
+            "crossfeed_type_raw": {
+                "name": "کراس فیڈ کی قسم",
+                "state": {
+                    "off": "آف",
+                    "c_presets": "C پری سیٹس",
+                    "s_presets": "S پری سیٹس"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "DC ڈیٹیکشن کی حساسیت (اصل ویلیو)"},
+            "dim_screen_timeout_raw": {
+                "name": "اسکرین مدھم ٹائم آؤٹ",
+                "state": {
+                    "never": "کبھی نہیں",
+                    "10_seconds": "10 سیکنڈ",
+                    "30_seconds": "30 سیکنڈ",
+                    "60_seconds": "60 سیکنڈ"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "اسکرین مدھم ہونے کی قسم",
+                "state": {
+                    "show_input_only": "صرف ان پٹ دکھائیں",
+                    "completely_off": "مکمل طور پر آف"
+                }
+            },
+            "display_mode_raw": {
+                "name": "ڈسپلے موڈ",
+                "state": {
+                    "normal": "نارمل",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "فلٹر",
+                "state": {
+                    "f_1": "F-1: منیمم فیز (ڈیفالٹ)",
+                    "f_2": "F-2: لینیئر فیز، فاسٹ رول آف، اپوڈائزنگ",
+                    "f_3": "F-3: لینیئر فیز، فاسٹ رول آف",
+                    "f_4": "F-4: لینیئر فیز، فاسٹ رول آف، کم رپل",
+                    "f_5": "F-5: لینیئر فیز، سلو رول آف",
+                    "f_6": "F-6: منیمم فیز، فاسٹ رول آف",
+                    "f_7": "F-7: منیمم فیز، سلو رول آف",
+                    "f_8": "F-8: منیمم فیز، سلو رول آف، کم ڈسپرشن"
+                }
+            },
+            "input_option_raw": {
+                "name": "ان پٹ آپشن",
+                "state": {
+                    "auto_detect": "خودکار شناخت",
+                    "manual_selection": "دستی انتخاب"
+                }
+            },
+            "input_options_raw": {"name": "ان پٹ آپشنز (اصل ویلیو)"},
+            "language_raw": {
+                "name": "زبان",
+                "state": {
+                    "english": "انگریزی",
+                    "simplified_chinese": "آسان چینی",
+                    "japanese": "جاپانی",
+                    "traditional_chinese": "روایتی چینی"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU ورژن (اصل ویلیو)"},
+            "mode_raw": {"name": "موڈ (اصل ویلیو)"},
+            "multifunction_double_key_raw": {
+                "name": "ملٹی فنکشن بٹن، دو بار دبانا",
+                "state": {
+                    "input_select": "ان پٹ کا انتخاب",
+                    "output_select": "آؤٹ پٹ کا انتخاب",
+                    "home": "مرکزی صفحہ",
+                    "brightness": "چمک",
+                    "dim_screen": "اسکرین مدھم کریں",
+                    "mute": "میوٹ",
+                    "peq": "PEQ",
+                    "power_trigger": "پاور ٹرگر",
+                    "pcm_filter": "PCM فلٹر",
+                    "gain": "گین",
+                    "crossfeed": "کراس فیڈ",
+                    "play_pause": "چلائیں/روکیں",
+                    "previous_track": "پچھلا ٹریک"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "ملٹی فنکشن بٹن",
+                "state": {
+                    "input_select": "ان پٹ کا انتخاب",
+                    "output_select": "آؤٹ پٹ کا انتخاب",
+                    "home": "مرکزی صفحہ",
+                    "brightness": "چمک",
+                    "dim_screen": "اسکرین مدھم کریں",
+                    "mute": "میوٹ",
+                    "peq": "PEQ",
+                    "power_trigger": "پاور ٹرگر",
+                    "pcm_filter": "PCM فلٹر",
+                    "gain": "گین",
+                    "crossfeed": "کراس فیڈ",
+                    "play_pause": "چلائیں/روکیں",
+                    "previous_track": "پچھلا ٹریک"
+                }
+            },
+            "output_options_raw": {"name": "آؤٹ پٹ آپشنز (اصل ویلیو)"},
+            "pcm_options_raw": {"name": "PCM آپشنز (اصل ویلیو)"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ میموری موڈ",
+                "state": {
+                    "follow_input": "ان پٹ کے مطابق",
+                    "follow_output": "آؤٹ پٹ کے مطابق",
+                    "disabled": "غیر فعال"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ آپشنز (اصل ویلیو)"},
+            "polarity_raw": {
+                "name": "پولیرٹی",
+                "state": {
+                    "normal": "نارمل",
+                    "inverted": "انورٹڈ"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "پاور ٹرگر",
+                "state": {
+                    "signal": "سگنل",
+                    "12v": "12V",
+                    "off": "آف"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "ریموٹ A بٹن کا فنکشن",
+                "state": {
+                    "input_select": "ان پٹ کا انتخاب",
+                    "output_select": "آؤٹ پٹ کا انتخاب",
+                    "home": "مرکزی صفحہ",
+                    "brightness": "چمک",
+                    "dim_screen": "اسکرین مدھم کریں",
+                    "mute": "میوٹ",
+                    "peq": "PEQ",
+                    "power_trigger": "پاور ٹرگر",
+                    "pcm_filter": "PCM فلٹر",
+                    "gain": "گین",
+                    "crossfeed": "کراس فیڈ",
+                    "play_pause": "چلائیں/روکیں",
+                    "previous_track": "پچھلا ٹریک"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "ریموٹ B بٹن کا فنکشن",
+                "state": {
+                    "input_select": "ان پٹ کا انتخاب",
+                    "output_select": "آؤٹ پٹ کا انتخاب",
+                    "home": "مرکزی صفحہ",
+                    "brightness": "چمک",
+                    "dim_screen": "اسکرین مدھم کریں",
+                    "mute": "میوٹ",
+                    "peq": "PEQ",
+                    "power_trigger": "پاور ٹرگر",
+                    "pcm_filter": "PCM فلٹر",
+                    "gain": "گین",
+                    "crossfeed": "کراس فیڈ",
+                    "play_pause": "چلائیں/روکیں",
+                    "previous_track": "پچھلا ٹریک"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "ریموٹ فعال",
+                "state": {
+                    "off": "آف",
+                    "on": "آن"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "ریموٹ میوٹ",
+                "state": {
+                    "device_mute": "پورا آلہ میوٹ",
+                    "input_based": "ان پٹ کے مطابق"
+                }
+            },
+            "sampling_raw": {"name": "سیمپلنگ (اصل ویلیو)"},
+            "simple_raw": {
+                "name": "سادہ",
+                "state": {
+                    "s1": "S1: بہتر",
+                    "s2": "S2: bs2b-ڈیفالٹ",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF انتخاب"},
+            "step_raw": {"name": "اسٹیپ (اصل ویلیو)"},
+            "theme_raw": {
+                "name": "تھیم",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "نارنجی",
+                    "peru": "Peru",
+                    "pea_green": "مٹر جیسا سبز",
+                    "dark_khaki": "گہرا خاکی",
+                    "rosy_brown": "گلابی بھورا",
+                    "blue": "نیلا",
+                    "purple_magic": "جامنی جادو",
+                    "white": "سفید"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "ٹرگر آؤٹ",
+                "state": {
+                    "follow_power": "پاور کے مطابق",
+                    "follow_line_out": "لائن آؤٹ کے مطابق"
+                }
+            },
+            "usb_mode_raw": {"name": "USB موڈ"},
+            "volume_memory_mode_raw": {"name": "والیوم میموری موڈ (اصل ویلیو)"},
+            "vu_display_mode_raw": {
+                "name": "VU ڈسپلے موڈ",
+                "state": {
+                    "all_on": "سب آن",
+                    "normal_page": "نارمل صفحہ",
+                    "fft_page": "FFT صفحہ",
+                    "all_off": "سب آف"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VU میٹر لیول"},
+            "xmos_version_raw": {"name": "XMOS ورژن (اصل ویلیو)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "کنٹرول کی ایک اور درخواست جاری ہے ({code})"},
+        "active_request": {"message": "حالت کی ایک اور درخواست جاری ہے ({code})"},
+        "active_route_disabled": {"message": "موجودہ روٹ غیر فعال ہے: {field}"},
+        "active_transaction": {"message": "ایک اور ٹرانزیکشن جاری ہے ({code})"},
+        "also_cleanup_failed": {"message": "{error}؛ کلین اپ ناکام رہا (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "کنٹرول کیریکٹرسٹکس موجود نہیں یا واضح نہیں ({code})"},
+        "authorisation_ended": {"message": "کنٹرول کی اجازت ختم ہو گئی ({code})"},
+        "balance_step": {"message": "‎-9.5 سے 9.5 تک کی ویلیوز 0.5 dB کے اسٹیپ میں استعمال کریں"},
+        "button_changed": {"message": "اس بٹن کا فنکشن بدل گیا ہے"},
+        "c_presets_inactive": {"message": "C پری سیٹس استعمال میں نہیں ہیں"},
+        "characteristic_properties": {"message": "کیریکٹرسٹک کی غیر تعاون یافتہ خصوصیات ({code})"},
+        "choice_in_use": {"message": "زیرِ استعمال آپشن غیر فعال نہیں کیا جا سکتا؛ پہلے اسے بدلیں"},
+        "choice_in_use_unknown": {"message": "معلوم نہیں کہ کون سا آپشن زیرِ استعمال ہے، اس لیے کوئی بھی آپشن غیر فعال نہیں کیا جا سکتا"},
+        "cleanup_failed": {"message": "کنکشن کا کلین اپ ناکام رہا ({code})"},
+        "configure_both_limits": {"message": "دونوں آؤٹ پٹس کی والیوم کی حدیں سیٹ کریں"},
+        "configure_high_gain_limit": {"message": "ہائی گین کے لیے موجودہ آؤٹ پٹ کی والیوم کی حد سیٹ کریں"},
+        "configure_limit": {"message": "موجودہ آؤٹ پٹ کی والیوم کی حد سیٹ کریں"},
+        "configure_output_limit": {"message": "{output} کی والیوم کی حد سیٹ کریں"},
+        "control_busy": {"message": "آلے کا کنٹرول دستیاب نہیں یا مصروف ہے"},
+        "control_cancelled": {"message": "کنٹرول کی درخواست منسوخ ہو گئی"},
+        "control_expired": {"message": "آلے کے کنٹرول کی درخواست کا وقت ختم ہو گیا"},
+        "control_in_progress": {"message": "آلے کے کنٹرول کی ایک اور درخواست پر کام جاری ہے"},
+        "control_unavailable": {"message": "آلے کا کنٹرول دستیاب نہیں ہے"},
+        "dac_action": {"message": "فکسڈ DAC موڈ میں اس عمل کی جانچ نہیں ہوئی"},
+        "dac_configuration": {"message": "فکسڈ DAC کنٹرول کی غیر تعاون یافتہ کنفیگریشن"},
+        "dac_input_change": {"message": "DAC موڈ میں ان پٹ کی اس تبدیلی کی جانچ نہیں ہوئی"},
+        "dac_limits": {"message": "DAC موڈ کے لیے لائن آؤٹ پٹس پر 0 dB کی حد اور درمیان میں سیٹ بیلنس ضروری ہے"},
+        "dac_output": {"message": "فکسڈ DAC موڈ کے لیے غیر تعاون یافتہ آؤٹ پٹ"},
+        "dac_output_change": {"message": "DAC موڈ میں آؤٹ پٹ کی اس تبدیلی کی جانچ نہیں ہوئی"},
+        "dac_requirements": {"message": "DAC موڈ کے لیے USB یا OPT ان پٹ، بیلنسڈ لائن آؤٹ پٹ، کم گین، 0.5 dB کے اسٹیپ اور غیر فعال والیوم میموری ضروری ہے"},
+        "dac_setting": {"message": "فکسڈ DAC موڈ میں یہ ترتیب بدلنے کی جانچ نہیں ہوئی"},
+        "dac_volume": {"message": "فکسڈ DAC آؤٹ پٹ میں والیوم کنٹرول نہیں ہوتا"},
+        "device_changed": {"message": "درخواست کے بعد آلہ بدل گیا ہے"},
+        "device_disconnected": {"message": "آلے کا کنکشن ٹوٹ گیا ({code})"},
+        "device_unavailable": {"message": "آلہ دستیاب نہیں ({code})"},
+        "dropped": {"message": "نہیں بھیجا گیا، کیونکہ اس سے پہلے کی تبدیلی ناکام رہی"},
+        "enabled_choices_unknown": {"message": "فعال آپشنز معلوم نہیں"},
+        "entry_stopping": {"message": "آلے کی انٹری بند ہو رہی ہے"},
+        "expired_before_sending": {"message": "درخواست بھیجے جانے سے پہلے ہی اس کا وقت ختم ہو گیا، کیونکہ کنکشن میں بہت دیر لگی۔ کچھ بھی تبدیل نہیں کیا گیا"},
+        "high_gain_routing": {"message": "والیوم میموری کے ساتھ ہائی گین والی روٹنگ کی جانچ نہیں ہوئی"},
+        "inconsistent_identity": {"message": "کنفیگر کیے گئے آلے کی شناخت میل نہیں کھاتی"},
+        "input_after_dac": {"message": "DAC موڈ کے بعد، ان پٹ کی خودکار تبدیلی زیادہ اونچا والیوم واپس لا سکتی ہے"},
+        "input_volume_memory": {"message": "والیوم میموری ان پٹ کے مطابق ہے اور آلہ ان پٹ خود بدلتا ہے؛ ایسے میں زیادہ اونچا والیوم واپس آ سکتا ہے"},
+        "invalid_response": {"message": "آلے کا غلط جواب ({code})"},
+        "invalid_volume": {"message": "غلط والیوم"},
+        "keeps_mute": {"message": "میوٹ کی درخواست کی گئی تھی"},
+        "last_choice": {"message": "{entity_id} کا کم از کم ایک آپشن فعال رہنا چاہیے"},
+        "limit_exceeded": {"message": "مطلوبہ والیوم سیٹ کیے گئے زیادہ سے زیادہ والیوم سے اوپر ہے"},
+        "loud_change": {"message": "یہ تبدیلی زیادہ اونچا لیول واپس لا سکتی ہے: پہلے آلے کو میوٹ کریں، یا انٹیگریشن کے اختیارات میں بدلیں کہ ایسی تبدیلیوں کی اجازت کب ہے"},
+        "maybe_still_muted": {"message": "ہو سکتا ہے کہ آلہ اب بھی میوٹ ہو: {error}"},
+        "missing_address": {"message": "کنفیگر کیے گئے آلے کا پتہ موجود نہیں"},
+        "missing_service": {"message": "کنٹرول سروس موجود نہیں ({code})"},
+        "monitoring_failed": {"message": "مستقل مانیٹرنگ ناکام رہی ({code})"},
+        "mute_blocks_volume": {"message": "میوٹ کی درخواست کی گئی تھی، اس لیے والیوم نہیں بدلا جا سکتا"},
+        "mute_or_standby_requested": {"message": "میوٹ یا اسٹینڈ بائی کی درخواست کی گئی تھی ({code})"},
+        "mute_requested": {"message": "میوٹ کی درخواست کی گئی تھی، اس لیے یہ تبدیلی نہیں بھیجی گئی"},
+        "muted_routing": {"message": "اس کنفیگریشن کے لیے میوٹ حالت میں روٹنگ کی جانچ نہیں ہوئی"},
+        "muted_wake": {"message": "اس کنفیگریشن کے لیے میوٹ حالت میں اسٹینڈ بائی سے آن کرنے کی جانچ نہیں ہوئی"},
+        "no_choices": {"message": "{entity_id} میں فعال کرنے کے لیے کوئی آپشن نہیں؛ فعال ان پٹس، آؤٹ پٹس، PCM فلٹرز، PEQ سلاٹس یا کراس فیڈ پری سیٹس کا کوئی سینسر منتخب کریں"},
+        "no_session": {"message": "کوئی سیشن تیار نہیں ({code})"},
+        "operation_cancelled": {"message": "Bluetooth آپریشن منسوخ ہو گیا ({code})"},
+        "previous_cleanup_failed": {"message": "پچھلے کنکشن کا کلین اپ ناکام رہا ({code})"},
+        "reconciliation_pending": {"message": "حالت کا ملان ابھی باقی ہے ({code})"},
+        "response_timeout": {"message": "آلے نے وقت پر جواب نہیں دیا ({code})"},
+        "retrieval_active": {"message": "حالت ابھی حاصل کی جا رہی ہے ({code})"},
+        "route_disabled": {"message": "مطلوبہ روٹ غیر فعال ہے"},
+        "route_volume_memory": {"message": "نئے روٹ کا والیوم یا گین میموری سے واپس آ سکتا ہے"},
+        "s_presets_inactive": {"message": "S پری سیٹس استعمال میں نہیں ہیں"},
+        "safety_status_expired": {"message": "کنٹرول کی حفاظتی حالت کا وقت ختم ہو گیا ({code})"},
+        "session_changed": {"message": "سیشن بدل گیا ({code})"},
+        "session_ended": {"message": "Bluetooth سیشن ختم ہو گیا ({code})"},
+        "session_lost": {"message": "ابتدائی سیشن ٹوٹ گیا ({code})"},
+        "setting_under_mute": {"message": "میوٹ حالت میں یہ ترتیب بدلنے کی جانچ نہیں ہوئی"},
+        "standby_requested": {"message": "نہیں بھیجا گیا، کیونکہ اسٹینڈ بائی کی درخواست کی گئی تھی"},
+        "status_deadline": {"message": "ابتدائی حالت وقت پر نہیں ملی ({code})"},
+        "status_retrieval_active": {"message": "حالت ابھی حاصل کی جا رہی ہے"},
+        "stays_muted": {"message": "آلہ میوٹ ہی رہے گا: {error}"},
+        "too_many_waiting": {"message": "بہت زیادہ تبدیلیاں انتظار میں ہیں"},
+        "transaction_failed": {"message": "Bluetooth ٹرانزیکشن ناکام رہی ({code})"},
+        "transition_not_confirmed": {"message": "پاور کی تبدیلی کی تصدیق نہیں ہوئی ({code})"},
+        "unexpected_model": {"message": "آلے کا غیر متوقع ماڈل ({code})"},
+        "unexpected_setting": {"message": "کنٹرول کی غیر متوقع ترتیب: {field} (متوقع {expected}، موصول {reported})"},
+        "unknown_button_function": {"message": "اس بٹن کا فنکشن معلوم نہیں"},
+        "unknown_choice": {"message": "{entity_id} میں {unknown} آپشن نہیں ہے؛ یہ استعمال کریں: {choices}"},
+        "unknown_level": {"message": "تبدیلی کے بعد کا لیول معلوم نہیں"},
+        "unknown_option": {"message": "{entity_id} میں {option} آپشن نہیں ہے"},
+        "unknown_routes": {"message": "روٹنگ کے فعال آپشنز معلوم نہیں"},
+        "unknown_setting": {"message": "موجودہ ترتیب معلوم نہیں"},
+        "unknown_volume": {"message": "والیوم یا والیوم اسٹیپ معلوم نہیں"},
+        "unknown_volume_step": {"message": "والیوم اسٹیپ معلوم نہیں"},
+        "unsupported_request": {"message": "غیر تعاون یافتہ کمانڈ یا ویلیو"},
+        "unsupported_setting": {"message": "کنٹرول کی غیر تعاون یافتہ ترتیب: {field}"},
+        "verification_failed": {"message": "کنٹرول کی توثیق ناکام رہی ({code})"},
+        "volume_between_steps": {"message": "موجودہ والیوم 1 dB کے دو اسٹیپس کے درمیان ہے؛ پہلے اسے بدلیں"},
+        "volume_expired": {"message": "والیوم کی درخواست کا وقت ختم ہو گیا"},
+        "volume_invalidated": {"message": "والیوم کی درخواست اب کارآمد نہیں رہی"},
+        "volume_not_numeric": {"message": "والیوم ایک عدد ہونا چاہیے"},
+        "volume_outside_step": {"message": "والیوم 1 dB والی رینج سے باہر ہے"},
+        "volume_range": {"message": "‎-99 سے 0 تک کی ویلیوز 0.5 dB کے اسٹیپ میں استعمال کریں"},
+        "volume_step_mismatch": {"message": "منتخب ویلیو آلے کے والیوم اسٹیپ سے میل نہیں کھاتی"},
+        "volume_under_mute": {"message": "میوٹ حالت میں والیوم بدلنے سے آلے کا میوٹ ہٹ سکتا ہے"},
+        "volume_unmeasured": {"message": "والیوم ناپی گئی رینج سے باہر ہے"},
+        "write_capacity": {"message": "لکھنے کی گنجائش کافی نہیں ({code})"},
+        "wrong_device": {"message": "کنیکٹ کیا گیا آلہ منتخب آلے سے میل نہیں کھاتا ({code})"}
+    }
+}

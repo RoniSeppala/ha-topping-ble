@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "TOPPING DX5 II-ஐ உறுதிப்படுத்தவும்",
+                "description": "Bluetooth முகவரி {address} கொண்ட DX5 II-ஐச் சேர்க்கவா? முதலில் TOPPING செயலியை மூடவும். விருப்பங்களில் சாதனக் கட்டுப்பாட்டை நீங்கள் இயக்கும் வரை, Home Assistant சாதனத்தின் நிலையை மட்டுமே படிக்கும்."
+            },
+            "user": {
+                "title": "ஒரு TOPPING DX5 II-ஐத் தேர்ந்தெடுக்கவும்",
+                "description": "முதலில் TOPPING செயலியை மூடவும். விருப்பங்களில் சாதனக் கட்டுப்பாட்டை நீங்கள் இயக்கும் வரை, Home Assistant சாதனத்தின் நிலையை மட்டுமே படிக்கும்.",
+                "data": {
+                    "address": "சாதனம்"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "சாதனம் ஏற்கனவே சரிபார்க்கப்படுகிறது. சிறிது நேரம் காத்திருந்து மீண்டும் முயலவும்.",
+            "device_unavailable": "சாதனம் கிடைக்கவில்லை. அது ஆன் நிலையிலும், Bluetooth ப்ராக்ஸி அல்லது அடாப்டரின் எல்லைக்குள்ளும் உள்ளதா எனப் பார்க்கவும்.",
+            "incompatible_device": "இந்தச் சாதனம் DX5 II போலப் பதிலளிக்கவில்லை, அல்லது அதற்குத் தேவையான செய்திகளை Bluetooth இணைப்பு ஆதரிக்கவில்லை. விவரங்கள் பிழைத்திருத்தப் பதிவில் உள்ளன.",
+            "cannot_connect": "இணைக்க முடியவில்லை, அல்லது இணைப்பு துண்டிக்கப்பட்டது. சாதனம் ஆன் நிலையிலும் எல்லைக்குள்ளும் உள்ளதா, TOPPING செயலி மூடப்பட்டுள்ளதா, உங்கள் Bluetooth ப்ராக்ஸியில் பயன்படுத்தப்படாத இணைப்பு உள்ளதா எனப் பார்க்கவும். பிறகு மீண்டும் முயலவும்.",
+            "response_timeout": "சாதனம் உரிய நேரத்தில் பதிலளிக்கவில்லை. அதற்கு மின்சாரம் இல்லாமல் இருந்திருந்தால், ஒருமுறை TOPPING செயலி மூலம் அதனுடன் இணைக்கவும். பிறகு செயலியை மூடி, சாதனம் எல்லைக்குள் உள்ளதா எனப் பார்த்து, மீண்டும் முயலவும்.",
+            "unsupported_fragmentation": "இந்த ஒருங்கிணைப்புக்குப் புரியாத பதிலைச் சாதனம் அனுப்பியது. இது மீண்டும் நடந்தால், பிழைத்திருத்தப் பதிவுடன் புகாரளிக்கவும்.",
+            "invalid_response": "சாதனம் தவறான நிலையை அனுப்பியது. மீண்டும் முயலவும். இது மீண்டும் நடந்தால், பிழைத்திருத்தப் பதிவுடன் புகாரளிக்கவும்.",
+            "cleanup_failed": "Bluetooth இணைப்பை மூட முடியவில்லை. ஒரு நிமிடம் காத்திருந்து மீண்டும் முயலவும். அது உதவவில்லை என்றால், Bluetooth ப்ராக்ஸியை மறுதொடக்கம் செய்யவும்."
+        },
+        "abort": {
+            "no_adapters": "செயலில் உள்ள இணைப்புகளை ஏற்படுத்தக்கூடிய Bluetooth அடாப்டர் எதுவும் கிடைக்கவில்லை.",
+            "no_devices": "DX5 II எதுவும் கண்டறியப்படவில்லை. அது ஆன் நிலையிலும் எல்லைக்குள்ளும் உள்ளதா, TOPPING செயலி மூடப்பட்டுள்ளதா எனப் பார்க்கவும்.",
+            "already_configured": "இந்தச் சாதனம் ஏற்கனவே அமைக்கப்பட்டுள்ளது.",
+            "incompatible_device": "இந்தச் சாதனம் DX5 II அல்ல.",
+            "no_connectable_path": "எல்லைக்குள் உள்ள எந்த Bluetooth ப்ராக்ஸியாலும் அடாப்டராலும் இந்தச் சாதனத்துடன் இணைக்க முடியவில்லை."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "அமைப்புகள்",
+                "description": "ஒலியளவு வரம்புகள் Home Assistant-இலிருந்து செய்யப்படும் மாற்றங்களுக்கு மட்டுமே பொருந்தும்.",
+                "data": {
+                    "monitoring_enabled": "கண்காணிப்பு இயக்கப்பட்டது",
+                    "connection_mode": "இணைப்புப் பயன்முறை",
+                    "polling_mode": "நிலை கேட்கும் இடைவெளி",
+                    "control_enabled": "சாதனக் கட்டுப்பாடு",
+                    "loud_changes": "அதிக சத்தமான ஒலி நிலையை மீண்டும் ஏற்றக்கூடிய மாற்றங்களை அனுமதி",
+                    "max_volume_hpa_se": "HPA SE அதிகபட்சம் (dB)",
+                    "max_volume_hpa_bal": "HPA BAL அதிகபட்சம் (dB)",
+                    "max_volume_lo_se": "LO SE அதிகபட்சம் (dB)",
+                    "max_volume_lo_bal": "LO BAL அதிகபட்சம் (dB)",
+                    "max_volume_hpa_se_high": "HPA SE அதிகபட்சம், உயர் கெயின் (dB)",
+                    "max_volume_hpa_bal_high": "HPA BAL அதிகபட்சம், உயர் கெயின் (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "காட்சிகள், ஒலியளவு நினைவகம், லைன் அவுட் பயன்முறை, மற்றும் ஒலியளவு நினைவகம் இயங்கும்போது செய்யப்படும் உள்ளீடு அல்லது வெளியீடு மாற்றங்கள், தற்போதையதை விட மிக அதிகமான ஒலி நிலையை மீண்டும் ஏற்றக்கூடும்; எடுத்துக்காட்டாக -90 dB-க்குப் பதிலாக -12.5 dB. “வரம்புகளுக்குள்” எனத் தேர்ந்தெடுத்தால், மாற்றத்தின்போது சாதனம் மியூட் செய்யப்படும்; புதிய ஒலி நிலை உங்கள் அதிகபட்சத்தை விட அதிகமாக இருந்தால் மியூட்டிலேயே இருக்கும். “பாதுகாப்பு இல்லாமல்” எனத் தேர்ந்தெடுத்தால், புதிய ஒலி நிலை உடனடியாகக் கேட்கும்."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "-99 முதல் 0 dB வரை, 0.5 படிகளில் ஒரு மதிப்பை உள்ளிடவும்."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "புதிய இணைப்பு",
+                "persistent": "நிலைத்த இணைப்பு"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 வினாடிகள்",
+                "30_seconds": "30 வினாடிகள்",
+                "60_seconds": "60 வினாடிகள்"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "மியூட்டில் இருக்கும்போது மட்டும்",
+                "limits": "எப்போது வேண்டுமானாலும், ஒலியளவு வரம்புகளுக்குள்",
+                "any": "எப்போது வேண்டுமானாலும், பாதுகாப்பு இல்லாமல்"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "இயக்கப்பட்ட தேர்வுகளை அமை",
+            "description": "எந்த உள்ளீடுகள், வெளியீடுகள், PCM ஃபில்டர்கள், PEQ ஸ்லாட்டுகள் அல்லது கிராஸ்ஃபீட் முன்னமைவுகளை DX5 II வழங்க வேண்டும் என்பதை அமைக்கும். இயக்கப்பட்ட தேர்வுகளுக்கான அதன் சென்சார்களில் ஒன்றை இலக்காகத் தேர்ந்தெடுக்கவும். சாதனக் கட்டுப்பாடு தேவை; பயன்பாட்டில் உள்ள தேர்வு இயக்கப்பட்டே இருக்க வேண்டும்.",
+            "fields": {
+                "choices": {
+                    "name": "தேர்வுகள்",
+                    "description": "இயக்கப்பட வேண்டிய எல்லாத் தேர்வுகளும். இலக்கு சென்சாரின் மற்ற எல்லாத் தேர்வுகளும் முடக்கப்படும். அந்த சென்சாரின் தேர்வுகளை மட்டுமே பயன்படுத்தவும்; அவை அதன் choices பண்புக்கூறில் பட்டியலிடப்பட்டுள்ளன."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "மியூட் கட்டுப்பாடு"},
+            "power_control": {"name": "பவர் கட்டுப்பாடு"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "ரிமோட் கண்ட்ரோல்"},
+            "input_options_control": {"name": "இயக்கப்பட்ட உள்ளீடு {choice}"},
+            "output_options_control": {"name": "இயக்கப்பட்ட வெளியீடு {choice}"},
+            "pcm_options_control": {"name": "இயக்கப்பட்ட PCM ஃபில்டர் {choice}"},
+            "peq_options_control": {"name": "இயக்கப்பட்ட PEQ ஸ்லாட் {choice}"},
+            "crossfeed_options_control": {"name": "இயக்கப்பட்ட கிராஸ்ஃபீட் முன்னமைவு {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "ஒலியளவு கட்டுப்பாடு"},
+            "balance_control": {"name": "பேலன்ஸ்"}
+        },
+        "select": {
+            "input_control": {"name": "உள்ளீட்டுக் கட்டுப்பாடு"},
+            "output_control": {"name": "வெளியீட்டுக் கட்டுப்பாடு"},
+            "brightness_type_control": {
+                "name": "திரை ஒளிர்வு",
+                "state": {
+                    "low": "குறைவு",
+                    "medium": "நடுத்தரம்",
+                    "high": "அதிகம்"
+                }
+            },
+            "filter_control": {
+                "name": "PCM ஃபில்டர்",
+                "state": {
+                    "f_1": "F-1: மினிமம் ஃபேஸ் (இயல்புநிலை)",
+                    "f_2": "F-2: லீனியர் ஃபேஸ், வேகமான ரோல்-ஆஃப், அபோடைசிங்",
+                    "f_3": "F-3: லீனியர் ஃபேஸ், வேகமான ரோல்-ஆஃப்",
+                    "f_4": "F-4: லீனியர் ஃபேஸ், வேகமான ரோல்-ஆஃப், குறைந்த ரிப்பிள்",
+                    "f_5": "F-5: லீனியர் ஃபேஸ், மெதுவான ரோல்-ஆஃப்",
+                    "f_6": "F-6: மினிமம் ஃபேஸ், வேகமான ரோல்-ஆஃப்",
+                    "f_7": "F-7: மினிமம் ஃபேஸ், மெதுவான ரோல்-ஆஃப்",
+                    "f_8": "F-8: மினிமம் ஃபேஸ், மெதுவான ரோல்-ஆஃப், குறைந்த டிஸ்பர்ஷன்"
+                }
+            },
+            "display_mode_control": {
+                "name": "திரைப் பயன்முறை",
+                "state": {
+                    "normal": "சாதாரணம்",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "திரைத் தீம்",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "ஆரஞ்சு",
+                    "peru": "Peru",
+                    "pea_green": "பட்டாணிப் பச்சை",
+                    "dark_khaki": "அடர் காக்கி",
+                    "rosy_brown": "ரோஜாப் பழுப்பு",
+                    "blue": "நீலம்",
+                    "purple_magic": "ஊதா மாயம்",
+                    "white": "வெள்ளை"
+                }
+            },
+            "polarity_control": {
+                "name": "போலாரிட்டி",
+                "state": {
+                    "normal": "சாதாரணம்",
+                    "inverted": "தலைகீழ்"
+                }
+            },
+            "vu_meter_level_control": {"name": "VU மீட்டர் குறிப்பு ஒலி நிலை"},
+            "vu_display_mode_control": {
+                "name": "VU மீட்டர் காட்டுதல்",
+                "state": {
+                    "all_on": "எல்லாம் ஆன்",
+                    "normal_page": "சாதாரணப் பக்கம்",
+                    "fft_page": "FFT பக்கம்",
+                    "all_off": "எல்லாம் ஆஃப்"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "திரை மங்கும் தாமதம்",
+                "state": {
+                    "never": "ஒருபோதும் இல்லை",
+                    "10_seconds": "10 வினாடிகள்",
+                    "30_seconds": "30 வினாடிகள்",
+                    "60_seconds": "60 வினாடிகள்"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "திரை மங்கும் விதம்",
+                "state": {
+                    "show_input_only": "உள்ளீட்டை மட்டும் காட்டு",
+                    "completely_off": "முழுவதும் ஆஃப்"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "ஹெட்ஃபோன் கெயின்",
+                "state": {
+                    "low": "குறைவு",
+                    "high": "உயர்வு"
+                }
+            },
+            "step_control": {"name": "ஒலியளவு படி கட்டுப்பாடு"},
+            "peq_index_control": {"name": "PEQ ஸ்லாட்"},
+            "crossfeed_type_control": {
+                "name": "கிராஸ்ஃபீட்",
+                "state": {
+                    "off": "ஆஃப்",
+                    "c_presets": "C முன்னமைவுகள்",
+                    "s_presets": "S முன்னமைவுகள்"
+                }
+            },
+            "convolution_control": {
+                "name": "கிராஸ்ஃபீட் C முன்னமைவு",
+                "state": {
+                    "c1": "C1: சிறிய அறை",
+                    "c2": "C2: ஸ்டுடியோ"
+                }
+            },
+            "simple_control": {
+                "name": "கிராஸ்ஃபீட் S முன்னமைவு",
+                "state": {
+                    "s1": "S1: மேம்படுத்தப்பட்டது",
+                    "s2": "S2: bs2b-இயல்புநிலை",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth ஆடியோ",
+                "state": {
+                    "off": "ஆஃப்",
+                    "on": "ஆன்",
+                    "bluetooth_input_only": "Bluetooth உள்ளீடு மட்டும்"
+                }
+            },
+            "usb_mode_control": {"name": "USB பயன்முறை"},
+            "power_trigger_control": {
+                "name": "பவர் டிரிகர்",
+                "state": {
+                    "signal": "சிக்னல்",
+                    "12v": "12V",
+                    "off": "ஆஃப்"
+                }
+            },
+            "trigger_out_control": {
+                "name": "டிரிகர் வெளியீடு",
+                "state": {
+                    "follow_power": "பவரைப் பொறுத்து",
+                    "follow_line_out": "லைன் அவுட்டைப் பொறுத்து"
+                }
+            },
+            "language_control": {
+                "name": "திரை மொழி",
+                "state": {
+                    "english": "ஆங்கிலம்",
+                    "simplified_chinese": "எளிதாக்கப்பட்ட சீனம்",
+                    "japanese": "ஜப்பானியம்",
+                    "traditional_chinese": "பாரம்பரிய சீனம்"
+                }
+            },
+            "input_option_control": {
+                "name": "உள்ளீடு மாற்றும் முறை",
+                "state": {
+                    "auto_detect": "தானாகக் கண்டறிதல்",
+                    "manual_selection": "கைமுறைத் தேர்வு"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF உள்ளீடு"},
+            "remote_mute_control": {
+                "name": "ரிமோட் மியூட்",
+                "state": {
+                    "device_mute": "சாதன மியூட்",
+                    "input_based": "உள்ளீடு வாரியாக"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "குமிழ் அழுத்தல் செயல்பாடு",
+                "state": {
+                    "input_select": "உள்ளீட்டுத் தேர்வு",
+                    "output_select": "வெளியீட்டுத் தேர்வு",
+                    "home": "முகப்பு",
+                    "brightness": "ஒளிர்வு",
+                    "dim_screen": "திரை மங்கல்",
+                    "mute": "மியூட்",
+                    "peq": "PEQ",
+                    "power_trigger": "பவர் டிரிகர்",
+                    "pcm_filter": "PCM ஃபில்டர்",
+                    "gain": "கெயின்",
+                    "crossfeed": "கிராஸ்ஃபீட்",
+                    "play_pause": "பிளே/பாஸ்",
+                    "previous_track": "முந்தைய டிராக்"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "குமிழ் இருமுறை அழுத்தல் செயல்பாடு",
+                "state": {
+                    "input_select": "உள்ளீட்டுத் தேர்வு",
+                    "output_select": "வெளியீட்டுத் தேர்வு",
+                    "home": "முகப்பு",
+                    "brightness": "ஒளிர்வு",
+                    "dim_screen": "திரை மங்கல்",
+                    "mute": "மியூட்",
+                    "peq": "PEQ",
+                    "power_trigger": "பவர் டிரிகர்",
+                    "pcm_filter": "PCM ஃபில்டர்",
+                    "gain": "கெயின்",
+                    "crossfeed": "கிராஸ்ஃபீட்",
+                    "play_pause": "பிளே/பாஸ்",
+                    "previous_track": "முந்தைய டிராக்"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "ரிமோட் பொத்தான் A செயல்பாடு",
+                "state": {
+                    "input_select": "உள்ளீட்டுத் தேர்வு",
+                    "output_select": "வெளியீட்டுத் தேர்வு",
+                    "home": "முகப்பு",
+                    "brightness": "ஒளிர்வு",
+                    "dim_screen": "திரை மங்கல்",
+                    "mute": "மியூட்",
+                    "peq": "PEQ",
+                    "power_trigger": "பவர் டிரிகர்",
+                    "pcm_filter": "PCM ஃபில்டர்",
+                    "gain": "கெயின்",
+                    "crossfeed": "கிராஸ்ஃபீட்",
+                    "play_pause": "பிளே/பாஸ்",
+                    "previous_track": "முந்தைய டிராக்"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "ரிமோட் பொத்தான் B செயல்பாடு",
+                "state": {
+                    "input_select": "உள்ளீட்டுத் தேர்வு",
+                    "output_select": "வெளியீட்டுத் தேர்வு",
+                    "home": "முகப்பு",
+                    "brightness": "ஒளிர்வு",
+                    "dim_screen": "திரை மங்கல்",
+                    "mute": "மியூட்",
+                    "peq": "PEQ",
+                    "power_trigger": "பவர் டிரிகர்",
+                    "pcm_filter": "PCM ஃபில்டர்",
+                    "gain": "கெயின்",
+                    "crossfeed": "கிராஸ்ஃபீட்",
+                    "play_pause": "பிளே/பாஸ்",
+                    "previous_track": "முந்தைய டிராக்"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "ஒலியளவு நினைவகக் கட்டுப்பாடு",
+                "state": {
+                    "follow_input": "உள்ளீட்டைப் பொறுத்து",
+                    "follow_output": "வெளியீட்டைப் பொறுத்து",
+                    "disabled": "முடக்கப்பட்டது"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ நினைவகம்",
+                "state": {
+                    "follow_input": "உள்ளீட்டைப் பொறுத்து",
+                    "follow_output": "வெளியீட்டைப் பொறுத்து",
+                    "disabled": "முடக்கப்பட்டது"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "கிராஸ்ஃபீட் நினைவகம்",
+                "state": {
+                    "follow_input": "உள்ளீட்டைப் பொறுத்து",
+                    "follow_output": "வெளியீட்டைப் பொறுத்து",
+                    "disabled": "முடக்கப்பட்டது"
+                }
+            },
+            "mode_control": {
+                "name": "லைன் அவுட் பயன்முறை",
+                "state": {
+                    "preamp": "ப்ரீஆம்ப்",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "நிலையைப் பெறு"},
+            "reconnect": {"name": "மீண்டும் இணை"},
+            "scene_c1": {"name": "காட்சி C1-ஐ மீண்டும் ஏற்று"},
+            "scene_c2": {"name": "காட்சி C2-ஐ மீண்டும் ஏற்று"},
+            "button_a": {"name": "ரிமோட் பொத்தான் A-ஐ அழுத்து"},
+            "button_b": {"name": "ரிமோட் பொத்தான் B-ஐ அழுத்து"}
+        },
+        "binary_sensor": {
+            "power": {"name": "பவர்"},
+            "mute": {"name": "மியூட்"}
+        },
+        "sensor": {
+            "volume": {"name": "ஒலியளவு"},
+            "headphone_gain": {
+                "name": "ஹெட்ஃபோன் கெயின்",
+                "state": {
+                    "low": "குறைவு",
+                    "high": "உயர்வு"
+                }
+            },
+            "volume_raw": {"name": "ஒலியளவு (மூலத் தரவு)"},
+            "input": {"name": "உள்ளீடு"},
+            "input_code_raw": {"name": "உள்ளீட்டுக் குறியீடு (மூலத் தரவு)"},
+            "output": {"name": "வெளியீடு"},
+            "output_code_raw": {"name": "வெளியீட்டுக் குறியீடு (மூலத் தரவு)"},
+            "headphone_gain_code_raw": {"name": "ஹெட்ஃபோன் கெயின் குறியீடு (மூலத் தரவு)"},
+            "volume_step": {"name": "ஒலியளவு படி"},
+            "volume_memory": {
+                "name": "ஒலியளவு நினைவகம்",
+                "state": {
+                    "follow_input": "உள்ளீட்டைப் பொறுத்து",
+                    "follow_output": "வெளியீட்டைப் பொறுத்து",
+                    "disabled": "முடக்கப்பட்டது"
+                }
+            },
+            "output_mode": {
+                "name": "வெளியீட்டுப் பயன்முறை",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "இயக்கப்பட்ட உள்ளீடுகள்",
+                "state": {
+                    "none": "எதுவுமில்லை"
+                }
+            },
+            "enabled_outputs": {
+                "name": "இயக்கப்பட்ட வெளியீடுகள்",
+                "state": {
+                    "none": "எதுவுமில்லை"
+                }
+            },
+            "enabled_filters": {
+                "name": "இயக்கப்பட்ட PCM ஃபில்டர்கள்",
+                "state": {
+                    "none": "எதுவுமில்லை"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "இயக்கப்பட்ட PEQ ஸ்லாட்டுகள்",
+                "state": {
+                    "none": "எதுவுமில்லை"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "இயக்கப்பட்ட கிராஸ்ஃபீட் முன்னமைவுகள்",
+                "state": {
+                    "none": "எதுவுமில்லை"
+                }
+            },
+            "sampling_rate": {"name": "மாதிரி வீதம்"},
+            "peq_boost": {"name": "PEQ அதிகபட்ச பூஸ்ட்"},
+            "control_state": {
+                "name": "கட்டுப்பாட்டு நிலை",
+                "state": {
+                    "available": "கிடைக்கிறது",
+                    "disabled": "விருப்பங்களில் ஆஃப் செய்யப்பட்டுள்ளது",
+                    "no_connection": "இணைப்பு இல்லை",
+                    "confirming": "உறுதிப்படுத்தலுக்குக் காத்திருக்கிறது",
+                    "standby": "ஸ்டாண்ட்பை",
+                    "unsupported_firmware": "சோதிக்கப்படாத ஃபெர்ம்வேர்",
+                    "unsupported_setting": "ஆதரிக்கப்படாத அமைப்பு"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX இயக்க நிலை",
+                "state": {
+                    "off": "ஆஃப்",
+                    "on": "ஆன்"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth ஆடியோ இயக்க நிலை",
+                "state": {
+                    "off": "ஆஃப்",
+                    "on": "ஆன்",
+                    "bluetooth_input_only": "Bluetooth உள்ளீடு மட்டும்"
+                }
+            },
+            "balance_raw": {"name": "பேலன்ஸ் (மூலத் தரவு)"},
+            "brightness_type_raw": {
+                "name": "ஒளிர்வு வகை",
+                "state": {
+                    "low": "குறைவு",
+                    "medium": "நடுத்தரம்",
+                    "high": "அதிகம்"
+                }
+            },
+            "bt_version_raw": {"name": "BT பதிப்பு (மூலத் தரவு)"},
+            "convolution_raw": {
+                "name": "கன்வல்யூஷன்",
+                "state": {
+                    "c1": "C1: சிறிய அறை",
+                    "c2": "C2: ஸ்டுடியோ"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "கிராஸ்ஃபீட் நினைவகப் பயன்முறை",
+                "state": {
+                    "follow_input": "உள்ளீட்டைப் பொறுத்து",
+                    "follow_output": "வெளியீட்டைப் பொறுத்து",
+                    "disabled": "முடக்கப்பட்டது"
+                }
+            },
+            "crossfeed_options_raw": {"name": "கிராஸ்ஃபீட் விருப்பங்கள் (மூலத் தரவு)"},
+            "crossfeed_type_raw": {
+                "name": "கிராஸ்ஃபீட் வகை",
+                "state": {
+                    "off": "ஆஃப்",
+                    "c_presets": "C முன்னமைவுகள்",
+                    "s_presets": "S முன்னமைவுகள்"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "DC கண்டறிதல் உணர்திறன் (மூலத் தரவு)"},
+            "dim_screen_timeout_raw": {
+                "name": "திரை மங்கும் நேரம்",
+                "state": {
+                    "never": "ஒருபோதும் இல்லை",
+                    "10_seconds": "10 வினாடிகள்",
+                    "30_seconds": "30 வினாடிகள்",
+                    "60_seconds": "60 வினாடிகள்"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "திரை மங்கும் வகை",
+                "state": {
+                    "show_input_only": "உள்ளீட்டை மட்டும் காட்டு",
+                    "completely_off": "முழுவதும் ஆஃப்"
+                }
+            },
+            "display_mode_raw": {
+                "name": "திரைப் பயன்முறை",
+                "state": {
+                    "normal": "சாதாரணம்",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "ஃபில்டர்",
+                "state": {
+                    "f_1": "F-1: மினிமம் ஃபேஸ் (இயல்புநிலை)",
+                    "f_2": "F-2: லீனியர் ஃபேஸ், வேகமான ரோல்-ஆஃப், அபோடைசிங்",
+                    "f_3": "F-3: லீனியர் ஃபேஸ், வேகமான ரோல்-ஆஃப்",
+                    "f_4": "F-4: லீனியர் ஃபேஸ், வேகமான ரோல்-ஆஃப், குறைந்த ரிப்பிள்",
+                    "f_5": "F-5: லீனியர் ஃபேஸ், மெதுவான ரோல்-ஆஃப்",
+                    "f_6": "F-6: மினிமம் ஃபேஸ், வேகமான ரோல்-ஆஃப்",
+                    "f_7": "F-7: மினிமம் ஃபேஸ், மெதுவான ரோல்-ஆஃப்",
+                    "f_8": "F-8: மினிமம் ஃபேஸ், மெதுவான ரோல்-ஆஃப், குறைந்த டிஸ்பர்ஷன்"
+                }
+            },
+            "input_option_raw": {
+                "name": "உள்ளீட்டு விருப்பம்",
+                "state": {
+                    "auto_detect": "தானாகக் கண்டறிதல்",
+                    "manual_selection": "கைமுறைத் தேர்வு"
+                }
+            },
+            "input_options_raw": {"name": "உள்ளீட்டு விருப்பங்கள் (மூலத் தரவு)"},
+            "language_raw": {
+                "name": "மொழி",
+                "state": {
+                    "english": "ஆங்கிலம்",
+                    "simplified_chinese": "எளிதாக்கப்பட்ட சீனம்",
+                    "japanese": "ஜப்பானியம்",
+                    "traditional_chinese": "பாரம்பரிய சீனம்"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU பதிப்பு (மூலத் தரவு)"},
+            "mode_raw": {"name": "பயன்முறை (மூலத் தரவு)"},
+            "multifunction_double_key_raw": {
+                "name": "பல்செயல்பாட்டு விசை இருமுறை அழுத்தல்",
+                "state": {
+                    "input_select": "உள்ளீட்டுத் தேர்வு",
+                    "output_select": "வெளியீட்டுத் தேர்வு",
+                    "home": "முகப்பு",
+                    "brightness": "ஒளிர்வு",
+                    "dim_screen": "திரை மங்கல்",
+                    "mute": "மியூட்",
+                    "peq": "PEQ",
+                    "power_trigger": "பவர் டிரிகர்",
+                    "pcm_filter": "PCM ஃபில்டர்",
+                    "gain": "கெயின்",
+                    "crossfeed": "கிராஸ்ஃபீட்",
+                    "play_pause": "பிளே/பாஸ்",
+                    "previous_track": "முந்தைய டிராக்"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "பல்செயல்பாட்டு விசை",
+                "state": {
+                    "input_select": "உள்ளீட்டுத் தேர்வு",
+                    "output_select": "வெளியீட்டுத் தேர்வு",
+                    "home": "முகப்பு",
+                    "brightness": "ஒளிர்வு",
+                    "dim_screen": "திரை மங்கல்",
+                    "mute": "மியூட்",
+                    "peq": "PEQ",
+                    "power_trigger": "பவர் டிரிகர்",
+                    "pcm_filter": "PCM ஃபில்டர்",
+                    "gain": "கெயின்",
+                    "crossfeed": "கிராஸ்ஃபீட்",
+                    "play_pause": "பிளே/பாஸ்",
+                    "previous_track": "முந்தைய டிராக்"
+                }
+            },
+            "output_options_raw": {"name": "வெளியீட்டு விருப்பங்கள் (மூலத் தரவு)"},
+            "pcm_options_raw": {"name": "PCM விருப்பங்கள் (மூலத் தரவு)"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ நினைவகப் பயன்முறை",
+                "state": {
+                    "follow_input": "உள்ளீட்டைப் பொறுத்து",
+                    "follow_output": "வெளியீட்டைப் பொறுத்து",
+                    "disabled": "முடக்கப்பட்டது"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ விருப்பங்கள் (மூலத் தரவு)"},
+            "polarity_raw": {
+                "name": "போலாரிட்டி",
+                "state": {
+                    "normal": "சாதாரணம்",
+                    "inverted": "தலைகீழ்"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "பவர் டிரிகர்",
+                "state": {
+                    "signal": "சிக்னல்",
+                    "12v": "12V",
+                    "off": "ஆஃப்"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "ரிமோட் A விசை செயல்பாடு",
+                "state": {
+                    "input_select": "உள்ளீட்டுத் தேர்வு",
+                    "output_select": "வெளியீட்டுத் தேர்வு",
+                    "home": "முகப்பு",
+                    "brightness": "ஒளிர்வு",
+                    "dim_screen": "திரை மங்கல்",
+                    "mute": "மியூட்",
+                    "peq": "PEQ",
+                    "power_trigger": "பவர் டிரிகர்",
+                    "pcm_filter": "PCM ஃபில்டர்",
+                    "gain": "கெயின்",
+                    "crossfeed": "கிராஸ்ஃபீட்",
+                    "play_pause": "பிளே/பாஸ்",
+                    "previous_track": "முந்தைய டிராக்"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "ரிமோட் B விசை செயல்பாடு",
+                "state": {
+                    "input_select": "உள்ளீட்டுத் தேர்வு",
+                    "output_select": "வெளியீட்டுத் தேர்வு",
+                    "home": "முகப்பு",
+                    "brightness": "ஒளிர்வு",
+                    "dim_screen": "திரை மங்கல்",
+                    "mute": "மியூட்",
+                    "peq": "PEQ",
+                    "power_trigger": "பவர் டிரிகர்",
+                    "pcm_filter": "PCM ஃபில்டர்",
+                    "gain": "கெயின்",
+                    "crossfeed": "கிராஸ்ஃபீட்",
+                    "play_pause": "பிளே/பாஸ்",
+                    "previous_track": "முந்தைய டிராக்"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "ரிமோட் இயக்க நிலை",
+                "state": {
+                    "off": "ஆஃப்",
+                    "on": "ஆன்"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "ரிமோட் மியூட்",
+                "state": {
+                    "device_mute": "சாதன மியூட்",
+                    "input_based": "உள்ளீடு வாரியாக"
+                }
+            },
+            "sampling_raw": {"name": "மாதிரியெடுத்தல் (மூலத் தரவு)"},
+            "simple_raw": {
+                "name": "எளியது",
+                "state": {
+                    "s1": "S1: மேம்படுத்தப்பட்டது",
+                    "s2": "S2: bs2b-இயல்புநிலை",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF தேர்வு"},
+            "step_raw": {"name": "படி (மூலத் தரவு)"},
+            "theme_raw": {
+                "name": "தீம்",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "ஆரஞ்சு",
+                    "peru": "Peru",
+                    "pea_green": "பட்டாணிப் பச்சை",
+                    "dark_khaki": "அடர் காக்கி",
+                    "rosy_brown": "ரோஜாப் பழுப்பு",
+                    "blue": "நீலம்",
+                    "purple_magic": "ஊதா மாயம்",
+                    "white": "வெள்ளை"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "டிரிகர் அவுட்",
+                "state": {
+                    "follow_power": "பவரைப் பொறுத்து",
+                    "follow_line_out": "லைன் அவுட்டைப் பொறுத்து"
+                }
+            },
+            "usb_mode_raw": {"name": "USB பயன்முறை"},
+            "volume_memory_mode_raw": {"name": "ஒலியளவு நினைவகப் பயன்முறை (மூலத் தரவு)"},
+            "vu_display_mode_raw": {
+                "name": "VU காட்டும் பயன்முறை",
+                "state": {
+                    "all_on": "எல்லாம் ஆன்",
+                    "normal_page": "சாதாரணப் பக்கம்",
+                    "fft_page": "FFT பக்கம்",
+                    "all_off": "எல்லாம் ஆஃப்"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VU மீட்டர் ஒலி நிலை"},
+            "xmos_version_raw": {"name": "XMOS பதிப்பு (மூலத் தரவு)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "வேறொரு கட்டுப்பாட்டுச் செயல் நடைபெறுகிறது ({code})"},
+        "active_request": {"message": "வேறொரு நிலைக் கோரிக்கை நடைபெறுகிறது ({code})"},
+        "active_route_disabled": {"message": "செயலில் உள்ள ஆடியோ பாதை முடக்கப்பட்டுள்ளது: {field}"},
+        "active_transaction": {"message": "வேறொரு பரிமாற்றம் நடைபெறுகிறது ({code})"},
+        "also_cleanup_failed": {"message": "{error}; இணைப்பை முறையாக மூட முடியவில்லை (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "கட்டுப்பாட்டு characteristics இல்லை அல்லது தெளிவாக இல்லை ({code})"},
+        "authorisation_ended": {"message": "கட்டுப்பாட்டு அனுமதி முடிந்தது ({code})"},
+        "balance_step": {"message": "-9.5 முதல் 9.5 வரை, அரை டெசிபல் படிகளில் உள்ள மதிப்புகளைப் பயன்படுத்தவும்"},
+        "button_changed": {"message": "இந்தப் பொத்தானின் செயல்பாடு மாறிவிட்டது"},
+        "c_presets_inactive": {"message": "C முன்னமைவுகள் செயலில் இல்லை"},
+        "characteristic_properties": {"message": "ஆதரிக்கப்படாத characteristic பண்புகள் ({code})"},
+        "choice_in_use": {"message": "பயன்பாட்டில் உள்ள தேர்வை முடக்க முடியாது; முதலில் அதை மாற்றவும்"},
+        "choice_in_use_unknown": {"message": "பயன்பாட்டில் உள்ள தேர்வு எது எனத் தெரியவில்லை, எனவே எதையும் முடக்க முடியாது"},
+        "cleanup_failed": {"message": "இணைப்பை முறையாக மூட முடியவில்லை ({code})"},
+        "configure_both_limits": {"message": "இரண்டு வெளியீடுகளின் ஒலியளவு வரம்புகளையும் அமைக்கவும்"},
+        "configure_high_gain_limit": {"message": "செயலில் உள்ள வெளியீட்டின் உயர் கெயின் ஒலியளவு வரம்பை அமைக்கவும்"},
+        "configure_limit": {"message": "செயலில் உள்ள வெளியீட்டின் ஒலியளவு வரம்பை அமைக்கவும்"},
+        "configure_output_limit": {"message": "{output} வெளியீட்டின் ஒலியளவு வரம்பை அமைக்கவும்"},
+        "control_busy": {"message": "சாதனக் கட்டுப்பாடு கிடைக்கவில்லை அல்லது பயன்பாட்டில் உள்ளது"},
+        "control_cancelled": {"message": "கட்டுப்பாட்டுக் கோரிக்கை ரத்து செய்யப்பட்டது"},
+        "control_expired": {"message": "சாதனக் கட்டுப்பாட்டுக் கோரிக்கை காலாவதியானது"},
+        "control_in_progress": {"message": "வேறொரு சாதனக் கட்டுப்பாட்டுக் கோரிக்கை நடைபெறுகிறது"},
+        "control_unavailable": {"message": "சாதனக் கட்டுப்பாடு கிடைக்கவில்லை"},
+        "dac_action": {"message": "நிலையான ஒலியளவு DAC பயன்முறையில் இந்தச் செயல் சரிபார்க்கப்படவில்லை"},
+        "dac_configuration": {"message": "நிலையான ஒலியளவு DAC பயன்முறைக்கு ஆதரிக்கப்படாத கட்டுப்பாட்டு உள்ளமைவு"},
+        "dac_input_change": {"message": "சரிபார்க்கப்படாத DAC உள்ளீட்டு மாற்றம்"},
+        "dac_limits": {"message": "DAC பயன்முறைக்கு லைன் வெளியீடுகளில் 0 dB வரம்பும், மையத்தில் உள்ள பேலன்ஸும் தேவை"},
+        "dac_output": {"message": "நிலையான ஒலியளவு DAC பயன்முறையில் ஆதரிக்கப்படாத வெளியீடு"},
+        "dac_output_change": {"message": "சரிபார்க்கப்படாத DAC வெளியீட்டு மாற்றம்"},
+        "dac_requirements": {"message": "DAC பயன்முறைக்கு USB அல்லது OPT உள்ளீடு, பேலன்ஸ்டு லைன் வெளியீடு, குறைந்த கெயின், 0.5 dB படிகள், முடக்கப்பட்ட ஒலியளவு நினைவகம் ஆகியவை தேவை"},
+        "dac_setting": {"message": "நிலையான ஒலியளவு DAC பயன்முறையில் இந்த அமைப்பை மாற்றுவது சரிபார்க்கப்படவில்லை"},
+        "dac_volume": {"message": "நிலையான ஒலியளவு DAC வெளியீட்டில் ஒலியளவு கட்டுப்பாடு இல்லை"},
+        "device_changed": {"message": "கோரிக்கைக்குப் பிறகு சாதனம் மாறிவிட்டது"},
+        "device_disconnected": {"message": "சாதனத்தின் இணைப்பு துண்டிக்கப்பட்டது ({code})"},
+        "device_unavailable": {"message": "சாதனம் கிடைக்கவில்லை ({code})"},
+        "dropped": {"message": "அனுப்பப்படவில்லை, ஏனெனில் இதற்கு முந்தைய மாற்றம் தோல்வியடைந்தது"},
+        "enabled_choices_unknown": {"message": "இயக்கப்பட்ட தேர்வுகள் தெரியவில்லை"},
+        "entry_stopping": {"message": "சாதனப் பதிவு நிறுத்தப்படுகிறது"},
+        "expired_before_sending": {"message": "இணைக்க அதிக நேரம் ஆனதால், அனுப்பப்படும் முன்பே கோரிக்கை காலாவதியானது. எதுவும் மாற்றப்படவில்லை"},
+        "high_gain_routing": {"message": "ஒலியளவு நினைவகத்துடன் உயர் கெயினில் ஆடியோ பாதையை மாற்றுவது சரிபார்க்கப்படவில்லை"},
+        "inconsistent_identity": {"message": "அமைக்கப்பட்ட சாதனத்தின் அடையாளம் முரண்படுகிறது"},
+        "input_after_dac": {"message": "DAC பயன்முறைக்குப் பிறகு, தானியங்கி உள்ளீட்டு மாற்றம் அதிக சத்தமான ஒலியளவை மீண்டும் ஏற்றக்கூடும்"},
+        "input_volume_memory": {"message": "சாதனம் உள்ளீடுகளைத் தானாக மாற்றும்போது ஒலியளவு நினைவகம் உள்ளீட்டைப் பொறுத்து மாறுகிறது; இது அதிக சத்தமான ஒலியளவை மீண்டும் ஏற்றக்கூடும்"},
+        "invalid_response": {"message": "சாதனத்தின் பதில் தவறானது ({code})"},
+        "invalid_volume": {"message": "தவறான ஒலியளவு"},
+        "keeps_mute": {"message": "மியூட் கோரப்பட்டுள்ளது"},
+        "last_choice": {"message": "{entity_id} என்பதில் ஒரு தேர்வாவது இயக்கப்பட்டே இருக்க வேண்டும்"},
+        "limit_exceeded": {"message": "கோரிய ஒலியளவு, அமைக்கப்பட்ட அதிகபட்சத்தை மீறுகிறது"},
+        "loud_change": {"message": "இந்த மாற்றம் அதிக சத்தமான ஒலி நிலையை மீண்டும் ஏற்றக்கூடும்: முதலில் சாதனத்தை மியூட் செய்யவும், அல்லது சத்தத்தை அதிகரிக்கக்கூடிய மாற்றங்கள் எப்போது அனுமதிக்கப்படும் என்பதை ஒருங்கிணைப்பின் விருப்பங்களில் மாற்றவும்"},
+        "maybe_still_muted": {"message": "சாதனம் இன்னும் மியூட்டில் இருக்கலாம்: {error}"},
+        "missing_address": {"message": "அமைக்கப்பட்ட சாதனத்தின் முகவரி இல்லை"},
+        "missing_service": {"message": "கட்டுப்பாட்டுச் சேவை (service) இல்லை ({code})"},
+        "monitoring_failed": {"message": "நிலைத்த இணைப்பில் கண்காணிப்பு தோல்வியடைந்தது ({code})"},
+        "mute_blocks_volume": {"message": "மியூட் கோரப்பட்டுள்ளதால், ஒலியளவை மாற்ற முடியாது"},
+        "mute_or_standby_requested": {"message": "மியூட் அல்லது ஸ்டாண்ட்பை கோரப்பட்டுள்ளது ({code})"},
+        "mute_requested": {"message": "மியூட் கோரப்பட்டதால், இந்த மாற்றம் அனுப்பப்படவில்லை"},
+        "muted_routing": {"message": "இந்த உள்ளமைவில், மியூட்டில் ஆடியோ பாதையை மாற்றுவது சரிபார்க்கப்படவில்லை"},
+        "muted_wake": {"message": "இந்த உள்ளமைவில், மியூட்டில் இருக்கும்போது சாதனத்தை ஆன் செய்வது சரிபார்க்கப்படவில்லை"},
+        "no_choices": {"message": "{entity_id} என்பதில் இயக்குவதற்குத் தேர்வுகள் இல்லை; இயக்கப்பட்ட உள்ளீடுகள், வெளியீடுகள், PCM ஃபில்டர்கள், PEQ ஸ்லாட்டுகள் அல்லது கிராஸ்ஃபீட் முன்னமைவுகளுக்கான சென்சார்களில் ஒன்றைத் தேர்ந்தெடுக்கவும்"},
+        "no_session": {"message": "தயாரான அமர்வு இல்லை ({code})"},
+        "operation_cancelled": {"message": "Bluetooth செயல் ரத்து செய்யப்பட்டது ({code})"},
+        "previous_cleanup_failed": {"message": "முந்தைய இணைப்பை முறையாக மூட முடியவில்லை ({code})"},
+        "reconciliation_pending": {"message": "நிலை ஒத்திசைவு நிலுவையில் உள்ளது ({code})"},
+        "response_timeout": {"message": "சாதனம் உரிய நேரத்தில் பதிலளிக்கவில்லை ({code})"},
+        "retrieval_active": {"message": "நிலையைப் பெறுவது இன்னும் நடைபெறுகிறது ({code})"},
+        "route_disabled": {"message": "கோரிய ஆடியோ பாதை முடக்கப்பட்டுள்ளது"},
+        "route_volume_memory": {"message": "மாறவிருக்கும் பாதையின் ஒலியளவோ கெயினோ நினைவகத்திலிருந்து மீண்டும் ஏற்றப்படலாம்"},
+        "s_presets_inactive": {"message": "S முன்னமைவுகள் செயலில் இல்லை"},
+        "safety_status_expired": {"message": "கட்டுப்பாட்டுக்கான பாதுகாப்பு நிலை காலாவதியானது ({code})"},
+        "session_changed": {"message": "அமர்வு மாறிவிட்டது ({code})"},
+        "session_ended": {"message": "Bluetooth அமர்வு முடிந்தது ({code})"},
+        "session_lost": {"message": "தொடக்க அமர்வு துண்டிக்கப்பட்டது ({code})"},
+        "setting_under_mute": {"message": "மியூட்டில் இருக்கும்போது இந்த அமைப்பை மாற்றுவது சரிபார்க்கப்படவில்லை"},
+        "standby_requested": {"message": "ஸ்டாண்ட்பை கோரப்பட்டதால் அனுப்பப்படவில்லை"},
+        "status_deadline": {"message": "தொடக்க நிலையைப் பெறுவதற்கான நேரம் கடந்துவிட்டது ({code})"},
+        "status_retrieval_active": {"message": "நிலையைப் பெறுவது இன்னும் நடைபெறுகிறது"},
+        "stays_muted": {"message": "சாதனம் மியூட்டிலேயே இருக்கும்: {error}"},
+        "too_many_waiting": {"message": "மிக அதிகமான மாற்றங்கள் காத்திருக்கின்றன"},
+        "transaction_failed": {"message": "Bluetooth பரிமாற்றம் தோல்வியடைந்தது ({code})"},
+        "transition_not_confirmed": {"message": "பவர் மாற்றம் உறுதிப்படுத்தப்படவில்லை ({code})"},
+        "unexpected_model": {"message": "எதிர்பாராத சாதன மாடல் ({code})"},
+        "unexpected_setting": {"message": "எதிர்பாராத கட்டுப்பாட்டு அமைப்பு: {field} (எதிர்பார்த்தது: {expected}, சாதனம் தெரிவித்தது: {reported})"},
+        "unknown_button_function": {"message": "இந்தப் பொத்தானின் செயல்பாடு தெரியவில்லை"},
+        "unknown_choice": {"message": "{entity_id} என்பதில் {unknown} என்ற தேர்வு இல்லை; இவற்றைப் பயன்படுத்தவும்: {choices}"},
+        "unknown_level": {"message": "மாற்றத்திற்குப் பிறகான ஒலி நிலை தெரியவில்லை"},
+        "unknown_option": {"message": "{entity_id} என்பதில் {option} என்ற விருப்பம் இல்லை"},
+        "unknown_routes": {"message": "இயக்கப்பட்ட ஆடியோ பாதை விருப்பங்கள் தெரியவில்லை"},
+        "unknown_setting": {"message": "தற்போதைய அமைப்பு தெரியவில்லை"},
+        "unknown_volume": {"message": "ஒலியளவு அல்லது ஒலியளவு படி தெரியவில்லை"},
+        "unknown_volume_step": {"message": "ஒலியளவு படி தெரியவில்லை"},
+        "unsupported_request": {"message": "ஆதரிக்கப்படாத கட்டளை அல்லது மதிப்பு"},
+        "unsupported_setting": {"message": "ஆதரிக்கப்படாத கட்டுப்பாட்டு அமைப்பு: {field}"},
+        "verification_failed": {"message": "கட்டுப்பாட்டைச் சரிபார்ப்பது தோல்வியடைந்தது ({code})"},
+        "volume_between_steps": {"message": "தற்போதைய ஒலியளவு இரண்டு 1 dB படிகளுக்கு இடையில் உள்ளது; முதலில் அதைச் சரிசெய்யவும்"},
+        "volume_expired": {"message": "ஒலியளவு கோரிக்கை காலாவதியானது"},
+        "volume_invalidated": {"message": "ஒலியளவு கோரிக்கை செல்லாததாகிவிட்டது"},
+        "volume_not_numeric": {"message": "ஒலியளவு ஓர் எண்ணாக இருக்க வேண்டும்"},
+        "volume_outside_step": {"message": "ஒலியளவு 1 dB படிகளுக்கான வரம்பிற்கு வெளியே உள்ளது"},
+        "volume_range": {"message": "-99 முதல் 0 வரை, அரை டெசிபல் படிகளில் உள்ள மதிப்புகளைப் பயன்படுத்தவும்"},
+        "volume_step_mismatch": {"message": "கோரிய மதிப்பு சாதனத்தின் ஒலியளவு படியுடன் பொருந்தவில்லை"},
+        "volume_under_mute": {"message": "மியூட்டில் இருக்கும்போது ஒலியளவை மாற்றினால் சாதனத்தின் மியூட் நீங்கக்கூடும்"},
+        "volume_unmeasured": {"message": "ஒலியளவு, அளவிடப்பட்ட வரம்பிற்கு வெளியே உள்ளது"},
+        "write_capacity": {"message": "எழுதும் திறன் போதவில்லை ({code})"},
+        "wrong_device": {"message": "இணைக்கப்பட்ட சாதனம் தேர்ந்தெடுத்த சாதனத்துடன் பொருந்தவில்லை ({code})"}
+    }
+}

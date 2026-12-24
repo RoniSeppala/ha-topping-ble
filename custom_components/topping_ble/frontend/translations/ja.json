@@ -1,0 +1,105 @@
+{
+    "unknown": "不明",
+    "unconfirmed": "確認待ち",
+    "power": "電源",
+    "powerOff": "スタンバイ",
+    "volume": "音量",
+    "volumeUp": "音量を上げる",
+    "volumeDown": "音量を下げる",
+    "mute": "ミュート",
+    "muted": "ミュート中",
+    "muteUnknown": "ミュート: 不明",
+    "input": "入力",
+    "output": "出力",
+    "card": {
+        "name": "TOPPING BLE",
+        "description": "TOPPING DX5 IIを制御します。"
+    },
+    "compactCard": {
+        "name": "TOPPING BLE コンパクト",
+        "description": "電源、音量、入力、出力を小さなスペースに表示します。"
+    },
+    "mediumCard": {
+        "name": "TOPPING BLE ミディアム",
+        "description": "PEQとそのカーブ、高ゲイン、クロスフィードを追加します。"
+    },
+    "expandedCard": {
+        "name": "TOPPING BLE 拡張",
+        "description": "音量ダイヤル、サウンド設定、ディスプレイ設定を備えたフルコントロールパネルです。"
+    },
+    "dialCard": {
+        "name": "TOPPING BLE ダイヤル",
+        "description": "電源とミュートを備えた大型の音量ダイヤルです。"
+    },
+    "remoteCard": {
+        "name": "TOPPING BLE リモコン",
+        "description": "ボタンA、B、C1、C2を備え、リモコンのように使えます。"
+    },
+    "offline": "接続されていません",
+    "unavailable": "利用不可",
+    "tuning": "音質調整",
+    "sound": "サウンドとDSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQプロファイル",
+    "preset": "プリセット",
+    "on": "オン",
+    "off": "オフ",
+    "curve": "計算上のPEQカーブ",
+    "curveOf": "計算上のPEQカーブ、{lowest}～{highest}",
+    "left": "左",
+    "right": "右",
+    "gain": "ゲイン",
+    "highGain": "高ゲイン",
+    "crossfeed": "クロスフィード",
+    "filter": "PCMフィルター",
+    "display": "ディスプレイ",
+    "theme": "テーマ: {name}",
+    "brightness": "ディスプレイの明るさ",
+    "peqName": "{name}（{slot}）",
+    "peqNames": "PEQスロットの名前",
+    "actions": {
+        "title": "リモコンのボタン",
+        "scene": "シーン",
+        "hint": "シーンには約5秒かかります。より大きい音量レベルを呼び出す可能性があるため、ボタンの操作が拒否されることがあります。",
+        "pressing": "デバイスがボタンの機能を実行するのを待っています。",
+        "recalling": "デバイスがシーンを呼び出しています。5秒以上かかります。それまでは、ミュートのみ使用できます。",
+        "dacMode": "ライン出力モードがDACの間は、これらのボタンを使用できません。",
+        "unknownFunction": "機能が不明なボタンは使用できません。"
+    },
+    "choices": "デバイスの選択肢",
+    "choicesHint": "このカード、ノブ、リモコンでは、マークした選択肢だけを選べます。",
+    "choiceInUse": "この選択肢は使用中のため、オフにできません",
+    "choiceGroups": {
+        "enabledInputs": "入力",
+        "enabledOutputs": "出力",
+        "enabledPeqSlots": "PEQスロット",
+        "enabledFilters": "PCMフィルター",
+        "enabledCrossfeed": "クロスフィードプリセット"
+    },
+    "form": {
+        "device_id": "デバイス",
+        "name": "名前"
+    },
+    "hint": {
+        "noDevice": "このカードの設定でTOPPINGデバイスを選択してください。",
+        "notFound": "選択したデバイスが見つからないか、TOPPING BLEのエンティティがありません。"
+    },
+    "notice": {
+        "disconnected": "Home Assistantに接続されていません。値が古い可能性があります。",
+        "unreachable": "モニタリングがオフになっているか、デバイスに接続できません。",
+        "muted": "デバイスのミュート中は、音量を変更できません。",
+        "fixedVolume": "ライン出力モードがDACのため、音量は固定されています。",
+        "noLimit": "TOPPING BLEのオプションで最大音量を設定するまで、音量は下げることしかできません。",
+        "unavailable": "現在、一部の操作を利用できません。",
+        "unknownState": "現在、デバイスを制御できません。"
+    },
+    "controlState": {
+        "disabled": "デバイスを制御するには、TOPPING BLEのオプションで「デバイス制御」をオンにしてください。",
+        "no_connection": "デバイスに接続されていません。",
+        "confirming": "デバイスが変更を確認するのを待っています。",
+        "standby": "デバイスはスタンバイ中です。他の操作を使用するには、電源をオンにしてください。",
+        "unsupported_firmware": "このデバイスのファームウェアでは制御がテストされていないため、制御はオフのままになります。",
+        "unsupported_setting": "デバイスの現在の設定では、制御はサポートされていません。"
+    },
+    "unsupportedSetting": "デバイスの現在の設定では、制御はサポートされていません: {detail}"
+}

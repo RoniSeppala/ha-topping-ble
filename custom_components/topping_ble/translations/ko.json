@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "TOPPING DX5 II 확인",
+                "description": "블루투스 주소가 {address}인 DX5 II를 추가하시겠습니까? 먼저 TOPPING 앱을 닫아 주세요. 옵션에서 기기 제어를 활성화하기 전까지 Home Assistant는 기기의 상태를 읽기만 합니다."
+            },
+            "user": {
+                "title": "TOPPING DX5 II 선택",
+                "description": "먼저 TOPPING 앱을 닫아 주세요. 옵션에서 기기 제어를 활성화하기 전까지 Home Assistant는 기기의 상태를 읽기만 합니다.",
+                "data": {
+                    "address": "기기"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "기기를 이미 확인하고 있습니다. 잠시 기다린 후 다시 시도해 주세요.",
+            "device_unavailable": "기기를 사용할 수 없습니다. 기기가 켜져 있고 블루투스 프록시 또는 어댑터의 통신 범위 안에 있는지 확인해 주세요.",
+            "incompatible_device": "이 기기의 응답이 DX5 II와 다르거나, 필요한 메시지가 블루투스 연결에서 지원되지 않습니다. 자세한 내용은 디버그 로그에 있습니다.",
+            "cannot_connect": "연결하지 못했거나 연결이 끊어졌습니다. 기기가 켜져 있고 통신 범위 안에 있는지, TOPPING 앱이 닫혀 있는지, 블루투스 프록시에 남은 연결이 있는지 확인해 주세요. 그런 다음 다시 시도해 주세요.",
+            "response_timeout": "기기가 제시간에 응답하지 않았습니다. 기기의 전원 공급이 끊긴 적이 있다면 TOPPING 앱으로 한 번 연결해 주세요. 그런 다음 앱을 닫고, 기기가 통신 범위 안에 있는지 확인한 후 다시 시도해 주세요.",
+            "unsupported_fragmentation": "이 통합 구성 요소가 이해할 수 없는 응답을 기기가 보냈습니다. 다시 발생하면 디버그 로그와 함께 신고해 주세요.",
+            "invalid_response": "기기가 잘못된 상태를 보냈습니다. 다시 시도해 주세요. 다시 발생하면 디버그 로그와 함께 신고해 주세요.",
+            "cleanup_failed": "블루투스 연결을 닫지 못했습니다. 1분 정도 기다린 후 다시 시도해 주세요. 그래도 해결되지 않으면 블루투스 프록시를 다시 시작해 주세요."
+        },
+        "abort": {
+            "no_adapters": "능동 연결이 가능한 블루투스 어댑터가 없습니다.",
+            "no_devices": "DX5 II를 찾을 수 없습니다. 기기가 켜져 있고 통신 범위 안에 있는지, TOPPING 앱이 닫혀 있는지 확인해 주세요.",
+            "already_configured": "이 기기는 이미 구성되었습니다.",
+            "incompatible_device": "이 기기는 DX5 II가 아닙니다.",
+            "no_connectable_path": "통신 범위 안에 이 기기에 연결할 수 있는 블루투스 프록시 또는 어댑터가 없습니다."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "설정",
+                "description": "음량 제한은 Home Assistant에서 변경할 때만 적용됩니다.",
+                "data": {
+                    "monitoring_enabled": "모니터링 활성화",
+                    "connection_mode": "연결 모드",
+                    "polling_mode": "폴링 간격",
+                    "control_enabled": "기기 제어",
+                    "loud_changes": "더 큰 음량 레벨을 불러올 수 있는 변경 허용",
+                    "max_volume_hpa_se": "HPA SE 최대 음량(dB)",
+                    "max_volume_hpa_bal": "HPA BAL 최대 음량(dB)",
+                    "max_volume_lo_se": "LO SE 최대 음량(dB)",
+                    "max_volume_lo_bal": "LO BAL 최대 음량(dB)",
+                    "max_volume_hpa_se_high": "HPA SE 최대 음량, 높은 게인(dB)",
+                    "max_volume_hpa_bal_high": "HPA BAL 최대 음량, 높은 게인(dB)"
+                },
+                "data_description": {
+                    "loud_changes": "장면, 음량 메모리, 라인 출력 모드, 그리고 음량 메모리를 사용할 때의 입력 또는 출력 변경은 현재보다 훨씬 큰 음량 레벨을 불러올 수 있습니다(예: -90 dB 대신 -12.5 dB). 음량 제한 내에서 허용하면 변경하는 동안 기기가 음소거되며, 새 레벨이 설정한 최대 음량보다 크면 음소거 상태로 유지됩니다. 보호 없이 허용하면 새 레벨의 소리가 바로 납니다."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "-99~0 dB 사이의 값을 0.5 단위로 입력해 주세요."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "매번 새로 연결",
+                "persistent": "지속 연결"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15초",
+                "30_seconds": "30초",
+                "60_seconds": "60초"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "음소거 중에만",
+                "limits": "언제든지, 음량 제한 내에서",
+                "any": "언제든지, 보호 없이"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "활성화된 선택 항목 설정",
+            "description": "DX5 II에서 선택할 수 있는 입력, 출력, PCM 필터, PEQ 슬롯 또는 크로스피드 프리셋을 설정합니다. 활성화된 선택 항목을 나타내는 센서 중 하나를 대상으로 지정해 주세요. 기기 제어가 필요하며, 사용 중인 선택 항목은 활성화된 상태로 두어야 합니다.",
+            "fields": {
+                "choices": {
+                    "name": "선택 항목",
+                    "description": "활성화할 모든 선택 항목입니다. 대상 센서의 다른 선택 항목은 모두 비활성화됩니다. 해당 센서의 choices 속성에 있는 선택 항목만 사용해 주세요."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "음소거 제어"},
+            "power_control": {"name": "전원 제어"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "리모컨"},
+            "input_options_control": {"name": "활성화된 입력 {choice}"},
+            "output_options_control": {"name": "활성화된 출력 {choice}"},
+            "pcm_options_control": {"name": "PCM 필터 선택 범위 {choice}"},
+            "peq_options_control": {"name": "PEQ 선택 범위 {choice}"},
+            "crossfeed_options_control": {"name": "크로스피드 선택 범위 {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "음량 제어"},
+            "balance_control": {"name": "밸런스"}
+        },
+        "select": {
+            "input_control": {"name": "입력 제어"},
+            "output_control": {"name": "출력 제어"},
+            "brightness_type_control": {
+                "name": "디스플레이 밝기",
+                "state": {
+                    "low": "낮음",
+                    "medium": "중간",
+                    "high": "높음"
+                }
+            },
+            "filter_control": {
+                "name": "PCM 필터",
+                "state": {
+                    "f_1": "F-1: 최소 위상(기본값)",
+                    "f_2": "F-2: 선형 위상, 빠른 롤오프, 아포다이징",
+                    "f_3": "F-3: 선형 위상, 빠른 롤오프",
+                    "f_4": "F-4: 선형 위상, 빠른 롤오프, 낮은 리플",
+                    "f_5": "F-5: 선형 위상, 느린 롤오프",
+                    "f_6": "F-6: 최소 위상, 빠른 롤오프",
+                    "f_7": "F-7: 최소 위상, 느린 롤오프",
+                    "f_8": "F-8: 최소 위상, 느린 롤오프, 낮은 분산"
+                }
+            },
+            "display_mode_control": {
+                "name": "디스플레이 모드",
+                "state": {
+                    "normal": "일반",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "디스플레이 테마",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "주황색",
+                    "peru": "Peru",
+                    "pea_green": "완두콩색",
+                    "dark_khaki": "어두운 카키색",
+                    "rosy_brown": "장밋빛 갈색",
+                    "blue": "파란색",
+                    "purple_magic": "보라색 마법",
+                    "white": "흰색"
+                }
+            },
+            "polarity_control": {
+                "name": "극성",
+                "state": {
+                    "normal": "정상",
+                    "inverted": "반전"
+                }
+            },
+            "vu_meter_level_control": {"name": "VU 미터 기준 레벨"},
+            "vu_display_mode_control": {
+                "name": "VU 미터 표시",
+                "state": {
+                    "all_on": "모두 켜짐",
+                    "normal_page": "일반 페이지",
+                    "fft_page": "FFT 페이지",
+                    "all_off": "모두 꺼짐"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "화면 디밍 대기 시간",
+                "state": {
+                    "never": "안 함",
+                    "10_seconds": "10초",
+                    "30_seconds": "30초",
+                    "60_seconds": "60초"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "화면 디밍 방식",
+                "state": {
+                    "show_input_only": "입력만 표시",
+                    "completely_off": "완전히 꺼짐"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "헤드폰 게인",
+                "state": {
+                    "low": "낮음",
+                    "high": "높음"
+                }
+            },
+            "step_control": {"name": "음량 조절 단위 제어"},
+            "peq_index_control": {"name": "PEQ 슬롯"},
+            "crossfeed_type_control": {
+                "name": "크로스피드",
+                "state": {
+                    "off": "꺼짐",
+                    "c_presets": "C 프리셋",
+                    "s_presets": "S 프리셋"
+                }
+            },
+            "convolution_control": {
+                "name": "크로스피드 C 프리셋",
+                "state": {
+                    "c1": "C1: 작은 방",
+                    "c2": "C2: 스튜디오"
+                }
+            },
+            "simple_control": {
+                "name": "크로스피드 S 프리셋",
+                "state": {
+                    "s1": "S1: 개선형",
+                    "s2": "S2: bs2b-기본값",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "블루투스 오디오",
+                "state": {
+                    "off": "꺼짐",
+                    "on": "켜짐",
+                    "bluetooth_input_only": "블루투스 입력에서만"
+                }
+            },
+            "usb_mode_control": {"name": "USB 모드"},
+            "power_trigger_control": {
+                "name": "전원 트리거",
+                "state": {
+                    "signal": "신호",
+                    "12v": "12V",
+                    "off": "꺼짐"
+                }
+            },
+            "trigger_out_control": {
+                "name": "트리거 출력",
+                "state": {
+                    "follow_power": "전원에 연동",
+                    "follow_line_out": "라인 출력에 연동"
+                }
+            },
+            "language_control": {
+                "name": "디스플레이 언어",
+                "state": {
+                    "english": "영어",
+                    "simplified_chinese": "중국어 간체",
+                    "japanese": "일본어",
+                    "traditional_chinese": "중국어 번체"
+                }
+            },
+            "input_option_control": {
+                "name": "입력 전환",
+                "state": {
+                    "auto_detect": "자동 감지",
+                    "manual_selection": "수동 선택"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF 입력"},
+            "remote_mute_control": {
+                "name": "리모컨 음소거",
+                "state": {
+                    "device_mute": "기기 전체",
+                    "input_based": "입력별"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "노브 누르기 기능",
+                "state": {
+                    "input_select": "입력 선택",
+                    "output_select": "출력 선택",
+                    "home": "홈",
+                    "brightness": "밝기",
+                    "dim_screen": "화면 디밍",
+                    "mute": "음소거",
+                    "peq": "PEQ",
+                    "power_trigger": "전원 트리거",
+                    "pcm_filter": "PCM 필터",
+                    "gain": "게인",
+                    "crossfeed": "크로스피드",
+                    "play_pause": "재생/일시 정지",
+                    "previous_track": "이전 곡"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "노브 두 번 누르기 기능",
+                "state": {
+                    "input_select": "입력 선택",
+                    "output_select": "출력 선택",
+                    "home": "홈",
+                    "brightness": "밝기",
+                    "dim_screen": "화면 디밍",
+                    "mute": "음소거",
+                    "peq": "PEQ",
+                    "power_trigger": "전원 트리거",
+                    "pcm_filter": "PCM 필터",
+                    "gain": "게인",
+                    "crossfeed": "크로스피드",
+                    "play_pause": "재생/일시 정지",
+                    "previous_track": "이전 곡"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "리모컨 버튼 A 기능",
+                "state": {
+                    "input_select": "입력 선택",
+                    "output_select": "출력 선택",
+                    "home": "홈",
+                    "brightness": "밝기",
+                    "dim_screen": "화면 디밍",
+                    "mute": "음소거",
+                    "peq": "PEQ",
+                    "power_trigger": "전원 트리거",
+                    "pcm_filter": "PCM 필터",
+                    "gain": "게인",
+                    "crossfeed": "크로스피드",
+                    "play_pause": "재생/일시 정지",
+                    "previous_track": "이전 곡"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "리모컨 버튼 B 기능",
+                "state": {
+                    "input_select": "입력 선택",
+                    "output_select": "출력 선택",
+                    "home": "홈",
+                    "brightness": "밝기",
+                    "dim_screen": "화면 디밍",
+                    "mute": "음소거",
+                    "peq": "PEQ",
+                    "power_trigger": "전원 트리거",
+                    "pcm_filter": "PCM 필터",
+                    "gain": "게인",
+                    "crossfeed": "크로스피드",
+                    "play_pause": "재생/일시 정지",
+                    "previous_track": "이전 곡"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "음량 메모리 제어",
+                "state": {
+                    "follow_input": "입력에 연동",
+                    "follow_output": "출력에 연동",
+                    "disabled": "비활성화됨"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ 메모리",
+                "state": {
+                    "follow_input": "입력에 연동",
+                    "follow_output": "출력에 연동",
+                    "disabled": "비활성화됨"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "크로스피드 메모리",
+                "state": {
+                    "follow_input": "입력에 연동",
+                    "follow_output": "출력에 연동",
+                    "disabled": "비활성화됨"
+                }
+            },
+            "mode_control": {
+                "name": "라인 출력 모드",
+                "state": {
+                    "preamp": "프리앰프",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "상태 가져오기"},
+            "reconnect": {"name": "다시 연결"},
+            "scene_c1": {"name": "장면 C1 불러오기"},
+            "scene_c2": {"name": "장면 C2 불러오기"},
+            "button_a": {"name": "리모컨 버튼 A 누르기"},
+            "button_b": {"name": "리모컨 버튼 B 누르기"}
+        },
+        "binary_sensor": {
+            "power": {"name": "전원"},
+            "mute": {"name": "음소거"}
+        },
+        "sensor": {
+            "volume": {"name": "음량"},
+            "headphone_gain": {
+                "name": "헤드폰 게인",
+                "state": {
+                    "low": "낮음",
+                    "high": "높음"
+                }
+            },
+            "volume_raw": {"name": "음량(원시 값)"},
+            "input": {"name": "입력"},
+            "input_code_raw": {"name": "입력 코드(원시 값)"},
+            "output": {"name": "출력"},
+            "output_code_raw": {"name": "출력 코드(원시 값)"},
+            "headphone_gain_code_raw": {"name": "헤드폰 게인 코드(원시 값)"},
+            "volume_step": {"name": "음량 조절 단위"},
+            "volume_memory": {
+                "name": "음량 메모리",
+                "state": {
+                    "follow_input": "입력에 연동",
+                    "follow_output": "출력에 연동",
+                    "disabled": "비활성화됨"
+                }
+            },
+            "output_mode": {
+                "name": "출력 모드",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "활성화된 입력",
+                "state": {
+                    "none": "없음"
+                }
+            },
+            "enabled_outputs": {
+                "name": "활성화된 출력",
+                "state": {
+                    "none": "없음"
+                }
+            },
+            "enabled_filters": {
+                "name": "활성화된 PCM 필터",
+                "state": {
+                    "none": "없음"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "활성화된 PEQ 슬롯",
+                "state": {
+                    "none": "없음"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "활성화된 크로스피드 프리셋",
+                "state": {
+                    "none": "없음"
+                }
+            },
+            "sampling_rate": {"name": "샘플링 레이트"},
+            "peq_boost": {"name": "PEQ 최대 부스트"},
+            "control_state": {
+                "name": "제어 상태",
+                "state": {
+                    "available": "사용 가능",
+                    "disabled": "옵션에서 꺼짐",
+                    "no_connection": "연결 없음",
+                    "confirming": "확인을 기다리는 중",
+                    "standby": "대기 중",
+                    "unsupported_firmware": "테스트되지 않은 펌웨어",
+                    "unsupported_setting": "지원되지 않는 설정"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX 활성화",
+                "state": {
+                    "off": "꺼짐",
+                    "on": "켜짐"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "블루투스 오디오 활성화",
+                "state": {
+                    "off": "꺼짐",
+                    "on": "켜짐",
+                    "bluetooth_input_only": "블루투스 입력에서만"
+                }
+            },
+            "balance_raw": {"name": "밸런스(원시 값)"},
+            "brightness_type_raw": {
+                "name": "밝기 유형",
+                "state": {
+                    "low": "낮음",
+                    "medium": "중간",
+                    "high": "높음"
+                }
+            },
+            "bt_version_raw": {"name": "BT 버전(원시 값)"},
+            "convolution_raw": {
+                "name": "컨볼루션",
+                "state": {
+                    "c1": "C1: 작은 방",
+                    "c2": "C2: 스튜디오"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "크로스피드 메모리 모드",
+                "state": {
+                    "follow_input": "입력에 연동",
+                    "follow_output": "출력에 연동",
+                    "disabled": "비활성화됨"
+                }
+            },
+            "crossfeed_options_raw": {"name": "크로스피드 옵션(원시 값)"},
+            "crossfeed_type_raw": {
+                "name": "크로스피드 유형",
+                "state": {
+                    "off": "꺼짐",
+                    "c_presets": "C 프리셋",
+                    "s_presets": "S 프리셋"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "DC 감지 감도(원시 값)"},
+            "dim_screen_timeout_raw": {
+                "name": "화면 디밍 시간 제한",
+                "state": {
+                    "never": "안 함",
+                    "10_seconds": "10초",
+                    "30_seconds": "30초",
+                    "60_seconds": "60초"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "화면 디밍 유형",
+                "state": {
+                    "show_input_only": "입력만 표시",
+                    "completely_off": "완전히 꺼짐"
+                }
+            },
+            "display_mode_raw": {
+                "name": "디스플레이 모드",
+                "state": {
+                    "normal": "일반",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "필터",
+                "state": {
+                    "f_1": "F-1: 최소 위상(기본값)",
+                    "f_2": "F-2: 선형 위상, 빠른 롤오프, 아포다이징",
+                    "f_3": "F-3: 선형 위상, 빠른 롤오프",
+                    "f_4": "F-4: 선형 위상, 빠른 롤오프, 낮은 리플",
+                    "f_5": "F-5: 선형 위상, 느린 롤오프",
+                    "f_6": "F-6: 최소 위상, 빠른 롤오프",
+                    "f_7": "F-7: 최소 위상, 느린 롤오프",
+                    "f_8": "F-8: 최소 위상, 느린 롤오프, 낮은 분산"
+                }
+            },
+            "input_option_raw": {
+                "name": "입력 옵션",
+                "state": {
+                    "auto_detect": "자동 감지",
+                    "manual_selection": "수동 선택"
+                }
+            },
+            "input_options_raw": {"name": "입력 옵션(원시 값)"},
+            "language_raw": {
+                "name": "언어",
+                "state": {
+                    "english": "영어",
+                    "simplified_chinese": "중국어 간체",
+                    "japanese": "일본어",
+                    "traditional_chinese": "중국어 번체"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU 버전(원시 값)"},
+            "mode_raw": {"name": "모드(원시 값)"},
+            "multifunction_double_key_raw": {
+                "name": "다기능 키 두 번 누르기",
+                "state": {
+                    "input_select": "입력 선택",
+                    "output_select": "출력 선택",
+                    "home": "홈",
+                    "brightness": "밝기",
+                    "dim_screen": "화면 디밍",
+                    "mute": "음소거",
+                    "peq": "PEQ",
+                    "power_trigger": "전원 트리거",
+                    "pcm_filter": "PCM 필터",
+                    "gain": "게인",
+                    "crossfeed": "크로스피드",
+                    "play_pause": "재생/일시 정지",
+                    "previous_track": "이전 곡"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "다기능 키",
+                "state": {
+                    "input_select": "입력 선택",
+                    "output_select": "출력 선택",
+                    "home": "홈",
+                    "brightness": "밝기",
+                    "dim_screen": "화면 디밍",
+                    "mute": "음소거",
+                    "peq": "PEQ",
+                    "power_trigger": "전원 트리거",
+                    "pcm_filter": "PCM 필터",
+                    "gain": "게인",
+                    "crossfeed": "크로스피드",
+                    "play_pause": "재생/일시 정지",
+                    "previous_track": "이전 곡"
+                }
+            },
+            "output_options_raw": {"name": "출력 옵션(원시 값)"},
+            "pcm_options_raw": {"name": "PCM 옵션(원시 값)"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ 메모리 모드",
+                "state": {
+                    "follow_input": "입력에 연동",
+                    "follow_output": "출력에 연동",
+                    "disabled": "비활성화됨"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ 옵션(원시 값)"},
+            "polarity_raw": {
+                "name": "극성",
+                "state": {
+                    "normal": "정상",
+                    "inverted": "반전"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "전원 트리거",
+                "state": {
+                    "signal": "신호",
+                    "12v": "12V",
+                    "off": "꺼짐"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "리모컨 A 키 기능",
+                "state": {
+                    "input_select": "입력 선택",
+                    "output_select": "출력 선택",
+                    "home": "홈",
+                    "brightness": "밝기",
+                    "dim_screen": "화면 디밍",
+                    "mute": "음소거",
+                    "peq": "PEQ",
+                    "power_trigger": "전원 트리거",
+                    "pcm_filter": "PCM 필터",
+                    "gain": "게인",
+                    "crossfeed": "크로스피드",
+                    "play_pause": "재생/일시 정지",
+                    "previous_track": "이전 곡"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "리모컨 B 키 기능",
+                "state": {
+                    "input_select": "입력 선택",
+                    "output_select": "출력 선택",
+                    "home": "홈",
+                    "brightness": "밝기",
+                    "dim_screen": "화면 디밍",
+                    "mute": "음소거",
+                    "peq": "PEQ",
+                    "power_trigger": "전원 트리거",
+                    "pcm_filter": "PCM 필터",
+                    "gain": "게인",
+                    "crossfeed": "크로스피드",
+                    "play_pause": "재생/일시 정지",
+                    "previous_track": "이전 곡"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "리모컨 활성화",
+                "state": {
+                    "off": "꺼짐",
+                    "on": "켜짐"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "리모컨 음소거",
+                "state": {
+                    "device_mute": "기기 전체",
+                    "input_based": "입력별"
+                }
+            },
+            "sampling_raw": {"name": "샘플링(원시 값)"},
+            "simple_raw": {
+                "name": "심플",
+                "state": {
+                    "s1": "S1: 개선형",
+                    "s2": "S2: bs2b-기본값",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF 선택"},
+            "step_raw": {"name": "조절 단위(원시 값)"},
+            "theme_raw": {
+                "name": "테마",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "주황색",
+                    "peru": "Peru",
+                    "pea_green": "완두콩색",
+                    "dark_khaki": "어두운 카키색",
+                    "rosy_brown": "장밋빛 갈색",
+                    "blue": "파란색",
+                    "purple_magic": "보라색 마법",
+                    "white": "흰색"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "트리거 아웃",
+                "state": {
+                    "follow_power": "전원에 연동",
+                    "follow_line_out": "라인 출력에 연동"
+                }
+            },
+            "usb_mode_raw": {"name": "USB 모드"},
+            "volume_memory_mode_raw": {"name": "음량 메모리 모드(원시 값)"},
+            "vu_display_mode_raw": {
+                "name": "VU 표시 모드",
+                "state": {
+                    "all_on": "모두 켜짐",
+                    "normal_page": "일반 페이지",
+                    "fft_page": "FFT 페이지",
+                    "all_off": "모두 꺼짐"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VU 미터 레벨"},
+            "xmos_version_raw": {"name": "XMOS 버전(원시 값)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "다른 제어가 진행 중입니다({code})"},
+        "active_request": {"message": "다른 상태 요청이 진행 중입니다({code})"},
+        "active_route_disabled": {"message": "현재 입출력 경로가 비활성화되어 있습니다: {field}"},
+        "active_transaction": {"message": "다른 트랜잭션이 진행 중입니다({code})"},
+        "also_cleanup_failed": {"message": "{error}; 연결을 정리하지 못했습니다(resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "제어 특성(characteristic)이 없거나 명확하지 않습니다({code})"},
+        "authorisation_ended": {"message": "제어 권한이 종료되었습니다({code})"},
+        "balance_step": {"message": "-9.5~9.5 사이의 값을 0.5 dB 단위로 사용해 주세요"},
+        "button_changed": {"message": "이 버튼의 기능이 변경되었습니다"},
+        "c_presets_inactive": {"message": "C 프리셋이 사용되고 있지 않습니다"},
+        "characteristic_properties": {"message": "지원되지 않는 특성(characteristic) 속성입니다({code})"},
+        "choice_in_use": {"message": "사용 중인 선택 항목은 비활성화할 수 없습니다. 먼저 다른 항목으로 변경해 주세요"},
+        "choice_in_use_unknown": {"message": "사용 중인 선택 항목을 알 수 없어 어떤 항목도 비활성화할 수 없습니다"},
+        "cleanup_failed": {"message": "연결을 정리하지 못했습니다({code})"},
+        "configure_both_limits": {"message": "두 출력의 음량 제한을 모두 설정해 주세요"},
+        "configure_high_gain_limit": {"message": "사용 중인 출력의 높은 게인 음량 제한을 설정해 주세요"},
+        "configure_limit": {"message": "사용 중인 출력의 음량 제한을 설정해 주세요"},
+        "configure_output_limit": {"message": "{output}의 음량 제한을 설정해 주세요"},
+        "control_busy": {"message": "기기 제어를 사용할 수 없거나 다른 작업을 처리 중입니다"},
+        "control_cancelled": {"message": "제어 요청이 취소되었습니다"},
+        "control_expired": {"message": "기기 제어 요청이 만료되었습니다"},
+        "control_in_progress": {"message": "다른 기기 제어 요청이 진행 중입니다"},
+        "control_unavailable": {"message": "기기 제어를 사용할 수 없습니다"},
+        "dac_action": {"message": "음량이 고정된 DAC 모드에서 이 동작은 검증되지 않았습니다"},
+        "dac_configuration": {"message": "음량이 고정된 DAC 모드의 제어에서 지원되지 않는 구성입니다"},
+        "dac_input_change": {"message": "DAC 모드에서 이 입력 변경은 검증되지 않았습니다"},
+        "dac_limits": {"message": "DAC 모드를 사용하려면 라인 출력의 음량 제한이 0 dB이고 밸런스가 중앙에 있어야 합니다"},
+        "dac_output": {"message": "음량이 고정된 DAC 모드에서 지원되지 않는 출력입니다"},
+        "dac_output_change": {"message": "DAC 모드에서 이 출력 변경은 검증되지 않았습니다"},
+        "dac_requirements": {"message": "DAC 모드를 사용하려면 USB 또는 OPT 입력, 밸런스드 라인 출력, 낮은 게인, 0.5 dB 음량 조절 단위가 필요하며 음량 메모리가 비활성화되어 있어야 합니다"},
+        "dac_setting": {"message": "음량이 고정된 DAC 모드에서 이 설정의 변경은 검증되지 않았습니다"},
+        "dac_volume": {"message": "음량이 고정된 DAC 출력에서는 음량을 제어할 수 없습니다"},
+        "device_changed": {"message": "요청 이후 기기의 상태가 변경되었습니다"},
+        "device_disconnected": {"message": "기기 연결이 끊어졌습니다({code})"},
+        "device_unavailable": {"message": "기기를 사용할 수 없습니다({code})"},
+        "dropped": {"message": "이전 변경이 실패하여 전송되지 않았습니다"},
+        "enabled_choices_unknown": {"message": "활성화된 선택 항목을 알 수 없습니다"},
+        "entry_stopping": {"message": "기기 항목을 중지하는 중입니다"},
+        "expired_before_sending": {"message": "연결에 시간이 너무 오래 걸려 요청이 전송되기 전에 만료되었습니다. 아무것도 변경되지 않았습니다"},
+        "high_gain_routing": {"message": "음량 메모리를 사용할 때 높은 게인에서의 입출력 전환은 검증되지 않았습니다"},
+        "inconsistent_identity": {"message": "구성된 기기의 식별 정보가 일치하지 않습니다"},
+        "input_after_dac": {"message": "DAC 모드 이후 입력이 자동으로 변경되면 더 큰 음량이 복원될 수 있습니다"},
+        "input_volume_memory": {"message": "기기가 입력을 자동으로 전환하는 동안 음량 메모리가 입력에 연동되므로 더 큰 음량이 복원될 수 있습니다"},
+        "invalid_response": {"message": "기기의 응답이 잘못되었습니다({code})"},
+        "invalid_volume": {"message": "음량이 잘못되었습니다"},
+        "keeps_mute": {"message": "음소거가 요청되었습니다"},
+        "last_choice": {"message": "{entity_id}의 선택 항목 중 하나 이상은 활성화된 상태여야 합니다"},
+        "limit_exceeded": {"message": "요청한 음량이 설정된 최대 음량을 초과합니다"},
+        "loud_change": {"message": "이 변경으로 더 큰 음량 레벨을 불러올 수 있습니다. 먼저 기기를 음소거하거나, 통합 구성 요소 옵션에서 소리가 커질 수 있는 변경을 언제 허용할지 바꿔 주세요"},
+        "maybe_still_muted": {"message": "기기가 아직 음소거되어 있을 수 있습니다: {error}"},
+        "missing_address": {"message": "구성된 기기 주소가 없습니다"},
+        "missing_service": {"message": "제어 서비스가 없습니다({code})"},
+        "monitoring_failed": {"message": "지속 연결 모니터링에 실패했습니다({code})"},
+        "mute_blocks_volume": {"message": "음소거가 요청되어 음량을 변경할 수 없습니다"},
+        "mute_or_standby_requested": {"message": "음소거 또는 대기 모드가 요청되었습니다({code})"},
+        "mute_requested": {"message": "음소거가 요청되어 이 변경은 전송되지 않았습니다"},
+        "muted_routing": {"message": "이 구성에서 음소거 중 입출력 전환은 검증되지 않았습니다"},
+        "muted_wake": {"message": "이 구성에서 음소거 상태로 기기를 켜는 것은 검증되지 않았습니다"},
+        "no_choices": {"message": "{entity_id}에는 활성화할 선택 항목이 없습니다. 활성화된 입력, 출력, PCM 필터, PEQ 슬롯 또는 크로스피드 프리셋 센서 중 하나를 선택해 주세요"},
+        "no_session": {"message": "준비된 세션이 없습니다({code})"},
+        "operation_cancelled": {"message": "블루투스 작업이 취소되었습니다({code})"},
+        "previous_cleanup_failed": {"message": "이전 연결을 정리하지 못했습니다({code})"},
+        "reconciliation_pending": {"message": "상태 대조가 아직 완료되지 않았습니다({code})"},
+        "response_timeout": {"message": "기기 응답 시간이 초과되었습니다({code})"},
+        "retrieval_active": {"message": "상태를 아직 가져오는 중입니다({code})"},
+        "route_disabled": {"message": "요청한 입출력 경로가 비활성화되어 있습니다"},
+        "route_volume_memory": {"message": "전환할 입출력의 음량 또는 게인이 메모리에서 복원될 수 있습니다"},
+        "s_presets_inactive": {"message": "S 프리셋이 사용되고 있지 않습니다"},
+        "safety_status_expired": {"message": "제어 안전 확인용 상태가 만료되었습니다({code})"},
+        "session_changed": {"message": "세션이 변경되었습니다({code})"},
+        "session_ended": {"message": "블루투스 세션이 종료되었습니다({code})"},
+        "session_lost": {"message": "초기 세션이 끊어졌습니다({code})"},
+        "setting_under_mute": {"message": "음소거 중 이 설정의 변경은 검증되지 않았습니다"},
+        "standby_requested": {"message": "대기 모드가 요청되어 전송되지 않았습니다"},
+        "status_deadline": {"message": "초기 상태를 가져오는 제한 시간이 초과되었습니다({code})"},
+        "status_retrieval_active": {"message": "상태를 아직 가져오는 중입니다"},
+        "stays_muted": {"message": "기기가 음소거 상태로 유지됩니다: {error}"},
+        "too_many_waiting": {"message": "대기 중인 변경이 너무 많습니다"},
+        "transaction_failed": {"message": "블루투스 트랜잭션에 실패했습니다({code})"},
+        "transition_not_confirmed": {"message": "전원 전환이 확인되지 않았습니다({code})"},
+        "unexpected_model": {"message": "예상하지 못한 기기 모델입니다({code})"},
+        "unexpected_setting": {"message": "예상하지 못한 제어 설정입니다: {field}(예상 값: {expected}, 보고된 값: {reported})"},
+        "unknown_button_function": {"message": "이 버튼의 기능을 알 수 없습니다"},
+        "unknown_choice": {"message": "{entity_id}에 다음 선택 항목이 없습니다: {unknown}. 사용 가능한 항목: {choices}"},
+        "unknown_level": {"message": "변경 후의 음량 레벨을 알 수 없습니다"},
+        "unknown_option": {"message": "{entity_id}에 다음 옵션이 없습니다: {option}"},
+        "unknown_routes": {"message": "활성화된 입출력 선택 항목을 알 수 없습니다"},
+        "unknown_setting": {"message": "현재 설정을 알 수 없습니다"},
+        "unknown_volume": {"message": "음량 또는 음량 조절 단위를 알 수 없습니다"},
+        "unknown_volume_step": {"message": "음량 조절 단위를 알 수 없습니다"},
+        "unsupported_request": {"message": "지원되지 않는 명령 또는 값입니다"},
+        "unsupported_setting": {"message": "지원되지 않는 제어 설정입니다: {field}"},
+        "verification_failed": {"message": "제어 결과를 검증하지 못했습니다({code})"},
+        "volume_between_steps": {"message": "현재 음량이 1 dB 단위 값 사이에 있습니다. 먼저 음량을 조절해 주세요"},
+        "volume_expired": {"message": "음량 요청이 만료되었습니다"},
+        "volume_invalidated": {"message": "음량 요청이 무효화되었습니다"},
+        "volume_not_numeric": {"message": "음량은 숫자여야 합니다"},
+        "volume_outside_step": {"message": "음량이 1 dB 단위의 범위를 벗어났습니다"},
+        "volume_range": {"message": "-99~0 사이의 값을 0.5 dB 단위로 사용해 주세요"},
+        "volume_step_mismatch": {"message": "지정한 값이 기기의 음량 조절 단위와 맞지 않습니다"},
+        "volume_under_mute": {"message": "음소거 중에 음량을 조절하면 기기의 음소거가 해제될 수 있습니다"},
+        "volume_unmeasured": {"message": "음량이 측정된 범위를 벗어났습니다"},
+        "write_capacity": {"message": "쓰기 용량이 부족합니다({code})"},
+        "wrong_device": {"message": "연결된 기기가 선택한 기기와 일치하지 않습니다({code})"}
+    }
+}

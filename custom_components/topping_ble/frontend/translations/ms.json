@@ -1,0 +1,105 @@
+{
+    "unknown": "Tidak diketahui",
+    "unconfirmed": "Menunggu pengesahan",
+    "power": "Kuasa",
+    "powerOff": "Siap sedia",
+    "volume": "Kelantangan",
+    "volumeUp": "Naikkan kelantangan",
+    "volumeDown": "Turunkan kelantangan",
+    "mute": "Senyapkan",
+    "muted": "Disenyapkan",
+    "muteUnknown": "Senyap: Tidak diketahui",
+    "input": "Input",
+    "output": "Output",
+    "card": {
+        "name": "TOPPING BLE",
+        "description": "Mengawal TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING BLE padat",
+        "description": "Kuasa, kelantangan, input dan output dalam ruang yang kecil."
+    },
+    "mediumCard": {
+        "name": "TOPPING BLE sederhana",
+        "description": "Menambah PEQ dengan lengkungnya, gain tinggi dan crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING BLE diperluas",
+        "description": "Panel kawalan penuh dengan dail kelantangan serta tetapan bunyi dan skrin."
+    },
+    "dialCard": {
+        "name": "TOPPING BLE dail",
+        "description": "Dail kelantangan yang besar dengan butang kuasa dan senyap."
+    },
+    "remoteCard": {
+        "name": "TOPPING BLE kawalan jauh",
+        "description": "Berfungsi seperti alat kawalan jauh, dengan butang A, B, C1 dan C2."
+    },
+    "offline": "Tidak disambungkan",
+    "unavailable": "Tidak tersedia",
+    "tuning": "Penalaan audio",
+    "sound": "Bunyi & DSP",
+    "peq": "PEQ",
+    "peqProfile": "Profil PEQ",
+    "preset": "Pratetap",
+    "on": "Hidup",
+    "off": "Mati",
+    "curve": "Lengkung PEQ yang dikira",
+    "curveOf": "Lengkung PEQ yang dikira, antara {lowest} dan {highest}",
+    "left": "Kiri",
+    "right": "Kanan",
+    "gain": "Gain",
+    "highGain": "Gain tinggi",
+    "crossfeed": "Crossfeed",
+    "filter": "Penapis PCM",
+    "display": "Skrin",
+    "theme": "Tema {name}",
+    "brightness": "Kecerahan skrin",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Nama slot PEQ",
+    "actions": {
+        "title": "Butang alat kawalan jauh",
+        "scene": "Babak",
+        "hint": "Babak mengambil masa kira-kira lima saat. Tekanan butang boleh ditolak kerana ia boleh memulihkan aras yang lebih kuat.",
+        "pressing": "Menunggu peranti menjalankan fungsi butang.",
+        "recalling": "Peranti sedang memulihkan babak. Ini mengambil masa lima saat atau lebih. Sehingga selesai, hanya fungsi senyap boleh digunakan.",
+        "dacMode": "Butang ini tidak boleh digunakan semasa mod line out ialah DAC.",
+        "unknownFunction": "Butang tidak boleh digunakan selagi fungsinya tidak diketahui."
+    },
+    "choices": "Pilihan pada peranti",
+    "choicesHint": "Hanya pilihan yang ditandakan ditawarkan pada kad ini serta oleh tombol dan alat kawalan jauh.",
+    "choiceInUse": "Pilihan ini sedang digunakan, jadi ia tidak boleh dimatikan",
+    "choiceGroups": {
+        "enabledInputs": "Input",
+        "enabledOutputs": "Output",
+        "enabledPeqSlots": "Slot PEQ",
+        "enabledFilters": "Penapis PCM",
+        "enabledCrossfeed": "Pratetap crossfeed"
+    },
+    "form": {
+        "device_id": "Peranti",
+        "name": "Nama"
+    },
+    "hint": {
+        "noDevice": "Pilih peranti TOPPING dalam tetapan kad ini.",
+        "notFound": "Peranti yang dipilih tidak ditemui, atau tiada entiti TOPPING BLE."
+    },
+    "notice": {
+        "disconnected": "Tiada sambungan ke Home Assistant. Nilai yang dipaparkan mungkin tidak terkini.",
+        "unreachable": "Pemantauan dimatikan, atau peranti tidak dapat dihubungi.",
+        "muted": "Kelantangan tidak boleh diubah semasa peranti disenyapkan.",
+        "fixedVolume": "Kelantangan adalah tetap kerana mod line out ialah DAC.",
+        "noLimit": "Sebelum anda menetapkan kelantangan maksimum dalam opsyen TOPPING BLE, kelantangan hanya boleh diturunkan.",
+        "unavailable": "Sesetengah kawalan tidak tersedia buat masa ini.",
+        "unknownState": "Peranti tidak boleh dikawal buat masa ini."
+    },
+    "controlState": {
+        "disabled": "Untuk mengawal peranti, hidupkan “Kawalan peranti” dalam opsyen TOPPING BLE.",
+        "no_connection": "Tiada sambungan ke peranti.",
+        "confirming": "Menunggu peranti mengesahkan perubahan.",
+        "standby": "Peranti dalam keadaan siap sedia. Hidupkannya untuk menggunakan kawalan lain.",
+        "unsupported_firmware": "Kawalan belum diuji dengan perisian tegar peranti ini, jadi ia kekal dimatikan.",
+        "unsupported_setting": "Kawalan tidak disokong dengan tetapan semasa peranti."
+    },
+    "unsupportedSetting": "Kawalan tidak disokong dengan tetapan semasa peranti: {detail}"
+}
