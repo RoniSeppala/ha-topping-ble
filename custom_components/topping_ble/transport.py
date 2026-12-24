@@ -862,6 +862,8 @@ class PersistentSession(_Transaction):
             self.peq.abandoned.add(self._session_id)
             if error.reason != "manual_reconnect":
                 self.peq.failed()
+                if self.peq.failures >= PEQ_ATTEMPTS:
+                    self.peq.forget_names()
             raise
         finally:
             handover.cancel()

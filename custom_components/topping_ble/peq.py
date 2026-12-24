@@ -2,10 +2,11 @@
 
 import asyncio
 import math
+import re
 import unicodedata
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 # Confirmed against the official app; see docs/control-protocol.md. Other filter
 # types exist in the protocol, but their meaning is unknown.
@@ -21,6 +22,8 @@ _FILTERS = 10
 # The slots after these have no name in the message.
 _NAMED_SLOTS = 7
 _MAX_NAME_LENGTH = 64
+# Invisible, but Persian and combined emoji need them between two characters.
+_JOINERS = "\u200c\u200d"
 
 
 @dataclass(frozen=True)
@@ -127,9 +130,14 @@ def _clean_name(value: object) -> str:
     # The categories C* are control, format (which includes text direction),
     # surrogate, private and unassigned characters. Line breaks become spaces.
     text = "".join(
-        char for char in value if char.isspace() or unicodedata.category(char)[0] != "C"
+        char
+        for char in value
+        if char.isspace() or char in _JOINERS or unicodedata.category(char)[0] != "C"
     )
-    return " ".join(text.split())[:_MAX_NAME_LENGTH].rstrip()
+    text = re.sub(f"([{_JOINERS}])[{_JOINERS}]+", r"\1", text)
+    words = (word.strip(_JOINERS) for word in text.split())
+    name = " ".join(word for word in words if word)
+    return name[:_MAX_NAME_LENGTH].rstrip(f" {_JOINERS}")
 
 
 def _names(names: object, slot: int, active: object) -> tuple[tuple[int, str], ...]:
@@ -253,6 +261,11 @@ class PeqTracker:
         """Count a query that was not answered, after which the slot is unknown."""
         self.failures += 1
         self.forget_slot()
+
+    def forget_names(self) -> None:
+        """Drop names that can be outdated, because the device is not asked again."""
+        if self.state is not None:
+            self.state = replace(self.state, names=())
 
     def report(self, field: str, value: int) -> None:
         """Store an event or an acknowledged change."""
