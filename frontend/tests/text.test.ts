@@ -226,6 +226,7 @@ describe("a card", () => {
         "topping-ble-compact-card",
         "topping-ble-medium-card",
         "topping-ble-expanded-card",
+        "topping-ble-remote-card",
     ])("%s follows the language while it is open", async (type) => {
         const card = await mount(type, "fi");
         expect(shown(card)).toContain("Tulo");

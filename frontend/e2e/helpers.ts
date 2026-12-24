@@ -35,9 +35,10 @@ const FILTER_OPTIONS = [
     "F-3: Linear Phase Fast Roll-Off",
     "F-4: Linear Phase Fast Roll-Off Low Ripple",
 ];
+const FUNCTIONS = ["Input Select", "Output Select", "Mute", "Previous Track"];
 const SLOTS = ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7"];
 
-/** The states that the compact, medium and expanded cards use as well. */
+/** The states that only some of the cards use. */
 export const SOUND: typeof AWAKE = {
     "sensor.sampling_rate": ["96"],
     "sensor.headphone_gain": ["Low"],
@@ -64,6 +65,12 @@ export const SOUND: typeof AWAKE = {
     ],
     "select.brightness_type_control": ["Medium", { options: ["Low", "Medium", "High"] }],
     "select.theme_control": ["Aurora", { options: ["Aurora", "Blue"] }],
+    "button.button_a": ["unknown"],
+    "button.button_b": ["unknown"],
+    "button.scene_c1": ["unknown"],
+    "button.scene_c2": ["unknown"],
+    "select.remote_a_key_function_control": ["Input Select", { options: FUNCTIONS }],
+    "select.remote_b_key_function_control": ["Previous Track", { options: FUNCTIONS }],
     "sensor.enabled_inputs": enabled(["USB", "OPT", "COAX"], ["USB", "OPT", "COAX", "BT"]),
     "sensor.enabled_outputs": enabled(
         ["HPA SE", "HPA BAL", "LO SE"],

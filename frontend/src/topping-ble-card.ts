@@ -1,8 +1,10 @@
 import { type TemplateResult, html } from "lit";
 
 import { ToppingBleCompactCard } from "./compact-card";
+import { ToppingBleDialCard } from "./dial-card";
 import { ToppingBleExpandedCard } from "./expanded-card";
 import { ToppingBleMediumCard } from "./medium-card";
+import { ToppingBleRemoteCard } from "./remote-card";
 import { text, useLanguage } from "./text";
 import { ThemedCard } from "./themed-card";
 import type { GridOptions } from "./types";
@@ -41,6 +43,8 @@ for (const [type, element, texts] of [
     ["topping-ble-compact-card", ToppingBleCompactCard, "compactCard"],
     ["topping-ble-medium-card", ToppingBleMediumCard, "mediumCard"],
     ["topping-ble-expanded-card", ToppingBleExpandedCard, "expandedCard"],
+    ["topping-ble-dial-card", ToppingBleDialCard, "dialCard"],
+    ["topping-ble-remote-card", ToppingBleRemoteCard, "remoteCard"],
 ] as const) {
     if (!customElements.get(type)) {
         customElements.define(type, element);

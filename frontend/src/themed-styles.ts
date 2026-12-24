@@ -248,7 +248,7 @@ export const themedStyles = css`
         --mdc-icon-size: 16px;
     }
 
-    .compact .pills button {
+    .line .pills button {
         flex: 1 0 auto;
     }
 
@@ -751,6 +751,63 @@ export const themedStyles = css`
         gap: 10px;
     }
 
+    /* Remote control */
+
+    .pad {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .pad .level {
+        font-size: 34px;
+        line-height: 40px;
+    }
+
+    .pad .steps {
+        gap: 14px;
+    }
+
+    .pad .round {
+        width: 56px;
+        height: 56px;
+        --mdc-icon-size: 26px;
+    }
+
+    .keys {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+        gap: 8px;
+    }
+
+    .key {
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: 0;
+        min-height: 56px;
+        padding: 8px 6px;
+        border-radius: 12px;
+        background: var(--surface);
+    }
+
+    .key-name {
+        font-size: 16px;
+        font-weight: 500;
+        line-height: 22px;
+    }
+
+    .key-label {
+        color: var(--text-secondary);
+        font-size: 12px;
+        line-height: 16px;
+        overflow-wrap: anywhere;
+    }
+
+    .actions .subtitle {
+        margin: 6px 0 0;
+    }
+
     /* Panels of the expanded card */
 
     .display > ha-icon {
@@ -923,6 +980,12 @@ export const themedStyles = css`
 
         .panels.three > :last-child:nth-child(odd) {
             grid-column: 1 / -1;
+        }
+    }
+
+    @container (max-width: 240px) {
+        .readout .level {
+            font-size: 26px;
         }
     }
 

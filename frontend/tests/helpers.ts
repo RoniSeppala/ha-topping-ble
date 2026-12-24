@@ -10,7 +10,7 @@ export const OTHER_DEVICE = "device-b";
 export type Changes = Record<string, { state?: unknown; attributes?: object } | null>;
 
 const AWAKE: Record<string, HassEntity> = {};
-/** What only the compact, medium and expanded cards use. */
+/** What only some of the cards use. */
 const SOUND: Record<string, HassEntity> = {};
 
 function add(key: string, state: string, attributes: Record<string, unknown> = {}): void {
@@ -84,6 +84,13 @@ addSound("select.brightness_type_control", "Medium", {
     pending: false,
 });
 addSound("select.theme_control", "Aurora", { options: ["Aurora", "Blue"], pending: false });
+for (const key of ["button_a", "button_b", "scene_c1", "scene_c2"]) {
+    // The state of a button is the time of its last press.
+    addSound(`button.${key}`, "unknown");
+}
+const FUNCTIONS = ["Input Select", "Mute", "Play/Pause"];
+addSound("select.remote_a_key_function_control", "Input Select", { options: FUNCTIONS });
+addSound("select.remote_b_key_function_control", "Play/Pause", { options: FUNCTIONS });
 addSound("sensor.enabled_inputs", "USB, OPT, COAX", {
     enabled: ["USB", "OPT", "COAX"],
     choices: ["USB", "OPT", "COAX", "BT"],
@@ -134,6 +141,14 @@ const NEW_VALUES: Record<string, Record<string, string>> = {
     "select.brightness_type_control": { Low: "low", Medium: "medium", High: "high" },
     "select.theme_control": { Aurora: "aurora", Blue: "blue" },
 };
+
+for (const key of ["select.remote_a_key_function_control", "select.remote_b_key_function_control"]) {
+    NEW_VALUES[key] = {
+        "Input Select": "input_select",
+        Mute: "mute",
+        "Play/Pause": "play_pause",
+    };
+}
 
 let newValues = false;
 

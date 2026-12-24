@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-/** The compact, medium and expanded cards. The rules of the volume that they share are in card.test.ts. */
+/** Every card except the first one. The rules of the volume that they share are in card.test.ts. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import "../src/topping-ble-card";
@@ -35,10 +35,13 @@ import {
 const COMPACT = "topping-ble-compact-card";
 const MEDIUM = "topping-ble-medium-card";
 const EXPANDED = "topping-ble-expanded-card";
+const DIAL = "topping-ble-dial-card";
+const REMOTE = "topping-ble-remote-card";
+/** The cards with buttons for the input and output, and a slider for the volume. */
 const TYPES = [COMPACT, MEDIUM, EXPANDED];
-const ALL = ["topping-ble-card", ...TYPES];
+const ALL = ["topping-ble-card", ...TYPES, DIAL, REMOTE];
 const VOLUME = "number.volume_control";
-const SOUND_CONTROLS = SOUND_KEYS.filter((key) => key.endsWith("_control"));
+const SOUND_CONTROLS = SOUND_KEYS.filter((key) => /^button\.|_control$/.test(key));
 
 function open(hass: FakeHass, type: string, config: Partial<CardConfig> = {}): Promise<BaseCard> {
     return mount(hass, { device_id: DEVICE, ...config }, type);
@@ -366,7 +369,7 @@ describe("the parts that every card shares", () => {
         expect(find(card, ".powerControl").getAttribute("aria-pressed")).toBe("true");
     });
 
-    it.each(ALL)("show the output in use, also if it is not enabled: %s", async (type) => {
+    it.each(ALL.filter((type) => type !== DIAL))("show the output in use, also if it is not enabled: %s", async (type) => {
         const card = await open(
             createFullHass({
                 "select.output_control": { state: "unknown" },
@@ -839,7 +842,7 @@ describe("PEQ curve", () => {
     });
 });
 
-describe("dial", () => {
+describe.each([EXPANDED, DIAL])("dial of %s", (type) => {
     const SIZE = 240;
 
     /** A point on the arc of the dial, which starts at the lower left. */
@@ -870,7 +873,7 @@ describe("dial", () => {
     }
 
     async function openDial(hass: FakeHass): Promise<BaseCard> {
-        const card = await open(hass, EXPANDED);
+        const card = await open(hass, type);
         vi.spyOn(find(card, ".dial svg"), "getBoundingClientRect").mockReturnValue(
             new DOMRect(0, 0, SIZE, SIZE),
         );
@@ -1164,11 +1167,122 @@ describe("texts of Home Assistant", () => {
     });
 });
 
+describe.each([REMOTE, EXPANDED])("the buttons A, B, C1 and C2 of %s", (type) => {
+    const KEYS = ["button.button_a", "button.button_b", "button.scene_c1", "button.scene_c2"];
+    const SELECTORS = [".buttonAControl", ".buttonBControl", ".sceneC1Control", ".sceneC2Control"];
+    const HINT =
+        "A scene takes about five seconds. A press can be refused, because it can recall a louder level.";
+    const names = (card: BaseCard) =>
+        SELECTORS.map((selector) => textOf(card, selector));
+
+    it("show what they do", async () => {
+        const card = await open(createFullHass(), type);
+        expect(names(card)).toEqual(["A Input Select", "B Play/Pause", "C1 Scene", "C2 Scene"]);
+        expect(textOf(card, "#actions-note")).toBe(HINT);
+        await update(card, { "select.remote_a_key_function_control": { state: "Mute" } });
+        expect(textOf(card, ".buttonAControl")).toBe("A Mute");
+    });
+
+    it.each(SELECTORS.map((selector, i) => [selector, KEYS[i] as string]))(
+        "%s sends one press, also if it was pressed before",
+        async (selector, key) => {
+            for (const state of ["unknown", "2026-12-24T08:00:00+00:00"]) {
+                const hass = createFullHass({ [key]: { state } });
+                const card = await open(hass, type);
+                find(card, selector).click();
+                await settle(card);
+                expect(hass.callService.mock.calls).toEqual([
+                    ["button", "press", {}, { entity_id: entityId(key) }],
+                ]);
+            }
+        },
+    );
+
+    it.each([
+        [".sceneC1Control", "The device is recalling the scene, which takes about five seconds. Until then, only mute works."],
+        [".buttonBControl", "Waiting for the device to run the function of the button."],
+    ])("wait until the press of %s has ended", async (selector, note) => {
+        const hass = createFullHass();
+        const held = holdCalls(hass);
+        const card = await open(hass, type);
+        find(card, selector).click();
+        await card.updateComplete;
+        expect(textOf(card, "#actions-note")).toBe(note);
+        expect(find(card, selector).getAttribute("aria-busy")).toBe("true");
+        for (const other of SELECTORS) {
+            expect(find(card, other).getAttribute("aria-disabled")).toBe(
+                other === selector ? "false" : "true",
+            );
+            find(card, other).click();
+        }
+        expect(hass.callService).toHaveBeenCalledTimes(1);
+        // Mute has to work at any time.
+        expect(find<HTMLButtonElement>(card, ".muteControl").disabled).toBe(false);
+        held[0]?.reject(new Error("refused"));
+        await settle(card);
+        expect(textOf(card, "#actions-note")).toBe(HINT);
+        find(card, ".sceneC2Control").click();
+        expect(hass.callService).toHaveBeenCalledTimes(2);
+    });
+
+    it("end a wait when the connection to Home Assistant is lost", async () => {
+        const hass = createFullHass();
+        const held = holdCalls(hass);
+        const card = await open(hass, type);
+        find(card, ".sceneC1Control").click();
+        card.hass = { ...hass, connected: false };
+        await card.updateComplete;
+        expect(find<HTMLButtonElement>(card, ".sceneC2Control").disabled).toBe(true);
+        find(card, ".sceneC2Control").dispatchEvent(new Event("click"));
+        held[0]?.reject(new Error("connection lost"));
+        await settle(card);
+        expect(hass.callService).toHaveBeenCalledTimes(1);
+        card.hass = { ...hass, states: { ...hass.states }, connected: true };
+        await card.updateComplete;
+        find(card, ".sceneC2Control").click();
+        expect(hass.callService).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+        ["DAC mode", unavailable(...KEYS), { "sensor.output_mode": { state: "DAC" } }, "These buttons cannot be used while the line out mode is DAC."],
+        [
+            "an unknown function",
+            unavailable("button.button_a"),
+            { "select.remote_a_key_function_control": { state: "unknown" } },
+            "A button cannot be used while its function is unknown.",
+        ],
+    ] as [string, Changes, Changes, string][])("say why with %s", async (_name, keys, changes, reason) => {
+        const hass = createFullHass({ ...keys, ...changes });
+        const card = await open(hass, type);
+        expect(textOf(card, "#actions-note")).toBe(reason);
+        for (const [i, key] of KEYS.entries()) {
+            const button = find<HTMLButtonElement>(card, SELECTORS[i] as string);
+            expect(button.disabled).toBe(key in keys);
+            if (button.disabled) {
+                button.dispatchEvent(new Event("click"));
+            }
+        }
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("leave the function out if its entity is disabled in Home Assistant", async () => {
+        const card = await open(
+            createFullHass({ "select.remote_a_key_function_control": null, "button.scene_c2": null }),
+            type,
+        );
+        expect(textOf(card, ".buttonAControl")).toBe("A");
+        expect(find<HTMLButtonElement>(card, ".buttonAControl").disabled).toBe(false);
+        expect(has(card, ".sceneC2Control")).toBe(false);
+    });
+});
+
 describe("size", () => {
     it.each([
         [COMPACT, 4, 6],
         [MEDIUM, 8, 9],
-        [EXPANDED, 14, 9],
+        [EXPANDED, 16, 9],
+        [DIAL, 7, 6],
+        [REMOTE, 8, 6],
     ])("of %s", (type, size, columns) => {
         const card = document.createElement(type) as BaseCard;
         expect(card.getCardSize()).toBe(size);

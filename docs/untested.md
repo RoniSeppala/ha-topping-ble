@@ -29,6 +29,7 @@ This is the one list of everything that is released, or about to be, without a r
 | --- | --- |
 | Update from v0.7.1 to v0.8.0 | Updates between earlier versions. Allowed by the maintainer on 23 December 2026 for the regular release v0.8.0 |
 | New installation of v0.7.0 or newer | Updates, and a new installation of v0.6.1 |
+| The buttons A, B, C1 and C2 on the cards, and the dial and remote cards | The cards in a disposable Home Assistant with real browsers, with invented values. The line above about device setup covers the buttons themselves |
 | The common design of the cards | The cards in a disposable Home Assistant with real browsers, with invented values |
 | Cards with a screen reader | The cards were used without one, and tested in real browsers |
 | Firmware other than V2.63, and other models | Nothing. Control stays off with other firmware |

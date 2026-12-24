@@ -20,6 +20,20 @@ export const THEMED_ROLES = [
     "enabledOutputs",
 ] as const satisfies readonly EntityRole[];
 
+/** The buttons A and B of the remote control, and the scenes of its buttons C1 and C2. */
+const ACTIONS = [
+    { role: "buttonAControl", name: "A", functionRole: "buttonAFunction" },
+    { role: "buttonBControl", name: "B", functionRole: "buttonBFunction" },
+    { role: "sceneC1Control", name: "C1" },
+    { role: "sceneC2Control", name: "C2" },
+] as const satisfies readonly { role: EntityRole; name: string; functionRole?: EntityRole }[];
+
+/** The entities of these buttons. */
+export const ACTION_ROLES: readonly EntityRole[] = ACTIONS.flatMap((action) =>
+    "functionRole" in action ? [action.role, action.functionRole] : [action.role],
+);
+
+type Action = (typeof ACTIONS)[number];
 type Route = "input" | "output";
 type EnabledRole = keyof typeof text.choiceGroups;
 
@@ -43,6 +57,8 @@ export abstract class ThemedCard extends BaseCard {
     private _crossfeedKind: CrossfeedKind = "cPresets";
     /** The crossfeed that a running change asks for. */
     private _wantedCrossfeed: string | undefined;
+    /** The button A, B, C1 or C2 whose press has not ended yet. */
+    private _running: Action | undefined;
 
     /** Whether the entity exists. One without a value stays visible, but dimmed. */
     protected _has(role: EntityRole): boolean {
@@ -270,6 +286,14 @@ export abstract class ThemedCard extends BaseCard {
             isPending(control),
             (name) => void this._selectOption(role, name),
         );
+    }
+
+    /** The same as a row of buttons with its title at the side. */
+    protected _renderRow(route: "input" | "output", label: string): TemplateResult {
+        return html`<div class="line ${route}">
+            <span class="label" aria-hidden="true">${label}</span>
+            ${this._renderChoices("pills", label, this._routes(route))}
+        </div>`;
     }
 
     /** The choices of a list as buttons, for lists with a few short options. */
@@ -530,12 +554,92 @@ export abstract class ThemedCard extends BaseCard {
         this._selectValue("crossfeedTypeControl", isValue(type, "off") ? this._kind() : "off");
     }
 
+    /** The buttons A, B, C1 and C2, with what they do and when they cannot be used. */
+    protected _renderActions(): TemplateResult | typeof nothing {
+        const actions = ACTIONS.filter(({ role }) => this._has(role));
+        return actions.length === 0
+            ? nothing
+            : html`<div class="group actions">
+                  <div class="label" aria-hidden="true">${text.actions.title}</div>
+                  <div class="keys" role="group" aria-label=${text.actions.title}>
+                      ${actions.map((action) => this._renderAction(action))}
+                  </div>
+                  <p class="subtitle" id="actions-note" aria-live="polite">
+                      ${this._actionsNote(actions)}
+                  </p>
+              </div>`;
+    }
+
+    private _renderAction(action: Action): TemplateResult {
+        const running = this._running === action;
+        return html`<button
+            type="button"
+            class="key ${action.role}"
+            aria-describedby="actions-note"
+            aria-busy=${running ? "true" : "false"}
+            aria-disabled=${this._running && !running ? "true" : "false"}
+            ?disabled=${!isPressable(this._entity(action.role))}
+            @click=${() => void this._press(action)}
+        >
+            <span class="key-name">${action.name}</span>
+            <span class="key-label">${this._actionLabel(action)}</span>
+        </button>`;
+    }
+
+    /** What a button does. The entity with the function can be disabled in Home Assistant. */
+    private _actionLabel(action: Action): string | typeof nothing {
+        if (!("functionRole" in action)) {
+            return text.actions.scene;
+        }
+        const assigned = this._value(action.functionRole);
+        return assigned === undefined ? nothing : this._format(action.functionRole, assigned);
+    }
+
+    private _actionsNote(actions: readonly Action[]): string {
+        if (this._running) {
+            return "functionRole" in this._running ? text.actions.pressing : text.actions.recalling;
+        }
+        // The notice of the card explains everything that is not special to these buttons.
+        if (this._value("controlState") === "available") {
+            if (isValue(this._entity("outputMode")?.state, "dac")) {
+                return text.actions.dacMode;
+            }
+            if (
+                actions.some(
+                    (action) =>
+                        "functionRole" in action &&
+                        this._entity(action.functionRole)?.state === "unknown",
+                )
+            ) {
+                return text.actions.unknownFunction;
+            }
+        }
+        return text.actions.hint;
+    }
+
+    /** One press at a time, because the device refuses the next one until this one has ended. */
+    private async _press(action: Action): Promise<void> {
+        if (this._running || !isPressable(this._entity(action.role))) {
+            return;
+        }
+        this._running = action;
+        this.requestUpdate();
+        await this._call(action.role, "press");
+        this._running = undefined;
+        this.requestUpdate();
+    }
+
     protected _toggleGain(): void {
         this._selectValue(
             "gainControl",
             isValue(this._value("gainControl"), "high") ? "low" : "high",
         );
     }
+}
+
+/** The state of a button is the time of its last press, so an unknown one can be pressed. */
+function isPressable(entity: HassEntity | undefined): boolean {
+    return entity !== undefined && entity.state !== "unavailable";
 }
 
 /** The switch of the cards. Home Assistant loads its own one only when it needs it. */

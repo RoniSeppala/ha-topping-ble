@@ -57,6 +57,18 @@ describe("registration", () => {
                     "A full control panel with a volume dial, sound and display settings.",
                 ...shared,
             },
+            {
+                type: "topping-ble-dial-card",
+                name: "TOPPING BLE dial",
+                description: "A large volume dial with power and mute.",
+                ...shared,
+            },
+            {
+                type: "topping-ble-remote-card",
+                name: "TOPPING BLE remote",
+                description: "Works like a remote control, with the buttons A, B, C1 and C2.",
+                ...shared,
+            },
         ]);
     });
 });
