@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Подтверждение TOPPING DX5 II",
+                "description": "Добавить DX5 II с Bluetooth-адресом {address}? Сначала закройте приложение TOPPING. Home Assistant только считывает состояние устройства, пока вы не включите управление устройством в параметрах."
+            },
+            "user": {
+                "title": "Выберите TOPPING DX5 II",
+                "description": "Сначала закройте приложение TOPPING. Home Assistant только считывает состояние устройства, пока вы не включите управление устройством в параметрах.",
+                "data": {
+                    "address": "Устройство"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Устройство уже проверяется. Подождите немного и повторите попытку.",
+            "device_unavailable": "Устройство недоступно. Проверьте, что оно включено и находится в зоне действия Bluetooth-прокси или адаптера.",
+            "incompatible_device": "Это устройство отвечает не так, как DX5 II, или соединение Bluetooth не поддерживает нужные ему сообщения. Подробности есть в журнале отладки.",
+            "cannot_connect": "Не удалось подключиться, или соединение было потеряно. Проверьте, что устройство включено и находится в зоне действия, приложение TOPPING закрыто, а у Bluetooth-прокси есть свободное соединение. Затем повторите попытку.",
+            "response_timeout": "Устройство не ответило вовремя. Если оно было отключено от электросети, один раз подключитесь к нему через приложение TOPPING. Затем закройте приложение, проверьте, что устройство находится в зоне действия, и повторите попытку.",
+            "unsupported_fragmentation": "Устройство отправило ответ, который эта интеграция не понимает. Если это повторится, сообщите об этом и приложите журнал отладки.",
+            "invalid_response": "Устройство отправило недопустимое состояние. Повторите попытку. Если это повторится, сообщите об этом и приложите журнал отладки.",
+            "cleanup_failed": "Не удалось закрыть соединение Bluetooth. Подождите минуту и повторите попытку. Если это не поможет, перезапустите Bluetooth-прокси."
+        },
+        "abort": {
+            "no_adapters": "Нет доступного адаптера Bluetooth, который поддерживает активные соединения.",
+            "no_devices": "DX5 II не найден. Проверьте, что он включен и находится в зоне действия, а приложение TOPPING закрыто.",
+            "already_configured": "Это устройство уже настроено.",
+            "incompatible_device": "Это устройство не DX5 II.",
+            "no_connectable_path": "Ни один Bluetooth-прокси или адаптер в зоне действия не может подключиться к этому устройству."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Настройки",
+                "description": "Ограничения громкости действуют только для изменений из Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "Мониторинг включен",
+                    "connection_mode": "Режим подключения",
+                    "polling_mode": "Интервал опроса",
+                    "control_enabled": "Управление устройством",
+                    "loud_changes": "Разрешить изменения, которые могут вернуть более громкий уровень",
+                    "max_volume_hpa_se": "Максимум HPA SE (dB)",
+                    "max_volume_hpa_bal": "Максимум HPA BAL (dB)",
+                    "max_volume_lo_se": "Максимум LO SE (dB)",
+                    "max_volume_lo_bal": "Максимум LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Максимум HPA SE, высокое усиление (dB)",
+                    "max_volume_hpa_bal_high": "Максимум HPA BAL, высокое усиление (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Сцены, память громкости, режим линейного выхода, а также смена входа или выхода при включенной памяти громкости могут вернуть уровень намного выше текущего, например -12,5 dB вместо -90 dB. В пределах ограничений звук устройства отключается на время изменения и остается отключенным, если новый уровень выше вашего максимума. Без защиты новый уровень будет слышен сразу."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Введите значение от -99 до 0 dB с шагом 0,5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Новое соединение",
+                "persistent": "Постоянное соединение"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 секунд",
+                "30_seconds": "30 секунд",
+                "60_seconds": "60 секунд"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Только при отключенном звуке",
+                "limits": "В любое время, в пределах ограничений громкости",
+                "any": "В любое время, без защиты"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Задать включенные варианты",
+            "description": "Задает, какие входы, выходы, фильтры PCM, слоты PEQ или предустановки кроссфида предлагает DX5 II. Выберите целью один из его датчиков включенных вариантов. Требуется управление устройством, а используемый вариант должен оставаться включенным.",
+            "fields": {
+                "choices": {
+                    "name": "Варианты",
+                    "description": "Все варианты, которые должны быть включены. Все остальные варианты выбранного датчика отключаются. Используйте только варианты этого датчика, они перечислены в его атрибуте choices."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Управление отключением звука"},
+            "power_control": {"name": "Управление питанием"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Пульт ДУ"},
+            "input_options_control": {"name": "Включенный вход {choice}"},
+            "output_options_control": {"name": "Включенный выход {choice}"},
+            "pcm_options_control": {"name": "Включенный фильтр PCM {choice}"},
+            "peq_options_control": {"name": "Включенный слот PEQ {choice}"},
+            "crossfeed_options_control": {"name": "Включенная предустановка кроссфида {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Управление громкостью"},
+            "balance_control": {"name": "Баланс"}
+        },
+        "select": {
+            "input_control": {"name": "Управление входом"},
+            "output_control": {"name": "Управление выходом"},
+            "brightness_type_control": {
+                "name": "Яркость дисплея",
+                "state": {
+                    "low": "Низкая",
+                    "medium": "Средняя",
+                    "high": "Высокая"
+                }
+            },
+            "filter_control": {
+                "name": "Фильтр PCM",
+                "state": {
+                    "f_1": "F-1: минимальная фаза (по умолчанию)",
+                    "f_2": "F-2: линейная фаза, быстрый спад, аподизация",
+                    "f_3": "F-3: линейная фаза, быстрый спад",
+                    "f_4": "F-4: линейная фаза, быстрый спад, низкие пульсации",
+                    "f_5": "F-5: линейная фаза, медленный спад",
+                    "f_6": "F-6: минимальная фаза, быстрый спад",
+                    "f_7": "F-7: минимальная фаза, медленный спад",
+                    "f_8": "F-8: минимальная фаза, медленный спад, низкая дисперсия"
+                }
+            },
+            "display_mode_control": {
+                "name": "Режим дисплея",
+                "state": {
+                    "normal": "Обычный",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Тема дисплея",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Оранжевая",
+                    "peru": "Peru",
+                    "pea_green": "Гороховая",
+                    "dark_khaki": "Темный хаки",
+                    "rosy_brown": "Розово-коричневая",
+                    "blue": "Синяя",
+                    "purple_magic": "Пурпурная магия",
+                    "white": "Белая"
+                }
+            },
+            "polarity_control": {
+                "name": "Полярность",
+                "state": {
+                    "normal": "Нормальная",
+                    "inverted": "Инвертированная"
+                }
+            },
+            "vu_meter_level_control": {"name": "Опорный уровень индикатора VU"},
+            "vu_display_mode_control": {
+                "name": "Отображение индикатора VU",
+                "state": {
+                    "all_on": "Везде включено",
+                    "normal_page": "Обычная страница",
+                    "fft_page": "Страница FFT",
+                    "all_off": "Везде выключено"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Задержка затемнения экрана",
+                "state": {
+                    "never": "Никогда",
+                    "10_seconds": "10 секунд",
+                    "30_seconds": "30 секунд",
+                    "60_seconds": "60 секунд"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Стиль затемнения экрана",
+                "state": {
+                    "show_input_only": "Показывать только вход",
+                    "completely_off": "Полностью выключен"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Усиление для наушников",
+                "state": {
+                    "low": "Низкое",
+                    "high": "Высокое"
+                }
+            },
+            "step_control": {"name": "Управление шагом громкости"},
+            "peq_index_control": {"name": "Слот PEQ"},
+            "crossfeed_type_control": {
+                "name": "Кроссфид",
+                "state": {
+                    "off": "Выключено",
+                    "c_presets": "Предустановки C",
+                    "s_presets": "Предустановки S"
+                }
+            },
+            "convolution_control": {
+                "name": "Предустановка кроссфида C",
+                "state": {
+                    "c1": "C1: небольшая комната",
+                    "c2": "C2: студия"
+                }
+            },
+            "simple_control": {
+                "name": "Предустановка кроссфида S",
+                "state": {
+                    "s1": "S1: улучшенная",
+                    "s2": "S2: bs2b, по умолчанию",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Аудио по Bluetooth",
+                "state": {
+                    "off": "Выключено",
+                    "on": "Включено",
+                    "bluetooth_input_only": "Только вход Bluetooth"
+                }
+            },
+            "usb_mode_control": {"name": "Режим USB"},
+            "power_trigger_control": {
+                "name": "Триггер питания",
+                "state": {
+                    "signal": "Сигнал",
+                    "12v": "12V",
+                    "off": "Выключено"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Триггерный выход",
+                "state": {
+                    "follow_power": "По питанию",
+                    "follow_line_out": "По линейному выходу"
+                }
+            },
+            "language_control": {
+                "name": "Язык дисплея",
+                "state": {
+                    "english": "Английский",
+                    "simplified_chinese": "Китайский (упрощенный)",
+                    "japanese": "Японский",
+                    "traditional_chinese": "Китайский (традиционный)"
+                }
+            },
+            "input_option_control": {
+                "name": "Переключение входов",
+                "state": {
+                    "auto_detect": "Автоопределение",
+                    "manual_selection": "Ручной выбор"
+                }
+            },
+            "spdif_select_control": {"name": "Вход S/PDIF"},
+            "remote_mute_control": {
+                "name": "Отключение звука с пульта",
+                "state": {
+                    "device_mute": "Для всего устройства",
+                    "input_based": "Для каждого входа"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Функция нажатия ручки",
+                "state": {
+                    "input_select": "Выбор входа",
+                    "output_select": "Выбор выхода",
+                    "home": "Главный экран",
+                    "brightness": "Яркость",
+                    "dim_screen": "Затемнение экрана",
+                    "mute": "Без звука",
+                    "peq": "PEQ",
+                    "power_trigger": "Триггер питания",
+                    "pcm_filter": "Фильтр PCM",
+                    "gain": "Усиление",
+                    "crossfeed": "Кроссфид",
+                    "play_pause": "Воспроизведение/пауза",
+                    "previous_track": "Предыдущий трек"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Функция двойного нажатия ручки",
+                "state": {
+                    "input_select": "Выбор входа",
+                    "output_select": "Выбор выхода",
+                    "home": "Главный экран",
+                    "brightness": "Яркость",
+                    "dim_screen": "Затемнение экрана",
+                    "mute": "Без звука",
+                    "peq": "PEQ",
+                    "power_trigger": "Триггер питания",
+                    "pcm_filter": "Фильтр PCM",
+                    "gain": "Усиление",
+                    "crossfeed": "Кроссфид",
+                    "play_pause": "Воспроизведение/пауза",
+                    "previous_track": "Предыдущий трек"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Функция кнопки A на пульте",
+                "state": {
+                    "input_select": "Выбор входа",
+                    "output_select": "Выбор выхода",
+                    "home": "Главный экран",
+                    "brightness": "Яркость",
+                    "dim_screen": "Затемнение экрана",
+                    "mute": "Без звука",
+                    "peq": "PEQ",
+                    "power_trigger": "Триггер питания",
+                    "pcm_filter": "Фильтр PCM",
+                    "gain": "Усиление",
+                    "crossfeed": "Кроссфид",
+                    "play_pause": "Воспроизведение/пауза",
+                    "previous_track": "Предыдущий трек"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Функция кнопки B на пульте",
+                "state": {
+                    "input_select": "Выбор входа",
+                    "output_select": "Выбор выхода",
+                    "home": "Главный экран",
+                    "brightness": "Яркость",
+                    "dim_screen": "Затемнение экрана",
+                    "mute": "Без звука",
+                    "peq": "PEQ",
+                    "power_trigger": "Триггер питания",
+                    "pcm_filter": "Фильтр PCM",
+                    "gain": "Усиление",
+                    "crossfeed": "Кроссфид",
+                    "play_pause": "Воспроизведение/пауза",
+                    "previous_track": "Предыдущий трек"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Управление памятью громкости",
+                "state": {
+                    "follow_input": "По входу",
+                    "follow_output": "По выходу",
+                    "disabled": "Отключено"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "Память PEQ",
+                "state": {
+                    "follow_input": "По входу",
+                    "follow_output": "По выходу",
+                    "disabled": "Отключено"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Память кроссфида",
+                "state": {
+                    "follow_input": "По входу",
+                    "follow_output": "По выходу",
+                    "disabled": "Отключено"
+                }
+            },
+            "mode_control": {
+                "name": "Режим линейного выхода",
+                "state": {
+                    "preamp": "Предусилитель",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Получить состояние"},
+            "reconnect": {"name": "Переподключить"},
+            "scene_c1": {"name": "Вызвать сцену C1"},
+            "scene_c2": {"name": "Вызвать сцену C2"},
+            "button_a": {"name": "Нажать кнопку A на пульте"},
+            "button_b": {"name": "Нажать кнопку B на пульте"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Питание"},
+            "mute": {"name": "Без звука"}
+        },
+        "sensor": {
+            "volume": {"name": "Громкость"},
+            "headphone_gain": {
+                "name": "Усиление для наушников",
+                "state": {
+                    "low": "Низкое",
+                    "high": "Высокое"
+                }
+            },
+            "volume_raw": {"name": "Громкость (исходное значение)"},
+            "input": {"name": "Вход"},
+            "input_code_raw": {"name": "Код входа (исходное значение)"},
+            "output": {"name": "Выход"},
+            "output_code_raw": {"name": "Код выхода (исходное значение)"},
+            "headphone_gain_code_raw": {"name": "Код усиления для наушников (исходное значение)"},
+            "volume_step": {"name": "Шаг громкости"},
+            "volume_memory": {
+                "name": "Память громкости",
+                "state": {
+                    "follow_input": "По входу",
+                    "follow_output": "По выходу",
+                    "disabled": "Отключено"
+                }
+            },
+            "output_mode": {
+                "name": "Режим выхода",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Включенные входы",
+                "state": {
+                    "none": "Нет"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Включенные выходы",
+                "state": {
+                    "none": "Нет"
+                }
+            },
+            "enabled_filters": {
+                "name": "Включенные фильтры PCM",
+                "state": {
+                    "none": "Нет"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Включенные слоты PEQ",
+                "state": {
+                    "none": "Нет"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Включенные предустановки кроссфида",
+                "state": {
+                    "none": "Нет"
+                }
+            },
+            "sampling_rate": {"name": "Частота дискретизации"},
+            "peq_boost": {"name": "Максимальный подъем PEQ"},
+            "control_state": {
+                "name": "Состояние управления",
+                "state": {
+                    "available": "Доступно",
+                    "disabled": "Выключено в параметрах",
+                    "no_connection": "Нет соединения",
+                    "confirming": "Ожидание подтверждения",
+                    "standby": "Режим ожидания",
+                    "unsupported_firmware": "Непроверенная прошивка",
+                    "unsupported_setting": "Неподдерживаемая настройка"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "Включение aptX",
+                "state": {
+                    "off": "Выключено",
+                    "on": "Включено"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Включение аудио по Bluetooth",
+                "state": {
+                    "off": "Выключено",
+                    "on": "Включено",
+                    "bluetooth_input_only": "Только вход Bluetooth"
+                }
+            },
+            "balance_raw": {"name": "Баланс (исходное значение)"},
+            "brightness_type_raw": {
+                "name": "Тип яркости",
+                "state": {
+                    "low": "Низкая",
+                    "medium": "Средняя",
+                    "high": "Высокая"
+                }
+            },
+            "bt_version_raw": {"name": "Версия BT (исходное значение)"},
+            "convolution_raw": {
+                "name": "Свертка",
+                "state": {
+                    "c1": "C1: небольшая комната",
+                    "c2": "C2: студия"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Режим памяти кроссфида",
+                "state": {
+                    "follow_input": "По входу",
+                    "follow_output": "По выходу",
+                    "disabled": "Отключено"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Варианты кроссфида (исходное значение)"},
+            "crossfeed_type_raw": {
+                "name": "Тип кроссфида",
+                "state": {
+                    "off": "Выключено",
+                    "c_presets": "Предустановки C",
+                    "s_presets": "Предустановки S"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Чувствительность обнаружения постоянного тока (исходное значение)"},
+            "dim_screen_timeout_raw": {
+                "name": "Время до затемнения экрана",
+                "state": {
+                    "never": "Никогда",
+                    "10_seconds": "10 секунд",
+                    "30_seconds": "30 секунд",
+                    "60_seconds": "60 секунд"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Тип затемнения экрана",
+                "state": {
+                    "show_input_only": "Показывать только вход",
+                    "completely_off": "Полностью выключен"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Режим дисплея",
+                "state": {
+                    "normal": "Обычный",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Фильтр",
+                "state": {
+                    "f_1": "F-1: минимальная фаза (по умолчанию)",
+                    "f_2": "F-2: линейная фаза, быстрый спад, аподизация",
+                    "f_3": "F-3: линейная фаза, быстрый спад",
+                    "f_4": "F-4: линейная фаза, быстрый спад, низкие пульсации",
+                    "f_5": "F-5: линейная фаза, медленный спад",
+                    "f_6": "F-6: минимальная фаза, быстрый спад",
+                    "f_7": "F-7: минимальная фаза, медленный спад",
+                    "f_8": "F-8: минимальная фаза, медленный спад, низкая дисперсия"
+                }
+            },
+            "input_option_raw": {
+                "name": "Вариант выбора входа",
+                "state": {
+                    "auto_detect": "Автоопределение",
+                    "manual_selection": "Ручной выбор"
+                }
+            },
+            "input_options_raw": {"name": "Варианты входов (исходное значение)"},
+            "language_raw": {
+                "name": "Язык",
+                "state": {
+                    "english": "Английский",
+                    "simplified_chinese": "Китайский (упрощенный)",
+                    "japanese": "Японский",
+                    "traditional_chinese": "Китайский (традиционный)"
+                }
+            },
+            "mcu_version_raw": {"name": "Версия MCU (исходное значение)"},
+            "mode_raw": {"name": "Режим (исходное значение)"},
+            "multifunction_double_key_raw": {
+                "name": "Двойное нажатие многофункциональной кнопки",
+                "state": {
+                    "input_select": "Выбор входа",
+                    "output_select": "Выбор выхода",
+                    "home": "Главный экран",
+                    "brightness": "Яркость",
+                    "dim_screen": "Затемнение экрана",
+                    "mute": "Без звука",
+                    "peq": "PEQ",
+                    "power_trigger": "Триггер питания",
+                    "pcm_filter": "Фильтр PCM",
+                    "gain": "Усиление",
+                    "crossfeed": "Кроссфид",
+                    "play_pause": "Воспроизведение/пауза",
+                    "previous_track": "Предыдущий трек"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Многофункциональная кнопка",
+                "state": {
+                    "input_select": "Выбор входа",
+                    "output_select": "Выбор выхода",
+                    "home": "Главный экран",
+                    "brightness": "Яркость",
+                    "dim_screen": "Затемнение экрана",
+                    "mute": "Без звука",
+                    "peq": "PEQ",
+                    "power_trigger": "Триггер питания",
+                    "pcm_filter": "Фильтр PCM",
+                    "gain": "Усиление",
+                    "crossfeed": "Кроссфид",
+                    "play_pause": "Воспроизведение/пауза",
+                    "previous_track": "Предыдущий трек"
+                }
+            },
+            "output_options_raw": {"name": "Варианты выходов (исходное значение)"},
+            "pcm_options_raw": {"name": "Варианты PCM (исходное значение)"},
+            "peq_memory_mode_raw": {
+                "name": "Режим памяти PEQ",
+                "state": {
+                    "follow_input": "По входу",
+                    "follow_output": "По выходу",
+                    "disabled": "Отключено"
+                }
+            },
+            "peq_options_raw": {"name": "Варианты PEQ (исходное значение)"},
+            "polarity_raw": {
+                "name": "Полярность",
+                "state": {
+                    "normal": "Нормальная",
+                    "inverted": "Инвертированная"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Триггер питания",
+                "state": {
+                    "signal": "Сигнал",
+                    "12v": "12V",
+                    "off": "Выключено"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Функция клавиши A пульта",
+                "state": {
+                    "input_select": "Выбор входа",
+                    "output_select": "Выбор выхода",
+                    "home": "Главный экран",
+                    "brightness": "Яркость",
+                    "dim_screen": "Затемнение экрана",
+                    "mute": "Без звука",
+                    "peq": "PEQ",
+                    "power_trigger": "Триггер питания",
+                    "pcm_filter": "Фильтр PCM",
+                    "gain": "Усиление",
+                    "crossfeed": "Кроссфид",
+                    "play_pause": "Воспроизведение/пауза",
+                    "previous_track": "Предыдущий трек"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Функция клавиши B пульта",
+                "state": {
+                    "input_select": "Выбор входа",
+                    "output_select": "Выбор выхода",
+                    "home": "Главный экран",
+                    "brightness": "Яркость",
+                    "dim_screen": "Затемнение экрана",
+                    "mute": "Без звука",
+                    "peq": "PEQ",
+                    "power_trigger": "Триггер питания",
+                    "pcm_filter": "Фильтр PCM",
+                    "gain": "Усиление",
+                    "crossfeed": "Кроссфид",
+                    "play_pause": "Воспроизведение/пауза",
+                    "previous_track": "Предыдущий трек"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Включение пульта",
+                "state": {
+                    "off": "Выключено",
+                    "on": "Включено"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Отключение звука с пульта",
+                "state": {
+                    "device_mute": "Для всего устройства",
+                    "input_based": "Для каждого входа"
+                }
+            },
+            "sampling_raw": {"name": "Дискретизация (исходное значение)"},
+            "simple_raw": {
+                "name": "Простой кроссфид",
+                "state": {
+                    "s1": "S1: улучшенная",
+                    "s2": "S2: bs2b, по умолчанию",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "Выбор S/PDIF"},
+            "step_raw": {"name": "Шаг (исходное значение)"},
+            "theme_raw": {
+                "name": "Тема",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Оранжевая",
+                    "peru": "Peru",
+                    "pea_green": "Гороховая",
+                    "dark_khaki": "Темный хаки",
+                    "rosy_brown": "Розово-коричневая",
+                    "blue": "Синяя",
+                    "purple_magic": "Пурпурная магия",
+                    "white": "Белая"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Выход триггера",
+                "state": {
+                    "follow_power": "По питанию",
+                    "follow_line_out": "По линейному выходу"
+                }
+            },
+            "usb_mode_raw": {"name": "Режим USB"},
+            "volume_memory_mode_raw": {"name": "Режим памяти громкости (исходное значение)"},
+            "vu_display_mode_raw": {
+                "name": "Режим отображения VU",
+                "state": {
+                    "all_on": "Везде включено",
+                    "normal_page": "Обычная страница",
+                    "fft_page": "Страница FFT",
+                    "all_off": "Везде выключено"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Уровень индикатора VU"},
+            "xmos_version_raw": {"name": "Версия XMOS (исходное значение)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Уже выполняется другая команда управления ({code})"},
+        "active_request": {"message": "Уже выполняется другой запрос состояния ({code})"},
+        "active_route_disabled": {"message": "Используемый вход или выход отключен: {field}"},
+        "active_transaction": {"message": "Уже выполняется другая транзакция ({code})"},
+        "also_cleanup_failed": {"message": "{error}; не удалось корректно закрыть соединение (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Характеристики управления отсутствуют или неоднозначны ({code})"},
+        "authorisation_ended": {"message": "Разрешение на управление больше не действует ({code})"},
+        "balance_step": {"message": "Используйте значения от -9,5 до 9,5 с шагом в полдецибела"},
+        "button_changed": {"message": "Функция этой кнопки изменилась"},
+        "c_presets_inactive": {"message": "Предустановки C не активны"},
+        "characteristic_properties": {"message": "Неподдерживаемые свойства характеристики ({code})"},
+        "choice_in_use": {"message": "Используемый вариант нельзя отключить; сначала выберите другой"},
+        "choice_in_use_unknown": {"message": "Используемый вариант неизвестен, поэтому ни один нельзя отключить"},
+        "cleanup_failed": {"message": "Не удалось корректно закрыть соединение ({code})"},
+        "configure_both_limits": {"message": "Задайте ограничения громкости для обоих выходов"},
+        "configure_high_gain_limit": {"message": "Задайте ограничение громкости активного выхода для высокого усиления"},
+        "configure_limit": {"message": "Задайте ограничение громкости активного выхода"},
+        "configure_output_limit": {"message": "Задайте ограничение громкости для {output}"},
+        "control_busy": {"message": "Управление устройством недоступно или занято"},
+        "control_cancelled": {"message": "Запрос на управление отменен"},
+        "control_expired": {"message": "Срок действия запроса на управление устройством истек"},
+        "control_in_progress": {"message": "Уже выполняется другой запрос на управление устройством"},
+        "control_unavailable": {"message": "Управление устройством недоступно"},
+        "dac_action": {"message": "Это действие в режиме DAC с фиксированной громкостью не проверено"},
+        "dac_configuration": {"message": "Неподдерживаемая конфигурация управления в режиме DAC с фиксированной громкостью"},
+        "dac_input_change": {"message": "Непроверенная смена входа в режиме DAC"},
+        "dac_limits": {"message": "Для режима DAC нужны ограничение 0 dB на линейных выходах и баланс по центру"},
+        "dac_output": {"message": "Неподдерживаемый выход в режиме DAC с фиксированной громкостью"},
+        "dac_output_change": {"message": "Непроверенная смена выхода в режиме DAC"},
+        "dac_requirements": {"message": "Для режима DAC нужны вход USB или OPT, балансный линейный выход, низкое усиление, шаг 0,5 dB и отключенная память громкости"},
+        "dac_setting": {"message": "Изменение этой настройки в режиме DAC с фиксированной громкостью не проверено"},
+        "dac_volume": {"message": "На выходе DAC с фиксированной громкостью нет управления громкостью"},
+        "device_changed": {"message": "Состояние устройства изменилось после отправки запроса"},
+        "device_disconnected": {"message": "Устройство отключилось ({code})"},
+        "device_unavailable": {"message": "Устройство недоступно ({code})"},
+        "dropped": {"message": "Не отправлено, потому что предыдущее изменение не удалось"},
+        "enabled_choices_unknown": {"message": "Включенные варианты неизвестны"},
+        "entry_stopping": {"message": "Запись устройства останавливается"},
+        "expired_before_sending": {"message": "Срок действия запроса истек до его отправки, потому что подключение заняло слишком много времени. Ничего не изменено"},
+        "high_gain_routing": {"message": "Переключение входов и выходов при высоком усилении с памятью громкости не проверено"},
+        "inconsistent_identity": {"message": "Идентификационные данные настроенного устройства противоречивы"},
+        "input_after_dac": {"message": "После режима DAC автоматическая смена входа может восстановить более высокую громкость"},
+        "input_volume_memory": {"message": "Память громкости следует за входом, а устройство переключает входы автоматически, что может восстановить более высокую громкость"},
+        "invalid_response": {"message": "Недопустимый ответ устройства ({code})"},
+        "invalid_volume": {"message": "Недопустимая громкость"},
+        "keeps_mute": {"message": "Запрошено отключение звука"},
+        "last_choice": {"message": "Хотя бы один вариант {entity_id} должен оставаться включенным"},
+        "limit_exceeded": {"message": "Запрошенная громкость превышает заданный максимум"},
+        "loud_change": {"message": "Это изменение может вернуть более громкий уровень: сначала отключите звук устройства или измените в параметрах интеграции, когда разрешены изменения с повышением громкости"},
+        "maybe_still_muted": {"message": "Звук устройства, возможно, все еще отключен: {error}"},
+        "missing_address": {"message": "Отсутствует адрес настроенного устройства"},
+        "missing_service": {"message": "Отсутствует служба управления ({code})"},
+        "monitoring_failed": {"message": "Сбой мониторинга с постоянным соединением ({code})"},
+        "mute_blocks_volume": {"message": "Запрошено отключение звука, поэтому громкость нельзя изменить"},
+        "mute_or_standby_requested": {"message": "Запрошено отключение звука или переход в режим ожидания ({code})"},
+        "mute_requested": {"message": "Запрошено отключение звука, поэтому это изменение не отправлено"},
+        "muted_routing": {"message": "Переключение входов и выходов при отключенном звуке не проверено для этой конфигурации"},
+        "muted_wake": {"message": "Выход из режима ожидания при отключенном звуке не проверен для этой конфигурации"},
+        "no_choices": {"message": "У {entity_id} нет вариантов, которые можно включить; выберите один из датчиков включенных входов, выходов, фильтров PCM, слотов PEQ или предустановок кроссфида"},
+        "no_session": {"message": "Нет готового сеанса ({code})"},
+        "operation_cancelled": {"message": "Операция Bluetooth отменена ({code})"},
+        "previous_cleanup_failed": {"message": "Не удалось корректно закрыть предыдущее соединение ({code})"},
+        "reconciliation_pending": {"message": "Сверка состояния еще не завершена ({code})"},
+        "response_timeout": {"message": "Время ожидания ответа устройства истекло ({code})"},
+        "retrieval_active": {"message": "Получение состояния еще выполняется ({code})"},
+        "route_disabled": {"message": "Запрошенный вход или выход отключен"},
+        "route_volume_memory": {"message": "Громкость или усиление нового входа или выхода могут быть восстановлены из памяти"},
+        "s_presets_inactive": {"message": "Предустановки S не активны"},
+        "safety_status_expired": {"message": "Срок действия состояния для безопасного управления истек ({code})"},
+        "session_changed": {"message": "Сеанс изменился ({code})"},
+        "session_ended": {"message": "Сеанс Bluetooth завершен ({code})"},
+        "session_lost": {"message": "Начальный сеанс потерян ({code})"},
+        "setting_under_mute": {"message": "Изменение этой настройки при отключенном звуке не проверено"},
+        "standby_requested": {"message": "Не отправлено, потому что запрошен режим ожидания"},
+        "status_deadline": {"message": "Время ожидания начального состояния истекло ({code})"},
+        "status_retrieval_active": {"message": "Получение состояния еще выполняется"},
+        "stays_muted": {"message": "Звук устройства остается отключенным: {error}"},
+        "too_many_waiting": {"message": "Слишком много изменений ожидают выполнения"},
+        "transaction_failed": {"message": "Сбой транзакции Bluetooth ({code})"},
+        "transition_not_confirmed": {"message": "Изменение состояния питания не подтверждено ({code})"},
+        "unexpected_model": {"message": "Неожиданная модель устройства ({code})"},
+        "unexpected_setting": {"message": "Неожиданная настройка управления: {field} (ожидалось {expected}, получено {reported})"},
+        "unknown_button_function": {"message": "Функция этой кнопки неизвестна"},
+        "unknown_choice": {"message": "У {entity_id} нет варианта {unknown}; используйте {choices}"},
+        "unknown_level": {"message": "Итоговый уровень неизвестен"},
+        "unknown_option": {"message": "У {entity_id} нет параметра {option}"},
+        "unknown_routes": {"message": "Включенные входы и выходы неизвестны"},
+        "unknown_setting": {"message": "Текущая настройка неизвестна"},
+        "unknown_volume": {"message": "Громкость или шаг громкости неизвестны"},
+        "unknown_volume_step": {"message": "Шаг громкости неизвестен"},
+        "unsupported_request": {"message": "Неподдерживаемая команда или значение"},
+        "unsupported_setting": {"message": "Неподдерживаемая настройка управления: {field}"},
+        "verification_failed": {"message": "Не удалось проверить результат управления ({code})"},
+        "volume_between_steps": {"message": "Текущая громкость находится между двумя шагами по 1 dB; сначала измените ее"},
+        "volume_expired": {"message": "Срок действия запроса на изменение громкости истек"},
+        "volume_invalidated": {"message": "Запрос на изменение громкости больше не действителен"},
+        "volume_not_numeric": {"message": "Громкость должна быть числом"},
+        "volume_outside_step": {"message": "Громкость вне диапазона для шага 1 dB"},
+        "volume_range": {"message": "Используйте значения от -99 до 0 с шагом в полдецибела"},
+        "volume_step_mismatch": {"message": "Заданное значение не соответствует шагу громкости устройства"},
+        "volume_under_mute": {"message": "Изменение громкости при отключенном звуке может включить звук устройства"},
+        "volume_unmeasured": {"message": "Громкость вне измеренного диапазона"},
+        "write_capacity": {"message": "Недостаточный допустимый размер записи ({code})"},
+        "wrong_device": {"message": "Подключенное устройство не соответствует выбранному ({code})"}
+    }
+}

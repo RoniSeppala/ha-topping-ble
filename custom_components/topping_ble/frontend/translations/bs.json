@@ -1,0 +1,105 @@
+{
+    "unknown": "Nepoznato",
+    "unconfirmed": "Čeka se potvrda",
+    "power": "Napajanje",
+    "powerOff": "Stanje pripravnosti",
+    "volume": "Jačina zvuka",
+    "volumeUp": "Pojačaj zvuk",
+    "volumeDown": "Smanji zvuk",
+    "mute": "Isključenje zvuka",
+    "muted": "Zvuk isključen",
+    "muteUnknown": "Isključenje zvuka: nepoznato",
+    "input": "Ulaz",
+    "output": "Izlaz",
+    "card": {
+        "name": "TOPPING BLE",
+        "description": "Upravlja uređajem TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING BLE kompaktna",
+        "description": "Napajanje, jačina zvuka, ulaz i izlaz na malo prostora."
+    },
+    "mediumCard": {
+        "name": "TOPPING BLE srednja",
+        "description": "Dodaje PEQ s krivom, visoko pojačanje i crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING BLE proširena",
+        "description": "Potpuna kontrolna ploča s točkićem za jačinu zvuka i postavkama zvuka i ekrana."
+    },
+    "dialCard": {
+        "name": "TOPPING BLE točkić",
+        "description": "Veliki točkić za jačinu zvuka s napajanjem i isključenjem zvuka."
+    },
+    "remoteCard": {
+        "name": "TOPPING BLE daljinski",
+        "description": "Radi kao daljinski upravljač, s dugmadima A, B, C1 i C2."
+    },
+    "offline": "Nije konektovan",
+    "unavailable": "Nedostupno",
+    "tuning": "Podešavanje zvuka",
+    "sound": "Zvuk i DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ profil",
+    "preset": "Šablon",
+    "on": "Uključeno",
+    "off": "Isključeno",
+    "curve": "Izračunata PEQ kriva",
+    "curveOf": "Izračunata PEQ kriva, između {lowest} i {highest}",
+    "left": "Lijevo",
+    "right": "Desno",
+    "gain": "Pojačanje",
+    "highGain": "Visoko pojačanje",
+    "crossfeed": "Crossfeed",
+    "filter": "PCM filter",
+    "display": "Ekran",
+    "theme": "Tema: {name}",
+    "brightness": "Osvjetljenje ekrana",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Nazivi PEQ mjesta",
+    "actions": {
+        "title": "Dugmad daljinskog upravljača",
+        "scene": "Scena",
+        "hint": "Scena traje oko pet sekundi. Pritisak može biti odbijen jer može učitati glasniji nivo.",
+        "pressing": "Čeka se da uređaj izvrši funkciju dugmeta.",
+        "recalling": "Uređaj učitava scenu. To traje pet sekundi ili duže. Do tada radi samo isključenje zvuka.",
+        "dacMode": "Ova dugmad se ne mogu koristiti dok je način linijskog izlaza DAC.",
+        "unknownFunction": "Dugme se ne može koristiti dok njegova funkcija nije poznata."
+    },
+    "choices": "Izbori na uređaju",
+    "choicesHint": "Samo označeni izbori se nude na ovoj kartici i putem točkića i daljinskog upravljača.",
+    "choiceInUse": "Ovaj izbor se koristi, pa se ne može isključiti",
+    "choiceGroups": {
+        "enabledInputs": "Ulazi",
+        "enabledOutputs": "Izlazi",
+        "enabledPeqSlots": "PEQ mjesta",
+        "enabledFilters": "PCM filteri",
+        "enabledCrossfeed": "Crossfeed šabloni"
+    },
+    "form": {
+        "device_id": "Uređaj",
+        "name": "Naziv"
+    },
+    "hint": {
+        "noDevice": "Odaberite uređaj TOPPING u postavkama ove kartice.",
+        "notFound": "Odabrani uređaj nije pronađen ili nema TOPPING BLE entitete."
+    },
+    "notice": {
+        "disconnected": "Nema konekcije s Home Assistantom. Vrijednosti mogu biti zastarjele.",
+        "unreachable": "Praćenje je isključeno ili uređaj nije dostupan.",
+        "muted": "Jačina zvuka se ne može mijenjati dok je zvuk uređaja isključen.",
+        "fixedVolume": "Jačina zvuka je fiksna jer je način linijskog izlaza DAC.",
+        "noLimit": "Jačina zvuka se može samo smanjivati dok u opcijama za TOPPING BLE ne postavite najveću jačinu zvuka.",
+        "unavailable": "Neke kontrole trenutno nisu dostupne.",
+        "unknownState": "Uređajem se trenutno ne može upravljati."
+    },
+    "controlState": {
+        "disabled": "Za upravljanje uređajem uključite „Upravljanje uređajem“ u opcijama za TOPPING BLE.",
+        "no_connection": "Nema konekcije s uređajem.",
+        "confirming": "Čeka se da uređaj potvrdi promjenu.",
+        "standby": "Uređaj je u stanju pripravnosti. Uključite ga da biste koristili druge kontrole.",
+        "unsupported_firmware": "Upravljanje nije testirano s firmverom ovog uređaja, pa ostaje isključeno.",
+        "unsupported_setting": "Upravljanje nije podržano s trenutnim postavkama uređaja."
+    },
+    "unsupportedSetting": "Upravljanje nije podržano s trenutnim postavkama uređaja: {detail}"
+}

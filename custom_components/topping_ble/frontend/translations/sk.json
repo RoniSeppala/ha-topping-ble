@@ -1,0 +1,105 @@
+{
+    "unknown": "Neznáme",
+    "unconfirmed": "Čaká sa na potvrdenie",
+    "power": "Napájanie",
+    "powerOff": "Pohotovostný režim",
+    "volume": "Hlasitosť",
+    "volumeUp": "Zvýšiť hlasitosť",
+    "volumeDown": "Znížiť hlasitosť",
+    "mute": "Stlmenie",
+    "muted": "Stlmené",
+    "muteUnknown": "Stlmenie: neznáme",
+    "input": "Vstup",
+    "output": "Výstup",
+    "card": {
+        "name": "TOPPING BLE",
+        "description": "Ovláda TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING BLE kompaktná",
+        "description": "Napájanie, hlasitosť, vstup a výstup na malom priestore."
+    },
+    "mediumCard": {
+        "name": "TOPPING BLE stredná",
+        "description": "Pridáva PEQ s jeho krivkou, vysoké zosilnenie a crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING BLE rozšírená",
+        "description": "Úplný ovládací panel s kruhovým ovládačom hlasitosti a nastaveniami zvuku a displeja."
+    },
+    "dialCard": {
+        "name": "TOPPING BLE kruhový ovládač",
+        "description": "Veľký kruhový ovládač hlasitosti s napájaním a stlmením."
+    },
+    "remoteCard": {
+        "name": "TOPPING BLE diaľkové ovládanie",
+        "description": "Funguje ako diaľkové ovládanie, s tlačidlami A, B, C1 a C2."
+    },
+    "offline": "Nepripojené",
+    "unavailable": "Nedostupné",
+    "tuning": "Ladenie zvuku",
+    "sound": "Zvuk a DSP",
+    "peq": "PEQ",
+    "peqProfile": "Profil PEQ",
+    "preset": "Predvoľba",
+    "on": "Zapnuté",
+    "off": "Vypnuté",
+    "curve": "Vypočítaná krivka PEQ",
+    "curveOf": "Vypočítaná krivka PEQ, od {lowest} do {highest}",
+    "left": "Vľavo",
+    "right": "Vpravo",
+    "gain": "Zosilnenie",
+    "highGain": "Vysoké zosilnenie",
+    "crossfeed": "Crossfeed",
+    "filter": "Filter PCM",
+    "display": "Displej",
+    "theme": "Téma: {name}",
+    "brightness": "Jas displeja",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Názvy slotov PEQ",
+    "actions": {
+        "title": "Tlačidlá diaľkového ovládania",
+        "scene": "Scéna",
+        "hint": "Scéna trvá asi päť sekúnd. Stlačenie môže byť odmietnuté, pretože môže obnoviť hlasnejšiu úroveň.",
+        "pressing": "Čaká sa, kým zariadenie vykoná funkciu tlačidla.",
+        "recalling": "Zariadenie vyvoláva scénu. Trvá to päť sekúnd alebo dlhšie. Dovtedy funguje iba stlmenie.",
+        "dacMode": "Tieto tlačidlá nemožno použiť, keď je režim linkového výstupu DAC.",
+        "unknownFunction": "Tlačidlo nemožno použiť, kým nie je známa jeho funkcia."
+    },
+    "choices": "Položky v zariadení",
+    "choicesHint": "Na tejto karte, otočným ovládačom a diaľkovým ovládaním možno vybrať iba označené položky.",
+    "choiceInUse": "Táto položka sa používa, preto ju nemožno vypnúť",
+    "choiceGroups": {
+        "enabledInputs": "Vstupy",
+        "enabledOutputs": "Výstupy",
+        "enabledPeqSlots": "Sloty PEQ",
+        "enabledFilters": "Filtre PCM",
+        "enabledCrossfeed": "Predvoľby crossfeedu"
+    },
+    "form": {
+        "device_id": "Zariadenie",
+        "name": "Názov"
+    },
+    "hint": {
+        "noDevice": "Vyberte zariadenie TOPPING v nastaveniach tejto karty.",
+        "notFound": "Vybrané zariadenie sa nenašlo alebo nemá žiadne entity TOPPING BLE."
+    },
+    "notice": {
+        "disconnected": "Nie je pripojenie k Home Assistant. Hodnoty môžu byť neaktuálne.",
+        "unreachable": "Monitorovanie je vypnuté alebo je zariadenie nedosiahnuteľné.",
+        "muted": "Hlasitosť nemožno zmeniť, keď je zariadenie stlmené.",
+        "fixedVolume": "Hlasitosť je pevná, pretože režim linkového výstupu je DAC.",
+        "noLimit": "Hlasitosť možno iba znižovať, kým nenastavíte maximálnu hlasitosť v možnostiach TOPPING BLE.",
+        "unavailable": "Niektoré ovládacie prvky teraz nie sú dostupné.",
+        "unknownState": "Zariadenie teraz nemožno ovládať."
+    },
+    "controlState": {
+        "disabled": "Ak chcete zariadenie ovládať, zapnite „Ovládanie zariadenia“ v možnostiach TOPPING BLE.",
+        "no_connection": "Nie je pripojenie k zariadeniu.",
+        "confirming": "Čaká sa, kým zariadenie potvrdí zmenu.",
+        "standby": "Zariadenie je v pohotovostnom režime. Zapnite ho, aby ste mohli používať ostatné ovládacie prvky.",
+        "unsupported_firmware": "Ovládanie nebolo testované s firmvérom tohto zariadenia, preto zostáva vypnuté.",
+        "unsupported_setting": "Ovládanie nie je pri súčasných nastaveniach zariadenia podporované."
+    },
+    "unsupportedSetting": "Ovládanie nie je pri súčasných nastaveniach zariadenia podporované: {detail}"
+}

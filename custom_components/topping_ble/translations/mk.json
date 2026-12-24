@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Потврдете TOPPING DX5 II",
+                "description": "Дали сакате да го додадете DX5 II со Bluetooth адреса {address}? Прво затворете ја апликацијата TOPPING. Home Assistant само го чита статусот на уредот додека не го овозможите управувањето со уредот во опциите."
+            },
+            "user": {
+                "title": "Изберете TOPPING DX5 II",
+                "description": "Прво затворете ја апликацијата TOPPING. Home Assistant само го чита статусот на уредот додека не го овозможите управувањето со уредот во опциите.",
+                "data": {
+                    "address": "Уред"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Проверката на уредот е веќе во тек. Почекајте малку и обидете се повторно.",
+            "device_unavailable": "Уредот не е достапен. Проверете дали е вклучен и во дофат на Bluetooth прокси или адаптер.",
+            "incompatible_device": "Овој уред не одговара како DX5 II или Bluetooth врската не ги поддржува пораките што му се потребни. Деталите се во дневникот за отстранување грешки.",
+            "cannot_connect": "Поврзувањето не успеа или врската е прекината. Проверете дали уредот е вклучен и во дофат, дали апликацијата TOPPING е затворена и дали вашиот Bluetooth прокси има слободна врска. Потоа обидете се повторно.",
+            "response_timeout": "Уредот не одговори навреме. Ако бил без напојување, поврзете се еднаш со него преку апликацијата TOPPING. Потоа затворете ја апликацијата, проверете дали уредот е во дофат и обидете се повторно.",
+            "unsupported_fragmentation": "Уредот испрати одговор што оваа интеграција не го разбира. Ако ова се повтори, пријавете го со дневник за отстранување грешки.",
+            "invalid_response": "Уредот испрати неважечки статус. Обидете се повторно. Ако ова се повтори, пријавете го со дневник за отстранување грешки.",
+            "cleanup_failed": "Bluetooth врската не можеше да се затвори. Почекајте една минута и обидете се повторно. Ако тоа не помогне, рестартирајте го Bluetooth проксито."
+        },
+        "abort": {
+            "no_adapters": "Не е достапен Bluetooth адаптер што поддржува активни врски.",
+            "no_devices": "Не е пронајден DX5 II. Проверете дали е вклучен и во дофат и дали апликацијата TOPPING е затворена.",
+            "already_configured": "Овој уред е веќе конфигуриран.",
+            "incompatible_device": "Уредот не е DX5 II.",
+            "no_connectable_path": "Ниту еден Bluetooth прокси или адаптер во дофат не може да се поврзе со овој уред."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Поставки",
+                "description": "Ограничувањата на јачината на звукот важат само за промени направени од Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "Следењето е овозможено",
+                    "connection_mode": "Режим на поврзување",
+                    "polling_mode": "Интервал на проверка",
+                    "control_enabled": "Управување со уредот",
+                    "loud_changes": "Дозволи промени што можат да вратат погласно ниво",
+                    "max_volume_hpa_se": "Максимум за HPA SE (dB)",
+                    "max_volume_hpa_bal": "Максимум за HPA BAL (dB)",
+                    "max_volume_lo_se": "Максимум за LO SE (dB)",
+                    "max_volume_lo_bal": "Максимум за LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Максимум за HPA SE, високо засилување (dB)",
+                    "max_volume_hpa_bal_high": "Максимум за HPA BAL, високо засилување (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Сцените, меморијата на јачината на звукот, режимот на линискиот излез и промените на влезот или излезот со меморија на јачината на звукот можат да вратат ниво што е многу погласно од сегашното, на пример -12,5 dB наместо -90 dB. Во рамките на ограничувањата, звукот на уредот е исклучен за време на промената и останува исклучен ако новото ниво е над вашиот максимум. Без заштита, новото ниво се слуша веднаш."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Внесете вредност од -99 до 0 dB во чекори од 0,5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Нова врска секој пат",
+                "persistent": "Постојана врска"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 секунди",
+                "30_seconds": "30 секунди",
+                "60_seconds": "60 секунди"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Само додека звукот е исклучен",
+                "limits": "Во секое време, во рамките на ограничувањата на јачината на звукот",
+                "any": "Во секое време, без заштита"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Постави овозможени ставки",
+            "description": "Одредува кои влезови, излези, PCM филтри, PEQ слотови или crossfeed пресети ги нуди DX5 II. Како цел изберете еден од неговите сензори за овозможени ставки. Потребно е управување со уредот, а ставката што се користи мора да остане овозможена.",
+            "fields": {
+                "choices": {
+                    "name": "Ставки",
+                    "description": "Сите ставки што треба да бидат овозможени. Секоја друга ставка на целниот сензор се оневозможува. Користете само ставки на тој сензор, кои се наведени во неговиот атрибут choices."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Управување со исклучувањето на звукот"},
+            "power_control": {"name": "Управување со напојувањето"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Далечински управувач"},
+            "input_options_control": {"name": "Овозможен влез {choice}"},
+            "output_options_control": {"name": "Овозможен излез {choice}"},
+            "pcm_options_control": {"name": "Овозможен PCM филтер {choice}"},
+            "peq_options_control": {"name": "Овозможен PEQ слот {choice}"},
+            "crossfeed_options_control": {"name": "Овозможен crossfeed пресет {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Управување со јачината на звукот"},
+            "balance_control": {"name": "Баланс"}
+        },
+        "select": {
+            "input_control": {"name": "Управување со влезот"},
+            "output_control": {"name": "Управување со излезот"},
+            "brightness_type_control": {
+                "name": "Осветленост на екранот",
+                "state": {
+                    "low": "Ниска",
+                    "medium": "Средна",
+                    "high": "Висока"
+                }
+            },
+            "filter_control": {
+                "name": "PCM филтер",
+                "state": {
+                    "f_1": "F-1: Минимална фаза (стандардно)",
+                    "f_2": "F-2: Линеарна фаза, брз пад, аподизирачки",
+                    "f_3": "F-3: Линеарна фаза, брз пад",
+                    "f_4": "F-4: Линеарна фаза, брз пад, мала брановидност",
+                    "f_5": "F-5: Линеарна фаза, бавен пад",
+                    "f_6": "F-6: Минимална фаза, брз пад",
+                    "f_7": "F-7: Минимална фаза, бавен пад",
+                    "f_8": "F-8: Минимална фаза, бавен пад, мала дисперзија"
+                }
+            },
+            "display_mode_control": {
+                "name": "Режим на екранот",
+                "state": {
+                    "normal": "Нормално",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Тема на екранот",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Портокалова",
+                    "peru": "Peru",
+                    "pea_green": "Зелена како грашок",
+                    "dark_khaki": "Темна каки",
+                    "rosy_brown": "Розовокафеава",
+                    "blue": "Сина",
+                    "purple_magic": "Виолетова магија",
+                    "white": "Бела"
+                }
+            },
+            "polarity_control": {
+                "name": "Поларитет",
+                "state": {
+                    "normal": "Нормален",
+                    "inverted": "Обратен"
+                }
+            },
+            "vu_meter_level_control": {"name": "Референтно ниво на VU метарот"},
+            "vu_display_mode_control": {
+                "name": "Приказ на VU метарот",
+                "state": {
+                    "all_on": "Сѐ вклучено",
+                    "normal_page": "Нормална страница",
+                    "fft_page": "FFT страница",
+                    "all_off": "Сѐ исклучено"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Одложување на затемнувањето на екранот",
+                "state": {
+                    "never": "Никогаш",
+                    "10_seconds": "10 секунди",
+                    "30_seconds": "30 секунди",
+                    "60_seconds": "60 секунди"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Начин на затемнување на екранот",
+                "state": {
+                    "show_input_only": "Прикажи само влез",
+                    "completely_off": "Целосно исклучено"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Засилување за слушалки",
+                "state": {
+                    "low": "Ниско",
+                    "high": "Високо"
+                }
+            },
+            "step_control": {"name": "Управување со чекорот на јачината на звукот"},
+            "peq_index_control": {"name": "PEQ слот"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Исклучено",
+                    "c_presets": "C пресети",
+                    "s_presets": "S пресети"
+                }
+            },
+            "convolution_control": {
+                "name": "Crossfeed C пресет",
+                "state": {
+                    "c1": "C1: Мала соба",
+                    "c2": "C2: Студио"
+                }
+            },
+            "simple_control": {
+                "name": "Crossfeed S пресет",
+                "state": {
+                    "s1": "S1: Подобрено",
+                    "s2": "S2: bs2b, стандардно",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth аудио",
+                "state": {
+                    "off": "Исклучено",
+                    "on": "Вклучено",
+                    "bluetooth_input_only": "Само Bluetooth влез"
+                }
+            },
+            "usb_mode_control": {"name": "USB режим"},
+            "power_trigger_control": {
+                "name": "Активатор за вклучување",
+                "state": {
+                    "signal": "Сигнал",
+                    "12v": "12V",
+                    "off": "Исклучено"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Излез на активаторот",
+                "state": {
+                    "follow_power": "Следи го напојувањето",
+                    "follow_line_out": "Следи го линискиот излез"
+                }
+            },
+            "language_control": {
+                "name": "Јазик на екранот",
+                "state": {
+                    "english": "Англиски",
+                    "simplified_chinese": "Поедноставен кинески",
+                    "japanese": "Јапонски",
+                    "traditional_chinese": "Традиционален кинески"
+                }
+            },
+            "input_option_control": {
+                "name": "Префрлање на влезот",
+                "state": {
+                    "auto_detect": "Автоматско откривање",
+                    "manual_selection": "Рачен избор"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF влез"},
+            "remote_mute_control": {
+                "name": "Исклучување на звукот со далечинскиот управувач",
+                "state": {
+                    "device_mute": "За целиот уред",
+                    "input_based": "За секој влез посебно"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Функција при притискање на вртливото копче",
+                "state": {
+                    "input_select": "Избор на влез",
+                    "output_select": "Избор на излез",
+                    "home": "Почетна",
+                    "brightness": "Осветленост",
+                    "dim_screen": "Затемнување на екранот",
+                    "mute": "Без звук",
+                    "peq": "PEQ",
+                    "power_trigger": "Активатор за вклучување",
+                    "pcm_filter": "PCM филтер",
+                    "gain": "Засилување",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Пуштање/пауза",
+                    "previous_track": "Претходна песна"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Функција при двојно притискање на вртливото копче",
+                "state": {
+                    "input_select": "Избор на влез",
+                    "output_select": "Избор на излез",
+                    "home": "Почетна",
+                    "brightness": "Осветленост",
+                    "dim_screen": "Затемнување на екранот",
+                    "mute": "Без звук",
+                    "peq": "PEQ",
+                    "power_trigger": "Активатор за вклучување",
+                    "pcm_filter": "PCM филтер",
+                    "gain": "Засилување",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Пуштање/пауза",
+                    "previous_track": "Претходна песна"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Функција на копчето A на далечинскиот управувач",
+                "state": {
+                    "input_select": "Избор на влез",
+                    "output_select": "Избор на излез",
+                    "home": "Почетна",
+                    "brightness": "Осветленост",
+                    "dim_screen": "Затемнување на екранот",
+                    "mute": "Без звук",
+                    "peq": "PEQ",
+                    "power_trigger": "Активатор за вклучување",
+                    "pcm_filter": "PCM филтер",
+                    "gain": "Засилување",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Пуштање/пауза",
+                    "previous_track": "Претходна песна"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Функција на копчето B на далечинскиот управувач",
+                "state": {
+                    "input_select": "Избор на влез",
+                    "output_select": "Избор на излез",
+                    "home": "Почетна",
+                    "brightness": "Осветленост",
+                    "dim_screen": "Затемнување на екранот",
+                    "mute": "Без звук",
+                    "peq": "PEQ",
+                    "power_trigger": "Активатор за вклучување",
+                    "pcm_filter": "PCM филтер",
+                    "gain": "Засилување",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Пуштање/пауза",
+                    "previous_track": "Претходна песна"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Управување со меморијата на јачината на звукот",
+                "state": {
+                    "follow_input": "Следи го влезот",
+                    "follow_output": "Следи го излезот",
+                    "disabled": "Оневозможено"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ меморија",
+                "state": {
+                    "follow_input": "Следи го влезот",
+                    "follow_output": "Следи го излезот",
+                    "disabled": "Оневозможено"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed меморија",
+                "state": {
+                    "follow_input": "Следи го влезот",
+                    "follow_output": "Следи го излезот",
+                    "disabled": "Оневозможено"
+                }
+            },
+            "mode_control": {
+                "name": "Режим на линискиот излез",
+                "state": {
+                    "preamp": "Претзасилувач",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Преземи статус"},
+            "reconnect": {"name": "Поврзи повторно"},
+            "scene_c1": {"name": "Вчитај ја сцената C1"},
+            "scene_c2": {"name": "Вчитај ја сцената C2"},
+            "button_a": {"name": "Притисни го копчето A на далечинскиот управувач"},
+            "button_b": {"name": "Притисни го копчето B на далечинскиот управувач"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Напојување"},
+            "mute": {"name": "Без звук"}
+        },
+        "sensor": {
+            "volume": {"name": "Јачина на звук"},
+            "headphone_gain": {
+                "name": "Засилување за слушалки",
+                "state": {
+                    "low": "Ниско",
+                    "high": "Високо"
+                }
+            },
+            "volume_raw": {"name": "Јачина на звук (необработено)"},
+            "input": {"name": "Влез"},
+            "input_code_raw": {"name": "Код на влезот (необработено)"},
+            "output": {"name": "Излез"},
+            "output_code_raw": {"name": "Код на излезот (необработено)"},
+            "headphone_gain_code_raw": {"name": "Код на засилувањето за слушалки (необработено)"},
+            "volume_step": {"name": "Чекор на јачината на звукот"},
+            "volume_memory": {
+                "name": "Меморија на јачината на звукот",
+                "state": {
+                    "follow_input": "Следи го влезот",
+                    "follow_output": "Следи го излезот",
+                    "disabled": "Оневозможено"
+                }
+            },
+            "output_mode": {
+                "name": "Режим на излезот",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Овозможени влезови",
+                "state": {
+                    "none": "Нема"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Овозможени излези",
+                "state": {
+                    "none": "Нема"
+                }
+            },
+            "enabled_filters": {
+                "name": "Овозможени PCM филтри",
+                "state": {
+                    "none": "Нема"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Овозможени PEQ слотови",
+                "state": {
+                    "none": "Нема"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Овозможени crossfeed пресети",
+                "state": {
+                    "none": "Нема"
+                }
+            },
+            "sampling_rate": {"name": "Фреквенција на семплирање"},
+            "peq_boost": {"name": "Најголемо PEQ засилување"},
+            "control_state": {
+                "name": "Состојба на управувањето",
+                "state": {
+                    "available": "Достапно",
+                    "disabled": "Исклучено во опциите",
+                    "no_connection": "Нема врска",
+                    "confirming": "Се чека потврда",
+                    "standby": "Во мирување",
+                    "unsupported_firmware": "Непроверен фирмвер",
+                    "unsupported_setting": "Неподдржана поставка"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX овозможен",
+                "state": {
+                    "off": "Исклучено",
+                    "on": "Вклучено"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth аудио овозможено",
+                "state": {
+                    "off": "Исклучено",
+                    "on": "Вклучено",
+                    "bluetooth_input_only": "Само Bluetooth влез"
+                }
+            },
+            "balance_raw": {"name": "Баланс (необработено)"},
+            "brightness_type_raw": {
+                "name": "Вид осветленост",
+                "state": {
+                    "low": "Ниска",
+                    "medium": "Средна",
+                    "high": "Висока"
+                }
+            },
+            "bt_version_raw": {"name": "BT верзија (необработено)"},
+            "convolution_raw": {
+                "name": "Конволуција",
+                "state": {
+                    "c1": "C1: Мала соба",
+                    "c2": "C2: Студио"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Режим на crossfeed меморијата",
+                "state": {
+                    "follow_input": "Следи го влезот",
+                    "follow_output": "Следи го излезот",
+                    "disabled": "Оневозможено"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Crossfeed опции (необработено)"},
+            "crossfeed_type_raw": {
+                "name": "Вид crossfeed",
+                "state": {
+                    "off": "Исклучено",
+                    "c_presets": "C пресети",
+                    "s_presets": "S пресети"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Чувствителност на откривањето еднонасочна струја (необработено)"},
+            "dim_screen_timeout_raw": {
+                "name": "Време до затемнување на екранот",
+                "state": {
+                    "never": "Никогаш",
+                    "10_seconds": "10 секунди",
+                    "30_seconds": "30 секунди",
+                    "60_seconds": "60 секунди"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Вид затемнување на екранот",
+                "state": {
+                    "show_input_only": "Прикажи само влез",
+                    "completely_off": "Целосно исклучено"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Режим на екранот",
+                "state": {
+                    "normal": "Нормално",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Филтер",
+                "state": {
+                    "f_1": "F-1: Минимална фаза (стандардно)",
+                    "f_2": "F-2: Линеарна фаза, брз пад, аподизирачки",
+                    "f_3": "F-3: Линеарна фаза, брз пад",
+                    "f_4": "F-4: Линеарна фаза, брз пад, мала брановидност",
+                    "f_5": "F-5: Линеарна фаза, бавен пад",
+                    "f_6": "F-6: Минимална фаза, брз пад",
+                    "f_7": "F-7: Минимална фаза, бавен пад",
+                    "f_8": "F-8: Минимална фаза, бавен пад, мала дисперзија"
+                }
+            },
+            "input_option_raw": {
+                "name": "Опција за влез",
+                "state": {
+                    "auto_detect": "Автоматско откривање",
+                    "manual_selection": "Рачен избор"
+                }
+            },
+            "input_options_raw": {"name": "Опции за влез (необработено)"},
+            "language_raw": {
+                "name": "Јазик",
+                "state": {
+                    "english": "Англиски",
+                    "simplified_chinese": "Поедноставен кинески",
+                    "japanese": "Јапонски",
+                    "traditional_chinese": "Традиционален кинески"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU верзија (необработено)"},
+            "mode_raw": {"name": "Режим (необработено)"},
+            "multifunction_double_key_raw": {
+                "name": "Повеќефункциско копче, двојно притискање",
+                "state": {
+                    "input_select": "Избор на влез",
+                    "output_select": "Избор на излез",
+                    "home": "Почетна",
+                    "brightness": "Осветленост",
+                    "dim_screen": "Затемнување на екранот",
+                    "mute": "Без звук",
+                    "peq": "PEQ",
+                    "power_trigger": "Активатор за вклучување",
+                    "pcm_filter": "PCM филтер",
+                    "gain": "Засилување",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Пуштање/пауза",
+                    "previous_track": "Претходна песна"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Повеќефункциско копче",
+                "state": {
+                    "input_select": "Избор на влез",
+                    "output_select": "Избор на излез",
+                    "home": "Почетна",
+                    "brightness": "Осветленост",
+                    "dim_screen": "Затемнување на екранот",
+                    "mute": "Без звук",
+                    "peq": "PEQ",
+                    "power_trigger": "Активатор за вклучување",
+                    "pcm_filter": "PCM филтер",
+                    "gain": "Засилување",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Пуштање/пауза",
+                    "previous_track": "Претходна песна"
+                }
+            },
+            "output_options_raw": {"name": "Опции за излез (необработено)"},
+            "pcm_options_raw": {"name": "PCM опции (необработено)"},
+            "peq_memory_mode_raw": {
+                "name": "Режим на PEQ меморијата",
+                "state": {
+                    "follow_input": "Следи го влезот",
+                    "follow_output": "Следи го излезот",
+                    "disabled": "Оневозможено"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ опции (необработено)"},
+            "polarity_raw": {
+                "name": "Поларитет",
+                "state": {
+                    "normal": "Нормален",
+                    "inverted": "Обратен"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Активатор за вклучување",
+                "state": {
+                    "signal": "Сигнал",
+                    "12v": "12V",
+                    "off": "Исклучено"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Функција на далечинското копче A",
+                "state": {
+                    "input_select": "Избор на влез",
+                    "output_select": "Избор на излез",
+                    "home": "Почетна",
+                    "brightness": "Осветленост",
+                    "dim_screen": "Затемнување на екранот",
+                    "mute": "Без звук",
+                    "peq": "PEQ",
+                    "power_trigger": "Активатор за вклучување",
+                    "pcm_filter": "PCM филтер",
+                    "gain": "Засилување",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Пуштање/пауза",
+                    "previous_track": "Претходна песна"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Функција на далечинското копче B",
+                "state": {
+                    "input_select": "Избор на влез",
+                    "output_select": "Избор на излез",
+                    "home": "Почетна",
+                    "brightness": "Осветленост",
+                    "dim_screen": "Затемнување на екранот",
+                    "mute": "Без звук",
+                    "peq": "PEQ",
+                    "power_trigger": "Активатор за вклучување",
+                    "pcm_filter": "PCM филтер",
+                    "gain": "Засилување",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Пуштање/пауза",
+                    "previous_track": "Претходна песна"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Далечинскиот управувач е овозможен",
+                "state": {
+                    "off": "Исклучено",
+                    "on": "Вклучено"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Исклучување на звукот со далечинскиот управувач",
+                "state": {
+                    "device_mute": "За целиот уред",
+                    "input_based": "За секој влез посебно"
+                }
+            },
+            "sampling_raw": {"name": "Семплирање (необработено)"},
+            "simple_raw": {
+                "name": "Едноставно",
+                "state": {
+                    "s1": "S1: Подобрено",
+                    "s2": "S2: bs2b, стандардно",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "Избор на S/PDIF влез"},
+            "step_raw": {"name": "Чекор (необработено)"},
+            "theme_raw": {
+                "name": "Тема",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Портокалова",
+                    "peru": "Peru",
+                    "pea_green": "Зелена како грашок",
+                    "dark_khaki": "Темна каки",
+                    "rosy_brown": "Розовокафеава",
+                    "blue": "Сина",
+                    "purple_magic": "Виолетова магија",
+                    "white": "Бела"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Излез за активатор",
+                "state": {
+                    "follow_power": "Следи го напојувањето",
+                    "follow_line_out": "Следи го линискиот излез"
+                }
+            },
+            "usb_mode_raw": {"name": "USB режим"},
+            "volume_memory_mode_raw": {"name": "Режим на меморијата на јачината на звукот (необработено)"},
+            "vu_display_mode_raw": {
+                "name": "Режим на VU приказот",
+                "state": {
+                    "all_on": "Сѐ вклучено",
+                    "normal_page": "Нормална страница",
+                    "fft_page": "FFT страница",
+                    "all_off": "Сѐ исклучено"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Ниво на VU метарот"},
+            "xmos_version_raw": {"name": "XMOS верзија (необработено)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Друго управување е активно ({code})"},
+        "active_request": {"message": "Друго барање за статус е активно ({code})"},
+        "active_route_disabled": {"message": "Активната патека е оневозможена: {field}"},
+        "active_transaction": {"message": "Друга трансакција е активна ({code})"},
+        "also_cleanup_failed": {"message": "{error}; чистењето не успеа (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Карактеристиките за управување недостасуваат или се двосмислени ({code})"},
+        "authorisation_ended": {"message": "Овластувањето за управување повеќе не важи ({code})"},
+        "balance_step": {"message": "Користете вредности од -9,5 до 9,5 во чекори од половина децибел"},
+        "button_changed": {"message": "Функцијата на ова копче е променета"},
+        "c_presets_inactive": {"message": "C пресетите не се активни"},
+        "characteristic_properties": {"message": "Неподдржани својства на карактеристиката ({code})"},
+        "choice_in_use": {"message": "Ставката што се користи не може да се оневозможи; прво сменете ја"},
+        "choice_in_use_unknown": {"message": "Ставката што се користи е непозната, па ниту една не може да се оневозможи"},
+        "cleanup_failed": {"message": "Чистењето на врската не успеа ({code})"},
+        "configure_both_limits": {"message": "Поставете ги ограничувањата на јачината на звукот за двата излеза"},
+        "configure_high_gain_limit": {"message": "Поставете го ограничувањето на јачината на звукот на активниот излез за високо засилување"},
+        "configure_limit": {"message": "Поставете го ограничувањето на јачината на звукот на активниот излез"},
+        "configure_output_limit": {"message": "Поставете го ограничувањето на јачината на звукот за {output}"},
+        "control_busy": {"message": "Управувањето со уредот е недостапно или зафатено"},
+        "control_cancelled": {"message": "Барањето за управување е откажано"},
+        "control_expired": {"message": "Барањето за управување со уредот е истечено"},
+        "control_in_progress": {"message": "Друго барање за управување со уредот е во тек"},
+        "control_unavailable": {"message": "Управувањето со уредот е недостапно"},
+        "dac_action": {"message": "Ова дејство во фиксен DAC режим не е проверено"},
+        "dac_configuration": {"message": "Неподдржана конфигурација за управување во фиксен DAC режим"},
+        "dac_input_change": {"message": "Непроверен премин на влезот во DAC режим"},
+        "dac_limits": {"message": "DAC режимот бара ограничување од 0 dB на линиските излези и центриран баланс"},
+        "dac_output": {"message": "Неподдржан излез во фиксен DAC режим"},
+        "dac_output_change": {"message": "Непроверен премин на излезот во DAC режим"},
+        "dac_requirements": {"message": "DAC режимот бара USB или OPT влез, балансиран линиски излез, ниско засилување, чекори од 0,5 dB и оневозможена меморија на јачината на звукот"},
+        "dac_setting": {"message": "Промената на оваа поставка во фиксен DAC режим не е проверена"},
+        "dac_volume": {"message": "Фиксниот DAC излез нема управување со јачината на звукот"},
+        "device_changed": {"message": "Состојбата на уредот е променета по испраќањето на барањето"},
+        "device_disconnected": {"message": "Врската со уредот е прекината ({code})"},
+        "device_unavailable": {"message": "Уредот е недостапен ({code})"},
+        "dropped": {"message": "Не е испратено бидејќи претходната промена не успеа"},
+        "enabled_choices_unknown": {"message": "Овозможените ставки се непознати"},
+        "entry_stopping": {"message": "Записот на уредот се запира"},
+        "expired_before_sending": {"message": "Барањето истече пред да биде испратено бидејќи поврзувањето траеше предолго. Ништо не е променето"},
+        "high_gain_routing": {"message": "Патеката со високо засилување и меморија на јачината на звукот не е проверена"},
+        "inconsistent_identity": {"message": "Идентитетот на конфигурираниот уред не е доследен"},
+        "input_after_dac": {"message": "По DAC режимот, автоматска промена на влезот би можела да врати погласна јачина на звукот"},
+        "input_volume_memory": {"message": "Меморијата на јачината на звукот го следи влезот додека уредот автоматски ги менува влезовите, што би можело да врати погласна јачина на звукот"},
+        "invalid_response": {"message": "Неважечки одговор од уредот ({code})"},
+        "invalid_volume": {"message": "Неважечка јачина на звукот"},
+        "keeps_mute": {"message": "Побарано е исклучување на звукот"},
+        "last_choice": {"message": "Најмалку една ставка за {entity_id} мора да остане овозможена"},
+        "limit_exceeded": {"message": "Побараната јачина на звукот го надминува поставениот максимум"},
+        "loud_change": {"message": "Оваа промена може да врати погласно ниво: прво исклучете го звукот на уредот или во опциите на интеграцијата сменете кога се дозволени гласните промени"},
+        "maybe_still_muted": {"message": "Звукот на уредот можеби сѐ уште е исклучен: {error}"},
+        "missing_address": {"message": "Недостасува адресата на конфигурираниот уред"},
+        "missing_service": {"message": "Недостасува сервис за управување ({code})"},
+        "monitoring_failed": {"message": "Постојаното следење не успеа ({code})"},
+        "mute_blocks_volume": {"message": "Побарано е исклучување на звукот, па јачината на звукот не може да се промени"},
+        "mute_or_standby_requested": {"message": "Побарано е исклучување на звукот или мирување ({code})"},
+        "mute_requested": {"message": "Побарано е исклучување на звукот, па оваа промена не е испратена"},
+        "muted_routing": {"message": "Промената на патеката со исклучен звук не е проверена за оваа конфигурација"},
+        "muted_wake": {"message": "Будењето со исклучен звук не е проверено за оваа конфигурација"},
+        "no_choices": {"message": "{entity_id} нема ставки што можат да се овозможат; изберете еден од сензорите за овозможени влезови, излези, PCM филтри, PEQ слотови или crossfeed пресети"},
+        "no_session": {"message": "Нема подготвена сесија ({code})"},
+        "operation_cancelled": {"message": "Bluetooth операцијата е откажана ({code})"},
+        "previous_cleanup_failed": {"message": "Чистењето на претходната врска не успеа ({code})"},
+        "reconciliation_pending": {"message": "Усогласувањето на состојбата е во чекање ({code})"},
+        "response_timeout": {"message": "Истече времето за одговор од уредот ({code})"},
+        "retrieval_active": {"message": "Преземањето на статусот е сѐ уште активно ({code})"},
+        "route_disabled": {"message": "Побараната патека е оневозможена"},
+        "route_volume_memory": {"message": "Јачината на звукот или засилувањето на одредиштето може да се врати од меморијата"},
+        "s_presets_inactive": {"message": "S пресетите не се активни"},
+        "safety_status_expired": {"message": "Безбедносниот статус за управување е истечен ({code})"},
+        "session_changed": {"message": "Сесијата е променета ({code})"},
+        "session_ended": {"message": "Bluetooth сесијата заврши ({code})"},
+        "session_lost": {"message": "Почетната сесија е изгубена ({code})"},
+        "setting_under_mute": {"message": "Промената на оваа поставка со исклучен звук не е проверена"},
+        "standby_requested": {"message": "Не е испратено бидејќи е побарано мирување"},
+        "status_deadline": {"message": "Надминат е рокот за почетниот статус ({code})"},
+        "status_retrieval_active": {"message": "Преземањето на статусот е сѐ уште активно"},
+        "stays_muted": {"message": "Звукот на уредот останува исклучен: {error}"},
+        "too_many_waiting": {"message": "Премногу промени се во чекање"},
+        "transaction_failed": {"message": "Bluetooth трансакцијата не успеа ({code})"},
+        "transition_not_confirmed": {"message": "Промената на напојувањето не е потврдена ({code})"},
+        "unexpected_model": {"message": "Неочекуван модел на уред ({code})"},
+        "unexpected_setting": {"message": "Неочекувана поставка за управување: {field} (очекувано {expected}, пријавено {reported})"},
+        "unknown_button_function": {"message": "Функцијата на ова копче е непозната"},
+        "unknown_choice": {"message": "{entity_id} нема ставка {unknown}; користете {choices}"},
+        "unknown_level": {"message": "Нивото што би настанало е непознато"},
+        "unknown_option": {"message": "{entity_id} нема опција {option}"},
+        "unknown_routes": {"message": "Овозможените опции за патеката се непознати"},
+        "unknown_setting": {"message": "Тековната поставка е непозната"},
+        "unknown_volume": {"message": "Јачината на звукот или нејзиниот чекор се непознати"},
+        "unknown_volume_step": {"message": "Чекорот на јачината на звукот е непознат"},
+        "unsupported_request": {"message": "Неподдржана команда или вредност"},
+        "unsupported_setting": {"message": "Неподдржана поставка за управување: {field}"},
+        "verification_failed": {"message": "Проверката на управувањето не успеа ({code})"},
+        "volume_between_steps": {"message": "Тековната јачина на звукот е меѓу два чекора од 1 dB; прво приспособете ја"},
+        "volume_expired": {"message": "Барањето за јачина на звукот е истечено"},
+        "volume_invalidated": {"message": "Барањето за јачина на звукот е поништено"},
+        "volume_not_numeric": {"message": "Јачината на звукот мора да биде број"},
+        "volume_outside_step": {"message": "Јачината на звукот е надвор од опсегот за чекор од 1 dB"},
+        "volume_range": {"message": "Користете вредности од -99 до 0 во чекори од половина децибел"},
+        "volume_step_mismatch": {"message": "Целната вредност не одговара на чекорот на јачината на звукот на уредот"},
+        "volume_under_mute": {"message": "Промената на јачината на звукот додека звукот е исклучен може повторно да го вклучи звукот на уредот"},
+        "volume_unmeasured": {"message": "Јачината на звукот е надвор од измерениот опсег"},
+        "write_capacity": {"message": "Недоволен капацитет за запишување ({code})"},
+        "wrong_device": {"message": "Поврзаниот уред не одговара на изборот ({code})"}
+    }
+}

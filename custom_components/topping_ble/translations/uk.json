@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Підтвердження TOPPING DX5 II",
+                "description": "Додати DX5 II з адресою Bluetooth {address}? Спочатку закрийте застосунок TOPPING. Home Assistant лише зчитує стан пристрою, доки ви не ввімкнете керування пристроєм у параметрах."
+            },
+            "user": {
+                "title": "Виберіть TOPPING DX5 II",
+                "description": "Спочатку закрийте застосунок TOPPING. Home Assistant лише зчитує стан пристрою, доки ви не ввімкнете керування пристроєм у параметрах.",
+                "data": {
+                    "address": "Пристрій"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Пристрій уже перевіряється. Зачекайте трохи та спробуйте ще раз.",
+            "device_unavailable": "Пристрій недоступний. Перевірте, чи він увімкнений і перебуває в зоні дії проксі-сервера або адаптера Bluetooth.",
+            "incompatible_device": "Цей пристрій відповідає не так, як DX5 II, або з’єднання Bluetooth не підтримує потрібних йому повідомлень. Подробиці є в журналі налагодження.",
+            "cannot_connect": "Не вдалося під’єднатися, або з’єднання було втрачено. Перевірте, чи пристрій увімкнений і перебуває в зоні дії, чи закритий застосунок TOPPING і чи має проксі-сервер Bluetooth вільне з’єднання. Потім спробуйте ще раз.",
+            "response_timeout": "Пристрій не відповів вчасно. Якщо він був без електроживлення, один раз під’єднайтеся до нього через застосунок TOPPING. Потім закрийте застосунок, перевірте, чи пристрій перебуває в зоні дії, і спробуйте ще раз.",
+            "unsupported_fragmentation": "Пристрій надіслав відповідь, якої ця інтеграція не розуміє. Якщо це повториться, повідомте про це та додайте журнал налагодження.",
+            "invalid_response": "Пристрій надіслав недійсний стан. Спробуйте ще раз. Якщо це повториться, повідомте про це та додайте журнал налагодження.",
+            "cleanup_failed": "Не вдалося закрити з’єднання Bluetooth. Зачекайте хвилину та спробуйте ще раз. Якщо це не допоможе, перезапустіть проксі-сервер Bluetooth."
+        },
+        "abort": {
+            "no_adapters": "Немає доступного адаптера Bluetooth, який підтримує активні з’єднання.",
+            "no_devices": "DX5 II не знайдено. Перевірте, чи він увімкнений і перебуває в зоні дії та чи закритий застосунок TOPPING.",
+            "already_configured": "Цей пристрій вже налаштовано.",
+            "incompatible_device": "Цей пристрій не є DX5 II.",
+            "no_connectable_path": "Жоден проксі-сервер або адаптер Bluetooth у зоні дії не може під’єднатися до цього пристрою."
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Налаштування",
+                "description": "Обмеження гучності діють лише для змін, зроблених із Home Assistant.",
+                "data": {
+                    "monitoring_enabled": "Моніторинг увімкнено",
+                    "connection_mode": "Режим з’єднання",
+                    "polling_mode": "Інтервал опитування",
+                    "control_enabled": "Керування пристроєм",
+                    "loud_changes": "Дозволити зміни, які можуть повернути гучніший рівень",
+                    "max_volume_hpa_se": "Максимум HPA SE (dB)",
+                    "max_volume_hpa_bal": "Максимум HPA BAL (dB)",
+                    "max_volume_lo_se": "Максимум LO SE (dB)",
+                    "max_volume_lo_bal": "Максимум LO BAL (dB)",
+                    "max_volume_hpa_se_high": "Максимум HPA SE, високе підсилення (dB)",
+                    "max_volume_hpa_bal_high": "Максимум HPA BAL, високе підсилення (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Сцени, пам’ять гучності, режим лінійного виходу, а також зміна входу чи виходу з увімкненою пам’яттю гучності можуть повернути рівень, набагато вищий за поточний, наприклад -12,5 dB замість -90 dB. У межах обмежень звук пристрою вимикається на час зміни й залишається вимкненим, якщо новий рівень вищий за ваш максимум. Без захисту новий рівень буде чутно одразу."
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Введіть значення від -99 до 0 dB з кроком 0,5."}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Нове з’єднання",
+                "persistent": "Постійне з’єднання"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 секунд",
+                "30_seconds": "30 секунд",
+                "60_seconds": "60 секунд"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Лише коли звук вимкнено",
+                "limits": "Будь-коли, у межах обмежень гучності",
+                "any": "Будь-коли, без захисту"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Задати ввімкнені варіанти",
+            "description": "Задає, які входи, виходи, фільтри PCM, слоти PEQ або пресети crossfeed пропонує DX5 II. Виберіть ціллю один із його датчиків увімкнених варіантів. Потрібне керування пристроєм, а варіант, що використовується, має залишатися ввімкненим.",
+            "fields": {
+                "choices": {
+                    "name": "Варіанти",
+                    "description": "Усі варіанти, які мають бути ввімкнені. Усі інші варіанти вибраного датчика вимикаються. Використовуйте лише варіанти цього датчика, їх перелічено в його атрибуті choices."
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Керування вимкненням звуку"},
+            "power_control": {"name": "Керування живленням"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Пульт дистанційного керування"},
+            "input_options_control": {"name": "Увімкнений вхід {choice}"},
+            "output_options_control": {"name": "Увімкнений вихід {choice}"},
+            "pcm_options_control": {"name": "Увімкнений фільтр PCM {choice}"},
+            "peq_options_control": {"name": "Увімкнений слот PEQ {choice}"},
+            "crossfeed_options_control": {"name": "Увімкнений пресет crossfeed {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Керування гучністю"},
+            "balance_control": {"name": "Баланс"}
+        },
+        "select": {
+            "input_control": {"name": "Керування входом"},
+            "output_control": {"name": "Керування виходом"},
+            "brightness_type_control": {
+                "name": "Яскравість дисплея",
+                "state": {
+                    "low": "Низька",
+                    "medium": "Середня",
+                    "high": "Висока"
+                }
+            },
+            "filter_control": {
+                "name": "Фільтр PCM",
+                "state": {
+                    "f_1": "F-1: мінімальна фаза (за замовчуванням)",
+                    "f_2": "F-2: лінійна фаза, швидкий спад, аподизація",
+                    "f_3": "F-3: лінійна фаза, швидкий спад",
+                    "f_4": "F-4: лінійна фаза, швидкий спад, низькі пульсації",
+                    "f_5": "F-5: лінійна фаза, повільний спад",
+                    "f_6": "F-6: мінімальна фаза, швидкий спад",
+                    "f_7": "F-7: мінімальна фаза, повільний спад",
+                    "f_8": "F-8: мінімальна фаза, повільний спад, низька дисперсія"
+                }
+            },
+            "display_mode_control": {
+                "name": "Режим дисплея",
+                "state": {
+                    "normal": "Звичайний",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Тема дисплея",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Помаранчева",
+                    "peru": "Peru",
+                    "pea_green": "Горохова",
+                    "dark_khaki": "Темний хакі",
+                    "rosy_brown": "Рожево-коричнева",
+                    "blue": "Синя",
+                    "purple_magic": "Пурпурова магія",
+                    "white": "Біла"
+                }
+            },
+            "polarity_control": {
+                "name": "Полярність",
+                "state": {
+                    "normal": "Нормальна",
+                    "inverted": "Інвертована"
+                }
+            },
+            "vu_meter_level_control": {"name": "Опорний рівень індикатора VU"},
+            "vu_display_mode_control": {
+                "name": "Відображення індикатора VU",
+                "state": {
+                    "all_on": "Усюди ввімкнено",
+                    "normal_page": "Звичайна сторінка",
+                    "fft_page": "Сторінка FFT",
+                    "all_off": "Усюди вимкнено"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Затримка затемнення екрана",
+                "state": {
+                    "never": "Ніколи",
+                    "10_seconds": "10 секунд",
+                    "30_seconds": "30 секунд",
+                    "60_seconds": "60 секунд"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Стиль затемнення екрана",
+                "state": {
+                    "show_input_only": "Показувати лише вхід",
+                    "completely_off": "Повністю вимкнений"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Підсилення для навушників",
+                "state": {
+                    "low": "Низьке",
+                    "high": "Високе"
+                }
+            },
+            "step_control": {"name": "Керування кроком гучності"},
+            "peq_index_control": {"name": "Слот PEQ"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Вимкнено",
+                    "c_presets": "Пресети C",
+                    "s_presets": "Пресети S"
+                }
+            },
+            "convolution_control": {
+                "name": "Пресет crossfeed C",
+                "state": {
+                    "c1": "C1: невелика кімната",
+                    "c2": "C2: студія"
+                }
+            },
+            "simple_control": {
+                "name": "Пресет crossfeed S",
+                "state": {
+                    "s1": "S1: покращений",
+                    "s2": "S2: bs2b, за замовчуванням",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Аудіо через Bluetooth",
+                "state": {
+                    "off": "Вимкнено",
+                    "on": "Увімкнено",
+                    "bluetooth_input_only": "Лише вхід Bluetooth"
+                }
+            },
+            "usb_mode_control": {"name": "Режим USB"},
+            "power_trigger_control": {
+                "name": "Тригер живлення",
+                "state": {
+                    "signal": "Сигнал",
+                    "12v": "12V",
+                    "off": "Вимкнено"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Тригерний вихід",
+                "state": {
+                    "follow_power": "За живленням",
+                    "follow_line_out": "За лінійним виходом"
+                }
+            },
+            "language_control": {
+                "name": "Мова дисплея",
+                "state": {
+                    "english": "Англійська",
+                    "simplified_chinese": "Китайська (спрощена)",
+                    "japanese": "Японська",
+                    "traditional_chinese": "Китайська (традиційна)"
+                }
+            },
+            "input_option_control": {
+                "name": "Перемикання входів",
+                "state": {
+                    "auto_detect": "Автовизначення",
+                    "manual_selection": "Ручний вибір"
+                }
+            },
+            "spdif_select_control": {"name": "Вхід S/PDIF"},
+            "remote_mute_control": {
+                "name": "Вимкнення звуку з пульта",
+                "state": {
+                    "device_mute": "Для всього пристрою",
+                    "input_based": "Для кожного входу"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Функція натискання ручки",
+                "state": {
+                    "input_select": "Вибір входу",
+                    "output_select": "Вибір виходу",
+                    "home": "Головний екран",
+                    "brightness": "Яскравість",
+                    "dim_screen": "Затемнення екрана",
+                    "mute": "Вимкнення звуку",
+                    "peq": "PEQ",
+                    "power_trigger": "Тригер живлення",
+                    "pcm_filter": "Фільтр PCM",
+                    "gain": "Підсилення",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Відтворення/пауза",
+                    "previous_track": "Попередній трек"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Функція подвійного натискання ручки",
+                "state": {
+                    "input_select": "Вибір входу",
+                    "output_select": "Вибір виходу",
+                    "home": "Головний екран",
+                    "brightness": "Яскравість",
+                    "dim_screen": "Затемнення екрана",
+                    "mute": "Вимкнення звуку",
+                    "peq": "PEQ",
+                    "power_trigger": "Тригер живлення",
+                    "pcm_filter": "Фільтр PCM",
+                    "gain": "Підсилення",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Відтворення/пауза",
+                    "previous_track": "Попередній трек"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Функція кнопки A на пульті",
+                "state": {
+                    "input_select": "Вибір входу",
+                    "output_select": "Вибір виходу",
+                    "home": "Головний екран",
+                    "brightness": "Яскравість",
+                    "dim_screen": "Затемнення екрана",
+                    "mute": "Вимкнення звуку",
+                    "peq": "PEQ",
+                    "power_trigger": "Тригер живлення",
+                    "pcm_filter": "Фільтр PCM",
+                    "gain": "Підсилення",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Відтворення/пауза",
+                    "previous_track": "Попередній трек"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Функція кнопки B на пульті",
+                "state": {
+                    "input_select": "Вибір входу",
+                    "output_select": "Вибір виходу",
+                    "home": "Головний екран",
+                    "brightness": "Яскравість",
+                    "dim_screen": "Затемнення екрана",
+                    "mute": "Вимкнення звуку",
+                    "peq": "PEQ",
+                    "power_trigger": "Тригер живлення",
+                    "pcm_filter": "Фільтр PCM",
+                    "gain": "Підсилення",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Відтворення/пауза",
+                    "previous_track": "Попередній трек"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Керування пам’яттю гучності",
+                "state": {
+                    "follow_input": "За входом",
+                    "follow_output": "За виходом",
+                    "disabled": "Вимкнено"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "Пам’ять PEQ",
+                "state": {
+                    "follow_input": "За входом",
+                    "follow_output": "За виходом",
+                    "disabled": "Вимкнено"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Пам’ять crossfeed",
+                "state": {
+                    "follow_input": "За входом",
+                    "follow_output": "За виходом",
+                    "disabled": "Вимкнено"
+                }
+            },
+            "mode_control": {
+                "name": "Режим лінійного виходу",
+                "state": {
+                    "preamp": "Передпідсилювач",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Отримати стан"},
+            "reconnect": {"name": "Перепід’єднати"},
+            "scene_c1": {"name": "Викликати сцену C1"},
+            "scene_c2": {"name": "Викликати сцену C2"},
+            "button_a": {"name": "Натиснути кнопку A на пульті"},
+            "button_b": {"name": "Натиснути кнопку B на пульті"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Живлення"},
+            "mute": {"name": "Вимкнення звуку"}
+        },
+        "sensor": {
+            "volume": {"name": "Гучність"},
+            "headphone_gain": {
+                "name": "Підсилення для навушників",
+                "state": {
+                    "low": "Низьке",
+                    "high": "Високе"
+                }
+            },
+            "volume_raw": {"name": "Гучність (необроблене значення)"},
+            "input": {"name": "Вхід"},
+            "input_code_raw": {"name": "Код входу (необроблене значення)"},
+            "output": {"name": "Вихід"},
+            "output_code_raw": {"name": "Код виходу (необроблене значення)"},
+            "headphone_gain_code_raw": {"name": "Код підсилення для навушників (необроблене значення)"},
+            "volume_step": {"name": "Крок гучності"},
+            "volume_memory": {
+                "name": "Пам’ять гучності",
+                "state": {
+                    "follow_input": "За входом",
+                    "follow_output": "За виходом",
+                    "disabled": "Вимкнено"
+                }
+            },
+            "output_mode": {
+                "name": "Режим виходу",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Увімкнені входи",
+                "state": {
+                    "none": "Немає"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Увімкнені виходи",
+                "state": {
+                    "none": "Немає"
+                }
+            },
+            "enabled_filters": {
+                "name": "Увімкнені фільтри PCM",
+                "state": {
+                    "none": "Немає"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Увімкнені слоти PEQ",
+                "state": {
+                    "none": "Немає"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Увімкнені пресети crossfeed",
+                "state": {
+                    "none": "Немає"
+                }
+            },
+            "sampling_rate": {"name": "Частота дискретизації"},
+            "peq_boost": {"name": "Максимальний підйом PEQ"},
+            "control_state": {
+                "name": "Стан керування",
+                "state": {
+                    "available": "Доступно",
+                    "disabled": "Вимкнено в параметрах",
+                    "no_connection": "Немає з’єднання",
+                    "confirming": "Очікування підтвердження",
+                    "standby": "Режим очікування",
+                    "unsupported_firmware": "Неперевірена прошивка",
+                    "unsupported_setting": "Непідтримуване налаштування"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "Увімкнення aptX",
+                "state": {
+                    "off": "Вимкнено",
+                    "on": "Увімкнено"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Увімкнення аудіо через Bluetooth",
+                "state": {
+                    "off": "Вимкнено",
+                    "on": "Увімкнено",
+                    "bluetooth_input_only": "Лише вхід Bluetooth"
+                }
+            },
+            "balance_raw": {"name": "Баланс (необроблене значення)"},
+            "brightness_type_raw": {
+                "name": "Тип яскравості",
+                "state": {
+                    "low": "Низька",
+                    "medium": "Середня",
+                    "high": "Висока"
+                }
+            },
+            "bt_version_raw": {"name": "Версія BT (необроблене значення)"},
+            "convolution_raw": {
+                "name": "Згортка",
+                "state": {
+                    "c1": "C1: невелика кімната",
+                    "c2": "C2: студія"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Режим пам’яті crossfeed",
+                "state": {
+                    "follow_input": "За входом",
+                    "follow_output": "За виходом",
+                    "disabled": "Вимкнено"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Варіанти crossfeed (необроблене значення)"},
+            "crossfeed_type_raw": {
+                "name": "Тип crossfeed",
+                "state": {
+                    "off": "Вимкнено",
+                    "c_presets": "Пресети C",
+                    "s_presets": "Пресети S"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "Чутливість виявлення постійного струму (необроблене значення)"},
+            "dim_screen_timeout_raw": {
+                "name": "Час до затемнення екрана",
+                "state": {
+                    "never": "Ніколи",
+                    "10_seconds": "10 секунд",
+                    "30_seconds": "30 секунд",
+                    "60_seconds": "60 секунд"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Тип затемнення екрана",
+                "state": {
+                    "show_input_only": "Показувати лише вхід",
+                    "completely_off": "Повністю вимкнений"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Режим дисплея",
+                "state": {
+                    "normal": "Звичайний",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Фільтр",
+                "state": {
+                    "f_1": "F-1: мінімальна фаза (за замовчуванням)",
+                    "f_2": "F-2: лінійна фаза, швидкий спад, аподизація",
+                    "f_3": "F-3: лінійна фаза, швидкий спад",
+                    "f_4": "F-4: лінійна фаза, швидкий спад, низькі пульсації",
+                    "f_5": "F-5: лінійна фаза, повільний спад",
+                    "f_6": "F-6: мінімальна фаза, швидкий спад",
+                    "f_7": "F-7: мінімальна фаза, повільний спад",
+                    "f_8": "F-8: мінімальна фаза, повільний спад, низька дисперсія"
+                }
+            },
+            "input_option_raw": {
+                "name": "Варіант вибору входу",
+                "state": {
+                    "auto_detect": "Автовизначення",
+                    "manual_selection": "Ручний вибір"
+                }
+            },
+            "input_options_raw": {"name": "Варіанти входів (необроблене значення)"},
+            "language_raw": {
+                "name": "Мова",
+                "state": {
+                    "english": "Англійська",
+                    "simplified_chinese": "Китайська (спрощена)",
+                    "japanese": "Японська",
+                    "traditional_chinese": "Китайська (традиційна)"
+                }
+            },
+            "mcu_version_raw": {"name": "Версія MCU (необроблене значення)"},
+            "mode_raw": {"name": "Режим (необроблене значення)"},
+            "multifunction_double_key_raw": {
+                "name": "Подвійне натискання багатофункціональної кнопки",
+                "state": {
+                    "input_select": "Вибір входу",
+                    "output_select": "Вибір виходу",
+                    "home": "Головний екран",
+                    "brightness": "Яскравість",
+                    "dim_screen": "Затемнення екрана",
+                    "mute": "Вимкнення звуку",
+                    "peq": "PEQ",
+                    "power_trigger": "Тригер живлення",
+                    "pcm_filter": "Фільтр PCM",
+                    "gain": "Підсилення",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Відтворення/пауза",
+                    "previous_track": "Попередній трек"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Багатофункціональна кнопка",
+                "state": {
+                    "input_select": "Вибір входу",
+                    "output_select": "Вибір виходу",
+                    "home": "Головний екран",
+                    "brightness": "Яскравість",
+                    "dim_screen": "Затемнення екрана",
+                    "mute": "Вимкнення звуку",
+                    "peq": "PEQ",
+                    "power_trigger": "Тригер живлення",
+                    "pcm_filter": "Фільтр PCM",
+                    "gain": "Підсилення",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Відтворення/пауза",
+                    "previous_track": "Попередній трек"
+                }
+            },
+            "output_options_raw": {"name": "Варіанти виходів (необроблене значення)"},
+            "pcm_options_raw": {"name": "Варіанти PCM (необроблене значення)"},
+            "peq_memory_mode_raw": {
+                "name": "Режим пам’яті PEQ",
+                "state": {
+                    "follow_input": "За входом",
+                    "follow_output": "За виходом",
+                    "disabled": "Вимкнено"
+                }
+            },
+            "peq_options_raw": {"name": "Варіанти PEQ (необроблене значення)"},
+            "polarity_raw": {
+                "name": "Полярність",
+                "state": {
+                    "normal": "Нормальна",
+                    "inverted": "Інвертована"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Тригер живлення",
+                "state": {
+                    "signal": "Сигнал",
+                    "12v": "12V",
+                    "off": "Вимкнено"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Функція клавіші A пульта",
+                "state": {
+                    "input_select": "Вибір входу",
+                    "output_select": "Вибір виходу",
+                    "home": "Головний екран",
+                    "brightness": "Яскравість",
+                    "dim_screen": "Затемнення екрана",
+                    "mute": "Вимкнення звуку",
+                    "peq": "PEQ",
+                    "power_trigger": "Тригер живлення",
+                    "pcm_filter": "Фільтр PCM",
+                    "gain": "Підсилення",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Відтворення/пауза",
+                    "previous_track": "Попередній трек"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Функція клавіші B пульта",
+                "state": {
+                    "input_select": "Вибір входу",
+                    "output_select": "Вибір виходу",
+                    "home": "Головний екран",
+                    "brightness": "Яскравість",
+                    "dim_screen": "Затемнення екрана",
+                    "mute": "Вимкнення звуку",
+                    "peq": "PEQ",
+                    "power_trigger": "Тригер живлення",
+                    "pcm_filter": "Фільтр PCM",
+                    "gain": "Підсилення",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Відтворення/пауза",
+                    "previous_track": "Попередній трек"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Увімкнення пульта",
+                "state": {
+                    "off": "Вимкнено",
+                    "on": "Увімкнено"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Вимкнення звуку з пульта",
+                "state": {
+                    "device_mute": "Для всього пристрою",
+                    "input_based": "Для кожного входу"
+                }
+            },
+            "sampling_raw": {"name": "Дискретизація (необроблене значення)"},
+            "simple_raw": {
+                "name": "Простий crossfeed",
+                "state": {
+                    "s1": "S1: покращений",
+                    "s2": "S2: bs2b, за замовчуванням",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "Вибір S/PDIF"},
+            "step_raw": {"name": "Крок (необроблене значення)"},
+            "theme_raw": {
+                "name": "Тема",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Помаранчева",
+                    "peru": "Peru",
+                    "pea_green": "Горохова",
+                    "dark_khaki": "Темний хакі",
+                    "rosy_brown": "Рожево-коричнева",
+                    "blue": "Синя",
+                    "purple_magic": "Пурпурова магія",
+                    "white": "Біла"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Вихід тригера",
+                "state": {
+                    "follow_power": "За живленням",
+                    "follow_line_out": "За лінійним виходом"
+                }
+            },
+            "usb_mode_raw": {"name": "Режим USB"},
+            "volume_memory_mode_raw": {"name": "Режим пам’яті гучності (необроблене значення)"},
+            "vu_display_mode_raw": {
+                "name": "Режим відображення VU",
+                "state": {
+                    "all_on": "Усюди ввімкнено",
+                    "normal_page": "Звичайна сторінка",
+                    "fft_page": "Сторінка FFT",
+                    "all_off": "Усюди вимкнено"
+                }
+            },
+            "vu_meter_level_raw": {"name": "Рівень індикатора VU"},
+            "xmos_version_raw": {"name": "Версія XMOS (необроблене значення)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Уже виконується інша команда керування ({code})"},
+        "active_request": {"message": "Уже виконується інший запит стану ({code})"},
+        "active_route_disabled": {"message": "Вхід або вихід, що використовується, вимкнено: {field}"},
+        "active_transaction": {"message": "Уже виконується інша транзакція ({code})"},
+        "also_cleanup_failed": {"message": "{error}; не вдалося коректно закрити з’єднання (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Характеристики керування відсутні або неоднозначні ({code})"},
+        "authorisation_ended": {"message": "Дозвіл на керування більше не діє ({code})"},
+        "balance_step": {"message": "Використовуйте значення від -9,5 до 9,5 з кроком у пів децибела"},
+        "button_changed": {"message": "Функція цієї кнопки змінилася"},
+        "c_presets_inactive": {"message": "Пресети C не активні"},
+        "characteristic_properties": {"message": "Непідтримувані властивості характеристики ({code})"},
+        "choice_in_use": {"message": "Варіант, що використовується, не можна вимкнути; спочатку виберіть інший"},
+        "choice_in_use_unknown": {"message": "Невідомо, який варіант використовується, тому жодного не можна вимкнути"},
+        "cleanup_failed": {"message": "Не вдалося коректно закрити з’єднання ({code})"},
+        "configure_both_limits": {"message": "Задайте обмеження гучності для обох виходів"},
+        "configure_high_gain_limit": {"message": "Задайте обмеження гучності активного виходу для високого підсилення"},
+        "configure_limit": {"message": "Задайте обмеження гучності активного виходу"},
+        "configure_output_limit": {"message": "Задайте обмеження гучності для {output}"},
+        "control_busy": {"message": "Керування пристроєм недоступне або зайняте"},
+        "control_cancelled": {"message": "Запит на керування скасовано"},
+        "control_expired": {"message": "Термін дії запиту на керування пристроєм минув"},
+        "control_in_progress": {"message": "Уже виконується інший запит на керування пристроєм"},
+        "control_unavailable": {"message": "Керування пристроєм недоступне"},
+        "dac_action": {"message": "Цю дію в режимі DAC із фіксованою гучністю не перевірено"},
+        "dac_configuration": {"message": "Непідтримувана конфігурація керування в режимі DAC із фіксованою гучністю"},
+        "dac_input_change": {"message": "Неперевірена зміна входу в режимі DAC"},
+        "dac_limits": {"message": "Для режиму DAC потрібні обмеження 0 dB на лінійних виходах і баланс по центру"},
+        "dac_output": {"message": "Непідтримуваний вихід у режимі DAC із фіксованою гучністю"},
+        "dac_output_change": {"message": "Неперевірена зміна виходу в режимі DAC"},
+        "dac_requirements": {"message": "Для режиму DAC потрібні вхід USB або OPT, балансний лінійний вихід, низьке підсилення, крок 0,5 dB і вимкнена пам’ять гучності"},
+        "dac_setting": {"message": "Зміну цього налаштування в режимі DAC із фіксованою гучністю не перевірено"},
+        "dac_volume": {"message": "Вихід DAC із фіксованою гучністю не має керування гучністю"},
+        "device_changed": {"message": "Стан пристрою змінився після надсилання запиту"},
+        "device_disconnected": {"message": "Пристрій від’єднався ({code})"},
+        "device_unavailable": {"message": "Пристрій недоступний ({code})"},
+        "dropped": {"message": "Не надіслано, бо попередня зміна не вдалася"},
+        "enabled_choices_unknown": {"message": "Увімкнені варіанти невідомі"},
+        "entry_stopping": {"message": "Запис пристрою зупиняється"},
+        "expired_before_sending": {"message": "Термін дії запиту минув до його надсилання, бо з’єднання тривало надто довго. Нічого не змінено"},
+        "high_gain_routing": {"message": "Перемикання входів і виходів за високого підсилення з пам’яттю гучності не перевірено"},
+        "inconsistent_identity": {"message": "Ідентифікаційні дані налаштованого пристрою суперечливі"},
+        "input_after_dac": {"message": "Після режиму DAC автоматична зміна входу може відновити вищу гучність"},
+        "input_volume_memory": {"message": "Пам’ять гучності прив’язана до входу, а пристрій перемикає входи автоматично, що може відновити вищу гучність"},
+        "invalid_response": {"message": "Недійсна відповідь пристрою ({code})"},
+        "invalid_volume": {"message": "Недійсна гучність"},
+        "keeps_mute": {"message": "Запитано вимкнення звуку"},
+        "last_choice": {"message": "Принаймні один варіант {entity_id} має залишатися ввімкненим"},
+        "limit_exceeded": {"message": "Запитана гучність перевищує заданий максимум"},
+        "loud_change": {"message": "Ця зміна може повернути гучніший рівень: спочатку вимкніть звук пристрою або змініть у параметрах інтеграції, коли дозволено зміни з підвищенням гучності"},
+        "maybe_still_muted": {"message": "Звук пристрою, можливо, досі вимкнено: {error}"},
+        "missing_address": {"message": "Відсутня адреса налаштованого пристрою"},
+        "missing_service": {"message": "Відсутня служба керування ({code})"},
+        "monitoring_failed": {"message": "Збій моніторингу з постійним з’єднанням ({code})"},
+        "mute_blocks_volume": {"message": "Запитано вимкнення звуку, тому гучність не можна змінити"},
+        "mute_or_standby_requested": {"message": "Запитано вимкнення звуку або режим очікування ({code})"},
+        "mute_requested": {"message": "Запитано вимкнення звуку, тому цю зміну не надіслано"},
+        "muted_routing": {"message": "Перемикання входів і виходів із вимкненим звуком не перевірено для цієї конфігурації"},
+        "muted_wake": {"message": "Вихід із режиму очікування з вимкненим звуком не перевірено для цієї конфігурації"},
+        "no_choices": {"message": "{entity_id} не має варіантів, які можна ввімкнути; виберіть один із датчиків увімкнених входів, виходів, фільтрів PCM, слотів PEQ або пресетів crossfeed"},
+        "no_session": {"message": "Немає готового сеансу ({code})"},
+        "operation_cancelled": {"message": "Операцію Bluetooth скасовано ({code})"},
+        "previous_cleanup_failed": {"message": "Не вдалося коректно закрити попереднє з’єднання ({code})"},
+        "reconciliation_pending": {"message": "Звіряння стану ще не завершено ({code})"},
+        "response_timeout": {"message": "Час очікування відповіді пристрою минув ({code})"},
+        "retrieval_active": {"message": "Отримання стану ще триває ({code})"},
+        "route_disabled": {"message": "Запитаний вхід або вихід вимкнено"},
+        "route_volume_memory": {"message": "Гучність або підсилення нового входу чи виходу можуть бути відновлені з пам’яті"},
+        "s_presets_inactive": {"message": "Пресети S не активні"},
+        "safety_status_expired": {"message": "Термін дії стану для безпечного керування минув ({code})"},
+        "session_changed": {"message": "Сеанс змінився ({code})"},
+        "session_ended": {"message": "Сеанс Bluetooth завершено ({code})"},
+        "session_lost": {"message": "Початковий сеанс втрачено ({code})"},
+        "setting_under_mute": {"message": "Зміну цього налаштування з вимкненим звуком не перевірено"},
+        "standby_requested": {"message": "Не надіслано, бо запитано режим очікування"},
+        "status_deadline": {"message": "Час очікування початкового стану минув ({code})"},
+        "status_retrieval_active": {"message": "Отримання стану ще триває"},
+        "stays_muted": {"message": "Звук пристрою залишається вимкненим: {error}"},
+        "too_many_waiting": {"message": "Забагато змін очікують виконання"},
+        "transaction_failed": {"message": "Збій транзакції Bluetooth ({code})"},
+        "transition_not_confirmed": {"message": "Зміну стану живлення не підтверджено ({code})"},
+        "unexpected_model": {"message": "Неочікувана модель пристрою ({code})"},
+        "unexpected_setting": {"message": "Неочікуване налаштування керування: {field} (очікувалося {expected}, отримано {reported})"},
+        "unknown_button_function": {"message": "Функція цієї кнопки невідома"},
+        "unknown_choice": {"message": "{entity_id} не має варіанта {unknown}; використовуйте {choices}"},
+        "unknown_level": {"message": "Підсумковий рівень невідомий"},
+        "unknown_option": {"message": "{entity_id} не має параметра {option}"},
+        "unknown_routes": {"message": "Увімкнені входи та виходи невідомі"},
+        "unknown_setting": {"message": "Поточне налаштування невідоме"},
+        "unknown_volume": {"message": "Гучність або крок гучності невідомі"},
+        "unknown_volume_step": {"message": "Крок гучності невідомий"},
+        "unsupported_request": {"message": "Непідтримувана команда або значення"},
+        "unsupported_setting": {"message": "Непідтримуване налаштування керування: {field}"},
+        "verification_failed": {"message": "Не вдалося перевірити результат керування ({code})"},
+        "volume_between_steps": {"message": "Поточна гучність перебуває між двома кроками по 1 dB; спочатку змініть її"},
+        "volume_expired": {"message": "Термін дії запиту на зміну гучності минув"},
+        "volume_invalidated": {"message": "Запит на зміну гучності більше не дійсний"},
+        "volume_not_numeric": {"message": "Гучність має бути числом"},
+        "volume_outside_step": {"message": "Гучність поза діапазоном для кроку 1 dB"},
+        "volume_range": {"message": "Використовуйте значення від -99 до 0 з кроком у пів децибела"},
+        "volume_step_mismatch": {"message": "Задане значення не відповідає кроку гучності пристрою"},
+        "volume_under_mute": {"message": "Зміна гучності з вимкненим звуком може ввімкнути звук пристрою"},
+        "volume_unmeasured": {"message": "Гучність поза виміряним діапазоном"},
+        "write_capacity": {"message": "Недостатній допустимий розмір запису ({code})"},
+        "wrong_device": {"message": "Під’єднаний пристрій не відповідає вибраному ({code})"}
+    }
+}

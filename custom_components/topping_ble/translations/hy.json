@@ -1,0 +1,834 @@
+{
+    "config": {
+        "flow_title": "{name}",
+        "step": {
+            "bluetooth_confirm": {
+                "title": "Հաստատեք TOPPING DX5 II սարքը",
+                "description": "Ավելացնե՞լ {address} Bluetooth հասցեով DX5 II սարքը։ Նախ փակեք TOPPING հավելվածը։ Home Assistant-ը միայն կարդում է սարքի վիճակը, մինչև ընտրանքներում միացնեք սարքի կառավարումը։"
+            },
+            "user": {
+                "title": "Ընտրեք TOPPING DX5 II սարք",
+                "description": "Նախ փակեք TOPPING հավելվածը։ Home Assistant-ը միայն կարդում է սարքի վիճակը, մինչև ընտրանքներում միացնեք սարքի կառավարումը։",
+                "data": {
+                    "address": "Սարք"
+                }
+            }
+        },
+        "error": {
+            "validation_in_progress": "Սարքն արդեն ստուգվում է։ Մի փոքր սպասեք և նորից փորձեք։",
+            "device_unavailable": "Սարքն անհասանելի է։ Ստուգեք, որ այն միացված է և գտնվում է Bluetooth պրոքսիի կամ ադապտերի տիրույթում։",
+            "incompatible_device": "Այս սարքը չի պատասխանում այնպես, ինչպես DX5 II-ը, կամ Bluetooth կապը չի աջակցում դրան անհրաժեշտ հաղորդագրությունները։ Մանրամասները վրիպազերծման մատյանում են։",
+            "cannot_connect": "Չհաջողվեց միանալ, կամ կապը կորել է։ Ստուգեք, որ սարքը միացված է և տիրույթում է, որ TOPPING հավելվածը փակ է, և որ ձեր Bluetooth պրոքսին ազատ միացում ունի։ Ապա նորից փորձեք։",
+            "response_timeout": "Սարքը ժամանակին չպատասխանեց։ Եթե այն հոսանքազրկված է եղել, մեկ անգամ միացեք դրան TOPPING հավելվածով։ Ապա փակեք հավելվածը, ստուգեք, որ սարքը տիրույթում է, և նորից փորձեք։",
+            "unsupported_fragmentation": "Սարքն ուղարկել է պատասխան, որն այս ինտեգրումը չի հասկանում։ Եթե դա կրկնվի, հայտնեք այդ մասին՝ կցելով վրիպազերծման մատյանը։",
+            "invalid_response": "Սարքն ուղարկել է անվավեր վիճակ։ Նորից փորձեք։ Եթե դա կրկնվի, հայտնեք այդ մասին՝ կցելով վրիպազերծման մատյանը։",
+            "cleanup_failed": "Չհաջողվեց փակել Bluetooth կապը։ Սպասեք մեկ րոպե և նորից փորձեք։ Եթե դա չօգնի, վերագործարկեք Bluetooth պրոքսին։"
+        },
+        "abort": {
+            "no_adapters": "Ակտիվ միացումներ աջակցող Bluetooth ադապտեր հասանելի չէ։",
+            "no_devices": "DX5 II սարք չի գտնվել։ Ստուգեք, որ այն միացված է և տիրույթում է, և որ TOPPING հավելվածը փակ է։",
+            "already_configured": "Այս սարքն արդեն կարգավորված է։",
+            "incompatible_device": "Սարքը DX5 II չէ։",
+            "no_connectable_path": "Տիրույթում գտնվող ոչ մի Bluetooth պրոքսի կամ ադապտեր չի կարող միանալ այս սարքին։"
+        }
+    },
+    "options": {
+        "step": {
+            "init": {
+                "title": "Կարգավորումներ",
+                "description": "Ձայնի ուժգնության սահմանները գործում են միայն Home Assistant-ից կատարված փոփոխությունների համար։",
+                "data": {
+                    "monitoring_enabled": "Մշտադիտարկումը միացված է",
+                    "connection_mode": "Միացման ռեժիմ",
+                    "polling_mode": "Հարցման միջակայք",
+                    "control_enabled": "Սարքի կառավարում",
+                    "loud_changes": "Թույլատրել փոփոխություններ, որոնք կարող են վերականգնել ավելի բարձր ձայն",
+                    "max_volume_hpa_se": "HPA SE-ի առավելագույնը (dB)",
+                    "max_volume_hpa_bal": "HPA BAL-ի առավելագույնը (dB)",
+                    "max_volume_lo_se": "LO SE-ի առավելագույնը (dB)",
+                    "max_volume_lo_bal": "LO BAL-ի առավելագույնը (dB)",
+                    "max_volume_hpa_se_high": "HPA SE-ի առավելագույնը, բարձր ուժեղացում (dB)",
+                    "max_volume_hpa_bal_high": "HPA BAL-ի առավելագույնը, բարձր ուժեղացում (dB)"
+                },
+                "data_description": {
+                    "loud_changes": "Սցենարները, ձայնի ուժգնության հիշողությունը, գծային ելքի ռեժիմը, ինչպես նաև մուտքի կամ ելքի փոփոխությունները ձայնի ուժգնության հիշողությամբ կարող են վերականգնել ներկայիսից շատ ավելի բարձր ձայն, օրինակ՝ -12,5 dB՝ -90 dB-ի փոխարեն։ Սահմանների շրջանակում սարքի ձայնը փոփոխության ընթացքում անջատված է և մնում է անջատված, եթե նոր մակարդակը գերազանցում է ձեր սահմանած առավելագույնը։ Առանց պաշտպանության նոր մակարդակը լսվում է անմիջապես։"
+                }
+            }
+        },
+        "error": {"invalid_volume_limit": "Մուտքագրեք արժեք -99-ից մինչև 0 dB՝ 0,5 քայլով։"}
+    },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Ամեն անգամ նոր կապ",
+                "persistent": "Մշտական կապ"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 վայրկյան",
+                "30_seconds": "30 վայրկյան",
+                "60_seconds": "60 վայրկյան"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Միայն երբ ձայնն անջատված է",
+                "limits": "Ցանկացած պահի՝ ձայնի ուժգնության սահմանների շրջանակում",
+                "any": "Ցանկացած պահի՝ առանց պաշտպանության"
+            }
+        }
+    },
+    "services": {
+        "set_enabled_choices": {
+            "name": "Սահմանել միացված տարբերակները",
+            "description": "Սահմանում է, թե որ մուտքերը, ելքերը, PCM ֆիլտրերը, PEQ բնիկները կամ crossfeed-ի նախադրվածքներն է առաջարկում DX5 II-ը։ Որպես թիրախ ընտրեք դրա միացված տարբերակների սենսորներից մեկը։ Պահանջում է սարքի կառավարում, և օգտագործվող տարբերակը պետք է մնա միացված։",
+            "fields": {
+                "choices": {
+                    "name": "Տարբերակներ",
+                    "description": "Բոլոր տարբերակները, որոնք պետք է միացված լինեն։ Թիրախային սենսորի մնացած բոլոր տարբերակներն անջատվում են։ Օգտագործեք միայն այդ սենսորի տարբերակները, որոնք նշված են դրա choices հատկանիշում։"
+                }
+            }
+        }
+    },
+    "entity": {
+        "switch": {
+            "mute_control": {"name": "Ձայնի անջատման կառավարում"},
+            "power_control": {"name": "Սնուցման կառավարում"},
+            "peq_control": {"name": "PEQ"},
+            "aptx_enable_control": {"name": "aptX"},
+            "remote_enable_control": {"name": "Հեռակառավարման վահանակ"},
+            "input_options_control": {"name": "Միացված մուտք՝ {choice}"},
+            "output_options_control": {"name": "Միացված ելք՝ {choice}"},
+            "pcm_options_control": {"name": "Միացված PCM ֆիլտր՝ {choice}"},
+            "peq_options_control": {"name": "Միացված PEQ բնիկ՝ {choice}"},
+            "crossfeed_options_control": {"name": "Միացված crossfeed նախադրվածք՝ {choice}"}
+        },
+        "number": {
+            "volume_control": {"name": "Ձայնի ուժգնության կառավարում"},
+            "balance_control": {"name": "Հավասարակշռություն"}
+        },
+        "select": {
+            "input_control": {"name": "Մուտքի կառավարում"},
+            "output_control": {"name": "Ելքի կառավարում"},
+            "brightness_type_control": {
+                "name": "Էկրանի պայծառություն",
+                "state": {
+                    "low": "Ցածր",
+                    "medium": "Միջին",
+                    "high": "Բարձր"
+                }
+            },
+            "filter_control": {
+                "name": "PCM ֆիլտր",
+                "state": {
+                    "f_1": "F-1: Նվազագույն փուլ (լռելյայն)",
+                    "f_2": "F-2: Գծային փուլ, արագ անկում, apodizing",
+                    "f_3": "F-3: Գծային փուլ, արագ անկում",
+                    "f_4": "F-4: Գծային փուլ, արագ անկում, ցածր ալիքավորություն",
+                    "f_5": "F-5: Գծային փուլ, դանդաղ անկում",
+                    "f_6": "F-6: Նվազագույն փուլ, արագ անկում",
+                    "f_7": "F-7: Նվազագույն փուլ, դանդաղ անկում",
+                    "f_8": "F-8: Նվազագույն փուլ, դանդաղ անկում, ցածր դիսպերսիա"
+                }
+            },
+            "display_mode_control": {
+                "name": "Էկրանի ռեժիմ",
+                "state": {
+                    "normal": "Սովորական",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Էկրանի թեմա",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Նարնջագույն",
+                    "peru": "Peru",
+                    "pea_green": "Ոլոռականաչ",
+                    "dark_khaki": "Մուգ խակի",
+                    "rosy_brown": "Վարդաշագանակագույն",
+                    "blue": "Կապույտ",
+                    "purple_magic": "Մանուշակագույն մոգություն",
+                    "white": "Սպիտակ"
+                }
+            },
+            "polarity_control": {
+                "name": "Բևեռականություն",
+                "state": {
+                    "normal": "Նորմալ",
+                    "inverted": "Շրջված"
+                }
+            },
+            "vu_meter_level_control": {"name": "VU ցուցիչի հենակետային մակարդակ"},
+            "vu_display_mode_control": {
+                "name": "VU ցուցիչի ցուցադրում",
+                "state": {
+                    "all_on": "Բոլորը միացված",
+                    "normal_page": "Սովորական էջ",
+                    "fft_page": "FFT էջ",
+                    "all_off": "Բոլորն անջատված"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Էկրանի մթեցման հապաղում",
+                "state": {
+                    "never": "Երբեք",
+                    "10_seconds": "10 վայրկյան",
+                    "30_seconds": "30 վայրկյան",
+                    "60_seconds": "60 վայրկյան"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Էկրանի մթեցման ոճ",
+                "state": {
+                    "show_input_only": "Ցույց տալ միայն մուտքը",
+                    "completely_off": "Ամբողջովին անջատված"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Ականջակալների ուժեղացում",
+                "state": {
+                    "low": "Ցածր",
+                    "high": "Բարձր"
+                }
+            },
+            "step_control": {"name": "Ձայնի ուժգնության քայլի կառավարում"},
+            "peq_index_control": {"name": "PEQ բնիկ"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Անջատված",
+                    "c_presets": "C նախադրվածքներ",
+                    "s_presets": "S նախադրվածքներ"
+                }
+            },
+            "convolution_control": {
+                "name": "Crossfeed-ի C նախադրվածք",
+                "state": {
+                    "c1": "C1: Փոքր սենյակ",
+                    "c2": "C2: Ստուդիա"
+                }
+            },
+            "simple_control": {
+                "name": "Crossfeed-ի S նախադրվածք",
+                "state": {
+                    "s1": "S1: Բարելավված",
+                    "s2": "S2: bs2b-ի լռելյայն տարբերակ",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth ձայն",
+                "state": {
+                    "off": "Անջատված",
+                    "on": "Միացված",
+                    "bluetooth_input_only": "Միայն Bluetooth մուտքի դեպքում"
+                }
+            },
+            "usb_mode_control": {"name": "USB ռեժիմ"},
+            "power_trigger_control": {
+                "name": "Միացման ազդակ",
+                "state": {
+                    "signal": "Ազդանշան",
+                    "12v": "12V",
+                    "off": "Անջատված"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Ազդակի ելք",
+                "state": {
+                    "follow_power": "Ըստ սնուցման",
+                    "follow_line_out": "Ըստ գծային ելքի"
+                }
+            },
+            "language_control": {
+                "name": "Էկրանի լեզու",
+                "state": {
+                    "english": "Անգլերեն",
+                    "simplified_chinese": "Պարզեցված չինարեն",
+                    "japanese": "Ճապոներեն",
+                    "traditional_chinese": "Ավանդական չինարեն"
+                }
+            },
+            "input_option_control": {
+                "name": "Մուտքի փոխարկում",
+                "state": {
+                    "auto_detect": "Ավտոմատ հայտնաբերում",
+                    "manual_selection": "Ձեռքով ընտրություն"
+                }
+            },
+            "spdif_select_control": {"name": "S/PDIF մուտք"},
+            "remote_mute_control": {
+                "name": "Ձայնի անջատում հեռակառավարման վահանակով",
+                "state": {
+                    "device_mute": "Սարքի ձայնի անջատում",
+                    "input_based": "Ըստ մուտքի"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Պտտվող կոճակի սեղմման գործառույթ",
+                "state": {
+                    "input_select": "Մուտքի ընտրություն",
+                    "output_select": "Ելքի ընտրություն",
+                    "home": "Գլխավոր էջ",
+                    "brightness": "Պայծառություն",
+                    "dim_screen": "Էկրանի մթեցում",
+                    "mute": "Ձայնի անջատում",
+                    "peq": "PEQ",
+                    "power_trigger": "Միացման ազդակ",
+                    "pcm_filter": "PCM ֆիլտր",
+                    "gain": "Ուժեղացում",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Նվագարկել/դադարեցնել",
+                    "previous_track": "Նախորդ կատարումը"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Պտտվող կոճակի կրկնակի սեղմման գործառույթ",
+                "state": {
+                    "input_select": "Մուտքի ընտրություն",
+                    "output_select": "Ելքի ընտրություն",
+                    "home": "Գլխավոր էջ",
+                    "brightness": "Պայծառություն",
+                    "dim_screen": "Էկրանի մթեցում",
+                    "mute": "Ձայնի անջատում",
+                    "peq": "PEQ",
+                    "power_trigger": "Միացման ազդակ",
+                    "pcm_filter": "PCM ֆիլտր",
+                    "gain": "Ուժեղացում",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Նվագարկել/դադարեցնել",
+                    "previous_track": "Նախորդ կատարումը"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Հեռակառավարման վահանակի A կոճակի գործառույթ",
+                "state": {
+                    "input_select": "Մուտքի ընտրություն",
+                    "output_select": "Ելքի ընտրություն",
+                    "home": "Գլխավոր էջ",
+                    "brightness": "Պայծառություն",
+                    "dim_screen": "Էկրանի մթեցում",
+                    "mute": "Ձայնի անջատում",
+                    "peq": "PEQ",
+                    "power_trigger": "Միացման ազդակ",
+                    "pcm_filter": "PCM ֆիլտր",
+                    "gain": "Ուժեղացում",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Նվագարկել/դադարեցնել",
+                    "previous_track": "Նախորդ կատարումը"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Հեռակառավարման վահանակի B կոճակի գործառույթ",
+                "state": {
+                    "input_select": "Մուտքի ընտրություն",
+                    "output_select": "Ելքի ընտրություն",
+                    "home": "Գլխավոր էջ",
+                    "brightness": "Պայծառություն",
+                    "dim_screen": "Էկրանի մթեցում",
+                    "mute": "Ձայնի անջատում",
+                    "peq": "PEQ",
+                    "power_trigger": "Միացման ազդակ",
+                    "pcm_filter": "PCM ֆիլտր",
+                    "gain": "Ուժեղացում",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Նվագարկել/դադարեցնել",
+                    "previous_track": "Նախորդ կատարումը"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Ձայնի ուժգնության հիշողության կառավարում",
+                "state": {
+                    "follow_input": "Ըստ մուտքի",
+                    "follow_output": "Ըստ ելքի",
+                    "disabled": "Անջատված"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ-ի հիշողություն",
+                "state": {
+                    "follow_input": "Ըստ մուտքի",
+                    "follow_output": "Ըստ ելքի",
+                    "disabled": "Անջատված"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed-ի հիշողություն",
+                "state": {
+                    "follow_input": "Ըստ մուտքի",
+                    "follow_output": "Ըստ ելքի",
+                    "disabled": "Անջատված"
+                }
+            },
+            "mode_control": {
+                "name": "Գծային ելքի ռեժիմ",
+                "state": {
+                    "preamp": "Նախաուժեղացուցիչ",
+                    "dac": "DAC"
+                }
+            }
+        },
+        "button": {
+            "retrieve_status": {"name": "Ստանալ վիճակը"},
+            "reconnect": {"name": "Վերամիանալ"},
+            "scene_c1": {"name": "Կանչել C1 սցենարը"},
+            "scene_c2": {"name": "Կանչել C2 սցենարը"},
+            "button_a": {"name": "Սեղմել հեռակառավարման վահանակի A կոճակը"},
+            "button_b": {"name": "Սեղմել հեռակառավարման վահանակի B կոճակը"}
+        },
+        "binary_sensor": {
+            "power": {"name": "Սնուցում"},
+            "mute": {"name": "Ձայնի անջատում"}
+        },
+        "sensor": {
+            "volume": {"name": "Ձայնի ուժգնություն"},
+            "headphone_gain": {
+                "name": "Ականջակալների ուժեղացում",
+                "state": {
+                    "low": "Ցածր",
+                    "high": "Բարձր"
+                }
+            },
+            "volume_raw": {"name": "Ձայնի ուժգնություն (չմշակված)"},
+            "input": {"name": "Մուտք"},
+            "input_code_raw": {"name": "Մուտքի կոդ (չմշակված)"},
+            "output": {"name": "Ելք"},
+            "output_code_raw": {"name": "Ելքի կոդ (չմշակված)"},
+            "headphone_gain_code_raw": {"name": "Ականջակալների ուժեղացման կոդ (չմշակված)"},
+            "volume_step": {"name": "Ձայնի ուժգնության քայլ"},
+            "volume_memory": {
+                "name": "Ձայնի ուժգնության հիշողություն",
+                "state": {
+                    "follow_input": "Ըստ մուտքի",
+                    "follow_output": "Ըստ ելքի",
+                    "disabled": "Անջատված"
+                }
+            },
+            "output_mode": {
+                "name": "Ելքի ռեժիմ",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Միացված մուտքեր",
+                "state": {
+                    "none": "Չկա"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Միացված ելքեր",
+                "state": {
+                    "none": "Չկա"
+                }
+            },
+            "enabled_filters": {
+                "name": "Միացված PCM ֆիլտրեր",
+                "state": {
+                    "none": "Չկա"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Միացված PEQ բնիկներ",
+                "state": {
+                    "none": "Չկա"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Crossfeed-ի միացված նախադրվածքներ",
+                "state": {
+                    "none": "Չկա"
+                }
+            },
+            "sampling_rate": {"name": "Նմուշառման հաճախականություն"},
+            "peq_boost": {"name": "PEQ-ի առավելագույն բարձրացում"},
+            "control_state": {
+                "name": "Կառավարման վիճակ",
+                "state": {
+                    "available": "Հասանելի",
+                    "disabled": "Անջատված է ընտրանքներում",
+                    "no_connection": "Կապ չկա",
+                    "confirming": "Սպասում է հաստատման",
+                    "standby": "Սպասման ռեժիմ",
+                    "unsupported_firmware": "Չփորձարկված միկրոծրագիր",
+                    "unsupported_setting": "Չաջակցվող կարգավորում"
+                }
+            },
+            "aptx_enable_raw": {
+                "name": "aptX-ի միացում",
+                "state": {
+                    "off": "Անջատված",
+                    "on": "Միացված"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth ձայնի միացում",
+                "state": {
+                    "off": "Անջատված",
+                    "on": "Միացված",
+                    "bluetooth_input_only": "Միայն Bluetooth մուտքի դեպքում"
+                }
+            },
+            "balance_raw": {"name": "Հավասարակշռություն (չմշակված)"},
+            "brightness_type_raw": {
+                "name": "Պայծառության տեսակ",
+                "state": {
+                    "low": "Ցածր",
+                    "medium": "Միջին",
+                    "high": "Բարձր"
+                }
+            },
+            "bt_version_raw": {"name": "BT տարբերակ (չմշակված)"},
+            "convolution_raw": {
+                "name": "Կոնվոլյուցիա",
+                "state": {
+                    "c1": "C1: Փոքր սենյակ",
+                    "c2": "C2: Ստուդիա"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Crossfeed-ի հիշողության ռեժիմ",
+                "state": {
+                    "follow_input": "Ըստ մուտքի",
+                    "follow_output": "Ըստ ելքի",
+                    "disabled": "Անջատված"
+                }
+            },
+            "crossfeed_options_raw": {"name": "Crossfeed-ի տարբերակներ (չմշակված)"},
+            "crossfeed_type_raw": {
+                "name": "Crossfeed-ի տեսակ",
+                "state": {
+                    "off": "Անջատված",
+                    "c_presets": "C նախադրվածքներ",
+                    "s_presets": "S նախադրվածքներ"
+                }
+            },
+            "dc_detection_sensitivity_raw": {"name": "DC-ի հայտնաբերման զգայունություն (չմշակված)"},
+            "dim_screen_timeout_raw": {
+                "name": "Էկրանի մթեցման ժամանակ",
+                "state": {
+                    "never": "Երբեք",
+                    "10_seconds": "10 վայրկյան",
+                    "30_seconds": "30 վայրկյան",
+                    "60_seconds": "60 վայրկյան"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Էկրանի մթեցման տեսակ",
+                "state": {
+                    "show_input_only": "Ցույց տալ միայն մուտքը",
+                    "completely_off": "Ամբողջովին անջատված"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Էկրանի ռեժիմ",
+                "state": {
+                    "normal": "Սովորական",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Ֆիլտր",
+                "state": {
+                    "f_1": "F-1: Նվազագույն փուլ (լռելյայն)",
+                    "f_2": "F-2: Գծային փուլ, արագ անկում, apodizing",
+                    "f_3": "F-3: Գծային փուլ, արագ անկում",
+                    "f_4": "F-4: Գծային փուլ, արագ անկում, ցածր ալիքավորություն",
+                    "f_5": "F-5: Գծային փուլ, դանդաղ անկում",
+                    "f_6": "F-6: Նվազագույն փուլ, արագ անկում",
+                    "f_7": "F-7: Նվազագույն փուլ, դանդաղ անկում",
+                    "f_8": "F-8: Նվազագույն փուլ, դանդաղ անկում, ցածր դիսպերսիա"
+                }
+            },
+            "input_option_raw": {
+                "name": "Մուտքի տարբերակ",
+                "state": {
+                    "auto_detect": "Ավտոմատ հայտնաբերում",
+                    "manual_selection": "Ձեռքով ընտրություն"
+                }
+            },
+            "input_options_raw": {"name": "Մուտքի տարբերակներ (չմշակված)"},
+            "language_raw": {
+                "name": "Լեզու",
+                "state": {
+                    "english": "Անգլերեն",
+                    "simplified_chinese": "Պարզեցված չինարեն",
+                    "japanese": "Ճապոներեն",
+                    "traditional_chinese": "Ավանդական չինարեն"
+                }
+            },
+            "mcu_version_raw": {"name": "MCU տարբերակ (չմշակված)"},
+            "mode_raw": {"name": "Ռեժիմ (չմշակված)"},
+            "multifunction_double_key_raw": {
+                "name": "Բազմաֆունկցիոնալ կոճակի կրկնակի սեղմում",
+                "state": {
+                    "input_select": "Մուտքի ընտրություն",
+                    "output_select": "Ելքի ընտրություն",
+                    "home": "Գլխավոր էջ",
+                    "brightness": "Պայծառություն",
+                    "dim_screen": "Էկրանի մթեցում",
+                    "mute": "Ձայնի անջատում",
+                    "peq": "PEQ",
+                    "power_trigger": "Միացման ազդակ",
+                    "pcm_filter": "PCM ֆիլտր",
+                    "gain": "Ուժեղացում",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Նվագարկել/դադարեցնել",
+                    "previous_track": "Նախորդ կատարումը"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Բազմաֆունկցիոնալ կոճակ",
+                "state": {
+                    "input_select": "Մուտքի ընտրություն",
+                    "output_select": "Ելքի ընտրություն",
+                    "home": "Գլխավոր էջ",
+                    "brightness": "Պայծառություն",
+                    "dim_screen": "Էկրանի մթեցում",
+                    "mute": "Ձայնի անջատում",
+                    "peq": "PEQ",
+                    "power_trigger": "Միացման ազդակ",
+                    "pcm_filter": "PCM ֆիլտր",
+                    "gain": "Ուժեղացում",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Նվագարկել/դադարեցնել",
+                    "previous_track": "Նախորդ կատարումը"
+                }
+            },
+            "output_options_raw": {"name": "Ելքի տարբերակներ (չմշակված)"},
+            "pcm_options_raw": {"name": "PCM տարբերակներ (չմշակված)"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ-ի հիշողության ռեժիմ",
+                "state": {
+                    "follow_input": "Ըստ մուտքի",
+                    "follow_output": "Ըստ ելքի",
+                    "disabled": "Անջատված"
+                }
+            },
+            "peq_options_raw": {"name": "PEQ տարբերակներ (չմշակված)"},
+            "polarity_raw": {
+                "name": "Բևեռականություն",
+                "state": {
+                    "normal": "Նորմալ",
+                    "inverted": "Շրջված"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Միացման ազդակ",
+                "state": {
+                    "signal": "Ազդանշան",
+                    "12v": "12V",
+                    "off": "Անջատված"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Հեռակառավարման A ստեղնի գործառույթ",
+                "state": {
+                    "input_select": "Մուտքի ընտրություն",
+                    "output_select": "Ելքի ընտրություն",
+                    "home": "Գլխավոր էջ",
+                    "brightness": "Պայծառություն",
+                    "dim_screen": "Էկրանի մթեցում",
+                    "mute": "Ձայնի անջատում",
+                    "peq": "PEQ",
+                    "power_trigger": "Միացման ազդակ",
+                    "pcm_filter": "PCM ֆիլտր",
+                    "gain": "Ուժեղացում",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Նվագարկել/դադարեցնել",
+                    "previous_track": "Նախորդ կատարումը"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Հեռակառավարման B ստեղնի գործառույթ",
+                "state": {
+                    "input_select": "Մուտքի ընտրություն",
+                    "output_select": "Ելքի ընտրություն",
+                    "home": "Գլխավոր էջ",
+                    "brightness": "Պայծառություն",
+                    "dim_screen": "Էկրանի մթեցում",
+                    "mute": "Ձայնի անջատում",
+                    "peq": "PEQ",
+                    "power_trigger": "Միացման ազդակ",
+                    "pcm_filter": "PCM ֆիլտր",
+                    "gain": "Ուժեղացում",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Նվագարկել/դադարեցնել",
+                    "previous_track": "Նախորդ կատարումը"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Հեռակառավարման վահանակի միացում",
+                "state": {
+                    "off": "Անջատված",
+                    "on": "Միացված"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Ձայնի անջատում հեռակառավարման վահանակով",
+                "state": {
+                    "device_mute": "Սարքի ձայնի անջատում",
+                    "input_based": "Ըստ մուտքի"
+                }
+            },
+            "sampling_raw": {"name": "Նմուշառում (չմշակված)"},
+            "simple_raw": {
+                "name": "Պարզ",
+                "state": {
+                    "s1": "S1: Բարելավված",
+                    "s2": "S2: bs2b-ի լռելյայն տարբերակ",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "spdif_select_raw": {"name": "S/PDIF-ի ընտրություն"},
+            "step_raw": {"name": "Քայլ (չմշակված)"},
+            "theme_raw": {
+                "name": "Թեմա",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Նարնջագույն",
+                    "peru": "Peru",
+                    "pea_green": "Ոլոռականաչ",
+                    "dark_khaki": "Մուգ խակի",
+                    "rosy_brown": "Վարդաշագանակագույն",
+                    "blue": "Կապույտ",
+                    "purple_magic": "Մանուշակագույն մոգություն",
+                    "white": "Սպիտակ"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Ելքային ազդակ",
+                "state": {
+                    "follow_power": "Ըստ սնուցման",
+                    "follow_line_out": "Ըստ գծային ելքի"
+                }
+            },
+            "usb_mode_raw": {"name": "USB ռեժիմ"},
+            "volume_memory_mode_raw": {"name": "Ձայնի ուժգնության հիշողության ռեժիմ (չմշակված)"},
+            "vu_display_mode_raw": {
+                "name": "VU ցուցադրման ռեժիմ",
+                "state": {
+                    "all_on": "Բոլորը միացված",
+                    "normal_page": "Սովորական էջ",
+                    "fft_page": "FFT էջ",
+                    "all_off": "Բոլորն անջատված"
+                }
+            },
+            "vu_meter_level_raw": {"name": "VU ցուցիչի մակարդակ"},
+            "xmos_version_raw": {"name": "XMOS տարբերակ (չմշակված)"}
+        }
+    },
+    "exceptions": {
+        "active_control": {"message": "Կառավարման մեկ այլ գործողություն ակտիվ է ({code})"},
+        "active_request": {"message": "Վիճակի մեկ այլ հարցում ակտիվ է ({code})"},
+        "active_route_disabled": {"message": "Ակտիվ ձայնային ուղին անջատված է. {field}"},
+        "active_transaction": {"message": "Մեկ այլ տրանզակցիա ակտիվ է ({code})"},
+        "also_cleanup_failed": {"message": "{error}, կապի փակումը ձախողվեց (resolved={resolved})"},
+        "ambiguous_characteristics": {"message": "Կառավարման բնութագրերը բացակայում են կամ միանշանակ չեն ({code})"},
+        "authorisation_ended": {"message": "Կառավարման թույլտվությունն ավարտվել է ({code})"},
+        "balance_step": {"message": "Օգտագործեք կես դեցիբելին բազմապատիկ արժեքներ -9,5-ից մինչև 9,5"},
+        "button_changed": {"message": "Այս կոճակի գործառույթը փոխվել է"},
+        "c_presets_inactive": {"message": "C նախադրվածքներն ակտիվ չեն"},
+        "characteristic_properties": {"message": "Բնութագրի չաջակցվող հատկություններ ({code})"},
+        "choice_in_use": {"message": "Օգտագործվող տարբերակը հնարավոր չէ անջատել. նախ փոխեք այն"},
+        "choice_in_use_unknown": {"message": "Օգտագործվող տարբերակն անհայտ է, ուստի ոչ մեկը հնարավոր չէ անջատել"},
+        "cleanup_failed": {"message": "Կապի փակումը ձախողվեց ({code})"},
+        "configure_both_limits": {"message": "Սահմանեք երկու ելքերի ձայնի ուժգնության սահմանները"},
+        "configure_high_gain_limit": {"message": "Սահմանեք ակտիվ ելքի ձայնի ուժգնության սահմանը բարձր ուժեղացման համար"},
+        "configure_limit": {"message": "Սահմանեք ակտիվ ելքի ձայնի ուժգնության սահմանը"},
+        "configure_output_limit": {"message": "Սահմանեք {output} ելքի ձայնի ուժգնության սահմանը"},
+        "control_busy": {"message": "Սարքի կառավարումն անհասանելի է կամ զբաղված"},
+        "control_cancelled": {"message": "Կառավարման հարցումը չեղարկվել է"},
+        "control_expired": {"message": "Սարքի կառավարման հարցման ժամկետը լրացել է"},
+        "control_in_progress": {"message": "Սարքի կառավարման մեկ այլ հարցում ընթացքի մեջ է"},
+        "control_unavailable": {"message": "Սարքի կառավարումն անհասանելի է"},
+        "dac_action": {"message": "Այս գործողությունը ֆիքսված DAC ռեժիմում ստուգված չէ"},
+        "dac_configuration": {"message": "Ֆիքսված DAC ռեժիմի կառավարման չաջակցվող կազմաձևում"},
+        "dac_input_change": {"message": "Մուտքի չստուգված անցում DAC ռեժիմում"},
+        "dac_limits": {"message": "DAC ռեժիմի համար անհրաժեշտ են 0 dB սահման գծային ելքերի վրա և կենտրոնացված հավասարակշռություն"},
+        "dac_output": {"message": "Ֆիքսված DAC ռեժիմի չաջակցվող ելք"},
+        "dac_output_change": {"message": "Ելքի չստուգված անցում DAC ռեժիմում"},
+        "dac_requirements": {"message": "DAC ռեժիմի համար անհրաժեշտ են USB կամ OPT մուտք, բալանսավորված գծային ելք, ցածր ուժեղացում, 0,5 dB քայլեր և ձայնի ուժգնության անջատված հիշողություն"},
+        "dac_setting": {"message": "Այս կարգավորման փոփոխումը ֆիքսված DAC ռեժիմում ստուգված չէ"},
+        "dac_volume": {"message": "Ֆիքսված DAC ելքը ձայնի ուժգնության կառավարում չունի"},
+        "device_changed": {"message": "Սարքի վիճակը փոխվել է հարցումից հետո"},
+        "device_disconnected": {"message": "Սարքն անջատվել է կապից ({code})"},
+        "device_unavailable": {"message": "Սարքն անհասանելի է ({code})"},
+        "dropped": {"message": "Չի ուղարկվել, քանի որ դրան նախորդող փոփոխությունը ձախողվել է"},
+        "enabled_choices_unknown": {"message": "Միացված տարբերակներն անհայտ են"},
+        "entry_stopping": {"message": "Սարքի գրառումը դադարեցվում է"},
+        "expired_before_sending": {"message": "Հարցման ժամկետը լրացել է մինչև ուղարկվելը, քանի որ միացումը չափազանց երկար տևեց։ Ոչինչ չի փոխվել"},
+        "high_gain_routing": {"message": "Ձայնային ուղու փոփոխումը բարձր ուժեղացմամբ և ձայնի ուժգնության հիշողությամբ ստուգված չէ"},
+        "inconsistent_identity": {"message": "Կարգավորված սարքի ինքնությունը հակասական է"},
+        "input_after_dac": {"message": "DAC ռեժիմից հետո մուտքի ավտոմատ փոփոխությունը կարող է վերականգնել ավելի բարձր ձայն"},
+        "input_volume_memory": {"message": "Ձայնի ուժգնության հիշողությունը հետևում է մուտքին, մինչ սարքն ավտոմատ փոխում է մուտքերը, ինչը կարող է վերականգնել ավելի բարձր ձայն"},
+        "invalid_response": {"message": "Սարքի անվավեր պատասխան ({code})"},
+        "invalid_volume": {"message": "Ձայնի ուժգնության անվավեր արժեք"},
+        "keeps_mute": {"message": "Պահանջվել է անջատել ձայնը"},
+        "last_choice": {"message": "{entity_id}-ի առնվազն մեկ տարբերակ պետք է մնա միացված"},
+        "limit_exceeded": {"message": "Պահանջված ձայնի ուժգնությունը գերազանցում է սահմանված առավելագույնը"},
+        "loud_change": {"message": "Այս փոփոխությունը կարող է վերականգնել ավելի բարձր ձայն. նախ անջատեք սարքի ձայնը կամ ինտեգրման ընտրանքներում փոխեք, թե երբ են թույլատրվում ձայնը բարձրացնող փոփոխությունները"},
+        "maybe_still_muted": {"message": "Հնարավոր է՝ սարքի ձայնը դեռ անջատված է. {error}"},
+        "missing_address": {"message": "Կարգավորված սարքի հասցեն բացակայում է"},
+        "missing_service": {"message": "Կառավարման ծառայությունը բացակայում է ({code})"},
+        "monitoring_failed": {"message": "Մշտական մշտադիտարկումը ձախողվեց ({code})"},
+        "mute_blocks_volume": {"message": "Պահանջվել է անջատել ձայնը, ուստի ձայնի ուժգնությունը չի կարող փոխվել"},
+        "mute_or_standby_requested": {"message": "Պահանջվել է ձայնի անջատում կամ սպասման ռեժիմ ({code})"},
+        "mute_requested": {"message": "Պահանջվել է անջատել ձայնը, ուստի այս փոփոխությունը չի ուղարկվել"},
+        "muted_routing": {"message": "Ձայնային ուղու փոփոխումն անջատված ձայնով ստուգված չէ այս կազմաձևման համար"},
+        "muted_wake": {"message": "Սպասման ռեժիմից միացումն անջատված ձայնով ստուգված չէ այս կազմաձևման համար"},
+        "no_choices": {"message": "{entity_id}-ը միացնելու տարբերակներ չունի. ընտրեք միացված մուտքերի, ելքերի, PCM ֆիլտրերի, PEQ բնիկների կամ crossfeed-ի նախադրվածքների սենսորներից մեկը"},
+        "no_session": {"message": "Պատրաստ աշխատաշրջան չկա ({code})"},
+        "operation_cancelled": {"message": "Bluetooth գործողությունը չեղարկվել է ({code})"},
+        "previous_cleanup_failed": {"message": "Նախորդ կապի փակումը ձախողվեց ({code})"},
+        "reconciliation_pending": {"message": "Սպասվում է վիճակի համաձայնեցում ({code})"},
+        "response_timeout": {"message": "Սարքի պատասխանի սպասման ժամանակը սպառվել է ({code})"},
+        "retrieval_active": {"message": "Վիճակի ստացումը դեռ ակտիվ է ({code})"},
+        "route_disabled": {"message": "Պահանջված ձայնային ուղին անջատված է"},
+        "route_volume_memory": {"message": "Նպատակակետի ձայնի ուժգնությունը կամ ուժեղացումը կարող է վերականգնվել հիշողությունից"},
+        "s_presets_inactive": {"message": "S նախադրվածքներն ակտիվ չեն"},
+        "safety_status_expired": {"message": "Կառավարման անվտանգության վիճակի ժամկետը լրացել է ({code})"},
+        "session_changed": {"message": "Աշխատաշրջանը փոխվել է ({code})"},
+        "session_ended": {"message": "Bluetooth աշխատաշրջանն ավարտվել է ({code})"},
+        "session_lost": {"message": "Սկզբնական աշխատաշրջանը կորել է ({code})"},
+        "setting_under_mute": {"message": "Այս կարգավորման փոփոխումն անջատված ձայնով ստուգված չէ"},
+        "standby_requested": {"message": "Չի ուղարկվել, քանի որ պահանջվել է սպասման ռեժիմ"},
+        "status_deadline": {"message": "Սկզբնական վիճակի ստացման վերջնաժամկետը գերազանցվել է ({code})"},
+        "status_retrieval_active": {"message": "Վիճակի ստացումը դեռ ակտիվ է"},
+        "stays_muted": {"message": "Սարքի ձայնը մնում է անջատված. {error}"},
+        "too_many_waiting": {"message": "Չափազանց շատ փոփոխություններ են սպասում"},
+        "transaction_failed": {"message": "Bluetooth տրանզակցիան ձախողվեց ({code})"},
+        "transition_not_confirmed": {"message": "Սնուցման վիճակի փոփոխությունը չի հաստատվել ({code})"},
+        "unexpected_model": {"message": "Սարքի անսպասելի մոդել ({code})"},
+        "unexpected_setting": {"message": "Կառավարման անսպասելի կարգավորում. {field} (սպասվում էր {expected}, ստացվել է {reported})"},
+        "unknown_button_function": {"message": "Այս կոճակի գործառույթն անհայտ է"},
+        "unknown_choice": {"message": "{entity_id}-ը չունի {unknown} տարբերակը. օգտագործեք {choices}"},
+        "unknown_level": {"message": "Արդյունքում ստացվող մակարդակն անհայտ է"},
+        "unknown_option": {"message": "{entity_id}-ը չունի {option} ընտրանքը"},
+        "unknown_routes": {"message": "Ձայնային ուղիների միացված տարբերակներն անհայտ են"},
+        "unknown_setting": {"message": "Ընթացիկ կարգավորումն անհայտ է"},
+        "unknown_volume": {"message": "Ձայնի ուժգնությունը կամ դրա քայլն անհայտ է"},
+        "unknown_volume_step": {"message": "Ձայնի ուժգնության քայլն անհայտ է"},
+        "unsupported_request": {"message": "Չաջակցվող հրաման կամ արժեք"},
+        "unsupported_setting": {"message": "Կառավարման չաջակցվող կարգավորում. {field}"},
+        "verification_failed": {"message": "Կառավարման ստուգումը ձախողվեց ({code})"},
+        "volume_between_steps": {"message": "Ձայնի ընթացիկ ուժգնությունը երկու 1 dB քայլերի միջև է. նախ ճշգրտեք այն"},
+        "volume_expired": {"message": "Ձայնի ուժգնության հարցման ժամկետը լրացել է"},
+        "volume_invalidated": {"message": "Ձայնի ուժգնության հարցումն այլևս վավեր չէ"},
+        "volume_not_numeric": {"message": "Ձայնի ուժգնությունը պետք է լինի թիվ"},
+        "volume_outside_step": {"message": "Ձայնի ուժգնությունը 1 dB քայլի տիրույթից դուրս է"},
+        "volume_range": {"message": "Օգտագործեք կես դեցիբելին բազմապատիկ արժեքներ -99-ից մինչև 0"},
+        "volume_step_mismatch": {"message": "Նպատակային արժեքը չի համապատասխանում սարքի ձայնի ուժգնության քայլին"},
+        "volume_under_mute": {"message": "Ձայնի ուժգնության կարգավորումն անջատված ձայնով կարող է միացնել սարքի ձայնը"},
+        "volume_unmeasured": {"message": "Ձայնի ուժգնությունը չափված տիրույթից դուրս է"},
+        "write_capacity": {"message": "Գրանցման անբավարար ծավալ ({code})"},
+        "wrong_device": {"message": "Միացված սարքը չի համապատասխանում ընտրվածին ({code})"}
+    }
+}
