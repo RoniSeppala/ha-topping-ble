@@ -3,7 +3,7 @@
 The full reference for options, entities, volume limits and troubleshooting. Start with the [README](../README.md) for installation and setup. The DX5 II is the only supported device so far, and everything here is based on one with firmware V2.63.
 
 - [Options](#options) and [connection modes](#connection-modes)
-- [Entities](#entities): [status](#status), [controls](#controls), [diagnostics](#diagnostic-sensors)
+- [Entities](#entities): [status](#status), [controls](#controls), [values in automations](#values-in-automations), [diagnostics](#diagnostic-sensors)
 - [Device control](#device-control): [volume limits](#maximum-volume-limits), [changes that can recall a louder level](#changes-that-can-recall-a-louder-level), [rules for single controls](#rules-for-single-controls)
 - [Dashboard card](#dashboard-card)
 - [Troubleshooting](#troubleshooting), [diagnostics download](#diagnostics-download) and [debug log](#diagnostic-logging)
@@ -114,6 +114,75 @@ These are listed under **Configuration** on the device page:
 
 To use an entity that is disabled by default, open it on the device page, select its settings and enable it.
 
+### Values in automations
+
+Home Assistant shows options and states as texts, and translates them. Automations, scripts, scenes, templates and dashboards use fixed values instead, such as `follow_input` for "Follow input". They are the same in every language. To see the values of an entity, open **Developer tools > States** and look at its state and the attribute `options`.
+
+**These values changed in v0.9.0.** Before, they were the English texts. Replace them wherever you used them:
+
+| Entities | Old value → new value |
+| --- | --- |
+| Display brightness | `Low` → `low`<br>`Medium` → `medium`<br>`High` → `high` |
+| PCM filter | `F-1: Minimum Phase (Default)` → `f_1`<br>`F-2: Linear Phase Fast Roll-Off Apodizing` → `f_2`<br>`F-3: Linear Phase Fast Roll-Off` → `f_3`<br>`F-4: Linear Phase Fast Roll-Off Low Ripple` → `f_4`<br>`F-5: Linear Phase Slow Roll-Off` → `f_5`<br>`F-6: Minimum Phase Fast Roll-Off` → `f_6`<br>`F-7: Minimum Phase Slow Roll-Off` → `f_7`<br>`F-8: Minimum Phase Slow Roll-Off Low Dispersion` → `f_8` |
+| Display mode | `Normal` → `normal`<br>`VU` → `vu`<br>`FFT` → `fft` |
+| Display theme | `Aurora` → `aurora`<br>`Orange` → `orange`<br>`Peru` → `peru`<br>`Pea green` → `pea_green`<br>`Dark khaki` → `dark_khaki`<br>`Rosy brown` → `rosy_brown`<br>`Blue` → `blue`<br>`Purple magic` → `purple_magic`<br>`White` → `white` |
+| Polarity | `Normal` → `normal`<br>`Inverted` → `inverted` |
+| VU meter display | `All on` → `all_on`<br>`Normal page` → `normal_page`<br>`FFT page` → `fft_page`<br>`All off` → `all_off` |
+| Dim screen delay | `Never` → `never`<br>`10 Seconds` → `10_seconds`<br>`30 Seconds` → `30_seconds`<br>`60 Seconds` → `60_seconds` |
+| Dim screen style | `Show Input Only` → `show_input_only`<br>`Completely Off` → `completely_off` |
+| Headphone gain | `Low` → `low`<br>`High` → `high` |
+| Crossfeed | `Off` → `off`<br>`C presets` → `c_presets`<br>`S presets` → `s_presets` |
+| Crossfeed C preset | `C1: Small Room` → `c1`<br>`C2: Studio` → `c2` |
+| Crossfeed S preset | `S1: Improved` → `s1`<br>`S2: bs2b-Default` → `s2`<br>`S3: bs2b-ChuMoy` → `s3`<br>`S4: bs2b-JanMeier` → `s4` |
+| Bluetooth audio | `Off` → `off`<br>`On` → `on`<br>`Bluetooth Input Only` → `bluetooth_input_only` |
+| Power trigger | `Signal` → `signal`<br>`12V` → `12v`<br>`Off` → `off` |
+| Trigger output | `Follow Power` → `follow_power`<br>`Follow Line Out` → `follow_line_out` |
+| Display language | `English` → `english`<br>`Simplified Chinese` → `simplified_chinese`<br>`Japanese` → `japanese`<br>`Traditional Chinese` → `traditional_chinese` |
+| Input switching | `Auto Detect` → `auto_detect`<br>`Manual Selection` → `manual_selection` |
+| Remote mute | `Device Mute` → `device_mute`<br>`Input-based` → `input_based` |
+| Knob press function, Knob double press function, Remote button A function, Remote button B function | `Input Select` → `input_select`<br>`Output Select` → `output_select`<br>`Home` → `home`<br>`Brightness` → `brightness`<br>`Dim screen` → `dim_screen`<br>`Mute` → `mute`<br>`PEQ` → `peq`<br>`Power Trigger` → `power_trigger`<br>`PCM Filter` → `pcm_filter`<br>`Gain` → `gain`<br>`Crossfeed` → `crossfeed`<br>`Play/Pause` → `play_pause`<br>`Previous Track` → `previous_track` |
+| Volume memory control, PEQ memory, Crossfeed memory, Volume memory | `Follow input` → `follow_input`<br>`Follow output` → `follow_output`<br>`Disabled` → `disabled` |
+| Line out mode | `Preamp` → `preamp`<br>`DAC` → `dac` |
+| Output mode | `PRE` → `pre`<br>`DAC` → `dac` |
+| aptX enable, Remote enable | `Off` → `off`<br>`On` → `on` |
+| Enabled inputs, Enabled outputs, Enabled PCM filters, Enabled PEQ slots, Enabled crossfeed presets | `None` → `none` |
+
+- The diagnostic sensors that show the same settings changed in the same way.
+- Not changed: inputs, outputs, PEQ slots, volume step, USB mode, S/PDIF input, VU meter reference level, **Control state** and the choices of `topping_ble.set_enabled_choices`. The entity IDs and the options of the integration did not change either.
+- An old value in an action is refused with an error that lists the valid ones, and nothing is sent to the device. **A trigger or condition with an old value gives no error, it just never matches.**
+- **Save your Home Assistant scenes again if they contain a selector of the DX5 II.** A scene with an old value leaves that setting as it is and applies the rest, for example the volume. Only the log has a warning. The scenes C1 and C2 on the device are not affected.
+- **Put `off` and `on` in quotes.** Without them YAML reads them as false and true.
+
+Before v0.9.0:
+
+```yaml
+triggers:
+    - trigger: state
+      entity_id: sensor.topping_dx5_ii_headphone_gain
+      to: "High"
+actions:
+    - action: select.select_option
+      target:
+          entity_id: select.topping_dx5_ii_crossfeed
+      data:
+          option: "Off"
+```
+
+Since v0.9.0:
+
+```yaml
+triggers:
+    - trigger: state
+      entity_id: sensor.topping_dx5_ii_headphone_gain
+      to: "high"
+actions:
+    - action: select.select_option
+      target:
+          entity_id: select.topping_dx5_ii_crossfeed
+      data:
+          option: "off"
+```
+
 ### Enabled choices
 
 There are two ways to change which inputs, outputs, PCM filters, PEQ slots and crossfeed presets the device offers. Both need **Device control** and follow the [same rules](#rules-for-single-controls):
@@ -141,7 +210,7 @@ data:
 
 There is a diagnostic sensor for every other value in the device's status, 42 in total, and four more with the numbers behind readable sensors, for example **Volume (raw)**. They are read-only and disabled by default. Installations from before v0.5.0 keep the four raw sensors enabled.
 
-28 of them show the same labels as the TOPPING app and have the number in the `code` attribute. A code without a known label is shown as unknown and stays visible in `code`. The other 14, whose names end in "(raw)", show the number as it is.
+28 of them show the same texts as the TOPPING app, with [fixed values](#values-in-automations) in automations, and have the number in the `code` attribute. A code without a known text is shown as unknown and stays visible in `code`. The other 14, whose names end in "(raw)", show the number as it is.
 
 ### PEQ slot and filters
 
@@ -398,7 +467,7 @@ A dashboard card finds an entity by device, integration (`topping_ble`) and tran
 | --- | --- | --- |
 | Switches, selectors, **Volume control** and **Balance** | `pending` | True while the shown value is requested and not confirmed. Not recorded |
 | **Volume control** | `effective_maximum_db` | The loudest level that the configured limits accept now, or none without a limit |
-| Range switches, and diagnostic sensors with labels | `code` | The number that the device uses |
+| Range switches, and diagnostic sensors with texts | `code` | The number that the device uses |
 | **PEQ maximum boost** | `slot`, `left`, `right`, `names` | See [PEQ slot and filters](#peq-slot-and-filters). `names` is missing if no names are known |
 | **Enabled inputs**, **Enabled outputs**, **Enabled PCM filters**, **Enabled PEQ slots**, **Enabled crossfeed presets** | `enabled`, `choices` | Lists of the enabled choices and of all choices. `enabled` is none while it is unknown |
 | **Control state** | `detail` | The unsupported setting, or none |

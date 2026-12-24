@@ -6,6 +6,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import DOMAIN
 from .control import volume_in_half_db
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingEntity
@@ -32,9 +33,9 @@ LABELLED_FIELDS: dict[str, tuple[str, dict[int, str]]] = {
     "volume_step": ("step", {0: "0.5 dB", 1: "1 dB"}),
     "volume_memory": (
         "volume_memory_mode",
-        {0: "Follow input", 1: "Follow output", 2: "Disabled"},
+        {0: "follow_input", 1: "follow_output", 2: "disabled"},
     ),
-    "output_mode": ("mode", {0: "PRE", 1: "DAC"}),
+    "output_mode": ("mode", {0: "pre", 1: "dac"}),
     "headphone_gain": LEVEL_OPTIONS[CMD_GAIN],
 }
 
@@ -106,7 +107,7 @@ RAW_FIELDS = (
     "xmos_version",
 )
 
-# Fields above that show the label of the official app instead of the code.
+# Fields above that show a translated state instead of the code.
 RAW_FIELD_LABELS = {
     **dict((SETTING_OPTIONS | EFFECT_OPTIONS | MEMORY_OPTIONS).values()),
     **MONITORED_OPTIONS,
@@ -203,6 +204,8 @@ class ToppingCodeSensor(ToppingEntity, SensorEntity):
 class ToppingLabelSensor(ToppingEntity, SensorEntity):
     """A setting with recorded code meanings; other codes are unknown."""
 
+    _attr_device_class = SensorDeviceClass.ENUM
+
     def __init__(
         self,
         coordinator: ToppingCoordinator,
@@ -213,6 +216,7 @@ class ToppingLabelSensor(ToppingEntity, SensorEntity):
         super().__init__(coordinator, key)
         self._field = field
         self._labels = labels
+        self._attr_options = list(labels.values())
 
     @property
     def native_value(self) -> str | None:
@@ -249,8 +253,8 @@ class ToppingEnabledChoicesSensor(ToppingEntity, SensorEntity):
     @property
     def native_value(self) -> str | None:
         enabled = self._enabled
-        # The text "None" is a known state, unlike the value None.
-        return None if enabled is None else ", ".join(enabled) or "None"
+        # The text "none" is a known state, unlike the value None.
+        return None if enabled is None else ", ".join(enabled) or "none"
 
     @property
     def extra_state_attributes(self) -> dict[str, list[str] | None]:
@@ -262,14 +266,29 @@ class ToppingEnabledChoicesSensor(ToppingEntity, SensorEntity):
         if unknown := [choice for choice in choices if choice not in labels]:
             raise ServiceValidationError(
                 f"{self.entity_id} has no choice {', '.join(unknown)}; "
-                f"use {', '.join(labels)}"
+                f"use {', '.join(labels)}",
+                translation_domain=DOMAIN,
+                translation_key="unknown_choice",
+                translation_placeholders={
+                    "entity_id": self.entity_id,
+                    "unknown": ", ".join(unknown),
+                    "choices": ", ".join(labels),
+                },
             )
         if not choices and 0 in self._labels:
             raise ServiceValidationError(
-                f"At least one choice of {self.entity_id} must stay enabled"
+                f"At least one choice of {self.entity_id} must stay enabled",
+                translation_domain=DOMAIN,
+                translation_key="last_choice",
+                translation_placeholders={"entity_id": self.entity_id},
             )
         if (mask := self._mask) is None:
-            raise HomeAssistantError("Unknown enabled choices")
+            raise HomeAssistantError(
+                "Unknown enabled choices",
+                translation_domain=DOMAIN,
+                translation_key="enabled_choices_unknown",
+                translation_placeholders={"entity_id": self.entity_id},
+            )
         for bit, label in self._labels.items():
             mask = mask | (1 << bit) if label in choices else mask & ~(1 << bit)
         return mask
@@ -377,7 +396,7 @@ class ToppingControlStateSensor(ToppingEntity, SensorEntity):
 class ToppingRawSensor(ToppingEntity, SensorEntity):
     """One further status field, disabled by default.
 
-    Shows the label where the codes are known, and the integer otherwise.
+    Shows a translated state where the codes are known, and the integer otherwise.
     """
 
     _attr_entity_category = EntityCategory.DIAGNOSTIC
@@ -387,6 +406,9 @@ class ToppingRawSensor(ToppingEntity, SensorEntity):
         super().__init__(coordinator, f"{field}_raw")
         self._field = field
         self._labels = RAW_FIELD_LABELS.get(field)
+        if self._labels is not None:
+            self._attr_device_class = SensorDeviceClass.ENUM
+            self._attr_options = list(self._labels.values())
 
     @property
     def _code(self) -> int | None:

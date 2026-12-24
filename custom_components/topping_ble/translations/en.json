@@ -57,6 +57,28 @@
         },
         "error": {"invalid_volume_limit": "Enter a value from -99 to 0 dB in steps of 0.5."}
     },
+    "selector": {
+        "connection_mode": {
+            "options": {
+                "fresh": "Fresh connection",
+                "persistent": "Persistent connection"
+            }
+        },
+        "polling_mode": {
+            "options": {
+                "15_seconds": "15 seconds",
+                "30_seconds": "30 seconds",
+                "60_seconds": "60 seconds"
+            }
+        },
+        "loud_changes": {
+            "options": {
+                "muted": "Only while muted",
+                "limits": "Any time, within the volume limits",
+                "any": "Any time, without protection"
+            }
+        }
+    },
     "services": {
         "set_enabled_choices": {
             "name": "Set enabled choices",
@@ -89,37 +111,266 @@
         "select": {
             "input_control": {"name": "Input control"},
             "output_control": {"name": "Output control"},
-            "brightness_type_control": {"name": "Display brightness"},
-            "filter_control": {"name": "PCM filter"},
-            "display_mode_control": {"name": "Display mode"},
-            "theme_control": {"name": "Display theme"},
-            "polarity_control": {"name": "Polarity"},
+            "brightness_type_control": {
+                "name": "Display brightness",
+                "state": {
+                    "low": "Low",
+                    "medium": "Medium",
+                    "high": "High"
+                }
+            },
+            "filter_control": {
+                "name": "PCM filter",
+                "state": {
+                    "f_1": "F-1: Minimum Phase (Default)",
+                    "f_2": "F-2: Linear Phase Fast Roll-Off Apodizing",
+                    "f_3": "F-3: Linear Phase Fast Roll-Off",
+                    "f_4": "F-4: Linear Phase Fast Roll-Off Low Ripple",
+                    "f_5": "F-5: Linear Phase Slow Roll-Off",
+                    "f_6": "F-6: Minimum Phase Fast Roll-Off",
+                    "f_7": "F-7: Minimum Phase Slow Roll-Off",
+                    "f_8": "F-8: Minimum Phase Slow Roll-Off Low Dispersion"
+                }
+            },
+            "display_mode_control": {
+                "name": "Display mode",
+                "state": {
+                    "normal": "Normal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "theme_control": {
+                "name": "Display theme",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Orange",
+                    "peru": "Peru",
+                    "pea_green": "Pea green",
+                    "dark_khaki": "Dark khaki",
+                    "rosy_brown": "Rosy brown",
+                    "blue": "Blue",
+                    "purple_magic": "Purple magic",
+                    "white": "White"
+                }
+            },
+            "polarity_control": {
+                "name": "Polarity",
+                "state": {
+                    "normal": "Normal",
+                    "inverted": "Inverted"
+                }
+            },
             "vu_meter_level_control": {"name": "VU meter reference level"},
-            "vu_display_mode_control": {"name": "VU meter display"},
-            "dim_screen_timeout_control": {"name": "Dim screen delay"},
-            "dim_screen_type_control": {"name": "Dim screen style"},
-            "headphone_gain_control": {"name": "Headphone gain"},
+            "vu_display_mode_control": {
+                "name": "VU meter display",
+                "state": {
+                    "all_on": "All on",
+                    "normal_page": "Normal page",
+                    "fft_page": "FFT page",
+                    "all_off": "All off"
+                }
+            },
+            "dim_screen_timeout_control": {
+                "name": "Dim screen delay",
+                "state": {
+                    "never": "Never",
+                    "10_seconds": "10 Seconds",
+                    "30_seconds": "30 Seconds",
+                    "60_seconds": "60 Seconds"
+                }
+            },
+            "dim_screen_type_control": {
+                "name": "Dim screen style",
+                "state": {
+                    "show_input_only": "Show Input Only",
+                    "completely_off": "Completely Off"
+                }
+            },
+            "headphone_gain_control": {
+                "name": "Headphone gain",
+                "state": {
+                    "low": "Low",
+                    "high": "High"
+                }
+            },
             "step_control": {"name": "Volume step control"},
             "peq_index_control": {"name": "PEQ slot"},
-            "crossfeed_type_control": {"name": "Crossfeed"},
-            "convolution_control": {"name": "Crossfeed C preset"},
-            "simple_control": {"name": "Crossfeed S preset"},
-            "audio_bt_enable_control": {"name": "Bluetooth audio"},
+            "crossfeed_type_control": {
+                "name": "Crossfeed",
+                "state": {
+                    "off": "Off",
+                    "c_presets": "C presets",
+                    "s_presets": "S presets"
+                }
+            },
+            "convolution_control": {
+                "name": "Crossfeed C preset",
+                "state": {
+                    "c1": "C1: Small Room",
+                    "c2": "C2: Studio"
+                }
+            },
+            "simple_control": {
+                "name": "Crossfeed S preset",
+                "state": {
+                    "s1": "S1: Improved",
+                    "s2": "S2: bs2b-Default",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
+            "audio_bt_enable_control": {
+                "name": "Bluetooth audio",
+                "state": {
+                    "off": "Off",
+                    "on": "On",
+                    "bluetooth_input_only": "Bluetooth Input Only"
+                }
+            },
             "usb_mode_control": {"name": "USB mode"},
-            "power_trigger_control": {"name": "Power trigger"},
-            "trigger_out_control": {"name": "Trigger output"},
-            "language_control": {"name": "Display language"},
-            "input_option_control": {"name": "Input switching"},
+            "power_trigger_control": {
+                "name": "Power trigger",
+                "state": {
+                    "signal": "Signal",
+                    "12v": "12V",
+                    "off": "Off"
+                }
+            },
+            "trigger_out_control": {
+                "name": "Trigger output",
+                "state": {
+                    "follow_power": "Follow Power",
+                    "follow_line_out": "Follow Line Out"
+                }
+            },
+            "language_control": {
+                "name": "Display language",
+                "state": {
+                    "english": "English",
+                    "simplified_chinese": "Simplified Chinese",
+                    "japanese": "Japanese",
+                    "traditional_chinese": "Traditional Chinese"
+                }
+            },
+            "input_option_control": {
+                "name": "Input switching",
+                "state": {
+                    "auto_detect": "Auto Detect",
+                    "manual_selection": "Manual Selection"
+                }
+            },
             "spdif_select_control": {"name": "S/PDIF input"},
-            "remote_mute_control": {"name": "Remote mute"},
-            "multifunction_key_control": {"name": "Knob press function"},
-            "multifunction_double_key_control": {"name": "Knob double press function"},
-            "remote_a_key_function_control": {"name": "Remote button A function"},
-            "remote_b_key_function_control": {"name": "Remote button B function"},
-            "volume_memory_mode_control": {"name": "Volume memory control"},
-            "peq_memory_mode_control": {"name": "PEQ memory"},
-            "crossfeed_memory_mode_control": {"name": "Crossfeed memory"},
-            "mode_control": {"name": "Line out mode"}
+            "remote_mute_control": {
+                "name": "Remote mute",
+                "state": {
+                    "device_mute": "Device Mute",
+                    "input_based": "Input-based"
+                }
+            },
+            "multifunction_key_control": {
+                "name": "Knob press function",
+                "state": {
+                    "input_select": "Input Select",
+                    "output_select": "Output Select",
+                    "home": "Home",
+                    "brightness": "Brightness",
+                    "dim_screen": "Dim screen",
+                    "mute": "Mute",
+                    "peq": "PEQ",
+                    "power_trigger": "Power Trigger",
+                    "pcm_filter": "PCM Filter",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Play/Pause",
+                    "previous_track": "Previous Track"
+                }
+            },
+            "multifunction_double_key_control": {
+                "name": "Knob double press function",
+                "state": {
+                    "input_select": "Input Select",
+                    "output_select": "Output Select",
+                    "home": "Home",
+                    "brightness": "Brightness",
+                    "dim_screen": "Dim screen",
+                    "mute": "Mute",
+                    "peq": "PEQ",
+                    "power_trigger": "Power Trigger",
+                    "pcm_filter": "PCM Filter",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Play/Pause",
+                    "previous_track": "Previous Track"
+                }
+            },
+            "remote_a_key_function_control": {
+                "name": "Remote button A function",
+                "state": {
+                    "input_select": "Input Select",
+                    "output_select": "Output Select",
+                    "home": "Home",
+                    "brightness": "Brightness",
+                    "dim_screen": "Dim screen",
+                    "mute": "Mute",
+                    "peq": "PEQ",
+                    "power_trigger": "Power Trigger",
+                    "pcm_filter": "PCM Filter",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Play/Pause",
+                    "previous_track": "Previous Track"
+                }
+            },
+            "remote_b_key_function_control": {
+                "name": "Remote button B function",
+                "state": {
+                    "input_select": "Input Select",
+                    "output_select": "Output Select",
+                    "home": "Home",
+                    "brightness": "Brightness",
+                    "dim_screen": "Dim screen",
+                    "mute": "Mute",
+                    "peq": "PEQ",
+                    "power_trigger": "Power Trigger",
+                    "pcm_filter": "PCM Filter",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Play/Pause",
+                    "previous_track": "Previous Track"
+                }
+            },
+            "volume_memory_mode_control": {
+                "name": "Volume memory control",
+                "state": {
+                    "follow_input": "Follow input",
+                    "follow_output": "Follow output",
+                    "disabled": "Disabled"
+                }
+            },
+            "peq_memory_mode_control": {
+                "name": "PEQ memory",
+                "state": {
+                    "follow_input": "Follow input",
+                    "follow_output": "Follow output",
+                    "disabled": "Disabled"
+                }
+            },
+            "crossfeed_memory_mode_control": {
+                "name": "Crossfeed memory",
+                "state": {
+                    "follow_input": "Follow input",
+                    "follow_output": "Follow output",
+                    "disabled": "Disabled"
+                }
+            },
+            "mode_control": {
+                "name": "Line out mode",
+                "state": {
+                    "preamp": "Preamp",
+                    "dac": "DAC"
+                }
+            }
         },
         "button": {
             "retrieve_status": {"name": "Retrieve status"},
@@ -135,7 +386,13 @@
         },
         "sensor": {
             "volume": {"name": "Volume"},
-            "headphone_gain": {"name": "Headphone gain"},
+            "headphone_gain": {
+                "name": "Headphone gain",
+                "state": {
+                    "low": "Low",
+                    "high": "High"
+                }
+            },
             "volume_raw": {"name": "Volume (raw)"},
             "input": {"name": "Input"},
             "input_code_raw": {"name": "Input code (raw)"},
@@ -143,13 +400,51 @@
             "output_code_raw": {"name": "Output code (raw)"},
             "headphone_gain_code_raw": {"name": "Headphone gain code (raw)"},
             "volume_step": {"name": "Volume step"},
-            "volume_memory": {"name": "Volume memory"},
-            "output_mode": {"name": "Output mode"},
-            "enabled_inputs": {"name": "Enabled inputs"},
-            "enabled_outputs": {"name": "Enabled outputs"},
-            "enabled_filters": {"name": "Enabled PCM filters"},
-            "enabled_peq_slots": {"name": "Enabled PEQ slots"},
-            "enabled_crossfeed_presets": {"name": "Enabled crossfeed presets"},
+            "volume_memory": {
+                "name": "Volume memory",
+                "state": {
+                    "follow_input": "Follow input",
+                    "follow_output": "Follow output",
+                    "disabled": "Disabled"
+                }
+            },
+            "output_mode": {
+                "name": "Output mode",
+                "state": {
+                    "pre": "PRE",
+                    "dac": "DAC"
+                }
+            },
+            "enabled_inputs": {
+                "name": "Enabled inputs",
+                "state": {
+                    "none": "None"
+                }
+            },
+            "enabled_outputs": {
+                "name": "Enabled outputs",
+                "state": {
+                    "none": "None"
+                }
+            },
+            "enabled_filters": {
+                "name": "Enabled PCM filters",
+                "state": {
+                    "none": "None"
+                }
+            },
+            "enabled_peq_slots": {
+                "name": "Enabled PEQ slots",
+                "state": {
+                    "none": "None"
+                }
+            },
+            "enabled_crossfeed_presets": {
+                "name": "Enabled crossfeed presets",
+                "state": {
+                    "none": "None"
+                }
+            },
             "sampling_rate": {"name": "Sampling rate"},
             "peq_boost": {"name": "PEQ maximum boost"},
             "control_state": {
@@ -164,46 +459,268 @@
                     "unsupported_setting": "Unsupported setting"
                 }
             },
-            "aptx_enable_raw": {"name": "aptX enable"},
-            "audio_bt_enable_raw": {"name": "Bluetooth audio enable"},
+            "aptx_enable_raw": {
+                "name": "aptX enable",
+                "state": {
+                    "off": "Off",
+                    "on": "On"
+                }
+            },
+            "audio_bt_enable_raw": {
+                "name": "Bluetooth audio enable",
+                "state": {
+                    "off": "Off",
+                    "on": "On",
+                    "bluetooth_input_only": "Bluetooth Input Only"
+                }
+            },
             "balance_raw": {"name": "Balance (raw)"},
-            "brightness_type_raw": {"name": "Brightness type"},
+            "brightness_type_raw": {
+                "name": "Brightness type",
+                "state": {
+                    "low": "Low",
+                    "medium": "Medium",
+                    "high": "High"
+                }
+            },
             "bt_version_raw": {"name": "BT version (raw)"},
-            "convolution_raw": {"name": "Convolution"},
-            "crossfeed_memory_mode_raw": {"name": "Crossfeed memory mode"},
+            "convolution_raw": {
+                "name": "Convolution",
+                "state": {
+                    "c1": "C1: Small Room",
+                    "c2": "C2: Studio"
+                }
+            },
+            "crossfeed_memory_mode_raw": {
+                "name": "Crossfeed memory mode",
+                "state": {
+                    "follow_input": "Follow input",
+                    "follow_output": "Follow output",
+                    "disabled": "Disabled"
+                }
+            },
             "crossfeed_options_raw": {"name": "Crossfeed options (raw)"},
-            "crossfeed_type_raw": {"name": "Crossfeed type"},
+            "crossfeed_type_raw": {
+                "name": "Crossfeed type",
+                "state": {
+                    "off": "Off",
+                    "c_presets": "C presets",
+                    "s_presets": "S presets"
+                }
+            },
             "dc_detection_sensitivity_raw": {"name": "DC detection sensitivity (raw)"},
-            "dim_screen_timeout_raw": {"name": "Dim screen timeout"},
-            "dim_screen_type_raw": {"name": "Dim screen type"},
-            "display_mode_raw": {"name": "Display mode"},
-            "filter_raw": {"name": "Filter"},
-            "input_option_raw": {"name": "Input option"},
+            "dim_screen_timeout_raw": {
+                "name": "Dim screen timeout",
+                "state": {
+                    "never": "Never",
+                    "10_seconds": "10 Seconds",
+                    "30_seconds": "30 Seconds",
+                    "60_seconds": "60 Seconds"
+                }
+            },
+            "dim_screen_type_raw": {
+                "name": "Dim screen type",
+                "state": {
+                    "show_input_only": "Show Input Only",
+                    "completely_off": "Completely Off"
+                }
+            },
+            "display_mode_raw": {
+                "name": "Display mode",
+                "state": {
+                    "normal": "Normal",
+                    "vu": "VU",
+                    "fft": "FFT"
+                }
+            },
+            "filter_raw": {
+                "name": "Filter",
+                "state": {
+                    "f_1": "F-1: Minimum Phase (Default)",
+                    "f_2": "F-2: Linear Phase Fast Roll-Off Apodizing",
+                    "f_3": "F-3: Linear Phase Fast Roll-Off",
+                    "f_4": "F-4: Linear Phase Fast Roll-Off Low Ripple",
+                    "f_5": "F-5: Linear Phase Slow Roll-Off",
+                    "f_6": "F-6: Minimum Phase Fast Roll-Off",
+                    "f_7": "F-7: Minimum Phase Slow Roll-Off",
+                    "f_8": "F-8: Minimum Phase Slow Roll-Off Low Dispersion"
+                }
+            },
+            "input_option_raw": {
+                "name": "Input option",
+                "state": {
+                    "auto_detect": "Auto Detect",
+                    "manual_selection": "Manual Selection"
+                }
+            },
             "input_options_raw": {"name": "Input options (raw)"},
-            "language_raw": {"name": "Language"},
+            "language_raw": {
+                "name": "Language",
+                "state": {
+                    "english": "English",
+                    "simplified_chinese": "Simplified Chinese",
+                    "japanese": "Japanese",
+                    "traditional_chinese": "Traditional Chinese"
+                }
+            },
             "mcu_version_raw": {"name": "MCU version (raw)"},
             "mode_raw": {"name": "Mode (raw)"},
-            "multifunction_double_key_raw": {"name": "Multifunction double key"},
-            "multifunction_key_raw": {"name": "Multifunction key"},
+            "multifunction_double_key_raw": {
+                "name": "Multifunction double key",
+                "state": {
+                    "input_select": "Input Select",
+                    "output_select": "Output Select",
+                    "home": "Home",
+                    "brightness": "Brightness",
+                    "dim_screen": "Dim screen",
+                    "mute": "Mute",
+                    "peq": "PEQ",
+                    "power_trigger": "Power Trigger",
+                    "pcm_filter": "PCM Filter",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Play/Pause",
+                    "previous_track": "Previous Track"
+                }
+            },
+            "multifunction_key_raw": {
+                "name": "Multifunction key",
+                "state": {
+                    "input_select": "Input Select",
+                    "output_select": "Output Select",
+                    "home": "Home",
+                    "brightness": "Brightness",
+                    "dim_screen": "Dim screen",
+                    "mute": "Mute",
+                    "peq": "PEQ",
+                    "power_trigger": "Power Trigger",
+                    "pcm_filter": "PCM Filter",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Play/Pause",
+                    "previous_track": "Previous Track"
+                }
+            },
             "output_options_raw": {"name": "Output options (raw)"},
             "pcm_options_raw": {"name": "PCM options (raw)"},
-            "peq_memory_mode_raw": {"name": "PEQ memory mode"},
+            "peq_memory_mode_raw": {
+                "name": "PEQ memory mode",
+                "state": {
+                    "follow_input": "Follow input",
+                    "follow_output": "Follow output",
+                    "disabled": "Disabled"
+                }
+            },
             "peq_options_raw": {"name": "PEQ options (raw)"},
-            "polarity_raw": {"name": "Polarity"},
-            "power_trigger_raw": {"name": "Power trigger"},
-            "remote_a_key_function_raw": {"name": "Remote A key function"},
-            "remote_b_key_function_raw": {"name": "Remote B key function"},
-            "remote_enable_raw": {"name": "Remote enable"},
-            "remote_mute_raw": {"name": "Remote mute"},
+            "polarity_raw": {
+                "name": "Polarity",
+                "state": {
+                    "normal": "Normal",
+                    "inverted": "Inverted"
+                }
+            },
+            "power_trigger_raw": {
+                "name": "Power trigger",
+                "state": {
+                    "signal": "Signal",
+                    "12v": "12V",
+                    "off": "Off"
+                }
+            },
+            "remote_a_key_function_raw": {
+                "name": "Remote A key function",
+                "state": {
+                    "input_select": "Input Select",
+                    "output_select": "Output Select",
+                    "home": "Home",
+                    "brightness": "Brightness",
+                    "dim_screen": "Dim screen",
+                    "mute": "Mute",
+                    "peq": "PEQ",
+                    "power_trigger": "Power Trigger",
+                    "pcm_filter": "PCM Filter",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Play/Pause",
+                    "previous_track": "Previous Track"
+                }
+            },
+            "remote_b_key_function_raw": {
+                "name": "Remote B key function",
+                "state": {
+                    "input_select": "Input Select",
+                    "output_select": "Output Select",
+                    "home": "Home",
+                    "brightness": "Brightness",
+                    "dim_screen": "Dim screen",
+                    "mute": "Mute",
+                    "peq": "PEQ",
+                    "power_trigger": "Power Trigger",
+                    "pcm_filter": "PCM Filter",
+                    "gain": "Gain",
+                    "crossfeed": "Crossfeed",
+                    "play_pause": "Play/Pause",
+                    "previous_track": "Previous Track"
+                }
+            },
+            "remote_enable_raw": {
+                "name": "Remote enable",
+                "state": {
+                    "off": "Off",
+                    "on": "On"
+                }
+            },
+            "remote_mute_raw": {
+                "name": "Remote mute",
+                "state": {
+                    "device_mute": "Device Mute",
+                    "input_based": "Input-based"
+                }
+            },
             "sampling_raw": {"name": "Sampling (raw)"},
-            "simple_raw": {"name": "Simple"},
+            "simple_raw": {
+                "name": "Simple",
+                "state": {
+                    "s1": "S1: Improved",
+                    "s2": "S2: bs2b-Default",
+                    "s3": "S3: bs2b-ChuMoy",
+                    "s4": "S4: bs2b-JanMeier"
+                }
+            },
             "spdif_select_raw": {"name": "S/PDIF select"},
             "step_raw": {"name": "Step (raw)"},
-            "theme_raw": {"name": "Theme"},
-            "trigger_out_raw": {"name": "Trigger out"},
+            "theme_raw": {
+                "name": "Theme",
+                "state": {
+                    "aurora": "Aurora",
+                    "orange": "Orange",
+                    "peru": "Peru",
+                    "pea_green": "Pea green",
+                    "dark_khaki": "Dark khaki",
+                    "rosy_brown": "Rosy brown",
+                    "blue": "Blue",
+                    "purple_magic": "Purple magic",
+                    "white": "White"
+                }
+            },
+            "trigger_out_raw": {
+                "name": "Trigger out",
+                "state": {
+                    "follow_power": "Follow Power",
+                    "follow_line_out": "Follow Line Out"
+                }
+            },
             "usb_mode_raw": {"name": "USB mode"},
             "volume_memory_mode_raw": {"name": "Volume memory mode (raw)"},
-            "vu_display_mode_raw": {"name": "VU display mode"},
+            "vu_display_mode_raw": {
+                "name": "VU display mode",
+                "state": {
+                    "all_on": "All on",
+                    "normal_page": "Normal page",
+                    "fft_page": "FFT page",
+                    "all_off": "All off"
+                }
+            },
             "vu_meter_level_raw": {"name": "VU meter level"},
             "xmos_version_raw": {"name": "XMOS version (raw)"}
         }

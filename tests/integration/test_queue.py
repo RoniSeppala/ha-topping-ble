@@ -55,7 +55,7 @@ async def test_changes_are_sent_in_the_order_of_their_requests(
     await settle()
     # Every requested value is shown at once, and the volume shows the newest one.
     assert shown(hass, entities["volume_control"]) == ("-74.0", True)
-    assert shown(hass, entities["theme_control"]) == ("White", True)
+    assert shown(hass, entities["theme_control"]) == ("white", True)
     assert device.sent == [(274, HIGH)]
     device.release.set()
     await asyncio.gather(first, *others)

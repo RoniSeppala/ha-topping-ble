@@ -3,9 +3,10 @@
 from homeassistant.components.select import SelectEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import DOMAIN
 from .control import FIXED_DAC_INPUTS, FIXED_DAC_OUTPUTS
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingControl
@@ -43,6 +44,15 @@ async def async_setup_entry(
                 ).items()
             ),
         ]
+    )
+
+
+def _unknown_option(entity_id: str, option: str) -> ServiceValidationError:
+    return ServiceValidationError(
+        f"{entity_id} has no option {option}",
+        translation_domain=DOMAIN,
+        translation_key="unknown_option",
+        translation_placeholders={"entity_id": entity_id, "option": option},
     )
 
 
@@ -89,7 +99,7 @@ class RouteControl(ToppingControl, SelectEntity):
             if name == option:
                 await self.coordinator.async_set_route(self._command, code)
                 return
-        raise HomeAssistantError("Unknown input or output selection")
+        raise _unknown_option(self.entity_id, option)
 
 
 class SettingControl(ToppingControl, SelectEntity):
@@ -120,4 +130,4 @@ class SettingControl(ToppingControl, SelectEntity):
             if label == option:
                 await self.coordinator.async_set_setting(self._command, code)
                 return
-        raise HomeAssistantError("Unknown setting selection")
+        raise _unknown_option(self.entity_id, option)

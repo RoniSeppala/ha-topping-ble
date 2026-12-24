@@ -252,6 +252,22 @@ RECALLS = {288, 376}
 MEMORIES = {378, 392}
 
 
+ENTITIES = json.loads(
+    (
+        Path(__file__).parents[2] / "custom_components/topping_ble/translations/en.json"
+    ).read_bytes()
+)["entity"]
+
+
+def english(domain: str, key: str, options: dict[int, str]) -> dict[int, str]:
+    """Return the text of each option, which is the option itself without one."""
+    states = ENTITIES[domain][key].get("state")
+    return {
+        code: option if states is None else states[option]
+        for code, option in options.items()
+    }
+
+
 LANGUAGES = {
     "简体中文": "Simplified Chinese",
     "日本語": "Japanese",
@@ -302,7 +318,8 @@ def test_offered_settings_have_complete_evidence() -> None:
             }
         # The app writes "0.5dB"; the existing volume step sensor uses "0.5 dB".
         assert {
-            value: label.replace(" dB", "dB") for value, label in labels.items()
+            value: label.replace(" dB", "dB")
+            for value, label in english("select", f"{field}_control", labels).items()
         } == captured
         assert len(set(labels.values())) == len(labels)
 
@@ -317,12 +334,18 @@ def test_other_labels_come_from_the_app() -> None:
         field = RENAMED.get(record["cmd"], field)
         label = record["app_label"]
         captured.setdefault(field, {})[value] = memory.get(label, label)
-    assert captured == MONITORED_OPTIONS | dict(
-        [*MEMORY_OPTIONS.values(), RECALL_OPTIONS[376]]
-    )
+    monitored = {
+        field: english("sensor", f"{field}_raw", labels)
+        for field, labels in MONITORED_OPTIONS.items()
+    }
+    memories = {
+        field: english("select", f"{field}_control", labels)
+        for field, labels in (*MEMORY_OPTIONS.values(), RECALL_OPTIONS[376])
+    }
+    assert captured == monitored | memories
     assert set(MEMORY_OPTIONS) == MEMORIES
     assert set(RECALL_OPTIONS) == RECALLS
-    assert RECALL_OPTIONS[288][1] == {
+    assert english("select", "mode_control", RECALL_OPTIONS[288][1]) == {
         record["data"]["mode"]: record["app_label"]
         for record in REMAINING["app_setters"]
         if record["cmd"] == 288

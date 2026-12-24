@@ -66,7 +66,7 @@ async def setup_sensors(
         ("enabled_filters", ["F-1", "F-8"], (410, 0b10000001), "F-1, F-8"),
         # Bit 0, which stands for off, stays set.
         ("enabled_crossfeed_presets", ["C1", "S4"], (411, 0b1000011), "C1, S4"),
-        ("enabled_crossfeed_presets", [], (411, 0b0000001), "None"),
+        ("enabled_crossfeed_presets", [], (411, 0b0000001), "none"),
     ],
 )
 async def test_the_whole_mask_is_written_once(

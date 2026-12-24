@@ -16,6 +16,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_ADDRESS
 from homeassistant.core import callback
+from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig
 
 from .const import (
     CONF_CONNECTION_MODE,
@@ -56,6 +57,11 @@ def _matches_name(name: str | None) -> bool:
         )
         is not None
     )
+
+
+def _choice(option: str, values: list[str]) -> SelectSelector:
+    """Offer the stored values of an option with translated texts."""
+    return SelectSelector(SelectSelectorConfig(options=values, translation_key=option))
 
 
 class ToppingBleConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -279,32 +285,18 @@ class ToppingOptionsFlow(OptionsFlowWithReload):
                 ): bool,
                 probatio.Required(
                     CONF_CONNECTION_MODE, default=current[CONF_CONNECTION_MODE]
-                ): probatio.In(
-                    {
-                        CONNECTION_FRESH: "Fresh connection",
-                        CONNECTION_PERSISTENT: "Persistent connection",
-                    }
+                ): _choice(
+                    CONF_CONNECTION_MODE, [CONNECTION_FRESH, CONNECTION_PERSISTENT]
                 ),
                 probatio.Required(
                     CONF_POLLING_MODE, default=current[CONF_POLLING_MODE]
-                ): probatio.In(
-                    {
-                        mode: f"{seconds} seconds"
-                        for mode, seconds in POLLING_INTERVALS.items()
-                    }
-                ),
+                ): _choice(CONF_POLLING_MODE, list(POLLING_INTERVALS)),
                 probatio.Required(
                     CONF_CONTROL_ENABLED, default=current[CONF_CONTROL_ENABLED]
                 ): bool,
                 probatio.Required(
                     CONF_LOUD_CHANGES, default=current[CONF_LOUD_CHANGES]
-                ): probatio.In(
-                    {
-                        LOUD_MUTED: "Only while muted",
-                        LOUD_LIMITS: "Any time, within the volume limits",
-                        LOUD_ANY: "Any time, without protection",
-                    }
-                ),
+                ): _choice(CONF_LOUD_CHANGES, [LOUD_MUTED, LOUD_LIMITS, LOUD_ANY]),
                 # Suggested rather than default values: the frontend omits a
                 # cleared field, which must unset the limit, not restore it.
                 **{probatio.Optional(key): str for key in LIMIT_KEYS},
