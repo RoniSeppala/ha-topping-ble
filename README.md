@@ -4,17 +4,21 @@ Monitor and control TOPPING audio devices from Home Assistant, locally over Blue
 
 The first supported device is the **DX5 II** DAC and headphone amplifier. The goal is an integration for TOPPING devices in general, so other models can follow.
 
-Four dashboard cards are included, and they follow your theme. **[See all cards in another theme](docs/cards.md).**
+Six dashboard cards are included, and they follow your theme. **[See each card in a light and a dark theme](docs/cards.md).**
 
 <table>
 <tr>
 <td valign="top">
-<img src="docs/images/card-liquid-glass.png" alt="The TOPPING BLE card with power, volume, mute, input and output" width="400"><br>
-<img src="docs/images/card-liquid-glass-compact.png" alt="The compact card with a button for each input and output" width="400"><br>
-<img src="docs/images/card-liquid-glass-medium.png" alt="The medium card, which also has the PEQ with its curve, high gain and crossfeed" width="400">
+<img src="docs/images/card-dark.png" alt="The TOPPING BLE card with power, volume, mute, input and output" width="265"><br><br>
+<img src="docs/images/card-dark-compact.png" alt="The compact card with a button for each input and output" width="265"><br><br>
+<img src="docs/images/card-dark-medium.png" alt="The medium card, which also has the PEQ with its curve, high gain and crossfeed" width="265">
 </td>
 <td valign="top">
-<img src="docs/images/card-liquid-glass-expanded.png" alt="The expanded card with a volume dial, sound and display settings, and the choices on the device" width="300">
+<img src="docs/images/card-dark-dial.png" alt="The dial card with a large volume dial, power and mute" width="265"><br><br>
+<img src="docs/images/card-dark-remote.png" alt="The remote card with large volume buttons, inputs, outputs and the buttons A, B, C1 and C2" width="265">
+</td>
+<td valign="top">
+<img src="docs/images/card-dark-expanded.png" alt="The expanded card with a volume dial, sound and display settings, and the buttons of the remote control" width="265">
 </td>
 </tr>
 </table>
@@ -28,7 +32,7 @@ Four dashboard cards are included, and they follow your theme. **[See all cards 
 
 - **See the state of your DAC**: power, volume in dB, mute, input, output, headphone gain, sampling rate and more.
 - **Control it**: power, mute, volume, inputs and outputs, PEQ on/off and slots, crossfeed, headphone gain, balance, PCM filter, display, scenes and most device settings.
-- **Dashboard card**: the main controls in one place, set up without YAML.
+- **Dashboard cards**: six to choose from, from a compact card to a full control panel, set up without YAML.
 - **Volume limits**: a maximum for each output, for changes made from Home Assistant.
 - **Follows the device**: changes made with the knob or the remote appear in Home Assistant, in the persistent connection mode usually at once.
 - **Safe by default**: control is off until you turn it on, and starting or reconnecting never changes a setting.
@@ -107,7 +111,9 @@ The cards come with the integration, so there is nothing else to install. They u
 - **TOPPING BLE**: power, volume, mute, input and output.
 - **TOPPING BLE compact**: the same in less space.
 - **TOPPING BLE medium**: also the PEQ with its curve, high gain and crossfeed.
-- **TOPPING BLE expanded**: a full control panel with a volume dial, sound and display settings.
+- **TOPPING BLE expanded**: a full control panel with a volume dial, sound and display settings, and the buttons A, B, C1 and C2 of the remote control.
+- **TOPPING BLE dial**: a large volume dial with power and mute.
+- **TOPPING BLE remote**: works like a remote control, with large volume buttons, power, mute, input and output, and the buttons A, B, C1 and C2.
 
 **Add a card to a dashboard:**
 
@@ -120,8 +126,8 @@ The cards come with the integration, so there is nothing else to install. They u
 **Good to know:**
 
 - **While the DAC is muted**, the card shows "Muted" in large text and the volume in small text. Unmute it to change the volume.
-- **Volume** changes when you let go of the slider, not while you drag it. A tap on the slider goes straight to that level, but never above your limit. The dial of the expanded card turns only by its handle.
-- **"Waiting for confirmation"**, or a pulsing value on the new cards, means that the device has not confirmed the change yet.
+- **Volume** changes when you let go of the slider, not while you drag it. A tap on the slider goes straight to that level, but never above your limit. The dial of the expanded and dial cards turns only by its handle.
+- **A pulsing value** means that the device has not confirmed the change yet.
 - **If something cannot be controlled**, the card says why, for example because the DAC is in standby.
 
 If a card is missing after an installation or update, reload the page. In the Home Assistant app, close the app and open it again. More in the [reference](docs/usage.md#dashboard-card).
