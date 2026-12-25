@@ -229,7 +229,7 @@ The integration reads the active PEQ slot after connecting and with every status
 
 ### Change the PEQ
 
-Two actions change the **active** PEQ slot: `topping_ble.set_peq_filter` changes one of its ten filters, and `topping_ble.set_peq_preamp` changes the slot gain, which the TOPPING app calls Preamp. Select the sensor **PEQ maximum boost** as the target. **They have been tested only with simulated devices so far**, although the commands themselves were tested with a real DX5 II.
+Two actions change the **active** PEQ slot: `topping_ble.set_peq_filter` changes one of its ten filters, and `topping_ble.set_peq_preamp` changes the slot gain, which the TOPPING app calls Preamp. Select the sensor **PEQ maximum boost** as the target. They were tested with a real DX5 II in a [test installation](verification.md#final-session-v0100), but not in everyday use yet.
 
 ```yaml
 action: topping_ble.set_peq_filter

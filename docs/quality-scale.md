@@ -12,14 +12,14 @@ A rule about documentation counts as done when the README or a document in this 
 
 | Rule | Status | How, or why not |
 | --- | --- | --- |
-| `action-setup` | Done | `async_setup` registers `topping_ble.set_enabled_choices`, independently of the entries |
+| `action-setup` | Done | `async_setup` registers the actions, independently of the entries |
 | `appropriate-polling` | Done | Every 15, 30 or 60 seconds, as the user chooses. The device reports most changes itself in persistent mode |
 | `brands` | Done | `brand/icon.png` and `icon@2x.png` in the integration |
 | `common-modules` | Done | `coordinator.py` and `entity.py` |
 | `config-flow` | Done | Every field has a description. The address is in the data of the entry, everything else in its options |
 | `config-flow-test-coverage` | Done | `tests/integration/test_config_flow.py`, including failures and another attempt after them |
 | `dependency-transparency` | Does not apply | No requirements. The protocol is part of the integration. Core would expect it as a library of its own |
-| `docs-actions` | Done | [Enabled choices](usage.md#enabled-choices) |
+| `docs-actions` | Done | [Enabled choices](usage.md#enabled-choices) and [PEQ](usage.md#change-the-peq) |
 | `docs-conditions` | Does not apply | No conditions |
 | `docs-high-level-description` | Done | [README](../README.md) |
 | `docs-installation-instructions` | Done | [README](../README.md#installation) |

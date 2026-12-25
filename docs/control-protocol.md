@@ -127,7 +127,7 @@ All listed values are **verified (hardware)** as accepted by the device. The lab
 | 350 | `balance` | Tenths of a decibel in steps of 5: negative left, positive right, 0 centre. The app stops at ±95 (9.5 dB) | yes |
 | 354 | `headphone_gain` | 0 Low, 1 High. Raw volume and mute were unchanged | yes |
 | 370 | `step` | 0 0.5 dB, 1 1 dB. The level was kept while the raw volume changed between 180 and 90; see [half-decibel levels](#gain-volume-step-and-balance-pr-83) | yes |
-| 330 | `peq_index` | 1–7, the seven PEQ slots. 8 was captured in [PR 226](#peq-edits-pr-226). 9 and 10 follow the same numbering, and were not sent | yes, for 1–7 |
+| 330 | `peq_index` | 1–7, the seven PEQ slots. 8 was captured in [PR 226](#peq-edits-pr-226), and 9 was sent from Home Assistant in the [final session](verification.md#final-session-v0100). 10 follows the same numbering, and was not sent | yes, for 1–7 and 9 |
 | 336 | `enable` | 0 off, 1 on; the reply holds a Boolean | yes |
 | 396 | `crossfeed_type` | 0 C presets, 1 S presets, 2 off | yes |
 | 398 | `convolution` | 0 C1 Small Room, 1 C2 Studio | yes |
@@ -296,7 +296,8 @@ Compared with TOPPING Home 2.0.0 on 22 December 2026, on the settings pages show
 | Scene recall C1 and C2, custom buttons A and B | Buttons on the device page | App and direct, implemented. Saving a scene was not captured |
 | PEQ filters and slot gain | Separate page | App and direct ([PEQ edits](#peq-edits-pr-226)), implemented for the active slot |
 | Adding, renaming, deleting and importing PEQ profiles | Separate page | App only ([PEQ edits](#peq-edits-pr-226)) |
-| Cloud presets, Auto EQ | Separate pages | Not captured |
+| Cloud presets | Separate page | Not captured, and [not planned](roadmap.md#settled-decisions) |
+| Auto EQ | Separate page | Not captured |
 | Clear Bluetooth pairings, factory reset, firmware update | Separate actions | [Excluded](#excluded-by-decision) |
 | Sampling rate, model, firmware | Read only | Status; see [sampling codes](protocol.md#sampling-codes) |
 | Live level and spectrum | Shown on the device page | [Meter stream](protocol.md#live-meter-stream), implemented as a WebSocket command |

@@ -11,15 +11,16 @@ Eight dashboard cards are included, and they follow your theme. **[See each card
 <td valign="top">
 <img src="docs/images/card-dark.png" alt="The TOPPING BLE card with power, volume, mute, input and output" width="265"><br><br>
 <img src="docs/images/card-dark-compact.png" alt="The compact card with a button for each input and output" width="265"><br><br>
-<img src="docs/images/card-dark-medium.png" alt="The medium card, which also has the PEQ with its curve, high gain and crossfeed" width="265">
+<img src="docs/images/card-dark-dial.png" alt="The dial card with a large volume dial, power and mute" width="265"><br><br>
+<img src="docs/images/card-dark-settings.png" alt="The settings card with the tabs Input, Output, Display and Advanced" width="265">
 </td>
 <td valign="top">
-<img src="docs/images/card-dark-dial.png" alt="The dial card with a large volume dial, power and mute" width="265"><br><br>
-<img src="docs/images/card-dark-remote.png" alt="The remote card with large volume buttons, inputs, outputs and the buttons A, B, C1 and C2" width="265"><br><br>
+<img src="docs/images/card-dark-medium.png" alt="The medium card, which also has the PEQ with its curve, high gain and crossfeed" width="265"><br><br>
 <img src="docs/images/card-dark-peq.png" alt="The PEQ card with a large curve, the filters and the input level" width="265">
 </td>
 <td valign="top">
-<img src="docs/images/card-dark-expanded.png" alt="The expanded card with a volume dial, sound and display settings, and the buttons of the remote control" width="265">
+<img src="docs/images/card-dark-expanded.png" alt="The expanded card with a volume dial, sound and display settings, and the buttons of the remote control" width="265"><br><br>
+<img src="docs/images/card-dark-remote.png" alt="The remote card with large volume buttons, inputs, outputs and the buttons A, B, C1 and C2" width="265">
 </td>
 </tr>
 </table>
@@ -32,9 +33,9 @@ Eight dashboard cards are included, and they follow your theme. **[See each card
 ## Features
 
 - **See the state of your DAC**: power, volume in dB, mute, input, output, headphone gain, sampling rate and more.
-- **Control it**: power, mute, volume, inputs and outputs, PEQ on/off and slots, crossfeed, headphone gain, balance, PCM filter, display, scenes and most device settings.
+- **Control it**: power, mute, volume, inputs and outputs, PEQ on/off, slots and filters, crossfeed, headphone gain, balance, PCM filter, display, scenes and most device settings.
 - **Dashboard cards**: eight to choose from, from a compact card to a full control panel, set up without YAML.
-- **Volume limits**: a maximum for each output, for changes made from Home Assistant.
+- **Volume limits**: a maximum for each output, and for the boost of a PEQ change, when the change is made from Home Assistant.
 - **Follows the device**: changes made with the knob or the remote appear in Home Assistant, in the persistent connection mode usually at once.
 - **In your language**: the integration and the cards have texts in all 65 languages of Home Assistant. They are machine translated, so please [tell us about mistakes](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=translation.yml).
 - **Safe by default**: control is off until you turn it on, and starting or reconnecting never changes a setting.
@@ -199,7 +200,8 @@ Your entity IDs can differ. Nothing happens if a control is unavailable, for exa
 - After the DAC was without power, it does not answer Home Assistant until the TOPPING app has connected to it once. Standby is not affected.
 - Volume cannot be changed while the device is muted, because the device would unmute itself.
 - The device does not tell whether PEQ is on when Home Assistant connects. The PEQ switch is unknown until it changes, and always in fresh connection mode.
-- PEQ filters are shown, but cannot be edited. Scenes can be recalled, but not saved. Use the TOPPING app or the device for that.
+- PEQ filters can be changed only in the active slot. Adding, renaming, deleting and importing PEQ profiles needs the TOPPING app.
+- Scenes can be recalled, but not saved. Use the TOPPING app or the device for that.
 - In fresh connection mode, a slow connection can make a change fail. Nothing is sent then, and you can try again.
 - The integration and the cards support all languages of Home Assistant, but the texts are machine translated and were not checked by native speakers. If you find a mistake, please [fill in this short form](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=translation.yml) or [correct it yourself](docs/translations.md#correct-a-text).
 
