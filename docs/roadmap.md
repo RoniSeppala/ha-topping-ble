@@ -49,6 +49,7 @@ The maintainer decided this order on 24 December 2026. The name and the reviews 
 - **The rest of the TOPPING app:** decide about the [functions that are still missing](#app-parity).
 - **Bluetooth adapters connected directly:** collect the [reports of users](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=direct-adapter.yml). Home Assistant OS, other adapters, and an adapter together with a proxy are untested. When Home Assistant uses the kernel client of its Bluetooth library itself, check whether [our own part](bluetooth.md#local-adapters-and-bluez) is still needed. Proposing the two missing pieces there would help (maintainer decision).
 - **Languages:** use the corrections of native speakers. No translation was checked by one.
+- **The README in other languages** ([#237](https://github.com/RoniSeppala/ha-topping-ble/issues/237)): review whether it needs them. It is only in English, also the installation and the safety advice. Leaving it so is a possible result.
 - **First impression:** consistent names and wording, current pictures, an installation guide tried from scratch, no unused code and no outdated documentation.
 - **Guidelines:** check the [review](quality-scale.md) again, because the rules of Home Assistant and the Marketplace change.
 
