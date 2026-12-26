@@ -20,7 +20,7 @@ let hold: string[];
 const FINNISH = {
     mute: "Mykistä",
     input: "Tulo",
-    card: { name: "TOPPING Control suomeksi" },
+    cards: { small: { name: "TOPPING Control suomeksi" } },
     peqName: "{name}, {slot}",
     controlState: { standby: "Laite on valmiustilassa." },
 };
@@ -80,8 +80,9 @@ describe("the texts", () => {
         await change("fi");
         expect(text.input).toBe("Tulo");
         expect(text.output).toBe("Output");
-        expect(text.card.name).toBe("TOPPING Control suomeksi");
-        expect(text.card.description).toBe(english.card.description);
+        expect(text.cards.small.name).toBe("TOPPING Control suomeksi");
+        expect(text.cards.small.description).toBe(english.cards.small.description);
+        expect(text.cards.dial).toEqual(english.cards.dial);
         expect(text.controlState["standby"]).toBe("Laite on valmiustilassa.");
         expect(text.controlState["confirming"]).toBe(english.controlState.confirming);
     });
@@ -123,9 +124,9 @@ describe("the texts", () => {
             input: 5,
             output: "",
             mute: { on: "x" },
-            card: "x",
+            cards: "x",
             notice: null,
-            theme: "Teema",
+            unsupportedSetting: "Asetus",
             curveOf: "{lowest} {lowest}",
             peqName: "{slot}: {name}",
             extra: "x",
@@ -222,11 +223,11 @@ describe("a card", () => {
     const shown = (card: BaseCard) => card.renderRoot.textContent ?? "";
 
     it.each([
-        "topping-control-card",
-        "topping-control-compact-card",
+        "topping-control-small-card",
+        "topping-control-dial-card",
         "topping-control-medium-card",
-        "topping-control-expanded-card",
-        "topping-control-remote-card",
+        "topping-control-large-card",
+        "topping-control-wide-card",
     ])("%s follows the language while it is open", async (type) => {
         const card = await mount(type, "fi");
         expect(shown(card)).toContain("Tulo");
@@ -238,7 +239,7 @@ describe("a card", () => {
     });
 
     it("shows a language that arrived while it was not on the page", async () => {
-        const card = await mount("topping-control-card", "en");
+        const card = await mount("topping-control-small-card", "en");
         card.remove();
         await change("fi");
         document.body.append(card);
@@ -248,18 +249,18 @@ describe("a card", () => {
 
     it("shows a translation as text, never as HTML", async () => {
         files["fi"] = { input: "<img src=x>" };
-        const card = await mount("topping-control-card", "fi");
+        const card = await mount("topping-control-small-card", "fi");
         expect(shown(card)).toContain("<img src=x>");
         expect(card.renderRoot.querySelector("img")).toBeNull();
     });
 
     it("has its name in the picker in the language of the page", async () => {
-        const entry = window.customCards?.find(({ type }) => type === "topping-control-card");
-        expect(entry?.name).toBe("TOPPING Control");
+        const entry = window.customCards?.find(({ type }) => type === "topping-control-small-card");
+        expect(entry?.name).toBe("TOPPING Control small");
         document.documentElement.lang = "fi";
         await vi.waitFor(() => expect(entry?.name).toBe("TOPPING Control suomeksi"));
         document.documentElement.lang = "en";
-        await vi.waitFor(() => expect(entry?.name).toBe("TOPPING Control"));
+        await vi.waitFor(() => expect(entry?.name).toBe("TOPPING Control small"));
     });
 });
 

@@ -11,38 +11,45 @@
     "muteUnknown": "Silenci: desconegut",
     "input": "Entrada",
     "output": "Sortida",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Controla un TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control petita",
+            "description": "Encesa, volum, entrada i sortida en poc espai."
+        },
+        "dial": {
+            "name": "TOPPING Control dial",
+            "description": "Un dial de volum gran, amb entrada i sortida."
+        },
+        "medium": {
+            "name": "TOPPING Control mitjana",
+            "description": "Volum, entrada i sortida, i el PEQ amb la seva corba, el guany alt i el crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control gran",
+            "description": "Tot per escoltar: un dial de volum, entrades, sortides, so i els botons A, B, C1 i C2."
+        },
+        "wide": {
+            "name": "TOPPING Control ampla",
+            "description": "Un tauler de control per a una secció ampla o una pàgina sencera, amb la corba de PEQ i el nivell d’entrada."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Targeta complementària: mostra i canvia els filtres de la ranura de PEQ activa."
+        },
+        "level": {
+            "name": "TOPPING Control nivell d’entrada",
+            "description": "Targeta complementària: el nivell i l’espectre del senyal d’entrada, en gran."
+        },
+        "settings": {
+            "name": "TOPPING Control configuració",
+            "description": "Targeta complementària: la configuració del dispositiu en quatre pestanyes."
+        },
+        "buttons": {
+            "name": "TOPPING Control botons",
+            "description": "Targeta complementària: els botons A, B, C1 i C2 del comandament a distància."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control compacta",
-        "description": "Encesa, volum, entrada i sortida en poc espai."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control mitjana",
-        "description": "Afegeix el PEQ amb la seva corba, el guany alt i el crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control ampliada",
-        "description": "Un tauler de control complet amb dial de volum i ajustos de so i pantalla."
-    },
-    "dialCard": {
-        "name": "TOPPING Control dial",
-        "description": "Un dial de volum gran amb encesa i silenci."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control comandament",
-        "description": "Funciona com un comandament a distància, amb els botons A, B, C1 i C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Mostra i canvia els filtres de la ranura de PEQ activa, i mostra el nivell d’entrada."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control configuració",
-        "description": "La configuració del dispositiu en quatre pestanyes."
-    },
+    "settings": "Configuració",
     "advanced": "Avançat",
     "offline": "No connectat",
     "unavailable": "No disponible",
@@ -63,7 +70,6 @@
     "filter": "Filtre PCM",
     "display": "Pantalla",
     "theme": "Tema: {name}",
-    "brightness": "Brillantor de la pantalla",
     "peqName": "{name} ({slot})",
     "peqNames": "Noms de les ranures de PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Un botó no es pot fer servir mentre se’n desconegui la funció."
     },
     "choices": "Opcions al dispositiu",
-    "choicesHint": "Només les opcions marcades s’ofereixen en aquesta targeta, amb el botó giratori i amb el comandament a distància.",
+    "offeredHint": "Només les opcions marcades s’ofereixen a les altres targetes, amb el botó giratori i amb el comandament a distància.",
     "choiceInUse": "Aquesta opció està en ús, de manera que no es pot desactivar",
     "choiceGroups": {
         "enabledInputs": "Entrades",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Dispositiu",
         "name": "Nom",
-        "level": "Mostra el nivell d’entrada"
+        "input_level": "Mostra el nivell d’entrada"
     },
     "hint": {
         "noDevice": "Selecciona un dispositiu TOPPING a la configuració d’aquesta targeta.",

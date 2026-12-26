@@ -11,38 +11,45 @@
     "muteUnknown": "ミュート: 不明",
     "input": "入力",
     "output": "出力",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "TOPPING DX5 IIを制御します。"
+    "cards": {
+        "small": {
+            "name": "TOPPING Control スモール",
+            "description": "電源、音量、入力、出力を小さなスペースに表示します。"
+        },
+        "dial": {
+            "name": "TOPPING Control ダイヤル",
+            "description": "入力と出力を備えた大型の音量ダイヤルです。"
+        },
+        "medium": {
+            "name": "TOPPING Control ミディアム",
+            "description": "音量、入力、出力、PEQとそのカーブ、高ゲイン、クロスフィードを表示します。"
+        },
+        "large": {
+            "name": "TOPPING Control ラージ",
+            "description": "聴くためのすべて：音量ダイヤル、入力、出力、サウンド、ボタンA、B、C1、C2。"
+        },
+        "wide": {
+            "name": "TOPPING Control ワイド",
+            "description": "幅の広いセクションやページ全体向けのコントロールパネルで、PEQカーブと入力レベルを備えています。"
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "追加カード：使用中のPEQスロットのフィルターを表示・変更します。"
+        },
+        "level": {
+            "name": "TOPPING Control 入力レベル",
+            "description": "追加カード：入力信号のレベルとスペクトラムを大きく表示します。"
+        },
+        "settings": {
+            "name": "TOPPING Control 設定",
+            "description": "追加カード：デバイスの設定を4つのタブにまとめています。"
+        },
+        "buttons": {
+            "name": "TOPPING Control ボタン",
+            "description": "追加カード：リモコンのボタンA、B、C1、C2。"
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control コンパクト",
-        "description": "電源、音量、入力、出力を小さなスペースに表示します。"
-    },
-    "mediumCard": {
-        "name": "TOPPING Control ミディアム",
-        "description": "PEQとそのカーブ、高ゲイン、クロスフィードを追加します。"
-    },
-    "expandedCard": {
-        "name": "TOPPING Control 拡張",
-        "description": "音量ダイヤル、サウンド設定、ディスプレイ設定を備えたフルコントロールパネルです。"
-    },
-    "dialCard": {
-        "name": "TOPPING Control ダイヤル",
-        "description": "電源とミュートを備えた大型の音量ダイヤルです。"
-    },
-    "remoteCard": {
-        "name": "TOPPING Control リモコン",
-        "description": "ボタンA、B、C1、C2を備え、リモコンのように使えます。"
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "使用中のPEQスロットのフィルターを表示・変更し、入力レベルを表示します。"
-    },
-    "settingsCard": {
-        "name": "TOPPING Control 設定",
-        "description": "デバイスの設定を4つのタブにまとめています。"
-    },
+    "settings": "設定",
     "advanced": "詳細",
     "offline": "接続されていません",
     "unavailable": "利用不可",
@@ -63,7 +70,6 @@
     "filter": "PCMフィルター",
     "display": "ディスプレイ",
     "theme": "テーマ: {name}",
-    "brightness": "ディスプレイの明るさ",
     "peqName": "{name}（{slot}）",
     "peqNames": "PEQスロットの名前",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "機能が不明なボタンは使用できません。"
     },
     "choices": "デバイスの選択肢",
-    "choicesHint": "このカード、ノブ、リモコンでは、マークした選択肢だけを選べます。",
+    "offeredHint": "他のカード、ノブ、リモコンでは、マークした選択肢だけを選べます。",
     "choiceInUse": "この選択肢は使用中のため、オフにできません",
     "choiceGroups": {
         "enabledInputs": "入力",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "デバイス",
         "name": "名前",
-        "level": "入力レベルを表示"
+        "input_level": "入力レベルを表示"
     },
     "hint": {
         "noDevice": "このカードの設定でTOPPINGデバイスを選択してください。",

@@ -4,10 +4,10 @@ import { ThemedCard } from "./themed-card";
 import { text } from "./text";
 import type { GridOptions } from "./types";
 
-/** Power, volume, input and output in little space. */
-export class ToppingControlCompactCard extends ThemedCard {
+/** Power, mute, volume, input and output in little space. */
+export class ToppingControlSmallCard extends ThemedCard {
     getCardSize(): number {
-        return 4;
+        return 5;
     }
 
     getGridOptions(): GridOptions {
@@ -23,6 +23,6 @@ export class ToppingControlCompactCard extends ThemedCard {
             <div class="volume" role="group" aria-label=${text.volume}>
                 ${this._renderMuteButton()} ${this._renderBar()}
             </div>
-            ${this._renderRows()}`;
+            ${this._renderRouteLists()}`;
     }
 }

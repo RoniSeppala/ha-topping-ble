@@ -11,38 +11,45 @@
     "muteUnknown": "మ్యూట్: తెలియదు",
     "input": "ఇన్‌పుట్",
     "output": "అవుట్‌పుట్",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "TOPPING DX5 II ని నియంత్రిస్తుంది."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control చిన్నది",
+            "description": "తక్కువ స్థలంలో పవర్, వాల్యూమ్, ఇన్‌పుట్, అవుట్‌పుట్."
+        },
+        "dial": {
+            "name": "TOPPING Control డయల్",
+            "description": "ఇన్‌పుట్, అవుట్‌పుట్‌తో పెద్ద వాల్యూమ్ డయల్."
+        },
+        "medium": {
+            "name": "TOPPING Control మధ్యస్థం",
+            "description": "వాల్యూమ్, ఇన్‌పుట్, అవుట్‌పుట్, అలాగే కర్వ్‌తో PEQ, అధిక గెయిన్, క్రాస్‌ఫీడ్."
+        },
+        "large": {
+            "name": "TOPPING Control పెద్దది",
+            "description": "వినడానికి కావలసినవన్నీ: వాల్యూమ్ డయల్, ఇన్‌పుట్‌లు, అవుట్‌పుట్‌లు, సౌండ్, A, B, C1, C2 బటన్‌లు."
+        },
+        "wide": {
+            "name": "TOPPING Control వెడల్పైనది",
+            "description": "వెడల్పైన విభాగం లేదా పూర్తి పేజీ కోసం నియంత్రణ ప్యానెల్, PEQ కర్వ్, ఇన్‌పుట్ స్థాయితో."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "అదనపు కార్డ్: యాక్టివ్ PEQ స్లాట్ ఫిల్టర్‌లను చూపించి మారుస్తుంది."
+        },
+        "level": {
+            "name": "TOPPING Control ఇన్‌పుట్ స్థాయి",
+            "description": "అదనపు కార్డ్: ఇన్‌పుట్ సిగ్నల్ స్థాయి, స్పెక్ట్రమ్, పెద్ద పరిమాణంలో."
+        },
+        "settings": {
+            "name": "TOPPING Control సెట్టింగ్‌లు",
+            "description": "అదనపు కార్డ్: నాలుగు ట్యాబ్‌లలో పరికరం సెట్టింగ్‌లు."
+        },
+        "buttons": {
+            "name": "TOPPING Control బటన్‌లు",
+            "description": "అదనపు కార్డ్: రిమోట్ కంట్రోల్ A, B, C1, C2 బటన్‌లు."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control చిన్నది",
-        "description": "తక్కువ స్థలంలో పవర్, వాల్యూమ్, ఇన్‌పుట్, అవుట్‌పుట్."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control మధ్యస్థం",
-        "description": "కర్వ్‌తో PEQ, అధిక గెయిన్, క్రాస్‌ఫీడ్‌ను జోడిస్తుంది."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control విస్తృతం",
-        "description": "వాల్యూమ్ డయల్, సౌండ్, డిస్‌ప్లే సెట్టింగ్‌లతో పూర్తి నియంత్రణ ప్యానెల్."
-    },
-    "dialCard": {
-        "name": "TOPPING Control డయల్",
-        "description": "పవర్, మ్యూట్‌తో పెద్ద వాల్యూమ్ డయల్."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control రిమోట్",
-        "description": "A, B, C1, C2 బటన్‌లతో రిమోట్ కంట్రోల్‌లా పనిచేస్తుంది."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "యాక్టివ్ PEQ స్లాట్ ఫిల్టర్‌లను చూపించి మారుస్తుంది, ఇన్‌పుట్ స్థాయిని చూపిస్తుంది."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control సెట్టింగ్‌లు",
-        "description": "నాలుగు ట్యాబ్‌లలో పరికరం సెట్టింగ్‌లు."
-    },
+    "settings": "సెట్టింగ్‌లు",
     "advanced": "అధునాతనం",
     "offline": "కనెక్ట్ కాలేదు",
     "unavailable": "అందుబాటులో లేదు",
@@ -63,7 +70,6 @@
     "filter": "PCM ఫిల్టర్",
     "display": "డిస్‌ప్లే",
     "theme": "థీమ్: {name}",
-    "brightness": "డిస్‌ప్లే ప్రకాశం",
     "peqName": "{name} ({slot})",
     "peqNames": "PEQ స్లాట్‌ల పేర్లు",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "బటన్ ఫంక్షన్ తెలియనప్పుడు ఆ బటన్‌ను ఉపయోగించడం కుదరదు."
     },
     "choices": "పరికరంలోని ఎంపికలు",
-    "choicesHint": "గుర్తు పెట్టిన ఎంపికలు మాత్రమే ఈ కార్డ్‌లో, నాబ్‌లో, రిమోట్ కంట్రోల్‌లో అందుబాటులో ఉంటాయి.",
+    "offeredHint": "గుర్తు పెట్టిన ఎంపికలు మాత్రమే ఇతర కార్డ్‌లలో, నాబ్‌లో, రిమోట్ కంట్రోల్‌లో అందుబాటులో ఉంటాయి.",
     "choiceInUse": "ఈ ఎంపిక ఉపయోగంలో ఉంది, కాబట్టి దీన్ని ఆఫ్ చేయడం కుదరదు",
     "choiceGroups": {
         "enabledInputs": "ఇన్‌పుట్‌లు",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "పరికరం",
         "name": "పేరు",
-        "level": "ఇన్‌పుట్ స్థాయిని చూపించు"
+        "input_level": "ఇన్‌పుట్ స్థాయిని చూపించు"
     },
     "hint": {
         "noDevice": "ఈ కార్డ్ సెట్టింగ్‌లలో ఒక TOPPING పరికరాన్ని ఎంచుకోండి.",

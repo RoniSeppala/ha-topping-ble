@@ -22,20 +22,21 @@ export const AWAKE: Record<string, [state: string, attributes?: Record<string, u
 };
 
 const FILTERS = [
-    { enabled: true, type: "Low shelf", type_code: 4, gain_db: 5.5, frequency_hz: 105, q: 0.7 },
-    { enabled: true, type: "Peaking", type_code: 1, gain_db: -3.8, frequency_hz: 230, q: 0.9 },
-    { enabled: true, type: "Peaking", type_code: 1, gain_db: -4.5, frequency_hz: 3200, q: 2.2 },
-    { enabled: true, type: "High shelf", type_code: 5, gain_db: 3, frequency_hz: 9000, q: 0.7 },
+    { enabled: true, type: "low_shelf", frequency: 105, gain: 5.5, q: 0.7 },
+    { enabled: true, type: "peaking", frequency: 230, gain: -3.8, q: 0.9 },
+    { enabled: true, type: "peaking", frequency: 3200, gain: -4.5, q: 2.2 },
+    { enabled: true, type: "high_shelf", frequency: 9000, gain: 3, q: 0.7 },
     ...Array.from({ length: 6 }, () => ({
         enabled: false,
-        type: "Peaking",
-        type_code: 1,
-        gain_db: 0,
-        frequency_hz: 1000,
+        type: "peaking",
+        frequency: 1000,
+        gain: 0,
         q: 1,
     })),
-];
-export const CHANNEL = { gain_enabled: true, gain_db: -4, filters: FILTERS };
+].map((filter, i) => ({ filter: i + 1, ...filter }));
+export const CHANNEL = { preamp: { enabled: true, gain: -4 }, filters: FILTERS };
+/** The same filters with another preamp, so that both channels differ. */
+export const QUIETER = { ...CHANNEL, preamp: { enabled: true, gain: -7 } };
 const FILTER_OPTIONS = ["f_1", "f_2", "f_3", "f_4"];
 const FUNCTIONS = ["input_select", "output_select", "mute", "previous_track"];
 const SLOTS = ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7"];
@@ -47,7 +48,7 @@ export const SOUND: typeof AWAKE = {
     "sensor.peq_boost": [
         "4.5",
         {
-            slot: 2,
+            slot: "EQ2",
             left: CHANNEL,
             right: CHANNEL,
             names: { EQ1: "Timeless II", EQ2: "Bright" },
@@ -289,25 +290,32 @@ export async function setVolume(page: Page, level: string): Promise<void> {
     await setStates(page, { "number.volume_control": [level, attributes] });
 }
 
-/** Open a dashboard with the card, for the only device there is. */
+const SMALL = "topping-control-small-card";
+
+/**
+ * Open a dashboard with the card, for the only device there is. Without a type, it is the
+ * small card, and only the states that every card needs have a value.
+ */
 export async function openCard(
     page: Page,
-    type = "topping-control-card",
+    type?: string,
     options: object = {},
 ): Promise<Locator> {
     await page.goto("/profile");
     await waitForHass(page);
     await setStates(page, {
         ...AWAKE,
-        ...(type !== "topping-control-card" && SOUND),
+        ...(type !== undefined && SOUND),
         ...(type === "topping-control-settings-card" && SETTINGS),
     });
-    await saveDashboard(page, [{ type: `custom:${type}`, ...options }]);
+    await saveDashboard(page, [{ type: `custom:${type ?? SMALL}`, ...options }]);
     await page.goto("/card-test/0");
     await waitForHass(page);
-    const card = page.locator(type);
-    // The PEQ card and the settings card show no volume.
-    await expect(card.locator(".level, .curve.large, .tabs").first()).toBeVisible();
+    const card = page.locator(type ?? SMALL);
+    // The extra cards show no volume.
+    await expect(
+        card.locator(".level, .curve.large, .input-level, .tabs, .keys").first(),
+    ).toBeVisible();
     await expect(card.locator(".level:not(:text-is('−40.0 dB'))")).toHaveCount(0);
     // The splash screen of Home Assistant would still catch the pointer.
     await expect(page.locator("#ha-launch-screen")).toHaveCount(0);
@@ -338,7 +346,10 @@ export async function listLanguages(page: Page): Promise<string[]> {
     return languages;
 }
 
-/** Switch only this page, and wait until both sources of texts have arrived. */
+/**
+ * Switch only this page, and wait until both sources of texts have arrived. Only a small or a
+ * wide card on the page tells about the texts of the cards.
+ */
 export async function showLanguage(page: Page, language: string): Promise<void> {
     await page.evaluate(async (language) => {
         interface Hass {
@@ -365,7 +376,7 @@ export async function showLanguage(page: Page, language: string): Promise<void> 
             home.hass.language === language &&
             home.hass.localize(key) === resources[key] &&
             (!card ||
-                card.shadowRoot?.querySelector(".volume")?.getAttribute("aria-label") ===
+                card.shadowRoot?.querySelector(".volume, .dial")?.getAttribute("aria-label") ===
                     file.volume);
         while (!ready()) {
             if (Date.now() > until) {
@@ -384,7 +395,7 @@ export async function showLanguage(page: Page, language: string): Promise<void> 
         function findCard(root: ParentNode): Element | undefined {
             for (const element of root.querySelectorAll("*")) {
                 const found =
-                    element.localName === "topping-control-card"
+                    /^topping-control-(small|wide)-card$/.test(element.localName)
                         ? element
                         : element.shadowRoot && findCard(element.shadowRoot);
                 if (found) {
@@ -403,17 +414,28 @@ export async function waitForHass(page: Page): Promise<void> {
     });
 }
 
-export async function saveDashboard(page: Page, wanted: object[]): Promise<void> {
-    await page.evaluate(async (wanted) => {
+/** Save the cards in one section, or a single one that gets the whole page. */
+export async function saveDashboard(
+    page: Page,
+    wanted: object[],
+    view: "sections" | "panel" = "sections",
+): Promise<void> {
+    await page.evaluate(async ([wanted, view]) => {
         const { hass } = document.querySelector("home-assistant") as unknown as { hass: Hass };
         const device = Object.values(hass.entities).find((e) => e.platform === "topping_control");
         const cards = wanted.map((card) => ({ device_id: device?.device_id, ...card }));
         await hass.callWS({
             type: "lovelace/config/save",
             url_path: "card-test",
-            config: { views: [{ type: "sections", sections: [{ type: "grid", cards }] }] },
+            config: {
+                views: [
+                    view === "panel"
+                        ? { type: "panel", cards }
+                        : { type: "sections", sections: [{ type: "grid", cards }] },
+                ],
+            },
         });
-    }, wanted);
+    }, [wanted, view] as const);
 }
 
 /** The point of the slider for a level, on the page. */

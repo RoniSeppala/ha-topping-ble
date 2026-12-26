@@ -31,8 +31,7 @@ export const themedStyles = css`
     }
 
     .header,
-    .volume,
-    .display {
+    .volume {
         display: flex;
         align-items: center;
         gap: 12px;
@@ -51,6 +50,12 @@ export const themedStyles = css`
         line-height: 22px;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    /* Alone in its row, so there is room for a second line. */
+    .name.title {
+        overflow-wrap: anywhere;
+        white-space: normal;
     }
 
     .subtitle,
@@ -150,7 +155,7 @@ export const themedStyles = css`
         opacity: 0.45;
     }
 
-    :is(button, select, input, summary, .slider):focus-visible {
+    :is(button, select, input, .slider):focus-visible {
         outline: 2px solid var(--accent);
         outline-offset: 2px;
     }
@@ -247,27 +252,10 @@ export const themedStyles = css`
         --mdc-icon-size: 16px;
     }
 
-    .line .pills button {
-        flex: 1 0 auto;
-    }
-
     /* The selected choice of a group. What is only switched on is tinted instead. */
     :is(.pills, .segments, .tiles) button[aria-pressed="true"] {
         background: var(--accent);
         color: var(--on-accent);
-    }
-
-    /* The column of the titles is as wide as the longest one, so that the buttons are aligned. */
-    .lines {
-        display: grid;
-        grid-template-columns: minmax(42px, auto) minmax(0, 1fr);
-        align-items: baseline;
-        gap: inherit;
-        column-gap: 12px;
-    }
-
-    .line {
-        display: contents;
     }
 
     .segments {
@@ -516,7 +504,7 @@ export const themedStyles = css`
 
     .routes {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
         gap: 12px;
     }
 
@@ -1033,6 +1021,47 @@ export const themedStyles = css`
         translate: calc(-100% * var(--at));
     }
 
+    /* The level card */
+
+    .large.input-level .meters {
+        gap: 8px;
+    }
+
+    .large .meter-row .meter > div {
+        height: 14px;
+    }
+
+    .spectrum {
+        display: grid;
+        grid-template-columns: 26px minmax(0, 1fr);
+        gap: 4px 8px;
+        margin-top: 10px;
+    }
+
+    .spectrum .bands {
+        gap: clamp(2px, 0.5cqi, 6px);
+        height: clamp(180px, 34cqi, 300px);
+    }
+
+    .spectrum .band-names {
+        grid-column: 2;
+    }
+
+    .levels {
+        position: relative;
+        color: var(--text-secondary);
+        font-size: 10px;
+        line-height: 14px;
+    }
+
+    .levels span {
+        position: absolute;
+        inset-block-start: calc(100% * var(--y));
+        right: 0;
+        translate: 0 calc(-100% * var(--y));
+        white-space: nowrap;
+    }
+
     .chips {
         display: flex;
         flex-wrap: wrap;
@@ -1118,7 +1147,14 @@ export const themedStyles = css`
     }
 
     .grip {
-        fill: transparent;
+        position: absolute;
+        /* The drawing is the same in every writing direction. */
+        left: calc(100% * var(--x));
+        top: calc(100% * var(--y));
+        width: 20%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        translate: -50% -50%;
         cursor: grab;
         /* The finger turns the handle, so the page must not scroll. */
         touch-action: none;
@@ -1178,40 +1214,13 @@ export const themedStyles = css`
         gap: 10px;
     }
 
-    /* Remote control */
-
-    .pad {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 14px;
-    }
-
-    .pad .level {
-        font-size: 34px;
-        line-height: 40px;
-        text-align: center;
-        white-space: normal;
-        overflow-wrap: anywhere;
-    }
-
-    .pad .muted-level {
-        white-space: nowrap;
-    }
-
-    .pad .steps {
-        gap: 14px;
-    }
-
-    .pad .round {
-        width: 56px;
-        height: 56px;
-        --mdc-icon-size: 26px;
-    }
+    /* The buttons of the remote control */
 
     .keys {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+        /* One row, or two by two on a narrow card, but never three and one. */
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
         gap: 8px;
     }
 
@@ -1242,12 +1251,7 @@ export const themedStyles = css`
         margin: 6px 0 0;
     }
 
-    /* Panels of the expanded card */
-
-    .display > ha-icon {
-        flex: none;
-        color: var(--text-secondary);
-    }
+    /* Panels of the large card */
 
     .panels {
         display: grid;
@@ -1302,58 +1306,7 @@ export const themedStyles = css`
         border-radius: 8px;
     }
 
-    .display {
-        padding: 10px 12px;
-        border-radius: 14px;
-        background: var(--surface);
-    }
-
-    .display .segments {
-        flex: 0 1 230px;
-    }
-
-    /* The menu for the enabled choices */
-
-    .choices {
-        border-radius: 14px;
-        background: var(--surface);
-    }
-
-    summary {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 12px;
-        border-radius: 14px;
-        font-weight: 500;
-        list-style: none;
-        cursor: pointer;
-    }
-
-    summary::-webkit-details-marker {
-        display: none;
-    }
-
-    summary span {
-        flex: 1;
-    }
-
-    summary ha-icon {
-        color: var(--text-secondary);
-    }
-
-    .arrow {
-        transition: rotate 0.15s;
-    }
-
-    [open] .arrow {
-        rotate: 180deg;
-    }
-
-    .choices p {
-        margin: 0;
-        padding: 0 12px 4px;
-    }
+    /* The enabled choices */
 
     .choice-group {
         padding: 8px 12px;
@@ -1363,19 +1316,19 @@ export const themedStyles = css`
         padding-bottom: 14px;
     }
 
-    :is(.choices, [role="tabpanel"]) .pills button {
+    [role="tabpanel"] .pills button {
         height: 32px;
         box-shadow: inset 0 0 0 1px var(--line);
         background: transparent;
     }
 
-    :is(.choices, [role="tabpanel"]) .pills button[aria-pressed="true"] {
+    [role="tabpanel"] .pills button[aria-pressed="true"] {
         background: color-mix(in srgb, var(--accent) 22%, transparent);
         box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
         color: var(--text);
     }
 
-    .off .choices .pills button[aria-pressed="true"] {
+    .off [role="tabpanel"] .pills button[aria-pressed="true"] {
         background: color-mix(in srgb, var(--text) 16%, transparent);
         box-shadow: none;
     }
@@ -1400,6 +1353,91 @@ export const themedStyles = css`
         color: var(--text-secondary);
     }
 
+    /* The wide card: one, two or three columns */
+
+    .areas,
+    .area {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-width: 0;
+    }
+
+    .area.sound {
+        gap: 12px;
+    }
+
+    .area .field {
+        justify-content: flex-start;
+    }
+
+    .area .chips {
+        margin-top: 0;
+    }
+
+    /* The bars take the height that the other columns leave. */
+    .side :is(.input-level, .meters) {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+    }
+
+    .side .bands {
+        flex: 1 0 64px;
+    }
+
+    .curve.tall {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+    }
+
+    .curve.tall .plot {
+        flex: 1;
+        min-height: 170px;
+    }
+
+    .curve.tall svg {
+        position: absolute;
+        height: 100%;
+    }
+
+    @container (min-width: 600px) {
+        .areas {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+            gap: 20px;
+        }
+
+        .side {
+            display: grid;
+            grid-column: 1 / -1;
+            grid-template-columns: subgrid;
+            gap: inherit;
+        }
+
+        .side > :only-child,
+        .areas > .area:first-child:nth-last-child(2) {
+            grid-column: 1 / -1;
+        }
+    }
+
+    @container (min-width: 960px) {
+        .areas {
+            grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.5fr) minmax(0, 1.1fr);
+            gap: 28px;
+        }
+
+        .areas > .area:first-child:nth-last-child(2) {
+            grid-column: 1 / 3;
+        }
+
+        .side {
+            display: flex;
+            grid-column: 3;
+        }
+    }
+
     /* Narrow cards */
 
     @container (max-width: 400px) {
@@ -1422,30 +1460,32 @@ export const themedStyles = css`
     }
 
     @container (max-width: 240px) {
+        .keys {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-auto-flow: row;
+        }
+
         .readout .level {
             font-size: 26px;
+        }
+
+        .readout .words {
+            font-size: 16px;
+            line-height: 20px;
+        }
+
+        .band-names span:is(:nth-child(2), :nth-last-child(2)) {
+            display: none;
         }
     }
 
     @container (max-width: 300px) {
+        .tabs button {
+            flex-basis: 40%;
+        }
+
         .panels.three {
             grid-template-columns: minmax(0, 1fr);
-        }
-
-        .lines {
-            grid-template-columns: minmax(0, 1fr);
-        }
-
-        .line .label {
-            display: none;
-        }
-
-        .display {
-            flex-wrap: wrap;
-        }
-
-        .display .segments {
-            flex: 1 1 100%;
         }
     }
 `;

@@ -4,7 +4,7 @@ import { type Page, expect, test } from "@playwright/test";
 
 import {
     AWAKE,
-    CHANNEL,
+    QUIETER,
     SETTINGS,
     SOUND,
     fakeEditor,
@@ -15,9 +15,13 @@ import {
     waitForHass,
 } from "./helpers";
 
-const CARDS = ["", "compact-", "medium-", "expanded-", "dial-", "remote-", "peq-"].map(
-    (name) => `topping-control-${name}card`,
+const [BOOST, ATTRIBUTES] = SOUND["sensor.peq_boost"] as [string, Record<string, unknown>];
+/** Every card except the one for the settings, whose tabs have an own test. */
+const CARDS = ["small", "dial", "medium", "large", "wide", "peq", "level", "buttons"].map(
+    (name) => `topping-control-${name}-card`,
 );
+/** Enough for all of these cards below each other. */
+const HEIGHT = 6000;
 const MUTED: typeof AWAKE = {
     "switch.mute_control": ["on"],
     "binary_sensor.mute": ["on"],
@@ -25,6 +29,8 @@ const MUTED: typeof AWAKE = {
     "select.headphone_gain_control": ["high", { options: ["low", "high"] }],
     "select.crossfeed_type_control": ["off", { options: ["off", "c_presets", "s_presets"] }],
     "switch.peq_control": ["off"],
+    // Both channels differ, and one more text explains it.
+    "sensor.peq_boost": [BOOST, { ...ATTRIBUTES, right: QUIETER }],
 };
 const STANDBY: typeof AWAKE = {
     ...Object.fromEntries(
@@ -63,7 +69,7 @@ async function findProblems(
                 continue;
             }
             const report = (problem: string, text: string) =>
-                found.push(`${name.slice(12)}: ${problem}: ${text.trim()}`);
+                found.push(`${name.slice(16)}: ${problem}: ${text.trim()}`);
             const outer = frame.getBoundingClientRect();
             const texts: { text: string; lines: DOMRect[]; parent: Element }[] = [];
             const walker = document.createTreeWalker(frame, NodeFilter.SHOW_TEXT);
@@ -157,24 +163,23 @@ test("shows every card in every language", async ({ page, browserName }) => {
     await fakeEditor(page);
     await page.goto("/profile");
     await waitForHass(page);
-    await saveDashboard(page, CARDS.map((type) => ({ type: `custom:${type}` })));
+    await saveDashboard(page, CARDS.map((type) => ({
+        type: `custom:${type}`,
+        // By default, it leaves the level out.
+        ...(type.includes("-peq-") && { input_level: true }),
+    })));
     await page.goto("/card-test/0");
     await waitForHass(page);
     await expect(page.locator("#ha-launch-screen")).toHaveCount(0);
     const languages = await listLanguages(page);
     const problems: string[] = [];
     await setStates(page, { ...AWAKE, ...SOUND });
-    await page.locator("topping-control-expanded-card summary").click();
-    await expect(page.locator("topping-control-peq-card .meter-state")).toHaveCount(0);
-    const boost = SOUND["sensor.peq_boost"] as [string, Record<string, unknown>];
-    const differs = { ...CHANNEL, gain_db: -5 };
+    // Every card is in view, so the level is there.
+    await page.setViewportSize({ width: 1280, height: HEIGHT });
+    await expect(page.locator(".input-level:not(.idle)")).toHaveCount(3);
     const states: Record<string, typeof AWAKE> = {
         awake: {},
-        muted: {
-            ...MUTED,
-            // Both channels differ, and one more text explains it.
-            "sensor.peq_boost": [boost[0], { ...boost[1], right: differs }],
-        },
+        muted: MUTED,
         standby: STANDBY,
         unreachable: UNREACHABLE,
     };
@@ -183,7 +188,7 @@ test("shows every card in every language", async ({ page, browserName }) => {
         for (const language of languages) {
             await showLanguage(page, language);
             for (const width of [1280, 320]) {
-                await page.setViewportSize({ width, height: 4200 });
+                await page.setViewportSize({ width, height: HEIGHT });
                 const found = await findProblems(page);
                 problems.push(...found.map((text) => `${language}, ${state}, ${width}: ${text}`));
                 if (state === "muted") {
@@ -199,6 +204,37 @@ test("shows every card in every language", async ({ page, browserName }) => {
     expect(problems).toEqual([]);
 });
 
+test("shows the wide card with two and three columns in every language", async ({
+    page,
+    browserName,
+}) => {
+    test.skip(browserName !== "chromium", "The texts are the same in every browser");
+    test.setTimeout(600_000);
+    await fakeEditor(page);
+    await page.goto("/profile");
+    await waitForHass(page);
+    const type = "topping-control-wide-card";
+    await saveDashboard(page, [{ type: `custom:${type}` }], "panel");
+    await page.goto("/card-test/0");
+    await waitForHass(page);
+    await expect(page.locator("#ha-launch-screen")).toHaveCount(0);
+    const languages = await listLanguages(page);
+    const problems: string[] = [];
+    for (const [state, change] of Object.entries({ awake: {}, muted: MUTED })) {
+        await setStates(page, { ...AWAKE, ...SOUND, ...change });
+        await expect(page.locator(`${type} .input-level:not(.idle)`)).toBeVisible();
+        for (const language of languages) {
+            await showLanguage(page, language);
+            for (const width of [1400, 800]) {
+                await page.setViewportSize({ width, height: 1600 });
+                const found = await findProblems(page, [type]);
+                problems.push(...found.map((text) => `${language}, ${state}, ${width}: ${text}`));
+            }
+        }
+    }
+    expect(problems).toEqual([]);
+});
+
 test("shows the editor in every language", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "The texts are the same in every browser");
     test.setTimeout(600_000);
@@ -206,13 +242,13 @@ test("shows the editor in every language", async ({ page, browserName }) => {
     await waitForHass(page);
     await setStates(page, { ...AWAKE, ...SOUND });
     // The first card tells when the texts of a language have arrived.
-    const types = ["topping-control-expanded-card", "topping-control-card"];
+    const types = ["topping-control-large-card", "topping-control-small-card"];
     await saveDashboard(page, types.map((type) => ({ type: `custom:${type}` })));
     await page.goto("/card-test/0");
     await waitForHass(page);
     await expect(page.locator("#ha-launch-screen")).toHaveCount(0);
     const languages = await listLanguages(page);
-    const card = page.locator("topping-control-expanded-card");
+    const card = page.locator("topping-control-large-card");
     await card.locator(".open-editor").click();
     // Too much boost and a wrong number bring the longest texts.
     const gain = card.locator(".gain .exact");
@@ -247,7 +283,7 @@ test("shows the settings in every language", async ({ page, browserName }) => {
     await setStates(page, states);
     // The last card tells when the texts of a language have arrived.
     const type = "topping-control-settings-card";
-    await saveDashboard(page, [{ type: `custom:${type}` }, { type: "custom:topping-control-card" }]);
+    await saveDashboard(page, [{ type: `custom:${type}` }, { type: "custom:topping-control-small-card" }]);
     await page.goto("/card-test/0");
     await waitForHass(page);
     await expect(page.locator("#ha-launch-screen")).toHaveCount(0);

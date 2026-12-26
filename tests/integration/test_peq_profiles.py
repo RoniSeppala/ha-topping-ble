@@ -267,7 +267,7 @@ async def test_a_flat_profile_goes_to_the_next_free_slot(
     # No command selects the slot.
     assert [command for command, _ in device.log] == [332]
     shown = attributes(hass, sensor)
-    assert (shown["slot"], shown["profiles"]) == (8, 8)
+    assert (shown["slot"], shown["profiles"]) == ("EQ8", 8)
     assert shown["names"]["EQ8"] == NAME
     assert shown["left"]["filters"][0]["enabled"] is False
     slot = entity_ids(hass, entry)["peq_index_control"]
@@ -797,7 +797,7 @@ async def test_a_late_selection(
     _, sensor = await setup(hass, setup_control, device, mode)
     with patch.object(transport, "FOLLOW_UP_TIMEOUT", 0.4):
         await add(hass, sensor)
-    assert attributes(hass, sensor)["slot"] == 8
+    assert attributes(hass, sensor)["slot"] == "EQ8"
 
 
 @MODES

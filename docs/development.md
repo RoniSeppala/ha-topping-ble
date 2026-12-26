@@ -140,7 +140,10 @@ These apply to every change of a card, because a card must never make the sound 
 - Volume is sent on release or an explicit step press, not while dragging. The same applies to the values of a filter, and a typed number is sent only when it is confirmed with Enter or by leaving the field.
 - A held slider or dial lets go without sending as soon as its value changes elsewhere. The rest of the gesture is ignored.
 - The ranges, steps, types and permitted boost of the filters come from the attribute `limits`. The card calculates the boost only to explain a refusal before sending. The integration decides.
-- The card subscribes to the input level only while it is visible, and draws it without rendering the card for each event.
+- The card subscribes to the input level only while it is visible, and draws it without rendering the card for each event. All cards of a page share one subscription per device.
+- A handle that is dragged, such as that of the dial, is an HTML element with `touch-action: none`. Chromium ignores `touch-action` on shapes inside an SVG, and then scrolls the page instead. Everything else on a card lets the page scroll.
+- Five cards have the volume, and four extra cards have one purpose each. An extra card does not repeat the volume, the routes or the power button.
+- `getCardSize` is the height of the card in a column of 500 px, divided by 50 and rounded up. Measure it again when the content of a card changes.
 - A card is set up by its device, with [no entity overrides](roadmap.md#settled-decisions).
 
 ### Browser test

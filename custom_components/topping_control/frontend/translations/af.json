@@ -11,38 +11,45 @@
     "muteUnknown": "Demp: onbekend",
     "input": "Inset",
     "output": "Uitset",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Beheer ’n TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control klein",
+            "description": "Aan/af, volume, inset en uitset in min spasie."
+        },
+        "dial": {
+            "name": "TOPPING Control volumewiel",
+            "description": "’n Groot volumewiel, met inset en uitset."
+        },
+        "medium": {
+            "name": "TOPPING Control medium",
+            "description": "Volume, inset en uitset, en die PEQ met sy kurwe, hoë versterking en crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control groot",
+            "description": "Alles om te luister: ’n volumewiel, insette, uitsette, klank en die knoppies A, B, C1 en C2."
+        },
+        "wide": {
+            "name": "TOPPING Control breed",
+            "description": "’n Beheerpaneel vir ’n breë afdeling of ’n hele bladsy, met die PEQ-kurwe en die insetvlak."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Ekstra kaart: wys en verander die filters van die aktiewe PEQ-gleuf."
+        },
+        "level": {
+            "name": "TOPPING Control insetvlak",
+            "description": "Ekstra kaart: die vlak en die spektrum van die insetsein, in groot."
+        },
+        "settings": {
+            "name": "TOPPING Control instellings",
+            "description": "Ekstra kaart: die instellings van die toestel in vier oortjies."
+        },
+        "buttons": {
+            "name": "TOPPING Control knoppies",
+            "description": "Ekstra kaart: die knoppies A, B, C1 en C2 van die afstandbeheerder."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompak",
-        "description": "Aan/af, volume, inset en uitset in min spasie."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control medium",
-        "description": "Voeg die PEQ met sy kurwe, hoë versterking en crossfeed by."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control uitgebrei",
-        "description": "’n Volledige beheerpaneel met ’n volumewiel en instellings vir klank en skerm."
-    },
-    "dialCard": {
-        "name": "TOPPING Control volumewiel",
-        "description": "’n Groot volumewiel met aan/af en demp."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control afstandbeheerder",
-        "description": "Werk soos ’n afstandbeheerder, met die knoppies A, B, C1 en C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Wys en verander die filters van die aktiewe PEQ-gleuf, en wys die insetvlak."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control instellings",
-        "description": "Die instellings van die toestel in vier oortjies."
-    },
+    "settings": "Instellings",
     "advanced": "Gevorderd",
     "offline": "Nie gekoppel nie",
     "unavailable": "Nie beskikbaar nie",
@@ -63,7 +70,6 @@
     "filter": "PCM-filter",
     "display": "Skerm",
     "theme": "Tema: {name}",
-    "brightness": "Skermhelderheid",
     "peqName": "{name} ({slot})",
     "peqNames": "Name van die PEQ-gleuwe",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "’n Knoppie kan nie gebruik word terwyl sy funksie onbekend is nie."
     },
     "choices": "Keuses op die toestel",
-    "choicesHint": "Net die gemerkte keuses word op hierdie kaart en deur die draaiknop en die afstandbeheerder aangebied.",
+    "offeredHint": "Net die gemerkte keuses word op die ander kaarte en deur die draaiknop en die afstandbeheerder aangebied.",
     "choiceInUse": "Hierdie keuse is in gebruik en kan dus nie afgeskakel word nie",
     "choiceGroups": {
         "enabledInputs": "Insette",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Toestel",
         "name": "Naam",
-        "level": "Wys die insetvlak"
+        "input_level": "Wys die insetvlak"
     },
     "hint": {
         "noDevice": "Kies ’n TOPPING-toestel in die instellings van hierdie kaart.",

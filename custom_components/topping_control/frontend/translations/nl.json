@@ -11,38 +11,45 @@
     "muteUnknown": "Dempen: onbekend",
     "input": "Ingang",
     "output": "Uitgang",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Bedient een TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control klein",
+            "description": "Aan/uit, volume, ingang en uitgang in weinig ruimte."
+        },
+        "dial": {
+            "name": "TOPPING Control draairegelaar",
+            "description": "Een grote draairegelaar voor het volume, met ingang en uitgang."
+        },
+        "medium": {
+            "name": "TOPPING Control middelgroot",
+            "description": "Volume, ingang en uitgang, en de PEQ met zijn curve, hoge versterking en crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control groot",
+            "description": "Alles om te luisteren: een draairegelaar voor het volume, ingangen, uitgangen, geluid en de knoppen A, B, C1 en C2."
+        },
+        "wide": {
+            "name": "TOPPING Control breed",
+            "description": "Een bedieningspaneel voor een brede sectie of een hele pagina, met de PEQ-curve en het ingangsniveau."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Extra kaart: toont en wijzigt de filters van het actieve PEQ-slot."
+        },
+        "level": {
+            "name": "TOPPING Control ingangsniveau",
+            "description": "Extra kaart: het niveau en het spectrum van het ingangssignaal, in het groot."
+        },
+        "settings": {
+            "name": "TOPPING Control instellingen",
+            "description": "Extra kaart: de instellingen van het apparaat in vier tabbladen."
+        },
+        "buttons": {
+            "name": "TOPPING Control knoppen",
+            "description": "Extra kaart: de knoppen A, B, C1 en C2 van de afstandsbediening."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control compact",
-        "description": "Aan/uit, volume, ingang en uitgang in weinig ruimte."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control middelgroot",
-        "description": "Voegt de PEQ met zijn curve, hoge versterking en crossfeed toe."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control uitgebreid",
-        "description": "Een volledig bedieningspaneel met een draairegelaar voor het volume en instellingen voor geluid en scherm."
-    },
-    "dialCard": {
-        "name": "TOPPING Control draairegelaar",
-        "description": "Een grote draairegelaar voor het volume, met aan/uit en dempen."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control afstandsbediening",
-        "description": "Werkt als een afstandsbediening, met de knoppen A, B, C1 en C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Toont en wijzigt de filters van het actieve PEQ-slot en toont het ingangsniveau."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control instellingen",
-        "description": "De instellingen van het apparaat in vier tabbladen."
-    },
+    "settings": "Instellingen",
     "advanced": "Geavanceerd",
     "offline": "Niet verbonden",
     "unavailable": "Niet beschikbaar",
@@ -63,7 +70,6 @@
     "filter": "PCM-filter",
     "display": "Scherm",
     "theme": "Thema: {name}",
-    "brightness": "Schermhelderheid",
     "peqName": "{name} ({slot})",
     "peqNames": "Namen van de PEQ-slots",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Een knop kan niet worden gebruikt zolang de functie ervan onbekend is."
     },
     "choices": "Keuzes op het apparaat",
-    "choicesHint": "Alleen de gemarkeerde keuzes worden aangeboden op deze kaart en door de draaiknop en de afstandsbediening.",
+    "offeredHint": "Alleen de gemarkeerde keuzes worden aangeboden op de andere kaarten en door de draaiknop en de afstandsbediening.",
     "choiceInUse": "Deze keuze is in gebruik en kan dus niet worden uitgeschakeld",
     "choiceGroups": {
         "enabledInputs": "Ingangen",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Apparaat",
         "name": "Naam",
-        "level": "Ingangsniveau tonen"
+        "input_level": "Ingangsniveau tonen"
     },
     "hint": {
         "noDevice": "Selecteer een TOPPING-apparaat in de instellingen van deze kaart.",

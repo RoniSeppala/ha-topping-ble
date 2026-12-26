@@ -11,38 +11,45 @@
     "muteUnknown": "Wyciszenie: nieznane",
     "input": "Wejście",
     "output": "Wyjście",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Steruje TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control mała",
+            "description": "Zasilanie, głośność, wejście i wyjście na małej powierzchni."
+        },
+        "dial": {
+            "name": "TOPPING Control pokrętło",
+            "description": "Duże pokrętło głośności z wejściem i wyjściem."
+        },
+        "medium": {
+            "name": "TOPPING Control średnia",
+            "description": "Głośność, wejście i wyjście oraz PEQ z jego krzywą, wysokie wzmocnienie i crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control duża",
+            "description": "Wszystko do słuchania: pokrętło głośności, wejścia, wyjścia, dźwięk oraz przyciski A, B, C1 i C2."
+        },
+        "wide": {
+            "name": "TOPPING Control szeroka",
+            "description": "Panel sterowania na szeroką sekcję lub całą stronę, z krzywą PEQ i poziomem wejściowym."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Karta uzupełniająca: pokazuje i zmienia filtry aktywnego slotu PEQ."
+        },
+        "level": {
+            "name": "TOPPING Control poziom wejściowy",
+            "description": "Karta uzupełniająca: poziom i widmo sygnału wejściowego w dużym widoku."
+        },
+        "settings": {
+            "name": "TOPPING Control ustawienia",
+            "description": "Karta uzupełniająca: ustawienia urządzenia na czterech kartach."
+        },
+        "buttons": {
+            "name": "TOPPING Control przyciski",
+            "description": "Karta uzupełniająca: przyciski A, B, C1 i C2 pilota."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompaktowa",
-        "description": "Zasilanie, głośność, wejście i wyjście na małej powierzchni."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control średnia",
-        "description": "Dodaje PEQ z jego krzywą, wysokie wzmocnienie i crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control rozszerzona",
-        "description": "Pełny panel sterowania z pokrętłem głośności oraz ustawieniami dźwięku i wyświetlacza."
-    },
-    "dialCard": {
-        "name": "TOPPING Control pokrętło",
-        "description": "Duże pokrętło głośności z zasilaniem i wyciszeniem."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control pilot",
-        "description": "Działa jak pilot, z przyciskami A, B, C1 i C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Pokazuje i zmienia filtry aktywnego slotu PEQ oraz pokazuje poziom wejściowy."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control ustawienia",
-        "description": "Ustawienia urządzenia na czterech kartach."
-    },
+    "settings": "Ustawienia",
     "advanced": "Zaawansowane",
     "offline": "Brak połączenia",
     "unavailable": "Niedostępny",
@@ -63,7 +70,6 @@
     "filter": "Filtr PCM",
     "display": "Wyświetlacz",
     "theme": "Motyw: {name}",
-    "brightness": "Jasność wyświetlacza",
     "peqName": "{name} ({slot})",
     "peqNames": "Nazwy slotów PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Nie można użyć przycisku, dopóki jego funkcja jest nieznana."
     },
     "choices": "Pozycje w urządzeniu",
-    "choicesHint": "Tylko zaznaczone pozycje są dostępne na tej karcie oraz za pomocą pokrętła urządzenia i pilota.",
+    "offeredHint": "Tylko zaznaczone pozycje są dostępne na pozostałych kartach oraz za pomocą pokrętła urządzenia i pilota.",
     "choiceInUse": "Ta pozycja jest używana, więc nie można jej wyłączyć",
     "choiceGroups": {
         "enabledInputs": "Wejścia",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Urządzenie",
         "name": "Nazwa",
-        "level": "Pokaż poziom wejściowy"
+        "input_level": "Pokaż poziom wejściowy"
     },
     "hint": {
         "noDevice": "Wybierz urządzenie TOPPING w ustawieniach tej karty.",

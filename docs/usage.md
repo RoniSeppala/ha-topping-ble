@@ -33,7 +33,7 @@ Up to v0.10.0, this integration was called TOPPING BLE. Home Assistant treats TO
 3. **Install v0.11.0 or newer** in the Marketplace. The repository is the same, only its name changed.
 4. **Delete the folder `custom_components/topping_ble`** in your Home Assistant configuration, if it is still there. Then restart Home Assistant.
 5. **Set up TOPPING Control** as in the [README](../README.md#setup), and choose your options again. Device control is off until you turn it on.
-6. **Change your dashboards:** replace `custom:topping-ble-` with `custom:topping-control-` in the type of each card, or add the cards again. Select the device again in each card.
+6. **Change your dashboards:** replace `custom:topping-ble-` with `custom:topping-control-` in the type of each card, or add the cards again. Select the device again in each card. Some cards also have [another name](#cards-from-before-v100) now.
 7. **Check your automations and scripts:** actions such as `topping_ble.set_peq_filter` now start with `topping_control.`. Where you selected a device instead of an entity, select it again. From v0.8.1 or older, some [values in automations](#values-in-automations) have changed as well.
 
 The entity IDs are normally the same as before, because they come from the name of the device. If an ID ends with `_2`, the old entry still exists.
@@ -234,7 +234,7 @@ There is a diagnostic sensor for every other value in the device's status, 42 in
 
 The integration reads the active PEQ slot after connecting and with every status read, while the device is awake.
 
-- **PEQ slot** shows the active slot. **PEQ maximum boost** shows its largest possible boost, and has the attributes `slot`, `left` and `right`, with the gain of each channel and its ten filters (type, gain, frequency and Q). `channels` says whether both channels are edited `together` or are `separate`. `left`, `right`, `channels` and `limits` are not stored in the history.
+- **PEQ slot** shows the active slot. **PEQ maximum boost** shows its largest possible boost, and has the [attributes](#attributes-of-the-peq) `slot`, `left` and `right`, with the preamp and the ten filters of each channel. `channels` says whether both channels are edited `together` or are `separate`. `left`, `right`, `channels` and `limits` are not stored in the history.
 - The attribute `names` has the names of the profiles on the device, for example `EQ1: Timeless II`. The options of **PEQ slot** are always numbers such as `EQ1`, so a new name does not break your automations. There are as many as the device has profiles, and `EQ1` to `EQ7` while that is not known.
 - The boost is the slot gain, plus the gain of every enabled filter that boosts, plus the overshoot of steep shelf, low-pass and high-pass filters, for the louder channel. A slot gain that is off counts only if it is positive. Filters rarely add up at one frequency, so **the real boost is usually lower**. The value does not depend on whether PEQ is on.
 - The known filter types are peaking, low-pass, high-pass, low shelf and high shelf. With another type the boost is unknown.
@@ -243,6 +243,33 @@ The integration reads the active PEQ slot after connecting and with every status
 - Slots without a name are left out of `names`. The attribute is missing if the device sent no names that can be used. A name that you change in the TOPPING app should appear after the next read. This has not been tested with a real device. Names are cut after 64 characters, and characters that cannot be shown or that change the direction of the text are removed.
 - Your profile names are not stored in the history, and the integration does not write them to its log messages or to the diagnostics download. Like every attribute, they are visible to the users of your Home Assistant and to integrations that export states. The debug log of Home Assistant itself (`homeassistant.core`) also contains the attributes of all entities.
 - If the device does not answer, the slot and boost are unknown until a later read succeeds. After three failures in a row the integration stops asking until it is reloaded, and removes `names`, because they could be outdated. The rest of the monitoring continues.
+
+### Attributes of the PEQ
+
+`left` and `right` of **PEQ maximum boost** use the names and values of the [actions](#change-the-peq), so you can write back what you read. `slot` is the active slot, for example `EQ1`.
+
+| Attribute | Value |
+| --- | --- |
+| `preamp` | `enabled` and `gain` in dB, as for `set_peq_preamp` |
+| `filters` | A list of ten filters, each with `filter` (1 to 10), `enabled`, `type`, `frequency` in Hz, `gain` in dB and `q`, as for `set_peq_filter` |
+
+- `type` is none if the integration does not know the type, and `gain` of the preamp is none if it cannot be calculated. Leave such a value out when you write.
+- The action rounds `q` to two decimals. Its [other rules](#change-the-peq) apply too, for example the limit for the boost, and no gain for a low-pass or high-pass filter.
+
+This script saves filter 3 of the left channel, and writes it back after a minute. If you lowered a filter that boosts in the meantime, the option **Maximum PEQ boost** has to permit the old value again:
+
+```yaml
+sequence:
+    - variables:
+          sensor: sensor.topping_dx5_ii_peq_maximum_boost
+          slot: "{{ state_attr(sensor, 'slot') }}"
+          saved: "{{ state_attr(sensor, 'left').filters[2] }}"
+    - delay: "00:01:00"
+    - action: topping_control.set_peq_filter
+      target:
+          entity_id: "{{ sensor }}"
+      data: "{{ dict(saved, slot=slot, channel='left') }}"
+```
 
 ### Change the PEQ
 
@@ -365,7 +392,7 @@ The response has `slot`, `name` and `text` for each entity, for example `profile
 | Waiting for confirmation | `confirming` | A standby, wake or aptX change is not confirmed yet |
 | Standby | `standby` | Only **Power control** can be available |
 | Untested firmware | `unsupported_firmware` | Control has been tested only with firmware V2.63 and Bluetooth firmware 1.04. With other versions it stays off as a precaution, and it is not known whether it would work. Please [report](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=device.yml) your version |
-| Unsupported setting | `unsupported_setting` | Another setting has a value with which control has not been tested. The `detail` attribute names it |
+| Unsupported setting | `unsupported_setting` | Another setting has a value with which control has not been tested. The attribute `detail` has the key of that setting, for example `headphone_gain` |
 
 ## Device control
 
@@ -471,18 +498,19 @@ Except for **Power control**, all controls need the device to be awake. If a rul
 
 ## Dashboard card
 
-The cards are part of the integration and load by themselves. The [README](../README.md#dashboard-card) shows how to add one. There are eight ([pictures](cards.md)):
+The cards are part of the integration and load by themselves. The [README](../README.md#dashboard-card) shows how to add one. There are nine ([pictures](cards.md)). The first five have the volume, and one of them is usually enough. The other four are extra cards to put next to it:
 
 | Card | Type | What it shows |
 | --- | --- | --- |
-| TOPPING Control | `custom:topping-control-card` | Power, volume with slider and buttons, mute, input and output |
-| TOPPING Control compact | `custom:topping-control-compact-card` | The same in less space, with a button for each input and output |
-| TOPPING Control medium | `custom:topping-control-medium-card` | Also the PEQ with its curve, high gain and crossfeed |
-| TOPPING Control expanded | `custom:topping-control-expanded-card` | A volume dial, the PEQ, gain, crossfeed, PCM filter and display brightness, the [editor](#edit-the-peq-filters) of the PEQ filters, the buttons A, B, C1 and C2, and the [choices on the device](#choices-on-the-device) |
-| TOPPING Control dial | `custom:topping-control-dial-card` | A large volume dial with power and mute |
-| TOPPING Control remote | `custom:topping-control-remote-card` | Large volume buttons, power, mute, input and output, and the buttons A, B, C1 and C2 of the remote control |
-| TOPPING Control PEQ | `custom:topping-control-peq-card` | The PEQ with a large curve, an [editor](#edit-the-peq-filters) for the filters of the active slot, and the [input level](#input-level) |
-| TOPPING Control settings | `custom:topping-control-settings-card` | The [settings of the device](#settings-of-the-device) in four tabs |
+| TOPPING Control small | `custom:topping-control-small-card` | Power, volume, mute, input and output in little space |
+| TOPPING Control dial | `custom:topping-control-dial-card` | A large volume dial, with power, mute, input and output |
+| TOPPING Control medium | `custom:topping-control-medium-card` | A volume slider, a button for each input and output, and the PEQ with its curve, high gain and crossfeed |
+| TOPPING Control large | `custom:topping-control-large-card` | Everything for listening in one column: a volume dial, inputs, outputs, the PEQ with the [editor](#edit-the-peq-filters) of its filters, gain, crossfeed, PCM filter, and the buttons A, B, C1 and C2 |
+| TOPPING Control wide | `custom:topping-control-wide-card` | A control panel for a wide section or a whole page: a volume dial, input and output, the PEQ with a large curve and the editor, high gain, crossfeed, the [input level](#input-level), and the buttons A, B, C1 and C2 |
+| TOPPING Control PEQ | `custom:topping-control-peq-card` | Extra card: the PEQ with a large curve and an [editor](#edit-the-peq-filters) for the filters of the active slot |
+| TOPPING Control input level | `custom:topping-control-level-card` | Extra card: the [level and the spectrum](#input-level) of the input signal, in large |
+| TOPPING Control settings | `custom:topping-control-settings-card` | Extra card: the [settings of the device](#settings-of-the-device) in four tabs |
+| TOPPING Control buttons | `custom:topping-control-buttons-card` | Extra card: the buttons A, B, C1 and C2 of the remote control |
 
 They have these settings. The visual editor offers all except `tab`, which you add in the code editor:
 
@@ -499,16 +527,16 @@ peq_names:
 | --- | --- | --- |
 | `device_id` | Yes | The DX5 II to control. The card finds the entities itself, also if you renamed them |
 | `name` | No | Another title. Without it, the card shows the name of the device |
-| `peq_names` | No | Other names for the PEQ slots, for example EQ1. Only for the medium, expanded and PEQ cards. Without them, the cards show the names of the profiles on the device. The names stay in the card and are not sent to the device |
-| `level` | No | Only for the PEQ card. `false` hides the [input level](#input-level) and does not ask the device for it |
+| `peq_names` | No | Other names for the PEQ slots, for example EQ1. Only for the medium, large, wide and PEQ cards. Without them, the cards show the names of the profiles on the device. The names stay in the card and are not sent to the device |
+| `input_level` | No | Only for the wide and PEQ cards. Whether the card also shows the [input level](#input-level). `true` by default on the wide card, `false` on the PEQ card. With `false`, the card does not ask the device for it |
 | `tab` | No | Only for the settings card. The tab that is open first: `input`, `output`, `display` or `advanced` |
 
 How the cards behave:
 
-- **The top is the same on every card:** the name, a status line and the power button. The status line shows the input and the sampling rate, or that the device is in standby or not connected. The sampling rate is the last one that the device reported, also after playback stopped. The bit depth, and whether the signal is PCM or DSD, are not known.
+- **The top is the same on every card with the volume:** the name, a status line and the power button. The extra cards have only a title, so that a page does not repeat the rest. The status line shows the input and the sampling rate, or that the device is in standby or not connected. The sampling rate is the last one that the device reported, also after playback stopped. The bit depth, and whether the signal is PCM or DSD, are not known.
 - **Colours:** the choice in use is filled with the main colour of your theme. A function that is on, such as crossfeed, has a light tint of it. Mute and high gain have the warning colour.
 - **A change that the device has not confirmed yet** pulses, or is dimmed if your system asks for less motion.
-- **Volume:** the slider sends the level when you release it, and the buttons change it by the volume step of the device. Both end at the highest level that your [limits](#maximum-volume-limits) allow at the moment. A tap on the slider goes straight to that level. The dial of the expanded and dial cards only turns by its handle, so a tap elsewhere on it changes nothing. If the volume changes elsewhere while you hold the slider or the dial, for example with the knob, it lets go, shows the new level and sends nothing. If no limit applies to the present output, you can only turn the volume down.
+- **Volume:** the slider sends the level when you release it, and the buttons change it by the volume step of the device. Both end at the highest level that your [limits](#maximum-volume-limits) allow at the moment. A tap on the slider goes straight to that level. The dial of the dial, large and wide cards only turns by its handle, so a tap elsewhere on it changes nothing. If the volume changes elsewhere while you hold the slider or the dial, for example with the knob, it lets go, shows the new level and sends nothing. If no limit applies to the present output, you can only turn the volume down.
 - **While the device is muted**, the card shows "Muted" and the volume in small text.
 - **Unavailable controls** are dimmed, and the card says why. The reason comes from [Control state](#control-state). The input and output in use stay visible. Other controls that you disabled in Home Assistant are left out.
 - **Without a connection to Home Assistant**, the card offers no controls, because the values can be out of date.
@@ -526,11 +554,11 @@ What the cards show:
 - **Buttons A and B:** below the letter is the function that is assigned on the device. A press runs it. To change the function, use **Remote button A function** or **Remote button B function**.
 - **Buttons C1 and C2:** recall a scene, which takes about five seconds. It takes longer if the integration has to connect first, or mutes the device for the change. Until a press has ended, the card accepts no other one, and Home Assistant refuses every change except mute.
 - **When A, B, C1 or C2 cannot be used,** the card says why, for example in DAC mode. Home Assistant can also refuse a press, because it can [recall a louder level](#changes-that-can-recall-a-louder-level). It then shows the reason.
-- **Display brightness:** the three levels Low, Medium and High, because the device has no finer steps.
+- **The wide card** puts its parts next to each other where it has the room, and below each other where it has not. It fills the section. For a whole page, use a view of the type **Panel**.
 
 ### Edit the PEQ filters
 
-The PEQ card has the editor. On the expanded card, **Edit filters** opens the same one in a window. It changes the filters of the active slot on the device.
+The PEQ card has the editor. On the large and wide cards, **Edit filters** opens the same one in a window. It changes the filters of the active slot on the device.
 
 - **Channel:** L+R changes both channels, L or R only one. While the channels differ, L+R cannot be chosen. This choice sends nothing.
 - **Filters:** choose the preamp or one of the ten filters, with its button or on the curve. A filter that is off is crossed out. PK is peaking, LP low-pass, HP high-pass, LS low shelf and HS high shelf. A low-pass or high-pass has no gain.
@@ -543,9 +571,9 @@ The PEQ card has the editor. On the expanded card, **Edit filters** opens the sa
 
 ### Input level
 
-The PEQ card shows the level of the signal at the input, for the left and right channel and for 30 frequencies. It is the signal before PEQ, mute and volume, so it does not say how loud the output is. The lowest value is −60 dB, which also stands for everything below.
+The input level card shows the level of the signal at the input, for the left and right channel and for 30 frequencies. The wide card shows it too, and the PEQ card with `input_level: true`. It is the signal before PEQ, mute and volume, so it does not say how loud the output is. The lowest value is −60 dB, which also stands for everything below.
 
-The device only sends this level while a card that shows it is visible. It can take about 10 seconds to appear. If your system asks for less motion, it changes about twice per second. With `level: false`, the card leaves it out.
+The device only sends this level while a card that shows it is visible. It can take about 10 seconds to appear. If your system asks for less motion, it changes about twice per second. Any number of cards can show it at the same time.
 
 ### Settings of the device
 
@@ -558,7 +586,24 @@ The settings card has the tabs Input, Output, Display and Advanced, similar to t
 
 ### Choices on the device
 
-The expanded card has a menu with this name, and the settings card has the same lists in its tabs. They set which inputs, outputs, PEQ slots, PCM filters and crossfeed presets are enabled on the device. The knob and the remote control then switch only between these, and the cards offer only these. The choice in use cannot be turned off. The list of the PEQ slots always has EQ1 to EQ10, but only the slots that exist on the device can be selected.
+The settings card has these lists in its tabs. They set which inputs, outputs, PEQ slots, PCM filters and crossfeed presets are enabled on the device. The knob and the remote control then switch only between these, and the cards offer only these. The choice in use cannot be turned off. The list of the PEQ slots always has EQ1 to EQ10, but only the slots that exist on the device can be selected.
+
+### Cards from before v1.0.0
+
+The set of cards changed in v1.0.0. A card with an old type shows "Custom element doesn't exist" until you change its type, or remove it and add a new one.
+
+| Old card | New card |
+| --- | --- |
+| `custom:topping-control-card` | `custom:topping-control-small-card` |
+| `custom:topping-control-compact-card` | `custom:topping-control-small-card`, or `custom:topping-control-medium-card` for a button for each input and output |
+| `custom:topping-control-medium-card` | The same type |
+| `custom:topping-control-expanded-card` | `custom:topping-control-large-card`. The display brightness and the choices on the device are on `custom:topping-control-settings-card` |
+| `custom:topping-control-dial-card` | The same type. It now has the input and output too |
+| `custom:topping-control-remote-card` | `custom:topping-control-buttons-card` next to a card with the volume, or `custom:topping-control-large-card` |
+| `custom:topping-control-peq-card` | The same type. It shows the input level only with `input_level: true` |
+| `custom:topping-control-settings-card` | The same type |
+
+The setting `level` of the PEQ card is now called `input_level`. The other settings are the same.
 
 ### If a card is missing
 
@@ -640,12 +685,12 @@ A dashboard card finds an entity by device, integration (`topping_control`) and 
 | Switches, selectors, **Volume control** and **Balance** | `pending` | True while the shown value is requested and not confirmed. Not recorded |
 | **Volume control** | `effective_maximum_db` | The loudest level that the configured limits accept now, or none without a limit |
 | Range switches, and diagnostic sensors with texts | `code` | The number that the device uses |
-| **PEQ maximum boost** | `slot`, `left`, `right`, `names` | See [PEQ slot and filters](#peq-slot-and-filters). `names` is missing if no names are known |
+| **PEQ maximum boost** | `slot`, `left`, `right`, `names` | See [Attributes of the PEQ](#attributes-of-the-peq) and [PEQ slot and filters](#peq-slot-and-filters). `names` is missing if no names are known |
 | **PEQ maximum boost** | `channels` | `together`, `separate`, or none if unknown |
 | **PEQ maximum boost** | `profiles` | How many profiles the device has, also those without a readable name, or none if unknown. They are in `EQ1` up to this number, and `names` has their names. Another one fits if this is less than `limits.profiles` |
 | **PEQ maximum boost** | `limits` | The range and step of `gain`, `frequency` and `q`, the `types`, and `maximum_boost` from the options. `profiles` is the highest number of profiles, and `name_length` the length of a new name. For the actions that [change the PEQ](#change-the-peq) and [its profiles](#add-rename-import-and-export-peq-profiles). Always present while the entity is available |
 | **Enabled inputs**, **Enabled outputs**, **Enabled PCM filters**, **Enabled PEQ slots**, **Enabled crossfeed presets** | `enabled`, `choices` | Lists of the enabled choices and of all choices. `enabled` is none while it is unknown |
-| **Control state** | `detail` | The unsupported setting, or none |
+| **Control state** | `detail` | The key of the unsupported setting, for example `headphone_gain`, or none |
 
 - The control entities show a requested value at once. The read-only sensors, for example **Mute**, **Volume** and **Input**, show only what the device reported.
 - An unavailable control offers no action, and **Control state** says why.

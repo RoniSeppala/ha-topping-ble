@@ -1,8 +1,8 @@
 /** Explains in plain language why something cannot be controlled. */
 
-import { type EntityRole, withValue } from "./entities";
+import { type EntityRole, translationKey, withValue } from "./entities";
 import { fill, text } from "./text";
-import type { HassEntity } from "./types";
+import type { HassEntity, HomeAssistant } from "./types";
 import { isValue } from "./values";
 import { readVolume } from "./volume";
 
@@ -14,14 +14,41 @@ const CONTROLS = [
     "outputControl",
 ] as const;
 
+/** The entity that shows a setting of the device, by the key that Control state gives. */
+const SETTINGS: Record<string, EntityRole> = {
+    volume: "volumeControl",
+    input_type: "inputControl",
+    output_type: "outputControl",
+    headphone_gain: "gainControl",
+    step: "stepControl",
+    mode: "modeControl",
+    balance: "balanceControl",
+    power_trigger: "powerTriggerControl",
+    trigger_out: "triggerOutControl",
+    remote_mute: "remoteMuteControl",
+    volume_memory_mode: "volumeMemoryControl",
+    peq_memory_mode: "peqMemoryControl",
+    crossfeed_memory_mode: "crossfeedMemoryControl",
+    input_options: "enabledInputs",
+    output_options: "enabledOutputs",
+};
+
+/** The name of a setting in the language of the user, if there is one. */
+function nameOf(setting: unknown, hass: HomeAssistant | undefined): string | undefined {
+    return typeof setting === "string" && Object.hasOwn(SETTINGS, setting)
+        ? hass?.localize?.(translationKey(SETTINGS[setting] as EntityRole)) || undefined
+        : undefined;
+}
+
 export function describeNotice(
     entity: (role: EntityRole) => HassEntity | undefined,
+    hass: HomeAssistant | undefined,
 ): string | undefined {
     const controlState = withValue(entity("controlState"));
     const code = controlState?.state;
     if (controlState && code !== "available") {
-        const detail = controlState.attributes["detail"];
-        if (code === "unsupported_setting" && typeof detail === "string" && detail) {
+        const detail = nameOf(controlState.attributes["detail"], hass);
+        if (code === "unsupported_setting" && detail) {
             return fill(text.unsupportedSetting, { detail });
         }
         return Object.hasOwn(text.controlState, code ?? "")

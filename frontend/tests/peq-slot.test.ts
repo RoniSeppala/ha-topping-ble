@@ -39,7 +39,7 @@ describe("low-pass and high-pass", () => {
         filters: [{ type, gain: 0, frequency: 1000, q }],
     });
 
-    it.each(["Low-pass", "High-pass"] as const)("%s has 20 log Q at its corner", (type) => {
+    it.each(["low_pass", "high_pass"] as const)("%s has 20 log Q at its corner", (type) => {
         expect(levelAt(one(type, 0.7071), 1000)).toBeCloseTo(-3.01, 2);
         for (const [q, level] of [
             [1, 0],
@@ -52,18 +52,18 @@ describe("low-pass and high-pass", () => {
     });
 
     it("let their own side through and fall with 12 dB per octave on the other one", () => {
-        expect(levelAt(one("Low-pass", 0.7071), 1)).toBeCloseTo(0, 6);
-        expect(levelAt(one("High-pass", 0.7071), 1e6)).toBeCloseTo(0, 6);
+        expect(levelAt(one("low_pass", 0.7071), 1)).toBeCloseTo(0, 6);
+        expect(levelAt(one("high_pass", 0.7071), 1e6)).toBeCloseTo(0, 6);
         // Butterworth: -10 log(1 + 10^4) one decade away.
-        expect(levelAt(one("Low-pass", Math.SQRT1_2), 10_000)).toBeCloseTo(-40.0004, 3);
-        expect(levelAt(one("High-pass", Math.SQRT1_2), 100)).toBeCloseTo(-40.0004, 3);
+        expect(levelAt(one("low_pass", Math.SQRT1_2), 10_000)).toBeCloseTo(-40.0004, 3);
+        expect(levelAt(one("high_pass", Math.SQRT1_2), 100)).toBeCloseTo(-40.0004, 3);
     });
 
     it("are read from the attributes", () => {
         const filters = [
-            { enabled: true, type: "Low-pass", gain_db: 0, frequency_hz: 1000, q: 1 },
+            { enabled: true, type: "low_pass", gain: 0, frequency: 1000, q: 1 },
         ];
-        expect(readResponse({ gain_enabled: true, gain_db: 0, filters })?.filters).toHaveLength(1);
+        expect(readResponse({ preamp: { enabled: true, gain: 0 }, filters })?.filters).toHaveLength(1);
     });
 });
 
@@ -132,10 +132,10 @@ describe("an edit", () => {
 });
 
 describe("the attributes", () => {
-    const channel = { gain_enabled: true, gain_db: 0, filters: [{ enabled: true, type: "High shelf", gain_db: 1, frequency_hz: 100, q: 1 }] };
+    const channel = { preamp: { enabled: true, gain: 0 }, filters: [{ enabled: true, type: "high_shelf", gain: 1, frequency: 100, q: 1 }] };
 
     it("give the slot", () => {
-        expect(readSlot({ slot: 3, left: channel, right: channel })).toEqual({
+        expect(readSlot({ slot: "EQ3", left: channel, right: channel })).toEqual({
             slot: "EQ3",
             left: [{ enabled: true, gain: 0 }, { enabled: true, type: "high_shelf", gain: 1, frequency: 100, q: 1 }],
             right: [{ enabled: true, gain: 0 }, { enabled: true, type: "high_shelf", gain: 1, frequency: 100, q: 1 }],
@@ -144,9 +144,10 @@ describe("the attributes", () => {
             undefined,
             {},
             { slot: null, left: channel, right: channel },
-            { slot: 1, left: channel, right: null },
-            { slot: 1, left: channel, right: { ...channel, filters: [] } },
-            { slot: 1, left: channel, right: { ...channel, filters: "x" } },
+            { slot: 1, left: channel, right: channel },
+            { slot: "EQ1", left: channel, right: null },
+            { slot: "EQ1", left: channel, right: { ...channel, filters: [] } },
+            { slot: "EQ1", left: channel, right: { ...channel, filters: "x" } },
         ]) {
             expect(readSlot(bad)).toBeUndefined();
         }

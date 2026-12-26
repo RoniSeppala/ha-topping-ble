@@ -11,38 +11,45 @@
     "muteUnknown": "Vaigistus: teadmata",
     "input": "Sisend",
     "output": "Väljund",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Juhib TOPPING DX5 II seadet."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control, väike",
+            "description": "Toide, helitugevus, sisend ja väljund väikesel pinnal."
+        },
+        "dial": {
+            "name": "TOPPING Control, ketas",
+            "description": "Suur helitugevuse ketas koos sisendi ja väljundiga."
+        },
+        "medium": {
+            "name": "TOPPING Control, keskmine",
+            "description": "Helitugevus, sisend ja väljund ning PEQ koos kõveraga, suur võimendus ja crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control, suur",
+            "description": "Kõik kuulamiseks: helitugevuse ketas, sisendid, väljundid, heli ning nupud A, B, C1 ja C2."
+        },
+        "wide": {
+            "name": "TOPPING Control, lai",
+            "description": "Juhtpaneel laiale jaotisele või tervele lehele, PEQ kõvera ja sisendi tasemega."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Lisakaart: näitab ja muudab aktiivse PEQ pesa filtreid."
+        },
+        "level": {
+            "name": "TOPPING Control, sisendi tase",
+            "description": "Lisakaart: sisendsignaali tase ja spekter suurelt."
+        },
+        "settings": {
+            "name": "TOPPING Control, seaded",
+            "description": "Lisakaart: seadme seaded neljal vahekaardil."
+        },
+        "buttons": {
+            "name": "TOPPING Control, nupud",
+            "description": "Lisakaart: kaugjuhtimispuldi nupud A, B, C1 ja C2."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control, kompaktne",
-        "description": "Toide, helitugevus, sisend ja väljund väikesel pinnal."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control, keskmine",
-        "description": "Lisab PEQ koos kõveraga, suure võimenduse ja crossfeedi."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control, laiendatud",
-        "description": "Täielik juhtpaneel helitugevuse ketta ning heli- ja ekraaniseadetega."
-    },
-    "dialCard": {
-        "name": "TOPPING Control, ketas",
-        "description": "Suur helitugevuse ketas koos toite ja vaigistusega."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control, pult",
-        "description": "Töötab nagu kaugjuhtimispult, nuppudega A, B, C1 ja C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Näitab ja muudab aktiivse PEQ pesa filtreid ning näitab sisendi taset."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control, seaded",
-        "description": "Seadme seaded neljal vahekaardil."
-    },
+    "settings": "Seaded",
     "advanced": "Täpsemalt",
     "offline": "Pole ühendatud",
     "unavailable": "Pole saadaval",
@@ -63,7 +70,6 @@
     "filter": "PCM-filter",
     "display": "Ekraan",
     "theme": "Teema: {name}",
-    "brightness": "Ekraani heledus",
     "peqName": "{name} ({slot})",
     "peqNames": "PEQ pesade nimed",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Nuppu ei saa kasutada, kui selle funktsioon on teadmata."
     },
     "choices": "Seadme valikud",
-    "choicesHint": "Sellel kaardil, pöördnupuga ja puldiga saab valida ainult märgitud valikuid.",
+    "offeredHint": "Teistel kaartidel, pöördnupuga ja puldiga saab valida ainult märgitud valikuid.",
     "choiceInUse": "See valik on kasutusel, seega ei saa seda välja lülitada",
     "choiceGroups": {
         "enabledInputs": "Sisendid",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Seade",
         "name": "Nimi",
-        "level": "Näita sisendi taset"
+        "input_level": "Näita sisendi taset"
     },
     "hint": {
         "noDevice": "Vali selle kaardi seadetes TOPPINGu seade.",

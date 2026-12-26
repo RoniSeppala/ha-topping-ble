@@ -11,38 +11,45 @@
     "muteUnknown": "Nutildymas: nežinoma",
     "input": "Įvestis",
     "output": "Išvestis",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Valdo TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control maža",
+            "description": "Maitinimas, garsumas, įvestis ir išvestis mažoje vietoje."
+        },
+        "dial": {
+            "name": "TOPPING Control reguliatorius",
+            "description": "Didelis garsumo reguliatorius su įvestimi ir išvestimi."
+        },
+        "medium": {
+            "name": "TOPPING Control vidutinė",
+            "description": "Garsumas, įvestis ir išvestis bei PEQ su kreive, didelis stiprinimas ir crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control didelė",
+            "description": "Viskas klausymuisi: garsumo reguliatorius, įvestys, išvestys, garsas ir mygtukai A, B, C1 ir C2."
+        },
+        "wide": {
+            "name": "TOPPING Control plati",
+            "description": "Valdymo skydelis plačiam skyriui arba visam puslapiui, su PEQ kreive ir įvesties lygiu."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Papildanti kortelė: rodo ir keičia aktyvios PEQ vietos filtrus."
+        },
+        "level": {
+            "name": "TOPPING Control įvesties lygis",
+            "description": "Papildanti kortelė: įvesties signalo lygis ir spektras dideliu formatu."
+        },
+        "settings": {
+            "name": "TOPPING Control nustatymai",
+            "description": "Papildanti kortelė: prietaiso nustatymai keturiose kortelėse."
+        },
+        "buttons": {
+            "name": "TOPPING Control mygtukai",
+            "description": "Papildanti kortelė: nuotolinio valdymo pulto mygtukai A, B, C1 ir C2."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompaktiška",
-        "description": "Maitinimas, garsumas, įvestis ir išvestis mažoje vietoje."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control vidutinė",
-        "description": "Papildomai rodo PEQ su kreive, didelį stiprinimą ir crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control išplėstinė",
-        "description": "Visas valdymo skydelis su garsumo reguliatoriumi, garso ir ekrano nustatymais."
-    },
-    "dialCard": {
-        "name": "TOPPING Control reguliatorius",
-        "description": "Didelis garsumo reguliatorius su maitinimo ir nutildymo mygtukais."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control pultas",
-        "description": "Veikia kaip nuotolinio valdymo pultas su mygtukais A, B, C1 ir C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Rodo ir keičia aktyvios PEQ vietos filtrus ir rodo įvesties lygį."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control nustatymai",
-        "description": "Prietaiso nustatymai keturiose kortelėse."
-    },
+    "settings": "Nustatymai",
     "advanced": "Išplėstiniai",
     "offline": "Neprijungta",
     "unavailable": "Nepasiekiama",
@@ -63,7 +70,6 @@
     "filter": "PCM filtras",
     "display": "Ekranas",
     "theme": "Tema: {name}",
-    "brightness": "Ekrano ryškumas",
     "peqName": "{name} ({slot})",
     "peqNames": "PEQ vietų pavadinimai",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Mygtuko negalima naudoti, kol jo funkcija nežinoma."
     },
     "choices": "Pasirinkimai prietaise",
-    "choicesHint": "Tik pažymėti pasirinkimai siūlomi šioje kortelėje ir pasiekiami rankenėle bei nuotolinio valdymo pultu.",
+    "offeredHint": "Tik pažymėti pasirinkimai siūlomi kitose kortelėse ir pasiekiami rankenėle bei nuotolinio valdymo pultu.",
     "choiceInUse": "Šis pasirinkimas naudojamas, todėl jo negalima išjungti",
     "choiceGroups": {
         "enabledInputs": "Įvestys",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Prietaisas",
         "name": "Pavadinimas",
-        "level": "Rodyti įvesties lygį"
+        "input_level": "Rodyti įvesties lygį"
     },
     "hint": {
         "noDevice": "Šios kortelės nustatymuose pasirinkite TOPPING prietaisą.",

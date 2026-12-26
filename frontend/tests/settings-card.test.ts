@@ -290,15 +290,6 @@ describe("the settings card", () => {
         expect(calls(hass)).toHaveLength(1);
     });
 
-    it("shows why the power button was refused", async () => {
-        const hass = createSettingsHass();
-        hass.callService.mockRejectedValue(new Error("Invented refusal"));
-        const card = await open(hass);
-        find(card, ".powerControl").click();
-        await settle(card);
-        expect(textOf(card, ".editor-status")).toContain("Invented refusal");
-    });
-
     it("shows a late refusal only in the tab of its setting", async () => {
         const hass = createSettingsHass();
         const pending = holdCalls(hass);
@@ -371,7 +362,6 @@ describe("the settings card", () => {
             expect(textOf(card, ".notice")).toContain("standby");
             expect(textOf(card, ".editor-status")).toBe("");
             expect(controls(card).filter((control) => !control.disabled)).toEqual([]);
-            find<HTMLButtonElement>(card, ".powerControl").remove();
             await useAll(card);
             expect(calls(hass)).toEqual([]);
             card.remove();

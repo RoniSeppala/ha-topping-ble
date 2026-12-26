@@ -168,17 +168,17 @@ async def test_slot_boost_and_filters_are_read_without_any_setter(
     assert state is not None
     assert state.state == "6.5"
     assert state.attributes["unit_of_measurement"] == "dB"
-    assert state.attributes["slot"] == 4
+    assert state.attributes["slot"] == "EQ4"
     left = state.attributes["left"]
     assert left == state.attributes["right"]
-    assert (left["gain_enabled"], left["gain_db"]) == (True, 0)
+    assert left["preamp"] == {"enabled": True, "gain": 0}
     assert len(left["filters"]) == 10
     assert left["filters"][0] == {
+        "filter": 1,
         "enabled": True,
-        "type": "Peaking",
-        "type_code": 1,
-        "gain_db": 6.5,
-        "frequency_hz": 1000,
+        "type": "peaking",
+        "frequency": 1000,
+        "gain": 6.5,
         "q": 0.7071,
     }
     assert hass.states.is_state(entities["peq_index_control"], "EQ4")

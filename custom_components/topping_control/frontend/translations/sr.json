@@ -11,38 +11,45 @@
     "muteUnknown": "Без звука: непознато",
     "input": "Улаз",
     "output": "Излаз",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Управља уређајем TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control мала",
+            "description": "Напајање, јачина звука, улаз и излаз на малом простору."
+        },
+        "dial": {
+            "name": "TOPPING Control регулатор",
+            "description": "Велики кружни регулатор јачине звука са улазом и излазом."
+        },
+        "medium": {
+            "name": "TOPPING Control средња",
+            "description": "Јачина звука, улаз и излаз и PEQ са његовом кривом, високо појачање и crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control велика",
+            "description": "Све за слушање: кружни регулатор јачине звука, улази, излази, звук и тастери A, B, C1 и C2."
+        },
+        "wide": {
+            "name": "TOPPING Control широка",
+            "description": "Контролна табла за широку секцију или целу страницу, са PEQ кривом и улазним нивоом."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Допунска картица: приказује и мења филтере активног PEQ слота."
+        },
+        "level": {
+            "name": "TOPPING Control улазни ниво",
+            "description": "Допунска картица: ниво и спектар улазног сигнала у великом приказу."
+        },
+        "settings": {
+            "name": "TOPPING Control подешавања",
+            "description": "Допунска картица: подешавања уређаја у четири картице."
+        },
+        "buttons": {
+            "name": "TOPPING Control тастери",
+            "description": "Допунска картица: тастери A, B, C1 и C2 даљинског управљача."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control компактна",
-        "description": "Напајање, јачина звука, улаз и излаз на малом простору."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control средња",
-        "description": "Додаје PEQ са његовом кривом, високо појачање и crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control проширена",
-        "description": "Цела контролна табла са кружним регулатором јачине звука и подешавањима звука и екрана."
-    },
-    "dialCard": {
-        "name": "TOPPING Control регулатор",
-        "description": "Велики кружни регулатор јачине звука са напајањем и искључивањем звука."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control даљински",
-        "description": "Ради као даљински управљач, са тастерима A, B, C1 и C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Приказује и мења филтере активног PEQ слота и приказује улазни ниво."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control подешавања",
-        "description": "Подешавања уређаја у четири картице."
-    },
+    "settings": "Подешавања",
     "advanced": "Напредно",
     "offline": "Није повезано",
     "unavailable": "Недоступно",
@@ -63,7 +70,6 @@
     "filter": "PCM филтер",
     "display": "Екран",
     "theme": "Тема: {name}",
-    "brightness": "Осветљеност екрана",
     "peqName": "{name} ({slot})",
     "peqNames": "Називи PEQ слотова",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Тастер не може да се користи док је његова функција непозната."
     },
     "choices": "Ставке на уређају",
-    "choicesHint": "Само означене ставке се нуде на овој картици и преко окретног дугмета и даљинског управљача.",
+    "offeredHint": "Само означене ставке се нуде на осталим картицама и преко окретног дугмета и даљинског управљача.",
     "choiceInUse": "Ова ставка је у употреби, па не може да се искључи",
     "choiceGroups": {
         "enabledInputs": "Улази",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Уређај",
         "name": "Назив",
-        "level": "Прикажи улазни ниво"
+        "input_level": "Прикажи улазни ниво"
     },
     "hint": {
         "noDevice": "Изаберите TOPPING уређај у подешавањима ове картице.",

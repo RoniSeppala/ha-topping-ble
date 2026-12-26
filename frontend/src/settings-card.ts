@@ -126,12 +126,16 @@ export class ToppingControlSettingsCard extends ThemedCard {
         this.requestUpdate();
     }
 
+    protected override defaultName(): string {
+        return text.settings;
+    }
+
     protected override renderContent(name: string): TemplateResult {
         const tabs = NAMES.filter((tab) => TABS[tab].some((role) => this._has(role)));
         const first = this._config?.["tab"];
         const wanted = this._tab ?? (isTab(first) ? first : undefined);
         const active = tabs.find((tab) => tab === wanted) ?? tabs[0];
-        return html`${this._renderHeader(name)}
+        return html`${this._renderTitle(name)}
         ${active === undefined
             ? nothing
             : html`<div
@@ -233,6 +237,9 @@ export class ToppingControlSettingsCard extends ThemedCard {
                         ? this._renderChoiceGroup(role, this._nameOf(role))
                         : this._renderSetting(role),
             )}
+            ${roles.some(isEnabledRole)
+                ? html`<p class="subtitle">${text.offeredHint}</p>`
+                : nothing}
             <div class="editor-status" role="status" aria-live="polite">
                 ${shown.map((item) => html`<p>${item}</p>`)}
             </div>`;

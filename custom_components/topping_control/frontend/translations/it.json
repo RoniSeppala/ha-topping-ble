@@ -11,38 +11,45 @@
     "muteUnknown": "Silenziamento: sconosciuto",
     "input": "Ingresso",
     "output": "Uscita",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Controlla un TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control piccola",
+            "description": "Accensione, volume, ingresso e uscita in poco spazio."
+        },
+        "dial": {
+            "name": "TOPPING Control dial",
+            "description": "Un grande dial del volume, con ingresso e uscita."
+        },
+        "medium": {
+            "name": "TOPPING Control media",
+            "description": "Volume, ingresso e uscita, e il PEQ con la sua curva, il guadagno alto e il crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control grande",
+            "description": "Tutto per l’ascolto: un dial del volume, ingressi, uscite, suono e i pulsanti A, B, C1 e C2."
+        },
+        "wide": {
+            "name": "TOPPING Control larga",
+            "description": "Un pannello di controllo per una sezione larga o una pagina intera, con la curva PEQ e il livello di ingresso."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Scheda complementare: mostra e modifica i filtri dello slot PEQ attivo."
+        },
+        "level": {
+            "name": "TOPPING Control livello di ingresso",
+            "description": "Scheda complementare: il livello e lo spettro del segnale di ingresso, in grande."
+        },
+        "settings": {
+            "name": "TOPPING Control impostazioni",
+            "description": "Scheda complementare: le impostazioni del dispositivo in quattro schede."
+        },
+        "buttons": {
+            "name": "TOPPING Control pulsanti",
+            "description": "Scheda complementare: i pulsanti A, B, C1 e C2 del telecomando."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control compatta",
-        "description": "Accensione, volume, ingresso e uscita in poco spazio."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control media",
-        "description": "Aggiunge il PEQ con la sua curva, il guadagno alto e il crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control estesa",
-        "description": "Un pannello di controllo completo con dial del volume e impostazioni di suono e display."
-    },
-    "dialCard": {
-        "name": "TOPPING Control dial",
-        "description": "Un grande dial del volume con accensione e silenziamento."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control telecomando",
-        "description": "Funziona come un telecomando, con i pulsanti A, B, C1 e C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Mostra e modifica i filtri dello slot PEQ attivo, e mostra il livello di ingresso."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control impostazioni",
-        "description": "Le impostazioni del dispositivo in quattro schede."
-    },
+    "settings": "Impostazioni",
     "advanced": "Avanzate",
     "offline": "Non connesso",
     "unavailable": "Non disponibile",
@@ -63,7 +70,6 @@
     "filter": "Filtro PCM",
     "display": "Display",
     "theme": "Tema: {name}",
-    "brightness": "Luminosità del display",
     "peqName": "{name} ({slot})",
     "peqNames": "Nomi degli slot PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Un pulsante non può essere usato finché la sua funzione è sconosciuta."
     },
     "choices": "Scelte sul dispositivo",
-    "choicesHint": "Solo le scelte contrassegnate sono offerte su questa scheda, dalla manopola e dal telecomando.",
+    "offeredHint": "Solo le scelte contrassegnate sono offerte sulle altre schede, dalla manopola e dal telecomando.",
     "choiceInUse": "Questa scelta è in uso, quindi non può essere disattivata",
     "choiceGroups": {
         "enabledInputs": "Ingressi",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Dispositivo",
         "name": "Nome",
-        "level": "Mostra il livello di ingresso"
+        "input_level": "Mostra il livello di ingresso"
     },
     "hint": {
         "noDevice": "Seleziona un dispositivo TOPPING nelle impostazioni di questa scheda.",

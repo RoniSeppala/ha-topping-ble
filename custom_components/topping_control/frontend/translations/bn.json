@@ -11,38 +11,45 @@
     "muteUnknown": "মিউট: অজানা",
     "input": "ইনপুট",
     "output": "আউটপুট",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "একটি TOPPING DX5 II নিয়ন্ত্রণ করে।"
+    "cards": {
+        "small": {
+            "name": "TOPPING Control ছোট",
+            "description": "অল্প জায়গায় পাওয়ার, ভলিউম, ইনপুট ও আউটপুট।"
+        },
+        "dial": {
+            "name": "TOPPING Control ডায়াল",
+            "description": "ইনপুট ও আউটপুটসহ একটি বড় ভলিউম ডায়াল।"
+        },
+        "medium": {
+            "name": "TOPPING Control মাঝারি",
+            "description": "ভলিউম, ইনপুট ও আউটপুট, এবং কার্ভসহ PEQ, উচ্চ গেইন ও ক্রসফিড।"
+        },
+        "large": {
+            "name": "TOPPING Control বড়",
+            "description": "শোনার জন্য সবকিছু: ভলিউম ডায়াল, ইনপুট, আউটপুট, সাউন্ড এবং A, B, C1 ও C2 বোতাম।"
+        },
+        "wide": {
+            "name": "TOPPING Control চওড়া",
+            "description": "চওড়া বিভাগ বা পুরো পৃষ্ঠার জন্য নিয়ন্ত্রণ প্যানেল, PEQ কার্ভ ও ইনপুট লেভেলসহ।"
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "অতিরিক্ত কার্ড: সক্রিয় PEQ স্লটের ফিল্টার দেখায় ও বদলায়।"
+        },
+        "level": {
+            "name": "TOPPING Control ইনপুট লেভেল",
+            "description": "অতিরিক্ত কার্ড: ইনপুট সিগন্যালের লেভেল ও স্পেকট্রাম, বড় আকারে।"
+        },
+        "settings": {
+            "name": "TOPPING Control সেটিংস",
+            "description": "অতিরিক্ত কার্ড: চারটি ট্যাবে ডিভাইসের সেটিংস।"
+        },
+        "buttons": {
+            "name": "TOPPING Control বোতাম",
+            "description": "অতিরিক্ত কার্ড: রিমোট কন্ট্রোলের A, B, C1 ও C2 বোতাম।"
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control কমপ্যাক্ট",
-        "description": "অল্প জায়গায় পাওয়ার, ভলিউম, ইনপুট ও আউটপুট।"
-    },
-    "mediumCard": {
-        "name": "TOPPING Control মাঝারি",
-        "description": "সঙ্গে আছে PEQ ও তার কার্ভ, উচ্চ গেইন এবং ক্রসফিড।"
-    },
-    "expandedCard": {
-        "name": "TOPPING Control বিস্তৃত",
-        "description": "ভলিউম ডায়াল, সাউন্ড ও ডিসপ্লে সেটিংসসহ সম্পূর্ণ নিয়ন্ত্রণ প্যানেল।"
-    },
-    "dialCard": {
-        "name": "TOPPING Control ডায়াল",
-        "description": "পাওয়ার ও মিউটসহ একটি বড় ভলিউম ডায়াল।"
-    },
-    "remoteCard": {
-        "name": "TOPPING Control রিমোট",
-        "description": "A, B, C1 ও C2 বোতামসহ রিমোট কন্ট্রোলের মতো কাজ করে।"
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "সক্রিয় PEQ স্লটের ফিল্টার দেখায় ও বদলায়, এবং ইনপুট লেভেল দেখায়।"
-    },
-    "settingsCard": {
-        "name": "TOPPING Control সেটিংস",
-        "description": "চারটি ট্যাবে ডিভাইসের সেটিংস।"
-    },
+    "settings": "সেটিংস",
     "advanced": "উন্নত",
     "offline": "সংযুক্ত নয়",
     "unavailable": "অনুপলব্ধ",
@@ -63,7 +70,6 @@
     "filter": "PCM ফিল্টার",
     "display": "ডিসপ্লে",
     "theme": "থিম: {name}",
-    "brightness": "ডিসপ্লের উজ্জ্বলতা",
     "peqName": "{name} ({slot})",
     "peqNames": "PEQ স্লটের নাম",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "কোনো বোতামের ফাংশন অজানা থাকা অবস্থায় সেটি ব্যবহার করা যায় না।"
     },
     "choices": "ডিভাইসে থাকা বিকল্প",
-    "choicesHint": "এই কার্ডে এবং নব ও রিমোট কন্ট্রোলে শুধু চিহ্নিত বিকল্পগুলো পাওয়া যায়।",
+    "offeredHint": "অন্য কার্ডগুলোতে এবং নব ও রিমোট কন্ট্রোলে শুধু চিহ্নিত বিকল্পগুলো পাওয়া যায়।",
     "choiceInUse": "এই বিকল্পটি ব্যবহৃত হচ্ছে, তাই এটি বন্ধ করা যায় না",
     "choiceGroups": {
         "enabledInputs": "ইনপুট",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "ডিভাইস",
         "name": "নাম",
-        "level": "ইনপুট লেভেল দেখান"
+        "input_level": "ইনপুট লেভেল দেখান"
     },
     "hint": {
         "noDevice": "এই কার্ডের সেটিংসে একটি TOPPING ডিভাইস বেছে নিন।",

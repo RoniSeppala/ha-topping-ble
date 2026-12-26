@@ -11,38 +11,45 @@
     "muteUnknown": "Вимкнення звуку: невідомо",
     "input": "Вхід",
     "output": "Вихід",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Керує TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control, мала",
+            "description": "Живлення, гучність, вхід і вихід у компактному вигляді."
+        },
+        "dial": {
+            "name": "TOPPING Control, регулятор",
+            "description": "Великий круговий регулятор гучності з вибором входу та виходу."
+        },
+        "medium": {
+            "name": "TOPPING Control, середня",
+            "description": "Гучність, вхід і вихід, а також PEQ з його кривою, високе підсилення та crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control, велика",
+            "description": "Усе для прослуховування: круговий регулятор гучності, входи, виходи, звук і кнопки A, B, C1 і C2."
+        },
+        "wide": {
+            "name": "TOPPING Control, широка",
+            "description": "Панель керування для широкого розділу або цілої сторінки, з кривою PEQ і рівнем входу."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Доповняльна картка: показує та змінює фільтри активного слота PEQ."
+        },
+        "level": {
+            "name": "TOPPING Control, рівень входу",
+            "description": "Доповняльна картка: рівень і спектр вхідного сигналу великим планом."
+        },
+        "settings": {
+            "name": "TOPPING Control, налаштування",
+            "description": "Доповняльна картка: налаштування пристрою на чотирьох вкладках."
+        },
+        "buttons": {
+            "name": "TOPPING Control, кнопки",
+            "description": "Доповняльна картка: кнопки A, B, C1 і C2 пульта дистанційного керування."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control, компактна",
-        "description": "Живлення, гучність, вхід і вихід у компактному вигляді."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control, середня",
-        "description": "Додає PEQ з його кривою, високе підсилення та crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control, розширена",
-        "description": "Повна панель керування з круговим регулятором гучності, налаштуваннями звуку та дисплея."
-    },
-    "dialCard": {
-        "name": "TOPPING Control, регулятор",
-        "description": "Великий круговий регулятор гучності з живленням і вимкненням звуку."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control, пульт",
-        "description": "Працює як пульт дистанційного керування, з кнопками A, B, C1 і C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Показує та змінює фільтри активного слота PEQ і показує рівень входу."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control, налаштування",
-        "description": "Налаштування пристрою на чотирьох вкладках."
-    },
+    "settings": "Налаштування",
     "advanced": "Додатково",
     "offline": "Не під’єднано",
     "unavailable": "Недоступно",
@@ -63,7 +70,6 @@
     "filter": "Фільтр PCM",
     "display": "Дисплей",
     "theme": "Тема: {name}",
-    "brightness": "Яскравість дисплея",
     "peqName": "{name} ({slot})",
     "peqNames": "Назви слотів PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Кнопку не можна використовувати, доки її функція невідома."
     },
     "choices": "Варіанти на пристрої",
-    "choicesHint": "Лише позначені варіанти доступні на цій картці, а також з ручки та пульта дистанційного керування.",
+    "offeredHint": "Лише позначені варіанти доступні на інших картках, а також з ручки та пульта дистанційного керування.",
     "choiceInUse": "Цей варіант використовується, тому його не можна вимкнути",
     "choiceGroups": {
         "enabledInputs": "Входи",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Пристрій",
         "name": "Назва",
-        "level": "Показувати рівень входу"
+        "input_level": "Показувати рівень входу"
     },
     "hint": {
         "noDevice": "Виберіть пристрій TOPPING у налаштуваннях цієї картки.",

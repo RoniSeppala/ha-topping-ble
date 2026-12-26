@@ -11,38 +11,45 @@
     "muteUnknown": "Lydlaus: ukjent",
     "input": "Inngang",
     "output": "Utgang",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Styrer ein TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control liten",
+            "description": "Av/på, volum, inngang og utgang på liten plass."
+        },
+        "dial": {
+            "name": "TOPPING Control hjul",
+            "description": "Eit stort volumhjul, med inngang og utgang."
+        },
+        "medium": {
+            "name": "TOPPING Control middels",
+            "description": "Volum, inngang og utgang, og PEQ med kurve, høg forsterking og crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control stor",
+            "description": "Alt for lytting: eit volumhjul, inngangar, utgangar, lyd og knappane A, B, C1 og C2."
+        },
+        "wide": {
+            "name": "TOPPING Control brei",
+            "description": "Eit kontrollpanel for ein brei seksjon eller ei heil side, med PEQ-kurva og inngangsnivået."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Ekstrakort: viser og endrar filtera i den aktive PEQ-plassen."
+        },
+        "level": {
+            "name": "TOPPING Control inngangsnivå",
+            "description": "Ekstrakort: nivået og spekteret til inngangssignalet, i stort format."
+        },
+        "settings": {
+            "name": "TOPPING Control innstillingar",
+            "description": "Ekstrakort: innstillingane for eininga i fire faner."
+        },
+        "buttons": {
+            "name": "TOPPING Control knappar",
+            "description": "Ekstrakort: knappane A, B, C1 og C2 på fjernkontrollen."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompakt",
-        "description": "Av/på, volum, inngang og utgang på liten plass."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control middels",
-        "description": "Legg til PEQ med kurve, høg forsterking og crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control utvida",
-        "description": "Eit komplett kontrollpanel med volumhjul og innstillingar for lyd og skjerm."
-    },
-    "dialCard": {
-        "name": "TOPPING Control hjul",
-        "description": "Eit stort volumhjul med av/på og lydlaus."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control fjernkontroll",
-        "description": "Fungerer som ein fjernkontroll, med knappane A, B, C1 og C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Viser og endrar filtera i den aktive PEQ-plassen, og viser inngangsnivået."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control innstillingar",
-        "description": "Innstillingane for eininga i fire faner."
-    },
+    "settings": "Innstillingar",
     "advanced": "Avansert",
     "offline": "Ikkje tilkopla",
     "unavailable": "Utilgjengeleg",
@@ -63,7 +70,6 @@
     "filter": "PCM-filter",
     "display": "Skjerm",
     "theme": "Tema: {name}",
-    "brightness": "Lysstyrke på skjermen",
     "peqName": "{name} ({slot})",
     "peqNames": "Namn på PEQ-plassane",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Ein knapp kan ikkje brukast så lenge funksjonen er ukjend."
     },
     "choices": "Val på eininga",
-    "choicesHint": "Berre dei markerte vala er tilgjengelege på dette kortet og med dreieknappen og fjernkontrollen.",
+    "offeredHint": "Berre dei markerte vala er tilgjengelege på dei andre korta og med dreieknappen og fjernkontrollen.",
     "choiceInUse": "Dette valet er i bruk, så det kan ikkje slåast av",
     "choiceGroups": {
         "enabledInputs": "Inngangar",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Eining",
         "name": "Namn",
-        "level": "Vis inngangsnivået"
+        "input_level": "Vis inngangsnivået"
     },
     "hint": {
         "noDevice": "Vel ei TOPPING-eining i innstillingane for dette kortet.",

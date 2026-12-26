@@ -1,9 +1,10 @@
-/** The PEQ card and the editor on the expanded card, against an invented integration. */
+/** The PEQ card and the editor in the window of other cards, against an invented integration. */
 
 import { type Locator, type Page, expect, test } from "@playwright/test";
 
 import {
     CHANNEL,
+    QUIETER,
     SOUND,
     fakeEditor,
     openCard,
@@ -15,7 +16,9 @@ import {
 } from "./helpers";
 
 const PEQ = "topping-control-peq-card";
-const EXPANDED = "topping-control-expanded-card";
+const LARGE = "topping-control-large-card";
+const WIDE = "topping-control-wide-card";
+const WITH_LEVEL = { input_level: true };
 const [BOOST, ATTRIBUTES] = SOUND["sensor.peq_boost"] as [string, Record<string, unknown>];
 
 async function picture(page: Page, card: Locator, name: string): Promise<void> {
@@ -51,16 +54,17 @@ test("adds the PEQ card with the visual editor", async ({ page }) => {
     await picker.getByRole("button", { name: "TOPPING Control PEQ" }).click();
     const dialog = page.locator("hui-dialog-edit-card");
     const preview = dialog.locator(PEQ);
-    await expect(preview.locator(".input-level")).toBeVisible();
-    // The level is shown by default, and the form says so.
+    await expect(preview.locator(".curve.large")).toBeVisible();
+    // The level is not shown by default, and the form says so.
     const level = dialog.locator("ha-selector-boolean").getByRole("switch");
-    await expect(level).toBeChecked();
-    await dialog.locator("ha-selector-boolean ha-switch").click();
+    await expect(level).not.toBeChecked();
     await expect(preview.locator(".input-level")).toHaveCount(0);
+    await dialog.locator("ha-selector-boolean ha-switch").click();
+    await expect(preview.locator(".input-level")).toBeVisible();
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog.locator(PEQ)).toHaveCount(0);
     await expect(page.locator(`hui-section ${PEQ} .curve.large`)).toBeVisible();
-    await expect(page.locator(`hui-section ${PEQ} .input-level`)).toHaveCount(0);
+    await expect(page.locator(`hui-section ${PEQ} .input-level`)).toBeVisible();
     expect(fake.calls).toEqual([]);
     expect(seen.errors).toEqual([]);
 });
@@ -74,7 +78,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         await fakeEditor(page);
         await page.emulateMedia({ colorScheme });
         await page.setViewportSize({ width: 1280, height: 2000 });
-        const card = await openCard(page, PEQ);
+        const card = await openCard(page, PEQ, WITH_LEVEL);
         await card.locator(".mark").nth(1).click();
         await expect(card.locator(".meters")).toContainText("−18");
         await picture(page, card, `peq-${colorScheme}`);
@@ -84,7 +88,7 @@ for (const colorScheme of ["light", "dark"] as const) {
             expect(await widerThan(card.locator(".content"))).toBeLessThanOrEqual(0);
         }
         await setStates(page, {
-            "sensor.peq_boost": [BOOST, { ...ATTRIBUTES, right: { ...CHANNEL, gain_db: -7 } }],
+            "sensor.peq_boost": [BOOST, { ...ATTRIBUTES, right: QUIETER }],
         });
         await expect(card.locator(".curve .second")).toHaveCount(1);
         await picture(page, card, `peq-channels-${colorScheme}`);
@@ -93,26 +97,23 @@ for (const colorScheme of ["light", "dark"] as const) {
         await picture(page, card, `peq-standby-${colorScheme}`);
 
         await page.setViewportSize({ width: 420, height: 2600 });
-        const expanded = await openCard(page, EXPANDED);
-        if (colorScheme === "light") {
-            await expanded.locator("summary").click();
-        }
-        await picture(page, expanded, `expanded-narrow-${colorScheme}`);
-        await expanded.locator(".open-editor").click();
+        const large = await openCard(page, LARGE);
+        await picture(page, large, `large-narrow-${colorScheme}`);
+        await large.locator(".open-editor").click();
         for (const width of [1280, 320]) {
             await page.setViewportSize({ width, height: 900 });
             await page.screenshot({ path: `screenshots/dialog-${width}-${colorScheme}.png` });
-            expect(await widerThan(expanded.locator("dialog"))).toBeLessThanOrEqual(0);
+            expect(await widerThan(large.locator("dialog"))).toBeLessThanOrEqual(0);
         }
     });
 }
 
-for (const type of [PEQ, EXPANDED]) {
+for (const type of [PEQ, LARGE, WIDE]) {
     test(`edits filters with the pointer: ${type}`, async ({ page }) => {
         const fake = await fakeEditor(page);
         const seen = watch(page);
         const card = await openCard(page, type);
-        if (type === EXPANDED) {
+        if (type !== PEQ) {
             await card.locator(".open-editor").click();
         }
         await card.locator(".mark").nth(2).click();
@@ -149,7 +150,7 @@ for (const type of [PEQ, EXPANDED]) {
     test(`lets go of a slider when the filter changes elsewhere: ${type}`, async ({ page }) => {
         const fake = await fakeEditor(page);
         const card = await openCard(page, type);
-        if (type === EXPANDED) {
+        if (type !== PEQ) {
             await card.locator(".open-editor").click();
         }
         const slider = card.locator(".gain .track");
@@ -159,7 +160,7 @@ for (const type of [PEQ, EXPANDED]) {
         await page.mouse.move(from.x, from.y);
         await page.mouse.down();
         await page.mouse.move(to.x, to.y, { steps: 4 });
-        const filters = CHANNEL.filters.map((filter, i) => (i ? filter : { ...filter, gain_db: 2 }));
+        const filters = CHANNEL.filters.map((filter, i) => (i ? filter : { ...filter, gain: 2 }));
         const changed = { ...CHANNEL, filters };
         await setStates(page, {
             "sensor.peq_boost": ["1", { ...ATTRIBUTES, left: changed, right: changed }],
@@ -175,7 +176,7 @@ for (const type of [PEQ, EXPANDED]) {
 
 test("edits filters with the keyboard in the dialog", async ({ page }) => {
     const fake = await fakeEditor(page);
-    const card = await openCard(page, EXPANDED);
+    const card = await openCard(page, LARGE);
     const opener = card.locator(".open-editor");
     await opener.focus();
     await page.keyboard.press("Enter");
@@ -230,7 +231,7 @@ test("shows a refusal, and does not send too much boost", async ({ page }) => {
 
 test("follows the input level only while the card is visible", async ({ page }) => {
     const fake = await fakeEditor(page);
-    await openCard(page, PEQ);
+    await openCard(page, PEQ, WITH_LEVEL);
     await expect.poll(() => fake.open.size).toBe(1);
     await page.setViewportSize({ width: 800, height: 600 });
     await page.locator(PEQ).evaluate((card) => card.style.setProperty("display", "none"));
@@ -249,7 +250,7 @@ test("works with an older integration", async ({ page }) => {
     const fake = await fakeEditor(page);
     fake.isOld = true;
     const seen = watch(page);
-    const card = await openCard(page, PEQ);
+    const card = await openCard(page, PEQ, WITH_LEVEL);
     const { limits: _limits, channels: _channels, ...old } = ATTRIBUTES;
     await setStates(page, { "sensor.peq_boost": [BOOST, old] });
     await expect(card.locator(".editor-status")).toContainText("update TOPPING Control");
@@ -277,11 +278,10 @@ test("mirrors the page from right to left, but not the axes", async ({ page }) =
     expect(((mark?.x ?? 0) + 14 - (plot?.x ?? 0)) / (plot?.width ?? 1)).toBeLessThan(0.5);
 });
 
-for (const type of ["topping-control-medium-card", PEQ]) {
+for (const type of ["topping-control-medium-card", WIDE, PEQ]) {
     test(`draws a line for each channel: ${type}`, async ({ page }) => {
         const card = await openCard(page, type);
-        const right = { ...CHANNEL, gain_db: -7 };
-        await setStates(page, { "sensor.peq_boost": [BOOST, { ...ATTRIBUTES, right }] });
+        await setStates(page, { "sensor.peq_boost": [BOOST, { ...ATTRIBUTES, right: QUIETER }] });
         await expect(card.locator(".curve path.line")).toHaveCount(2);
         const drawn = await card.locator(".curve path.line").evaluateAll((lines) =>
             lines.map((line) => {
@@ -293,11 +293,11 @@ for (const type of ["topping-control-medium-card", PEQ]) {
     });
 }
 
-for (const type of [PEQ, EXPANDED]) {
+for (const type of [PEQ, LARGE]) {
     test(`sends no number when the page is left: ${type}`, async ({ page }) => {
         const fake = await fakeEditor(page);
         const card = await openCard(page, type);
-        if (type === EXPANDED) {
+        if (type !== PEQ) {
             await card.locator(".open-editor").click();
         }
         await card.locator(".gain .exact").click();

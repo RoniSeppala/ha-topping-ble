@@ -11,38 +11,45 @@
     "muteUnknown": "Lydløs: ukendt",
     "input": "Indgang",
     "output": "Udgang",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Styrer en TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control lille",
+            "description": "Tænd/sluk, lydstyrke, indgang og udgang på lidt plads."
+        },
+        "dial": {
+            "name": "TOPPING Control hjul",
+            "description": "Et stort lydstyrkehjul med indgang og udgang."
+        },
+        "medium": {
+            "name": "TOPPING Control mellem",
+            "description": "Lydstyrke, indgang og udgang samt PEQ med kurve, høj forstærkning og crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control stor",
+            "description": "Alt til lytning: et lydstyrkehjul, indgange, udgange, lyd og knapperne A, B, C1 og C2."
+        },
+        "wide": {
+            "name": "TOPPING Control bred",
+            "description": "Et betjeningspanel til et bredt afsnit eller en hel side, med PEQ-kurven og indgangsniveauet."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Ekstrakort: viser og ændrer filtrene i den aktive PEQ-plads."
+        },
+        "level": {
+            "name": "TOPPING Control indgangsniveau",
+            "description": "Ekstrakort: indgangssignalets niveau og spektrum i stort format."
+        },
+        "settings": {
+            "name": "TOPPING Control indstillinger",
+            "description": "Ekstrakort: enhedens indstillinger i fire faner."
+        },
+        "buttons": {
+            "name": "TOPPING Control knapper",
+            "description": "Ekstrakort: knapperne A, B, C1 og C2 på fjernbetjeningen."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompakt",
-        "description": "Tænd/sluk, lydstyrke, indgang og udgang på lidt plads."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control mellem",
-        "description": "Tilføjer PEQ med kurve, høj forstærkning og crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control udvidet",
-        "description": "Et komplet betjeningspanel med lydstyrkehjul samt lyd- og skærmindstillinger."
-    },
-    "dialCard": {
-        "name": "TOPPING Control hjul",
-        "description": "Et stort lydstyrkehjul med tænd/sluk og lydløs."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control fjernbetjening",
-        "description": "Fungerer som en fjernbetjening med knapperne A, B, C1 og C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Viser og ændrer filtrene i den aktive PEQ-plads og viser indgangsniveauet."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control indstillinger",
-        "description": "Enhedens indstillinger i fire faner."
-    },
+    "settings": "Indstillinger",
     "advanced": "Avanceret",
     "offline": "Ikke forbundet",
     "unavailable": "Utilgængelig",
@@ -63,7 +70,6 @@
     "filter": "PCM-filter",
     "display": "Skærm",
     "theme": "Tema: {name}",
-    "brightness": "Skærmens lysstyrke",
     "peqName": "{name} ({slot})",
     "peqNames": "Navne på PEQ-pladserne",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "En knap kan ikke bruges, så længe dens funktion er ukendt."
     },
     "choices": "Valgmuligheder på enheden",
-    "choicesHint": "Kun de markerede valgmuligheder tilbydes på dette kort og med drejeknappen og fjernbetjeningen.",
+    "offeredHint": "Kun de markerede valgmuligheder tilbydes på de andre kort og med drejeknappen og fjernbetjeningen.",
     "choiceInUse": "Denne valgmulighed er i brug, så den kan ikke slås fra",
     "choiceGroups": {
         "enabledInputs": "Indgange",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Enhed",
         "name": "Navn",
-        "level": "Vis indgangsniveauet"
+        "input_level": "Vis indgangsniveauet"
     },
     "hint": {
         "noDevice": "Vælg en TOPPING-enhed i indstillingerne for dette kort.",

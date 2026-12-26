@@ -7,7 +7,8 @@ import { text } from "./text";
 import { ThemedCard } from "./themed-card";
 import { type VolumeRange, clampLevel, stepTarget } from "./volume";
 
-const CENTRE = 120;
+const SIZE = 240;
+const CENTRE = SIZE / 2;
 const RADIUS = 92;
 /** The dial starts at the lower left and is open at the bottom, in degrees. */
 const START = 135;
@@ -59,11 +60,17 @@ export abstract class DialCard extends ThemedCard {
                       stroke-dasharray="${share * 100} 200"></path>`
                 : nothing}
             ${range
-                ? svg`<circle class="handle" cx=${handleX} cy=${handleY} r="11"></circle>
-                      <circle class="grip" cx=${handleX} cy=${handleY} r="24"
-                          @pointerdown=${this._startTurn}></circle>`
+                ? svg`<circle class="handle" cx=${handleX} cy=${handleY} r="11"></circle>`
                 : nothing}`;
-        const picture = html`<svg viewBox="0 0 240 240" aria-hidden="true">${dial}</svg>`;
+        // The grip is no part of the drawing, because Chromium ignores touch-action on shapes in it.
+        const picture = html`<svg viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true">${dial}</svg>
+            ${range
+                ? html`<div
+                      class="grip"
+                      style="--x: ${handleX / SIZE}; --y: ${handleY / SIZE}"
+                      @pointerdown=${this._startTurn}
+                  ></div>`
+                : nothing}`;
         return html`<div class="dial ${range ? "" : "fixed"}" role="group" aria-label=${text.volume}>
             ${range && shown !== undefined
                 ? html`<div

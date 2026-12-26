@@ -11,38 +11,45 @@
     "muteUnknown": "Stummschaltig: Unbekannt",
     "input": "Yygang",
     "output": "Usgang",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Stüüret e TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control chli",
+            "description": "Yy/Us, Lutsterchi, Yygang und Usgang uf weni Platz."
+        },
+        "dial": {
+            "name": "TOPPING Control Drähregler",
+            "description": "E grosse Drähregler für d Lutsterchi, mit Yygang und Usgang."
+        },
+        "medium": {
+            "name": "TOPPING Control mittu",
+            "description": "Lutsterchi, Yygang und Usgang, u der PEQ mit sire Kurve, höchi Verstärkig und Crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control gross",
+            "description": "Aues zum Lose: e Drähregler für d Lutsterchi, Yygäng, Usgäng, Klang u d Chnöpf A, B, C1 und C2."
+        },
+        "wide": {
+            "name": "TOPPING Control breit",
+            "description": "Es Bedienfäud für e breite Abschnitt oder e ganzi Syte, mit der PEQ-Kurve und em Yygangspegel."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Zuesatzcharte: zeigt u änderet d Fiuter vom aktive PEQ-Slot."
+        },
+        "level": {
+            "name": "TOPPING Control Yygangspegel",
+            "description": "Zuesatzcharte: der Pegel und ds Spektrum vom Yygangssignal, i gross."
+        },
+        "settings": {
+            "name": "TOPPING Control Yystellige",
+            "description": "Zuesatzcharte: d Yystellige vom Grät i vier Tabs."
+        },
+        "buttons": {
+            "name": "TOPPING Control Chnöpf",
+            "description": "Zuesatzcharte: d Chnöpf A, B, C1 und C2 vor Fernbedienig."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompakt",
-        "description": "Yy/Us, Lutsterchi, Yygang und Usgang uf weni Platz."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control mittu",
-        "description": "Ergänzt der PEQ mit sire Kurve, höchi Verstärkig und Crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control erwyteret",
-        "description": "Es vouständigs Bedienfäud mit Drähregler für d Lutsterchi und mit Klang- und Displayyystellige."
-    },
-    "dialCard": {
-        "name": "TOPPING Control Drähregler",
-        "description": "E grosse Drähregler für d Lutsterchi mit Yy/Us und Stummschaltig."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control Fernbedienig",
-        "description": "Funktioniert wie ne Fernbedienig, mit de Chnöpf A, B, C1 und C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Zeigt u änderet d Fiuter vom aktive PEQ-Slot u zeigt der Yygangspegel."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control Yystellige",
-        "description": "D Yystellige vom Grät i vier Tabs."
-    },
+    "settings": "Yystellige",
     "advanced": "Erwyteret",
     "offline": "Nid verbunde",
     "unavailable": "Nid verfüegbar",
@@ -63,7 +70,6 @@
     "filter": "PCM-Fiuter",
     "display": "Display",
     "theme": "Thema: {name}",
-    "brightness": "Displayhäuigkeit",
     "peqName": "{name} ({slot})",
     "peqNames": "Näme vo de PEQ-Slots",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "E Chnopf cha nid bruucht wärde, solang sini Funktion unbekannt isch."
     },
     "choices": "Uswaumüglechkeite am Grät",
-    "choicesHint": "Nume di markierte Uswaumüglechkeite wärde uf dere Charte, vom Drähchnopf und vo der Fernbedienig aabote.",
+    "offeredHint": "Nume di markierte Uswaumüglechkeite wärde uf den andere Charte, vom Drähchnopf und vo der Fernbedienig aabote.",
     "choiceInUse": "Die Uswaumüglechkeit wird grad bruucht, drum cha me se nid usschaute",
     "choiceGroups": {
         "enabledInputs": "Yygäng",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Grät",
         "name": "Name",
-        "level": "Yygangspegel aazeige"
+        "input_level": "Yygangspegel aazeige"
     },
     "hint": {
         "noDevice": "Wäu i de Yystellige vo dere Charte es TOPPING-Grät us.",

@@ -11,38 +11,45 @@
     "muteUnknown": "Stummschaltung: Unbekannt",
     "input": "Eingang",
     "output": "Ausgang",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Steuert einen TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control klein",
+            "description": "Ein/Aus, Lautstärke, Eingang und Ausgang auf wenig Platz."
+        },
+        "dial": {
+            "name": "TOPPING Control Drehregler",
+            "description": "Ein großer Drehregler für die Lautstärke, mit Eingang und Ausgang."
+        },
+        "medium": {
+            "name": "TOPPING Control mittel",
+            "description": "Lautstärke, Eingang und Ausgang sowie der PEQ mit seiner Kurve, hohe Verstärkung und Crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control groß",
+            "description": "Alles zum Hören: ein Drehregler für die Lautstärke, Eingänge, Ausgänge, Klang und die Tasten A, B, C1 und C2."
+        },
+        "wide": {
+            "name": "TOPPING Control breit",
+            "description": "Ein Bedienfeld für einen breiten Abschnitt oder eine ganze Seite, mit der PEQ-Kurve und dem Eingangspegel."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Zusatzkarte: Zeigt und ändert die Filter des aktiven PEQ-Slots."
+        },
+        "level": {
+            "name": "TOPPING Control Eingangspegel",
+            "description": "Zusatzkarte: Pegel und Spektrum des Eingangssignals in groß."
+        },
+        "settings": {
+            "name": "TOPPING Control Einstellungen",
+            "description": "Zusatzkarte: Die Einstellungen des Geräts in vier Tabs."
+        },
+        "buttons": {
+            "name": "TOPPING Control Tasten",
+            "description": "Zusatzkarte: Die Tasten A, B, C1 und C2 der Fernbedienung."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompakt",
-        "description": "Ein/Aus, Lautstärke, Eingang und Ausgang auf wenig Platz."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control mittel",
-        "description": "Ergänzt den PEQ mit seiner Kurve, hohe Verstärkung und Crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control erweitert",
-        "description": "Ein vollständiges Bedienfeld mit Drehregler für die Lautstärke sowie Klang- und Displayeinstellungen."
-    },
-    "dialCard": {
-        "name": "TOPPING Control Drehregler",
-        "description": "Ein großer Drehregler für die Lautstärke mit Ein/Aus und Stummschaltung."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control Fernbedienung",
-        "description": "Funktioniert wie eine Fernbedienung, mit den Tasten A, B, C1 und C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Zeigt und ändert die Filter des aktiven PEQ-Slots und zeigt den Eingangspegel."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control Einstellungen",
-        "description": "Die Einstellungen des Geräts in vier Tabs."
-    },
+    "settings": "Einstellungen",
     "advanced": "Erweitert",
     "offline": "Nicht verbunden",
     "unavailable": "Nicht verfügbar",
@@ -63,7 +70,6 @@
     "filter": "PCM-Filter",
     "display": "Display",
     "theme": "Design: {name}",
-    "brightness": "Displayhelligkeit",
     "peqName": "{name} ({slot})",
     "peqNames": "Namen der PEQ-Slots",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Eine Taste kann nicht verwendet werden, solange ihre Funktion unbekannt ist."
     },
     "choices": "Auswahlmöglichkeiten am Gerät",
-    "choicesHint": "Nur die markierten Auswahlmöglichkeiten werden auf dieser Karte sowie vom Drehknopf und von der Fernbedienung angeboten.",
+    "offeredHint": "Nur die markierten Auswahlmöglichkeiten werden auf den anderen Karten sowie vom Drehknopf und von der Fernbedienung angeboten.",
     "choiceInUse": "Diese Auswahlmöglichkeit wird verwendet und kann daher nicht ausgeschaltet werden",
     "choiceGroups": {
         "enabledInputs": "Eingänge",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Gerät",
         "name": "Name",
-        "level": "Eingangspegel anzeigen"
+        "input_level": "Eingangspegel anzeigen"
     },
     "hint": {
         "noDevice": "Wähle in den Einstellungen dieser Karte ein TOPPING-Gerät aus.",

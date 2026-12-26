@@ -1,4 +1,4 @@
-/** The editor for the filters of the active PEQ slot, for the PEQ card and the expanded card. */
+/** The editor for the filters of the active PEQ slot, for the PEQ, large and wide cards. */
 
 import { type TemplateResult, html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
@@ -232,7 +232,7 @@ export class PeqEditor {
             ? entity("controlState")?.state === "available"
             : entity("power")?.state === "on";
         if (!ready) {
-            return describeNotice(entity) ?? text.notice.unavailable;
+            return describeNotice(entity, this._host.hass()) ?? text.notice.unavailable;
         }
         if (isValue(entity("outputMode")?.state, "dac")) {
             return text.peqEditor.dacMode;

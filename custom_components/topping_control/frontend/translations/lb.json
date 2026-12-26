@@ -11,38 +11,45 @@
     "muteUnknown": "Stommschaltung: Onbekannt",
     "input": "Entrée",
     "output": "Sortie",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Steiert en TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control kleng",
+            "description": "Un/Aus, Lautstäerkt, Entrée a Sortie op wéineg Plaz."
+        },
+        "dial": {
+            "name": "TOPPING Control Dréiregler",
+            "description": "E groussen Dréiregler fir d’Lautstäerkt, mat Entrée a Sortie."
+        },
+        "medium": {
+            "name": "TOPPING Control mëttel",
+            "description": "Lautstäerkt, Entrée a Sortie, an de PEQ mat senger Courbe, héich Verstäerkung a Crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control grouss",
+            "description": "Alles fir ze lauschteren: en Dréiregler fir d’Lautstäerkt, Entréeën, Sortien, Klang an d’Knäppercher A, B, C1 an C2."
+        },
+        "wide": {
+            "name": "TOPPING Control breet",
+            "description": "E Bedéngfeld fir eng breet Sektioun oder eng ganz Säit, mat der PEQ-Courbe an dem Entréesniveau."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Zousazkaart: weist an ännert d’Filtere vum aktive PEQ-Slot."
+        },
+        "level": {
+            "name": "TOPPING Control Entréesniveau",
+            "description": "Zousazkaart: den Niveau an de Spektrum vum Entréessignal, a grouss."
+        },
+        "settings": {
+            "name": "TOPPING Control Astellungen",
+            "description": "Zousazkaart: d’Astellunge vum Apparat a véier Tabs."
+        },
+        "buttons": {
+            "name": "TOPPING Control Knäppercher",
+            "description": "Zousazkaart: d’Knäppercher A, B, C1 an C2 vun der Télécommande."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompakt",
-        "description": "Un/Aus, Lautstäerkt, Entrée a Sortie op wéineg Plaz."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control mëttel",
-        "description": "Setzt de PEQ mat senger Courbe, héich Verstäerkung a Crossfeed derbäi."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control erweidert",
-        "description": "E komplett Bedéngfeld mat engem Dréiregler fir d’Lautstäerkt a mat Astellunge fir de Klang an den Ecran."
-    },
-    "dialCard": {
-        "name": "TOPPING Control Dréiregler",
-        "description": "E groussen Dréiregler fir d’Lautstäerkt mat Un/Aus a Stommschaltung."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control Télécommande",
-        "description": "Funktionéiert wéi eng Télécommande, mat de Knäppercher A, B, C1 an C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Weist an ännert d’Filtere vum aktive PEQ-Slot a weist den Entréesniveau."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control Astellungen",
-        "description": "D’Astellunge vum Apparat a véier Tabs."
-    },
+    "settings": "Astellungen",
     "advanced": "Erweidert",
     "offline": "Net verbonnen",
     "unavailable": "Net erreechbar",
@@ -63,7 +70,6 @@
     "filter": "PCM-Filter",
     "display": "Ecran",
     "theme": "Thema: {name}",
-    "brightness": "Hellegkeet vum Ecran",
     "peqName": "{name} ({slot})",
     "peqNames": "Nimm vun de PEQ-Slots",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "E Knäppche kann net benotzt ginn, soulaang seng Funktioun onbekannt ass."
     },
     "choices": "Choixen um Apparat",
-    "choicesHint": "Nëmmen déi markéiert Choixe ginn op dëser Kaart, vum Dréiknapp a vun der Télécommande ugebueden.",
+    "offeredHint": "Nëmmen déi markéiert Choixe ginn op deenen anere Kaarten, vum Dréiknapp a vun der Télécommande ugebueden.",
     "choiceInUse": "Dëse Choix gëtt grad benotzt, dofir kann en net ausgeschalt ginn",
     "choiceGroups": {
         "enabledInputs": "Entréeën",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Apparat",
         "name": "Numm",
-        "level": "Entréesniveau weisen"
+        "input_level": "Entréesniveau weisen"
     },
     "hint": {
         "noDevice": "Wiel an den Astellunge vun dëser Kaart en TOPPING-Apparat aus.",

@@ -22,8 +22,8 @@ describe("new values", () => {
             { option: "high" },
             { option: "off" },
         ]);
-        const expanded = await mount(hass, { device_id: DEVICE }, "topping-control-expanded-card");
-        const filter = find<HTMLOptionElement>(expanded, "#filterControl option");
+        const large = await mount(hass, { device_id: DEVICE }, "topping-control-large-card");
+        const filter = find<HTMLOptionElement>(large, "#filterControl option");
         expect([filter.value, filter.textContent?.trim()]).toEqual([
             "f_1",
             "F-1: Minimum Phase (Default)",

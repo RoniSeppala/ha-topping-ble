@@ -1,10 +1,11 @@
-/** Every card except the first one in the real frontend. */
+/** The general cards and the smaller extra cards in the real frontend. */
 
 import { type Locator, type Page, expect, test } from "@playwright/test";
 
 import {
     AWAKE,
     SOUND,
+    fakeEditor,
     openCard,
     pointOf,
     saveDashboard,
@@ -15,13 +16,12 @@ import {
     watch,
 } from "./helpers";
 
-const TYPES = [
-    "topping-control-compact-card",
-    "topping-control-medium-card",
-    "topping-control-expanded-card",
-    "topping-control-dial-card",
-    "topping-control-remote-card",
-] as const;
+const GENERAL = ["small", "dial", "medium", "large", "wide"];
+const WIDE = "topping-control-wide-card";
+const LEVEL = "topping-control-level-card";
+const BUTTONS = "topping-control-buttons-card";
+/** What an extra card shows instead of the volume. */
+const PARTS: Record<string, string> = { level: ".input-level.large .bands", buttons: ".keys" };
 const MUTED: typeof AWAKE = {
     "switch.mute_control": ["on"],
     "binary_sensor.mute": ["on"],
@@ -30,11 +30,18 @@ const MUTED: typeof AWAKE = {
 const NAMES = { peq_names: { EQ2: "HD 650" } };
 
 function hasPeqNames(type: string): boolean {
-    return /medium|expanded/.test(type);
+    return /medium|large|wide/.test(type);
 }
 
 function optionsOf(type: string): object {
     return hasPeqNames(type) ? NAMES : {};
+}
+
+/** How much wider the content is than the card. */
+async function overflowOf(card: Locator): Promise<number> {
+    return card
+        .locator("ha-card > .content")
+        .evaluate((content) => content.scrollWidth - content.clientWidth);
 }
 
 async function picture(page: Page, card: Locator, name: string): Promise<void> {
@@ -43,10 +50,19 @@ async function picture(page: Page, card: Locator, name: string): Promise<void> {
     await card.screenshot({ path: `screenshots/${name}.png`, animations: "disabled" });
 }
 
-for (const type of TYPES) {
-    const short = type.replace(/topping-control-(.*)-card/, "$1");
+for (const short of [...GENERAL, ...Object.keys(PARTS)]) {
+    const type = `topping-control-${short}-card`;
+    const name = `TOPPING Control ${short === "level" ? "input level" : short}`;
+    const part = PARTS[short];
+
+    /** The card shows what it is for. */
+    const expectContent = async (card: Locator) =>
+        part
+            ? expect(card.locator(part)).toBeVisible()
+            : expect(card.locator(".level")).toHaveText("−40.0 dB");
 
     test(`adds the ${short} card with the visual editor`, async ({ page }) => {
+        await fakeEditor(page);
         const seen = watch(page);
         await page.goto("/profile");
         await waitForHass(page);
@@ -56,13 +72,13 @@ for (const type of TYPES) {
         await page.locator("hui-section .add").click();
         await page.locator("hui-dialog-create-card").getByText("By card").click();
         const picker = page.locator("hui-card-picker");
-        await typeInto(picker.locator("ha-input-search input"), `topping control ${short}`);
-        await expect(picker.locator(`${type} .level`)).toHaveText("−40.0 dB");
+        await typeInto(picker.locator("ha-input-search input"), name);
+        await expectContent(picker.locator(type));
         await page.screenshot({ path: `screenshots/${short}-picker.png` });
-        await picker.getByRole("button", { name: `TOPPING Control ${short}` }).click();
+        await picker.getByRole("button", { name, exact: true }).click();
         const dialog = page.locator("hui-dialog-edit-card");
         const preview = dialog.locator(type);
-        await expect(preview.locator(".level")).toHaveText("−40.0 dB");
+        await expectContent(preview);
         await typeInto(dialog.locator("ha-selector-text input").first(), "Desk");
         await expect(preview.locator(".name")).toHaveText("Desk");
         if (hasPeqNames(type)) {
@@ -75,6 +91,14 @@ for (const type of TYPES) {
                 path: `screenshots/${short}-editor.png`,
                 animations: "disabled",
             });
+        }
+        if (type === WIDE) {
+            // The level is shown by default, and the form says so.
+            const level = dialog.locator("ha-selector-boolean");
+            await expect(level.getByRole("switch")).toBeChecked();
+            await expect(preview.locator(".input-level")).toBeVisible();
+            await level.locator("ha-switch").click();
+            await expect(preview.locator(".input-level")).toHaveCount(0);
         }
         await dialog.getByRole("button", { name: "Save" }).click();
         await expect(dialog.locator(type)).toHaveCount(0);
@@ -90,22 +114,24 @@ for (const type of TYPES) {
             test.skip(browserName !== "chromium", "One set of pictures is enough");
             await page.emulateMedia({ colorScheme });
             await page.setViewportSize({ width: 1280, height: 2000 });
+            await fakeEditor(page);
             const seen = watch(page);
             const card = await openCard(page, type, optionsOf(type));
+            if (/level|wide/.test(short)) {
+                await expect(card.locator(".meters")).toContainText("−18");
+            }
             await picture(page, card, `${short}-${colorScheme}`);
-            await setStates(page, MUTED);
-            await expect(card.locator(".level")).toContainText("Muted");
-            await picture(page, card, `${short}-muted-${colorScheme}`);
-            await setStates(page, AWAKE);
+            if (!part) {
+                await setStates(page, MUTED);
+                await expect(card.locator(".level")).toContainText("Muted");
+                await picture(page, card, `${short}-muted-${colorScheme}`);
+                await setStates(page, AWAKE);
+            }
             for (const width of [390, 320]) {
                 await page.setViewportSize({ width, height: 2000 });
-                await expect(card.locator(".level")).toHaveText("−40.0 dB");
+                await expectContent(card);
                 await picture(page, card, `${short}-${width}-${colorScheme}`);
-                const wide = await card.evaluate((element) => {
-                    const content = element.shadowRoot?.querySelector(".content") as HTMLElement;
-                    return content.scrollWidth - content.clientWidth;
-                });
-                expect(wide).toBeLessThanOrEqual(0);
+                expect(await overflowOf(card)).toBeLessThanOrEqual(0);
             }
             expect(seen).toEqual({ errors: [], calls: [] });
         });
@@ -128,12 +154,12 @@ test("takes pictures of other states", async ({ page, browserName }) => {
     await expect(medium.locator(".output button")).toHaveCount(7);
     await picture(page, medium, "medium-all-outputs");
 
-    const types = TYPES.map((type) => ({ type: `custom:${type}` }));
-    await saveDashboard(page, types);
-    const expanded = page.locator("topping-control-expanded-card");
-    await expect(expanded.locator(".output button")).toHaveCount(7);
-    await expanded.locator("summary").click();
-    await picture(page, expanded, "expanded-choices");
+    // The level card says itself why there is no level.
+    const names = [...GENERAL, "buttons"];
+    await saveDashboard(page, names.map((name) => ({ type: `custom:topping-control-${name}-card` })));
+    const large = page.locator("topping-control-large-card");
+    await expect(large.locator(".output button")).toHaveCount(7);
+    await picture(page, large, "large-all-outputs");
 
     await setStates(page, {
         ...Object.fromEntries(
@@ -145,32 +171,53 @@ test("takes pictures of other states", async ({ page, browserName }) => {
         "binary_sensor.power": ["off"],
         "sensor.control_state": ["standby"],
     });
-    for (const type of TYPES) {
-        const card = page.locator(type);
+    for (const name of names) {
+        const card = page.locator(`topping-control-${name}-card`);
         await expect(card.locator(".notice")).toContainText("standby");
-        await picture(page, card, `${type.split("-")[2]}-standby`);
+        await picture(page, card, `${name}-standby`);
     }
 });
 
-test("sends one action for each control of the compact card", async ({ page }) => {
-    const seen = watch(page);
-    const card = await openCard(page, "topping-control-compact-card");
-    await card.getByRole("button", { name: "OPT" }).click();
-    await card.getByRole("button", { name: "LO SE" }).click();
-    await card.locator(".muteControl").click();
-    await expect.poll(() => seen.calls.length).toBe(3);
-    expect(seen.calls.map(({ domain, service, service_data }) => [domain, service, service_data]))
-        .toEqual([
+for (const name of ["medium", "large"]) {
+    test(`sends one action for each control of the ${name} card`, async ({ page }) => {
+        const seen = watch(page);
+        const card = await openCard(page, `topping-control-${name}-card`);
+        await card.getByRole("button", { name: "OPT", exact: true }).click();
+        await card.getByRole("button", { name: "LO SE", exact: true }).click();
+        await card.locator(".muteControl").click();
+        await expect.poll(() => seen.calls.length).toBe(3);
+        expect(
+            seen.calls.map(({ domain, service, service_data }) => [domain, service, service_data]),
+        ).toEqual([
             ["select", "select_option", { option: "OPT" }],
             ["select", "select_option", { option: "LO SE" }],
             ["switch", "turn_on", {}],
         ]);
-    expect(seen.errors).toEqual([]);
-});
+        expect(seen.errors).toEqual([]);
+    });
+}
 
-test("sends one action for each button of the remote card", async ({ page }) => {
+for (const [button, value] of [
+    ["minus", -40.5],
+    ["plus", -39.5],
+] as const) {
+    test(`changes the volume of the dial card by one step: ${button}`, async ({ page }) => {
+        const seen = watch(page);
+        const card = await openCard(page, "topping-control-dial-card");
+        await card.locator(`.${button}`).click();
+        await expect.poll(() => seen.calls.length).toBe(1);
+        expect(seen.calls[0]).toEqual({
+            domain: "number",
+            service: "set_value",
+            service_data: { value },
+        });
+        expect(seen.errors).toEqual([]);
+    });
+}
+
+test("sends one action for each button of the buttons card", async ({ page }) => {
     const seen = watch(page);
-    const card = await openCard(page, "topping-control-remote-card");
+    const card = await openCard(page, BUTTONS);
     // The states are invented, so the integration behind them ignores the presses.
     for (const [index, name] of ["A Input Select", "B Previous Track", "C1 Scene", "C2 Scene"].entries()) {
         const button = card.getByRole("button", { name, exact: true });
@@ -178,17 +225,12 @@ test("sends one action for each button of the remote card", async ({ page }) => 
         await button.click();
         await expect.poll(() => seen.calls.length).toBe(index + 1);
     }
-    await card.locator(".plus").click();
-    await expect.poll(() => seen.calls.length).toBe(5);
     expect(seen.calls.map(({ domain, service, service_data }) => [domain, service, service_data]))
-        .toEqual([
-            ...Array(4).fill(["button", "press", {}]),
-            ["number", "set_value", { value: -39.5 }],
-        ]);
+        .toEqual(Array(4).fill(["button", "press", {}]));
     expect(seen.errors).toEqual([]);
 });
 
-for (const type of ["topping-control-compact-card", "topping-control-medium-card"]) {
+for (const type of ["topping-control-small-card", "topping-control-medium-card"]) {
     test(`sends the volume of ${type} once, on release`, async ({ page }) => {
         const seen = watch(page);
         const slider = (await openCard(page, type)).locator("input");
@@ -219,7 +261,7 @@ async function dialPoint(card: Locator, level: number): Promise<{ x: number; y: 
     };
 }
 
-for (const type of ["topping-control-expanded-card", "topping-control-dial-card"]) {
+for (const type of ["topping-control-dial-card", "topping-control-large-card", WIDE]) {
     test(`turns the dial of ${type} by its handle, and sends the volume on release`, async ({ page }) => {
         const seen = watch(page);
         const card = await openCard(page, type);
@@ -244,9 +286,51 @@ for (const type of ["topping-control-expanded-card", "topping-control-dial-card"
     });
 }
 
+for (const name of ["dial", "large", "wide"]) {
+    test(`turns the dial of the ${name} card with a finger, and scrolls beside the handle`, async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(browserName !== "chromium", "Only Chromium offers a finger that moves");
+        const seen = watch(page);
+        await page.setViewportSize({ width: 884, height: 460 });
+        const card = await openCard(page, `topping-control-${name}-card`);
+        const client = await page.context().newCDPSession(page);
+        await client.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+        const touch = (type: string, touchPoints: object[]) =>
+            client.send("Input.dispatchTouchEvent", { type, touchPoints } as never);
+        const scrolled = () => page.evaluate(() => document.scrollingElement?.scrollTop ?? 0);
+
+        const box = await card.locator(".dial svg").boundingBox();
+        const middle = { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
+        await touch("touchStart", [middle]);
+        for (let i = 1; i <= 15; i++) {
+            await touch("touchMove", [{ ...middle, y: middle.y - 4 * i }]);
+        }
+        await touch("touchEnd", []);
+        await expect.poll(scrolled).toBeGreaterThan(20);
+        expect(seen.calls).toEqual([]);
+
+        // The page can still move for a moment after the finger is gone.
+        await page.waitForTimeout(500);
+        await card.locator(".dial").evaluate((dial) => dial.scrollIntoView({ block: "center" }));
+        const before = await scrolled();
+        await touch("touchStart", [await dialPoint(card, -40)]);
+        for (let level = -41; level >= -60; level--) {
+            await touch("touchMove", [await dialPoint(card, level)]);
+        }
+        await expect(card.locator(".dial .level")).toHaveText("−60.0 dB");
+        expect(seen.calls).toEqual([]);
+        await touch("touchEnd", []);
+        await expect.poll(() => seen.calls.length).toBe(1);
+        expect(seen.calls[0]).toMatchObject({ service: "set_value", service_data: { value: -60 } });
+        expect(await scrolled()).toBe(before);
+    });
+}
+
 test("does not wrap the dial from quiet to loud", async ({ page }) => {
     const seen = watch(page);
-    const card = await openCard(page, "topping-control-expanded-card");
+    const card = await openCard(page, "topping-control-large-card");
     await setVolume(page, "-95");
     await expect(card.locator(".level")).toHaveText("−95.0 dB");
     const from = await dialPoint(card, -95);
@@ -263,7 +347,9 @@ test("does not wrap the dial from quiet to loud", async ({ page }) => {
 });
 
 test("shows the present choices as soon as it is drawn", async ({ page }) => {
-    const card = await openCard(page, "topping-control-expanded-card");
+    const card = await openCard(page, "topping-control-large-card");
+    // Only the enabled ones are offered.
+    await expect(card.locator("#filterControl option")).toHaveCount(2);
     // The name of the profile on the device.
     await expect(card.locator("#peqSlotControl option:checked")).toHaveText("Bright (EQ2)");
     const values = await card.evaluate(async (element) => {
@@ -287,18 +373,98 @@ test("shows the present choices as soon as it is drawn", async ({ page }) => {
     expect(values).toEqual(["EQ2", "S2", "f_3"]);
 });
 
-test("changes the enabled choices of the device", async ({ page }) => {
+test("shows an extra card with only a title", async ({ page }) => {
+    await fakeEditor(page);
+    await openCard(page, BUTTONS);
+    const titles = {
+        peq: "PEQ",
+        level: "Input level",
+        settings: "Settings",
+        buttons: "Buttons of the remote control",
+    };
+    const names = Object.keys(titles);
+    await saveDashboard(page, names.map((name) => ({ type: `custom:topping-control-${name}-card` })));
+    for (const [name, title] of Object.entries(titles)) {
+        const card = page.locator(`topping-control-${name}-card`);
+        await expect(card.locator(".name")).toHaveText(title);
+        await expect(card.locator(".powerControl, .status")).toHaveCount(0);
+    }
+});
+
+test("arranges the wide card by its own width", async ({ page }) => {
+    await fakeEditor(page);
+    await page.setViewportSize({ width: 1400, height: 1600 });
+    const card = await openCard(page, WIDE, NAMES);
+    /** Where the volume, the PEQ and the level with the buttons start. */
+    const places = () =>
+        card.locator(".areas > .area").evaluateAll((areas) =>
+            areas.map((area) => {
+                const { x, y } = area.getBoundingClientRect();
+                return { x: Math.round(x), y: Math.round(y) };
+            }),
+        );
+    const columns = async () => new Set((await places()).map(({ x }) => x)).size;
+    await expect(card.locator(".areas > .area")).toHaveCount(3);
+    await expect(card.locator(".meters")).toContainText("−18");
+    // The window is wide, but the section is not.
+    await expect.poll(columns).toBe(1);
+
+    await saveDashboard(page, [{ type: `custom:${WIDE}`, ...NAMES }], "panel");
+    for (const [width, count] of [
+        [1400, 3],
+        [800, 2],
+        [390, 1],
+    ] as const) {
+        await page.setViewportSize({ width, height: 1600 });
+        await expect.poll(columns).toBe(count);
+        const [volume, peq, side] = await places();
+        expect(volume?.y === peq?.y).toBe(count > 1);
+        expect(volume?.y === side?.y).toBe(count > 2);
+        expect(await overflowOf(card)).toBeLessThanOrEqual(0);
+        await picture(page, card, `wide-${count}-columns`);
+    }
+});
+
+test("shows the level and the spectrum on the level card", async ({ page }) => {
+    const fake = await fakeEditor(page);
     const seen = watch(page);
-    const card = await openCard(page, "topping-control-expanded-card");
-    await expect(card.locator("#filterControl option")).toHaveCount(2);
-    await card.locator("summary").click();
-    const group = card.locator(".choice-group.enabledInputs");
-    await expect(group.getByRole("button", { name: "USB" })).toBeDisabled();
-    await group.getByRole("button", { name: "BT" }).click();
-    await expect.poll(() => seen.calls.length).toBe(1);
-    expect(seen.calls[0]).toEqual({
-        domain: "topping_control",
-        service: "set_enabled_choices",
-        service_data: { choices: ["USB", "OPT", "COAX", "BT"] },
-    });
+    const card = await openCard(page, LEVEL);
+    await expect(card.locator(".input-level.large:not(.idle)")).toBeVisible();
+    await expect(card.locator(".meter-value")).toHaveText(["−18 dB", "−21 dB"]);
+    await expect(card.locator(".levels span")).toHaveText(["0", "−20", "−40", "−60"]);
+    await expect(card.locator(".meter-state")).toHaveCount(0);
+    // The louder a band is, the higher is its bar.
+    const heights = await card
+        .locator(".bands .meter > div")
+        .evaluateAll((bars) => bars.map((bar) => bar.getBoundingClientRect().height));
+    expect(heights).toHaveLength(30);
+    expect(Math.min(...heights)).toBeGreaterThan(0);
+    // The invented signal is loud at this band, and quiet at the last one.
+    expect(heights[8]).toBeGreaterThan((heights[29] as number) * 2);
+
+    // An older integration does not know the level. The card stays, and says so.
+    fake.isOld = true;
+    await page.reload();
+    await expect(card.locator(".meter-state")).toHaveText("Unavailable");
+    await expect(card.locator(".input-level.large.idle")).toBeVisible();
+    expect(seen).toEqual({ errors: [], calls: [] });
+});
+
+test("follows the input level once for all cards of a page", async ({ page }) => {
+    const fake = await fakeEditor(page);
+    await page.setViewportSize({ width: 1280, height: 3000 });
+    const level = await openCard(page, LEVEL);
+    const wide = page.locator(WIDE);
+    await saveDashboard(page, [LEVEL, WIDE].map((type) => ({ type: `custom:${type}` })));
+    for (const card of [level, wide]) {
+        await expect(card.locator(".input-level:not(.idle) .meters")).toContainText("−18");
+    }
+    await expect.poll(() => fake.open.size).toBe(1);
+    // It goes on for the card that is left.
+    await level.evaluate((card) => card.remove());
+    await page.waitForTimeout(300);
+    expect(fake.open.size).toBe(1);
+    await expect(wide.locator(".input-level:not(.idle)")).toBeVisible();
+    await wide.evaluate((card) => card.remove());
+    await expect.poll(() => fake.open.size).toBe(0);
 });

@@ -11,38 +11,45 @@
     "muteUnknown": "Senyap: Tidak diketahui",
     "input": "Input",
     "output": "Output",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Mengawal TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control kecil",
+            "description": "Kuasa, kelantangan, input dan output dalam ruang yang kecil."
+        },
+        "dial": {
+            "name": "TOPPING Control dail",
+            "description": "Dail kelantangan yang besar, dengan input dan output."
+        },
+        "medium": {
+            "name": "TOPPING Control sederhana",
+            "description": "Kelantangan, input dan output, serta PEQ dengan lengkungnya, gain tinggi dan crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control besar",
+            "description": "Semua untuk mendengar: dail kelantangan, input, output, bunyi serta butang A, B, C1 dan C2."
+        },
+        "wide": {
+            "name": "TOPPING Control lebar",
+            "description": "Panel kawalan untuk bahagian yang lebar atau seluruh halaman, dengan lengkung PEQ dan aras input."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Kad tambahan: menunjukkan dan mengubah penapis slot PEQ yang aktif."
+        },
+        "level": {
+            "name": "TOPPING Control aras input",
+            "description": "Kad tambahan: aras dan spektrum isyarat input, dalam saiz besar."
+        },
+        "settings": {
+            "name": "TOPPING Control tetapan",
+            "description": "Kad tambahan: tetapan peranti dalam empat tab."
+        },
+        "buttons": {
+            "name": "TOPPING Control butang",
+            "description": "Kad tambahan: butang A, B, C1 dan C2 pada alat kawalan jauh."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control padat",
-        "description": "Kuasa, kelantangan, input dan output dalam ruang yang kecil."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control sederhana",
-        "description": "Menambah PEQ dengan lengkungnya, gain tinggi dan crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control diperluas",
-        "description": "Panel kawalan penuh dengan dail kelantangan serta tetapan bunyi dan skrin."
-    },
-    "dialCard": {
-        "name": "TOPPING Control dail",
-        "description": "Dail kelantangan yang besar dengan butang kuasa dan senyap."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control kawalan jauh",
-        "description": "Berfungsi seperti alat kawalan jauh, dengan butang A, B, C1 dan C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Menunjukkan dan mengubah penapis slot PEQ yang aktif, serta menunjukkan aras input."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control tetapan",
-        "description": "Tetapan peranti dalam empat tab."
-    },
+    "settings": "Tetapan",
     "advanced": "Lanjutan",
     "offline": "Tidak disambungkan",
     "unavailable": "Tidak tersedia",
@@ -63,7 +70,6 @@
     "filter": "Penapis PCM",
     "display": "Skrin",
     "theme": "Tema {name}",
-    "brightness": "Kecerahan skrin",
     "peqName": "{name} ({slot})",
     "peqNames": "Nama slot PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Butang tidak boleh digunakan selagi fungsinya tidak diketahui."
     },
     "choices": "Pilihan pada peranti",
-    "choicesHint": "Hanya pilihan yang ditandakan ditawarkan pada kad ini serta oleh tombol dan alat kawalan jauh.",
+    "offeredHint": "Hanya pilihan yang ditandakan ditawarkan pada kad lain serta oleh tombol dan alat kawalan jauh.",
     "choiceInUse": "Pilihan ini sedang digunakan, jadi ia tidak boleh dimatikan",
     "choiceGroups": {
         "enabledInputs": "Input",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Peranti",
         "name": "Nama",
-        "level": "Tunjukkan aras input"
+        "input_level": "Tunjukkan aras input"
     },
     "hint": {
         "noDevice": "Pilih peranti TOPPING dalam tetapan kad ini.",

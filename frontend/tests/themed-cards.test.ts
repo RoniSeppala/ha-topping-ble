@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-/** Every card except the first one. The rules of the volume that they share are in card.test.ts. */
+/** The parts of the cards. The rules of the volume that they share are in card.test.ts. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import "../src/topping-control-card";
@@ -34,14 +34,21 @@ import {
     valueOf,
 } from "./helpers";
 
-const COMPACT = "topping-control-compact-card";
-const MEDIUM = "topping-control-medium-card";
-const EXPANDED = "topping-control-expanded-card";
+const SMALL = "topping-control-small-card";
 const DIAL = "topping-control-dial-card";
-const REMOTE = "topping-control-remote-card";
-/** The cards with buttons for the input and output, and a slider for the volume. */
-const TYPES = [COMPACT, MEDIUM, EXPANDED];
-const ALL = ["topping-control-card", ...TYPES, DIAL, REMOTE];
+const MEDIUM = "topping-control-medium-card";
+const LARGE = "topping-control-large-card";
+const WIDE = "topping-control-wide-card";
+const PEQ = "topping-control-peq-card";
+const LEVEL = "topping-control-level-card";
+const SETTINGS = "topping-control-settings-card";
+const BUTTONS = "topping-control-buttons-card";
+/** The cards that control the device on their own. */
+const GENERAL = [SMALL, DIAL, MEDIUM, LARGE, WIDE];
+/** The cards that belong next to another one. */
+const ADD_ONS = [PEQ, LEVEL, SETTINGS, BUTTONS];
+/** What only some cards have besides the lists for the input and output. */
+const OTHER_LISTS = "select:not(#input, #output)";
 const VOLUME = "number.volume_control";
 const SOUND_CONTROLS = SOUND_KEYS.filter((key) => /^button\.|_control$/.test(key));
 
@@ -67,6 +74,28 @@ function button(card: BaseCard, selector: string, label: string): HTMLButtonElem
         throw new Error(`${selector} has no ${label}`);
     }
     return found as HTMLButtonElement;
+}
+
+type Route = "input" | "output";
+
+/** The names of an input or output, which some cards have as buttons and others as a list. */
+function routes(card: BaseCard, route: Route): string[] {
+    return labels(card, `.${route} :is(button, option)`);
+}
+
+function activeRoutes(card: BaseCard, route: Route): string[] {
+    const list = card.shadowRoot?.querySelector<HTMLSelectElement>(`#${route}`);
+    return list
+        ? [...list.selectedOptions].map((option) => option.textContent?.trim() ?? "")
+        : pressed(card, `.${route} button`);
+}
+
+async function chooseRoute(card: BaseCard, route: Route, option: string): Promise<void> {
+    if (has(card, `#${route}`)) {
+        await choose(card, route, option);
+    } else {
+        button(card, `.${route} button`, option).click();
+    }
 }
 
 /** The calls as "domain.service", target key and data. */
@@ -95,15 +124,15 @@ afterEach(() => {
     document.body.replaceChildren();
 });
 
-describe.each(TYPES)("%s", (type) => {
+describe.each(GENERAL)("%s", (type) => {
     it("shows the volume, input and output of an awake device", async () => {
         const card = await open(createFullHass(), type);
         expect(textOf(card, ".name")).toBe("TOPPING DX5 II");
         expect(textOf(card, ".level")).toBe("−35.5 dB");
-        expect(labels(card, ".input button")).toEqual(["USB", "OPT", "COAX"]);
-        expect(pressed(card, ".input button")).toEqual(["USB"]);
-        expect(labels(card, ".output button")).toEqual(["HPA SE", "HPA BAL"]);
-        expect(pressed(card, ".output button")).toEqual(["HPA BAL"]);
+        expect(routes(card, "input")).toEqual(["USB", "OPT", "COAX"]);
+        expect(activeRoutes(card, "input")).toEqual(["USB"]);
+        expect(routes(card, "output")).toEqual(["HPA SE", "HPA BAL"]);
+        expect(activeRoutes(card, "output")).toEqual(["HPA BAL"]);
         expect(textOf(card, ".notice")).toBe("");
         expect(find(card, ".content").classList.contains("off")).toBe(false);
     });
@@ -111,8 +140,8 @@ describe.each(TYPES)("%s", (type) => {
     it("works without the entities for sound and enabled choices", async () => {
         const card = await open(createHass(), type);
         expect(textOf(card, ".level")).toBe("−35.5 dB");
-        expect(labels(card, ".output button")).toEqual(["HPA SE", "HPA BAL"]);
-        expect(has(card, "select, .chip, .curve, .panel, .display, .choices")).toBe(false);
+        expect(routes(card, "output")).toEqual(["HPA SE", "HPA BAL"]);
+        expect(has(card, `${OTHER_LISTS}, .chip, .curve, .panel, .actions`)).toBe(false);
     });
 
     it("leaves out controls that do not exist", async () => {
@@ -121,11 +150,11 @@ describe.each(TYPES)("%s", (type) => {
         ) as Changes;
         const card = await open(createFullHass(gone), type);
         expect(textOf(card, ".level")).toBe("−35.5 dB");
-        expect(has(card, ".muteControl, .powerControl, input, .slider, select")).toBe(false);
-        expect(all(card, "button").every((item) => (item as HTMLButtonElement).disabled)).toBe(
+        expect(has(card, `.muteControl, .powerControl, input, .slider, ${OTHER_LISTS}`)).toBe(false);
+        expect(all(card, "button, select").every((item) => (item as HTMLButtonElement).disabled)).toBe(
             true,
         );
-        expect(pressed(card, ".input button")).toEqual(["USB"]);
+        expect(activeRoutes(card, "input")).toEqual(["USB"]);
     });
 
     it("shows a hint without a device", async () => {
@@ -139,10 +168,10 @@ describe.each(TYPES)("%s", (type) => {
         const card = await open(hass, type);
         find(card, ".powerControl").click();
         find(card, ".muteControl").click();
-        button(card, ".input button", "OPT").click();
-        button(card, ".output button", "HPA SE").click();
+        await chooseRoute(card, "input", "OPT");
+        await chooseRoute(card, "output", "HPA SE");
         // The present choice needs no action.
-        button(card, ".input button", "USB").click();
+        await chooseRoute(card, "input", "USB");
         await settle(card);
         expect(calls(hass).slice(0, 4)).toEqual([
             ["switch.turn_off", "switch.power_control", {}],
@@ -155,8 +184,8 @@ describe.each(TYPES)("%s", (type) => {
     it("sends nothing for the present choice", async () => {
         const hass = createFullHass();
         const card = await open(hass, type);
-        button(card, ".input button", "USB").click();
-        button(card, ".output button", "HPA BAL").click();
+        await chooseRoute(card, "input", "USB");
+        await chooseRoute(card, "output", "HPA BAL");
         await settle(card);
         expect(hass.callService).not.toHaveBeenCalled();
     });
@@ -220,7 +249,7 @@ describe.each(TYPES)("%s", (type) => {
             type,
         );
         expect(textOf(card, ".notice")).toContain("turn on “Device control”");
-        expect(pressed(card, ".output button")).toEqual(["HPA BAL"]);
+        expect(activeRoutes(card, "output")).toEqual(["HPA BAL"]);
         // The device is on, although it cannot be controlled.
         expect(textOf(card, ".status")).not.toContain("Standby");
     });
@@ -237,8 +266,13 @@ describe.each(TYPES)("%s", (type) => {
         const level = find(card, ".level");
         expect(level.getAttribute("aria-busy")).toBe("true");
         expect(level.title).toBe("Waiting for confirmation");
-        expect(button(card, ".input button", "USB").getAttribute("aria-busy")).toBe("true");
-        expect(button(card, ".input button", "OPT").getAttribute("aria-busy")).toBe("false");
+        if (has(card, "#input")) {
+            expect(find(card, "#input").getAttribute("aria-busy")).toBe("true");
+            expect(find(card, "#output").getAttribute("aria-busy")).toBe("false");
+        } else {
+            expect(button(card, ".input button", "USB").getAttribute("aria-busy")).toBe("true");
+            expect(button(card, ".input button", "OPT").getAttribute("aria-busy")).toBe("false");
+        }
         expect(find(card, ".muteControl").getAttribute("aria-busy")).toBe("true");
         await update(card, { [VOLUME]: { attributes: { pending: false } } });
         await update(card, { "switch.mute_control": { attributes: { pending: false } } });
@@ -248,12 +282,12 @@ describe.each(TYPES)("%s", (type) => {
 
     it("shows all enabled outputs while they cannot be chosen", async () => {
         const card = await open(createFullHass(STANDBY), type);
-        expect(labels(card, ".input button")).toEqual(["USB", "OPT", "COAX"]);
-        expect(labels(card, ".output button")).toEqual(["HPA SE", "HPA BAL"]);
+        expect(routes(card, "input")).toEqual(["USB", "OPT", "COAX"]);
+        expect(routes(card, "output")).toEqual(["HPA SE", "HPA BAL"]);
     });
 });
 
-describe.each([COMPACT, MEDIUM])("slider of %s", (type) => {
+describe.each([SMALL, MEDIUM])("slider of %s", (type) => {
     it("sends the volume once, on release, and never above the maximum", async () => {
         const hass = createFullHass({
             [VOLUME]: { state: "-45", attributes: { max: -20, effective_maximum_db: -40 } },
@@ -295,7 +329,7 @@ describe("status", () => {
         ],
         [{ "binary_sensor.power": { state: "unavailable" }, "switch.power_control": { state: "unavailable" } }, "Not connected"],
     ] as [Changes, string][])("shows the input and sampling rate for %j", async (changes, expected) => {
-        for (const type of ALL) {
+        for (const type of GENERAL) {
             const card = await open(createFullHass(changes), type);
             expect(textOf(card, ".status").replace("\u00a0", " ")).toBe(expected);
         }
@@ -303,7 +337,7 @@ describe("status", () => {
 });
 
 describe("number format", () => {
-    it.each(ALL)("of the profile is used by %s, also after a change", async (type) => {
+    it.each(GENERAL)("of the profile is used by %s, also after a change", async (type) => {
         const hass = createFullHass({ "sensor.sampling_rate": { state: "44.1" } });
         hass.locale = { language: "en", number_format: "language" };
         const card = await open(hass, type);
@@ -323,7 +357,7 @@ describe("number format", () => {
     });
 });
 
-describe("the parts that every card shares", () => {
+describe("the parts that every general card shares", () => {
     const pending = { attributes: { pending: true } };
     const states: [string, Changes][] = [
         ["awake", {}],
@@ -343,7 +377,7 @@ describe("the parts that every card shares", () => {
 
     it.each(states)("are the same while the device is %s", async (_name, changes) => {
         const parts = [];
-        for (const type of ALL) {
+        for (const type of GENERAL) {
             const card = await open(createFullHass(changes), type);
             // Lit marks its places in the page with comments, which differ by template.
             parts.push(PARTS.map((part) => find(card, part).outerHTML.replace(/<!--.*?-->/g, "")));
@@ -354,7 +388,7 @@ describe("the parts that every card shares", () => {
         }
     });
 
-    it.each(ALL)("show a requested mute in every place of the level: %s", async (type) => {
+    it.each(GENERAL)("show a requested mute in every place of the level: %s", async (type) => {
         // The volume stays available until the device has confirmed the mute.
         const hass = createFullHass({
             "switch.mute_control": { state: "on", attributes: { pending: true } },
@@ -367,7 +401,7 @@ describe("the parts that every card shares", () => {
         }
     });
 
-    it.each(ALL)("say that mute is unknown, also without its control: %s", async (type) => {
+    it.each(GENERAL)("say that mute is unknown, also without its control: %s", async (type) => {
         const card = await open(
             createFullHass({
                 "switch.mute_control": null,
@@ -386,13 +420,13 @@ describe("the parts that every card shares", () => {
                 "switch.mute_control": { state: "unknown" },
                 "binary_sensor.mute": { state: "unknown" },
             }),
-            COMPACT,
+            SMALL,
         );
         expect(find(card, ".muteControl").hasAttribute("aria-pressed")).toBe(false);
         expect(find(card, ".powerControl").getAttribute("aria-pressed")).toBe("true");
     });
 
-    it.each(ALL.filter((type) => type !== DIAL))("show the output in use, also if it is not enabled: %s", async (type) => {
+    it.each(GENERAL)("show the output in use, also if it is not enabled: %s", async (type) => {
         const card = await open(
             createFullHass({
                 "select.output_control": { state: "unknown" },
@@ -411,12 +445,16 @@ describe("the parts that every card shares", () => {
         expect((element as HTMLButtonElement).disabled).toBe(true);
     });
 
-    it.each(ALL)("offer no action without control: %s", async (type) => {
+    it.each([...GENERAL, ...ADD_ONS])("offer no action without control: %s", async (type) => {
         const hass = createFullHass({
             ...unavailable(...CONTROLS, ...SOUND_CONTROLS),
             "sensor.control_state": { state: "no_connection" },
         });
         const card = await open(hass, type);
+        if (type === SETTINGS) {
+            // The tabs only show other settings.
+            all(card, "[role=tab]").forEach((tab) => tab.remove());
+        }
         expect(usable(card)).toEqual([]);
         await useAll(card);
         expect(hass.callService).not.toHaveBeenCalled();
@@ -425,7 +463,7 @@ describe("the parts that every card shares", () => {
 
 describe("enabled choices", () => {
     it("offers only what the device offers", async () => {
-        const card = await open(createFullHass(), EXPANDED);
+        const card = await open(createFullHass(), LARGE);
         expect(labels(card, "#filterControl option")).toEqual([
             "F-1: Minimum Phase (Default)",
             "F-3: Linear Phase Fast Roll-Off",
@@ -445,7 +483,7 @@ describe("enabled choices", () => {
                 "select.peq_index_control": { state: "EQ7" },
                 "select.simple_control": { state: "S4: bs2b-JanMeier" },
             }),
-            EXPANDED,
+            LARGE,
         );
         // happy-dom selects the wrong option in a new list. The browser tests check that.
         card.requestUpdate();
@@ -468,7 +506,7 @@ describe("enabled choices", () => {
         const keys = SOUND_KEYS.filter((key) => key.startsWith("sensor.enabled_"));
         const card = await open(
             createFullHass(Object.fromEntries(keys.map((key) => [key, change]))),
-            EXPANDED,
+            LARGE,
         );
         expect(labels(card, "#filterControl option")).toHaveLength(3);
         expect(labels(card, "#peqSlotControl option")).toHaveLength(7);
@@ -476,17 +514,30 @@ describe("enabled choices", () => {
     });
 });
 
-describe("menu of the choices on the device", () => {
+describe("choices on the device, on the settings card", () => {
     const group = (name: string) => `.choice-group.${name} button`;
+    const TABS: Record<string, string> = { enabledInputs: "input", enabledOutputs: "output" };
+    const openGroup = (hass: FakeHass, name = "enabledInputs") =>
+        open(hass, SETTINGS, { tab: TABS[name] ?? "advanced" });
 
-    it("shows every group, collapsed", async () => {
-        const card = await open(createFullHass(), EXPANDED);
-        expect(find<HTMLDetailsElement>(card, "details.choices").open).toBe(false);
-        expect(labels(card, group("enabledInputs"))).toEqual(["USB", "OPT", "COAX", "BT"]);
-        expect(pressed(card, group("enabledInputs"))).toEqual(["USB", "OPT", "COAX"]);
+    it("shows every group with what is enabled", async () => {
+        const inputs = await openGroup(createFullHass());
+        expect(labels(inputs, group("enabledInputs"))).toEqual(["USB", "OPT", "COAX", "BT"]);
+        expect(pressed(inputs, group("enabledInputs"))).toEqual(["USB", "OPT", "COAX"]);
+        const outputs = await openGroup(createFullHass(), "enabledOutputs");
+        expect(pressed(outputs, group("enabledOutputs"))).toEqual(["HPA SE", "HPA BAL"]);
+        const card = await openGroup(createFullHass(), "enabledFilters");
         expect(labels(card, group("enabledPeqSlots"))).toContain("EQ10");
         expect(pressed(card, group("enabledFilters"))).toEqual(["F-1", "F-3"]);
         expect(pressed(card, group("enabledCrossfeed"))).toEqual(["C1", "S2"]);
+    });
+
+    it("says what they are for, only in the tabs that have them", async () => {
+        const HINT = "Only the marked choices are offered on the other cards";
+        for (const [tab, shown] of [["input", true], ["output", true], ["display", false], ["advanced", true]] as const) {
+            const card = await open(createFullHass(), SETTINGS, { tab });
+            expect(textOf(card, "[role=tabpanel]").includes(HINT)).toBe(shown);
+        }
     });
 
     it.each([
@@ -498,7 +549,7 @@ describe("menu of the choices on the device", () => {
         ["enabledCrossfeed", "sensor.enabled_crossfeed_presets", "C1", ["S2"]],
     ])("sends the whole list of %s", async (name, key, choice, expected) => {
         const hass = createFullHass();
-        const card = await open(hass, EXPANDED);
+        const card = await openGroup(hass, name);
         button(card, group(name), choice).click();
         expect(calls(hass)).toEqual([
             ["topping_control.set_enabled_choices", key, { choices: expected }],
@@ -513,7 +564,7 @@ describe("menu of the choices on the device", () => {
         ["enabledCrossfeed", "S2"],
     ])("locks the choice of %s that is in use", async (name, choice) => {
         const hass = createFullHass();
-        const card = await open(hass, EXPANDED);
+        const card = await openGroup(hass, name);
         const locked = button(card, group(name), choice);
         expect(locked.disabled).toBe(true);
         expect(locked.title).toContain("in use");
@@ -524,7 +575,7 @@ describe("menu of the choices on the device", () => {
     it("adds up quick changes", async () => {
         const hass = createFullHass();
         const held = holdCalls(hass);
-        const card = await open(hass, EXPANDED);
+        const card = await openGroup(hass);
         button(card, group("enabledInputs"), "BT").click();
         await card.updateComplete;
         expect(pressed(card, group("enabledInputs"))).toContain("BT");
@@ -543,7 +594,7 @@ describe("menu of the choices on the device", () => {
     it("shows the real list again after a failure", async () => {
         const hass = createFullHass();
         hass.callService.mockRejectedValue(new Error("no"));
-        const card = await open(hass, EXPANDED);
+        const card = await openGroup(hass);
         button(card, group("enabledInputs"), "BT").click();
         await settle(card);
         expect(pressed(card, group("enabledInputs"))).toEqual(["USB", "OPT", "COAX"]);
@@ -551,17 +602,15 @@ describe("menu of the choices on the device", () => {
 
     it("cannot be used while the device cannot be controlled", async () => {
         const hass = createFullHass({ "sensor.control_state": { state: "disabled" } });
-        const card = await open(hass, EXPANDED);
+        const card = await openGroup(hass);
         expect(
             all(card, ".choice-group button").every((item) => (item as HTMLButtonElement).disabled),
         ).toBe(true);
     });
-});
 
-describe("menu without the control state", () => {
-    it("can be used", async () => {
+    it("can be used without the control state", async () => {
         const hass = createFullHass({ "sensor.control_state": null });
-        const card = await open(hass, EXPANDED);
+        const card = await openGroup(hass);
         expect(
             all(card, ".choice-group button").some((item) => !(item as HTMLButtonElement).disabled),
         ).toBe(true);
@@ -572,7 +621,7 @@ describe("crossfeed", () => {
     it("selects the kind first, and the preset after it succeeded", async () => {
         const hass = createFullHass();
         const held = holdCalls(hass);
-        const card = await open(hass, EXPANDED);
+        const card = await open(hass, LARGE);
         await choose(card, "crossfeed", "C1");
         expect(calls(hass)).toEqual([selected("select.crossfeed_type_control", "C presets")]);
         expect(find<HTMLSelectElement>(card, "#crossfeed").value).toBe("C1");
@@ -596,7 +645,7 @@ describe("crossfeed", () => {
         const hass = createFullHass({
             "sensor.enabled_crossfeed_presets": null,
         });
-        const card = await open(hass, EXPANDED);
+        const card = await open(hass, LARGE);
         await choose(card, "crossfeed", "S1");
         await settle(card);
         expect(calls(hass)).toEqual([selected("select.simple_control", "S1: Improved")]);
@@ -605,7 +654,7 @@ describe("crossfeed", () => {
     it("does not select the preset if the kind failed", async () => {
         const hass = createFullHass();
         hass.callService.mockRejectedValue(new Error("no"));
-        const card = await open(hass, EXPANDED);
+        const card = await open(hass, LARGE);
         await choose(card, "crossfeed", "C1");
         await settle(card);
         expect(hass.callService).toHaveBeenCalledTimes(1);
@@ -615,7 +664,7 @@ describe("crossfeed", () => {
     it("sends no preset after another choice", async () => {
         const hass = createFullHass();
         const held = holdCalls(hass);
-        const card = await open(hass, EXPANDED);
+        const card = await open(hass, LARGE);
         await choose(card, "crossfeed", "C1");
         await choose(card, "crossfeed", "Off");
         held.forEach((call) => call.resolve());
@@ -629,7 +678,7 @@ describe("crossfeed", () => {
     it("sends no preset after the connection was lost", async () => {
         const hass = createFullHass();
         const held = holdCalls(hass);
-        const card = await open(hass, EXPANDED);
+        const card = await open(hass, LARGE);
         await choose(card, "crossfeed", "C1");
         card.hass = { ...(card.hass as FakeHass), connected: false };
         held[0]?.resolve();
@@ -639,7 +688,8 @@ describe("crossfeed", () => {
 
     it.each([
         [MEDIUM, ".chip.crossfeed", "aria-pressed"],
-        [EXPANDED, ".switch.crossfeed", "aria-checked"],
+        [WIDE, ".chip.crossfeed", "aria-pressed"],
+        [LARGE, ".switch.crossfeed", "aria-checked"],
     ])("of %s turns off, and on with the kind from before", async (type, selector, state) => {
         const hass = createFullHass();
         const card = await open(hass, type);
@@ -661,7 +711,7 @@ describe("crossfeed", () => {
     it("sends no preset after the switch", async () => {
         const hass = createFullHass({ "select.crossfeed_type_control": { state: "Off" } });
         const held = holdCalls(hass);
-        const card = await open(hass, EXPANDED);
+        const card = await open(hass, LARGE);
         await choose(card, "crossfeed", "S2");
         await update(card, { "select.crossfeed_type_control": { state: "S presets" } });
         find(card, ".switch.crossfeed").click();
@@ -678,23 +728,23 @@ describe("crossfeed", () => {
             "select.crossfeed_type_control": { state: "Off" },
             "sensor.enabled_crossfeed_presets": { state: "S1", attributes: { enabled: ["S1"] } },
         });
-        const card = await open(hass, EXPANDED);
+        const card = await open(hass, LARGE);
         find(card, ".switch.crossfeed").click();
         expect(calls(hass)).toEqual([selected("select.crossfeed_type_control", "S presets")]);
     });
 
-    it("turns on with the C presets if the kind is not known", async () => {
+    it.each([MEDIUM, WIDE])("turns on with the C presets if the kind is not known: %s", async (type) => {
         const hass = createFullHass({ "select.crossfeed_type_control": { state: "Off" } });
-        const card = await open(hass, MEDIUM);
+        const card = await open(hass, type);
         find(card, ".chip.crossfeed").click();
         expect(calls(hass)).toEqual([selected("select.crossfeed_type_control", "C presets")]);
     });
 });
 
 describe("gain", () => {
-    it("of the medium card toggles, and shows high gain", async () => {
+    it.each([MEDIUM, WIDE])("of %s toggles, and shows high gain", async (type) => {
         const hass = createFullHass();
-        const card = await open(hass, MEDIUM);
+        const card = await open(hass, type);
         const chip = find(card, ".chip.gain");
         expect(chip.getAttribute("aria-pressed")).toBe("false");
         chip.click();
@@ -708,22 +758,22 @@ describe("gain", () => {
         ]);
     });
 
-    it("stays visible while it cannot be changed", async () => {
+    it.each([MEDIUM, WIDE])("stays visible while it cannot be changed: %s", async (type) => {
         const card = await open(
             createFullHass({
                 ...unavailable("select.headphone_gain_control"),
                 "sensor.headphone_gain": { state: "High" },
             }),
-            MEDIUM,
+            type,
         );
         const chip = find<HTMLButtonElement>(card, ".chip.gain");
         expect(chip.disabled).toBe(true);
         expect(chip.getAttribute("aria-pressed")).toBe("true");
     });
 
-    it("of the expanded card has a warning colour when it is high", async () => {
+    it("of the large card has a warning colour when it is high", async () => {
         const hass = createFullHass();
-        const card = await open(hass, EXPANDED);
+        const card = await open(hass, LARGE);
         expect(has(card, ".segments.gain.high")).toBe(false);
         button(card, ".segments.gain button", "High").click();
         expect(calls(hass)).toEqual([selected("select.headphone_gain_control", "High")]);
@@ -732,18 +782,7 @@ describe("gain", () => {
     });
 });
 
-describe("display", () => {
-    it("has three steps, and the name of the theme", async () => {
-        const hass = createFullHass();
-        const card = await open(hass, EXPANDED);
-        expect(textOf(card, ".display .subtitle")).toBe("Aurora theme");
-        expect(labels(card, ".display button")).toEqual(["Low", "Medium", "High"]);
-        button(card, ".display button", "Low").click();
-        expect(calls(hass)).toEqual([selected("select.brightness_type_control", "Low")]);
-    });
-});
-
-describe.each([MEDIUM, EXPANDED])("PEQ of %s", (type) => {
+describe.each([MEDIUM, LARGE, WIDE])("PEQ of %s", (type) => {
     it("turns off and on", async () => {
         const hass = createFullHass();
         const card = await open(hass, type);
@@ -869,8 +908,13 @@ describe.each([MEDIUM, EXPANDED])("PEQ of %s", (type) => {
             getConfigForm: () => ConfigForm;
         };
         const form = getConfigForm.call(customElements.get(type));
-        expect(form.schema.map((field) => field.name)).toEqual(["device_id", "name", "peq_names"]);
-        const section = form.schema[2] as { title: string; schema: { name: string }[] };
+        expect(form.schema.map((field) => field.name)).toEqual([
+            "device_id",
+            "name",
+            ...(type === WIDE ? ["input_level"] : []),
+            "peq_names",
+        ]);
+        const section = form.schema.at(-1) as { title: string; schema: { name: string }[] };
         expect(section.title).toBe("Names of the PEQ slots");
         expect(section.schema.map((field) => form.computeLabel(field))).toEqual(
             ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7", "EQ8", "EQ9", "EQ10"],
@@ -878,13 +922,13 @@ describe.each([MEDIUM, EXPANDED])("PEQ of %s", (type) => {
     });
 });
 
-describe("PEQ curve", () => {
+describe.each([MEDIUM, WIDE])("PEQ curve of %s", (type) => {
     const boost = (left: unknown, right: unknown = left): Changes => ({
         "sensor.peq_boost": { attributes: { left, right } },
     });
 
     it("shows the range that the filters give", async () => {
-        const card = await open(createFullHass(), MEDIUM);
+        const card = await open(createFullHass(), type);
         // 4 dB, and 6 dB less at 1 kHz.
         const label = find(card, ".curve svg").getAttribute("aria-label");
         expect(label).toBe("Calculated PEQ curve, between −2.0\u00a0dB and 4.0\u00a0dB");
@@ -893,12 +937,12 @@ describe("PEQ curve", () => {
     });
 
     it("shows both channels if they differ", async () => {
-        const card = await open(createFullHass(boost(CHANNEL, { ...CHANNEL, gain_db: 0 })), MEDIUM);
+        const card = await open(createFullHass(boost(CHANNEL, { ...CHANNEL, preamp: { enabled: true, gain: 0 } })), type);
         expect(has(card, ".curve .second")).toBe(true);
     });
 
     it("is flat and dimmed while the PEQ is off", async () => {
-        const card = await open(createFullHass({ "switch.peq_control": { state: "off" } }), MEDIUM);
+        const card = await open(createFullHass({ "switch.peq_control": { state: "off" } }), type);
         expect(has(card, ".curve.dimmed")).toBe(true);
         expect(find(card, ".curve svg").getAttribute("aria-label")).toBe(
             "Calculated PEQ curve: Off",
@@ -906,23 +950,28 @@ describe("PEQ curve", () => {
         const heights = [
             ...(find(card, ".curve .line").getAttribute("d") ?? "").matchAll(/ ([\d.]+)/g),
         ].map((match) => match[1]);
-        expect(new Set(heights)).toEqual(new Set(["42.0"]));
+        expect(heights.length).toBeGreaterThan(2);
+        expect(new Set(heights).size).toBe(1);
+        if (type === MEDIUM) {
+            // The middle of the small curve.
+            expect(heights[0]).toBe("42.0");
+        }
     });
 
     it.each([
         ["an unknown filter type", { ...CHANNEL, filters: [{ ...CHANNEL.filters[0], type: null }] }],
-        ["a filter without data", { ...CHANNEL, filters: [{ enabled: true, type: "Peaking" }] }],
+        ["a filter without data", { ...CHANNEL, filters: [{ enabled: true, type: "peaking" }] }],
         ["no channel", null],
     ])("is hidden for %s", async (_name, channel) => {
-        expect(has(await open(createFullHass(boost(channel)), MEDIUM), ".curve")).toBe(false);
+        expect(has(await open(createFullHass(boost(channel)), type), ".curve")).toBe(false);
         // One channel is enough.
-        expect(has(await open(createFullHass(boost(CHANNEL, channel)), MEDIUM), ".curve")).toBe(
+        expect(has(await open(createFullHass(boost(CHANNEL, channel)), type), ".curve")).toBe(
             false,
         );
     });
 });
 
-describe.each([EXPANDED, DIAL])("dial of %s", (type) => {
+describe.each([DIAL, LARGE, WIDE])("dial of %s", (type) => {
     const SIZE = 240;
 
     /** A point on the arc of the dial, which starts at the lower left. */
@@ -1012,6 +1061,13 @@ describe.each([EXPANDED, DIAL])("dial of %s", (type) => {
         pointer(find(card, ".grip"), "pointerdown", at(share(-60) + 0.03));
         pointer(window, "pointerup");
         expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("has a handle that touch-action works on", async () => {
+        const card = await openDial(createFullHass(at60));
+        // Chromium ignores it on shapes in a drawing, and scrolls the page instead.
+        expect(find(card, ".grip")).toBeInstanceOf(HTMLElement);
+        expect(find(card, ".grip").closest("svg")).toBeNull();
     });
 
     it("ignores a tap elsewhere on the dial", async () => {
@@ -1337,7 +1393,7 @@ describe("texts of Home Assistant", () => {
     it("name every option, and the present one", async () => {
         const hass = { ...createFullHass(), formatEntityState: shout };
         const at = (key: string, option: string) => `${valueOf(key, option)}!`;
-        const card = await open(hass, EXPANDED, { peq_names: { EQ1: "HD 650" } });
+        const card = await open(hass, LARGE, { peq_names: { EQ1: "HD 650" } });
         expect(labels(card, ".input button")).toEqual(["USB!", "OPT!", "COAX!"]);
         expect(labels(card, ".output button")).toEqual(["HPA SE!", "HPA BAL!"]);
         expect(labels(card, "#peqSlotControl option")).toEqual(["HD 650 (EQ1)", "EQ2!"]);
@@ -1354,24 +1410,23 @@ describe("texts of Home Assistant", () => {
             at("select.headphone_gain_control", "Low"),
             at("select.headphone_gain_control", "High"),
         ]);
-        expect(textOf(card, ".display .subtitle")).toBe(
-            `${at("select.theme_control", "Aurora")} theme`,
-        );
-        for (const type of [COMPACT, MEDIUM]) {
-            expect(textOf(await open(hass, type), ".status")).toContain("USB!");
+        for (const type of GENERAL) {
+            const other = await open(hass, type);
+            expect(textOf(other, ".status")).toContain("USB!");
+            expect(routes(other, "output")).toEqual(["HPA SE!", "HPA BAL!"]);
         }
     });
 
     it("appear as soon as they are loaded", async () => {
         const hass = createFullHass();
-        const card = await open(hass, COMPACT);
+        const card = await open(hass, SMALL);
         card.hass = { ...hass, formatEntityState: shout };
         await card.updateComplete;
-        expect(labels(card, ".input button")).toEqual(["USB!", "OPT!", "COAX!"]);
+        expect(routes(card, "input")).toEqual(["USB!", "OPT!", "COAX!"]);
     });
 });
 
-describe.each([REMOTE, EXPANDED])("the buttons A, B, C1 and C2 of %s", (type) => {
+describe.each([BUTTONS, LARGE, WIDE])("the buttons A, B, C1 and C2 of %s", (type) => {
     const KEYS = ["button.button_a", "button.button_b", "button.scene_c1", "button.scene_c2"];
     const SELECTORS = [".buttonAControl", ".buttonBControl", ".sceneC1Control", ".sceneC2Control"];
     const HINT =
@@ -1420,8 +1475,10 @@ describe.each([REMOTE, EXPANDED])("the buttons A, B, C1 and C2 of %s", (type) =>
             find(card, other).click();
         }
         expect(hass.callService).toHaveBeenCalledTimes(1);
-        // Mute has to work at any time.
-        expect(find<HTMLButtonElement>(card, ".muteControl").disabled).toBe(false);
+        if (type !== BUTTONS) {
+            // Mute has to work at any time.
+            expect(find<HTMLButtonElement>(card, ".muteControl").disabled).toBe(false);
+        }
         held[0]?.reject(new Error("refused"));
         await settle(card);
         expect(textOf(card, "#actions-note")).toBe(HINT);
@@ -1528,16 +1585,134 @@ describe.each([REMOTE, EXPANDED])("the buttons A, B, C1 and C2 of %s", (type) =>
     });
 });
 
+describe("the wide card", () => {
+    it("has the volume, the PEQ, and the level with the buttons in three areas", async () => {
+        const card = await open(createFullHass(), WIDE);
+        const areas = all(card, ".areas > .area");
+        expect(areas).toHaveLength(3);
+        const parts = [
+            [".dial", ".steps", "#input", "#output"],
+            ["#peqSlotControl", ".peqControl", ".curve.large.tall", OPENS_EDITOR, ".chip.gain", ".chip.crossfeed"],
+            [".keys"],
+        ];
+        for (const [i, selectors] of parts.entries()) {
+            for (const selector of selectors) {
+                const where = areas.map((area) => Boolean(area.querySelector(selector)));
+                expect([selector, where.indexOf(true), where.filter(Boolean).length]).toEqual([
+                    selector,
+                    i,
+                    1,
+                ]);
+            }
+        }
+        // The filters are only in the window.
+        expect(has(card, ".editor")).toBe(false);
+    });
+
+    it("leaves out the area of the PEQ without its entities", async () => {
+        const card = await open(createHass(), WIDE);
+        expect(all(card, ".areas > .area")).toHaveLength(2);
+        expect(has(card, ".area.sound, .actions, dialog")).toBe(false);
+        expect(has(card, ".dial")).toBe(true);
+    });
+
+    it.each([
+        ["sensor.peq_boost", ".curve, .open-editor, dialog", "#peqSlotControl"],
+        ["select.peq_index_control", "#peqSlotControl", ".peqControl"],
+        ["select.headphone_gain_control", ".chip.gain", ".chip.crossfeed"],
+        ["select.crossfeed_type_control", ".chip.crossfeed", ".chip.gain"],
+    ])("leaves out only the parts of a missing %s", async (key, gone, kept) => {
+        const card = await open(createFullHass({ [key]: null }), WIDE);
+        expect(has(card, gone)).toBe(false);
+        expect(has(card, kept)).toBe(true);
+    });
+
+    it("renders again only for the entities that it uses", async () => {
+        const card = await open(createFullHass(), WIDE);
+        const render = vi.spyOn(card, "render");
+        await update(card, { "select.theme_control": { state: "Blue" } });
+        await update(card, { "sensor.enabled_filters": { state: "F-1" } });
+        expect(render).not.toHaveBeenCalled();
+        await update(card, { "sensor.enabled_crossfeed_presets": { state: "S2" } });
+        await update(card, { "sensor.peq_boost": { state: "3" } });
+        expect(render).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe("the large card", () => {
+    it("has no settings of the display and no choices on the device", async () => {
+        const card = await open(createFullHass(), LARGE);
+        expect(has(card, ".display, details, .choice-group")).toBe(false);
+    });
+});
+
+describe("the add-ons", () => {
+    const TITLES = [
+        [PEQ, "PEQ"],
+        [LEVEL, "Input level"],
+        [SETTINGS, "Settings"],
+        [BUTTONS, "Buttons of the remote control"],
+    ] as const;
+
+    it.each(TITLES)("%s has the title %s, and no power button or status", async (type, title) => {
+        const card = await open(createFullHass(), type);
+        expect(all(card, "h2")).toHaveLength(1);
+        expect(textOf(card, "h2.name")).toBe(title);
+        expect(has(card, ".header, .badge, .status, .powerControl, .muteControl")).toBe(false);
+        expect(textOf(card, ".notice")).toBe("");
+    });
+
+    it.each(ADD_ONS)("%s can have another title", async (type) => {
+        const card = await open(createFullHass(), type, { name: "Desk" });
+        expect(textOf(card, "h2.name")).toBe("Desk");
+    });
+
+    it.each(ADD_ONS)("%s shows a hint without a device", async (type) => {
+        const card = await mount(createFullHass(), {}, type);
+        expect(textOf(card, ".hint")).toContain("Select a TOPPING device");
+        expect(has(card, "button, select, .input-level")).toBe(false);
+    });
+
+    it.each([PEQ, SETTINGS, BUTTONS])("%s says why nothing can be changed", async (type) => {
+        const card = await open(createFullHass(STANDBY), type);
+        expect(textOf(card, ".notice")).toContain("The device is in standby");
+    });
+
+    it.each([PEQ, SETTINGS, BUTTONS])("%s says nothing about a volume that it does not have", async (type) => {
+        const muted: Changes = {
+            ...unavailable(VOLUME),
+            "switch.mute_control": { state: "on" },
+            "binary_sensor.mute": { state: "on" },
+        };
+        expect(textOf(await open(createFullHass(muted), type), ".notice")).toBe("");
+        const unlimited = { [VOLUME]: { attributes: { effective_maximum_db: null } } };
+        expect(textOf(await open(createFullHass(unlimited), type), ".notice")).toBe("");
+    });
+
+    it("has only the four buttons on the card for them", async () => {
+        const card = await open(createFullHass(), BUTTONS);
+        expect(all(card, "button, input, select, [role=slider]")).toEqual(all(card, ".keys button"));
+        expect(all(card, ".keys button")).toHaveLength(4);
+        // The title of the card is not repeated, but still names the group.
+        expect(has(card, ".actions .label")).toBe(false);
+        expect(find(card, ".keys").getAttribute("aria-label")).toBe("Buttons of the remote control");
+    });
+});
+
 describe("size", () => {
     it.each([
-        [COMPACT, 4, 6],
-        [MEDIUM, 8, 9],
-        [EXPANDED, 16, 9],
-        [DIAL, 7, 6],
-        [REMOTE, 8, 6],
-    ])("of %s", (type, size, columns) => {
+        [SMALL, 5, 12, 6],
+        [DIAL, 9, 12, 6],
+        [MEDIUM, 11, 12, 9],
+        [LARGE, 22, 12, 9],
+        [WIDE, 24, "full", 9],
+        [PEQ, 20, 12, 9],
+        [LEVEL, 8, 12, 6],
+        [SETTINGS, 10, 12, 9],
+        [BUTTONS, 4, 12, 6],
+    ])("of %s", (type, size, columns, least) => {
         const card = document.createElement(type) as BaseCard;
         expect(card.getCardSize()).toBe(size);
-        expect(card.getGridOptions()).toEqual({ columns: 12, min_columns: columns });
+        expect(card.getGridOptions()).toEqual({ columns, min_columns: least });
     });
 });

@@ -42,6 +42,9 @@ export interface HomeAssistant {
             message: { type: string; entity_id: string },
             options?: { resubscribe?: boolean },
         ): Promise<() => unknown>;
+        /** It is told each time that the connection has returned. */
+        addEventListener(type: "ready", listener: () => void): void;
+        removeEventListener(type: "ready", listener: () => void): void;
     };
     callService(
         domain: string,
@@ -61,7 +64,8 @@ export interface CardConfig {
 }
 
 export interface GridOptions {
-    columns: number;
+    /** Of the 12 columns for each unit of width that a section has, or all of them. */
+    columns: number | "full";
     min_columns: number;
 }
 

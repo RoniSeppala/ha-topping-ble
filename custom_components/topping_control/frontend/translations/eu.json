@@ -11,38 +11,45 @@
     "muteUnknown": "Mututzea: ezezaguna",
     "input": "Sarrera",
     "output": "Irteera",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "TOPPING DX5 II bat kontrolatzen du."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control txikia",
+            "description": "Piztea, bolumena, sarrera eta irteera leku gutxian."
+        },
+        "dial": {
+            "name": "TOPPING Control diala",
+            "description": "Bolumen-dial handia, sarrerarekin eta irteerarekin."
+        },
+        "medium": {
+            "name": "TOPPING Control ertaina",
+            "description": "Bolumena, sarrera eta irteera, eta PEQa bere kurbarekin, irabazi altua eta crossfeed-a."
+        },
+        "large": {
+            "name": "TOPPING Control handia",
+            "description": "Entzuteko behar den guztia: bolumen-diala, sarrerak, irteerak, soinua eta A, B, C1 eta C2 botoiak."
+        },
+        "wide": {
+            "name": "TOPPING Control zabala",
+            "description": "Kontrol-panela atal zabal baterako edo orri oso baterako, PEQ kurbarekin eta sarrera-mailarekin."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Txartel osagarria: PEQ zirrikitu aktiboaren iragazkiak erakusten eta aldatzen ditu."
+        },
+        "level": {
+            "name": "TOPPING Control sarrera-maila",
+            "description": "Txartel osagarria: sarrera-seinalearen maila eta espektroa, tamaina handian."
+        },
+        "settings": {
+            "name": "TOPPING Control ezarpenak",
+            "description": "Txartel osagarria: gailuaren ezarpenak lau fitxatan."
+        },
+        "buttons": {
+            "name": "TOPPING Control botoiak",
+            "description": "Txartel osagarria: urruneko agintearen A, B, C1 eta C2 botoiak."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control trinkoa",
-        "description": "Piztea, bolumena, sarrera eta irteera leku gutxian."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control ertaina",
-        "description": "PEQa eta haren kurba, irabazi altua eta crossfeed-a gehitzen ditu."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control zabaldua",
-        "description": "Kontrol-panel osoa, bolumen-dialarekin eta soinuaren eta pantailaren ezarpenekin."
-    },
-    "dialCard": {
-        "name": "TOPPING Control diala",
-        "description": "Bolumen-dial handia, pizteko eta mututzeko botoiekin."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control urruneko agintea",
-        "description": "Urruneko aginte baten moduan funtzionatzen du, A, B, C1 eta C2 botoiekin."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "PEQ zirrikitu aktiboaren iragazkiak erakusten eta aldatzen ditu, eta sarrera-maila erakusten du."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control ezarpenak",
-        "description": "Gailuaren ezarpenak lau fitxatan."
-    },
+    "settings": "Ezarpenak",
     "advanced": "Aurreratua",
     "offline": "Ez dago konektatuta",
     "unavailable": "Ez dago erabilgarri",
@@ -63,7 +70,6 @@
     "filter": "PCM iragazkia",
     "display": "Pantaila",
     "theme": "Gaia: {name}",
-    "brightness": "Pantailaren distira",
     "peqName": "{name} ({slot})",
     "peqNames": "PEQ zirrikituen izenak",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Botoi bat ezin da erabili haren funtzioa ezezaguna den bitartean."
     },
     "choices": "Gailuko aukerak",
-    "choicesHint": "Markatutako aukerak bakarrik eskaintzen dira txartel honetan, botoi birakarian eta urruneko agintean.",
+    "offeredHint": "Markatutako aukerak bakarrik eskaintzen dira beste txarteletan, botoi birakarian eta urruneko agintean.",
     "choiceInUse": "Aukera hau erabiltzen ari da, beraz ezin da desgaitu",
     "choiceGroups": {
         "enabledInputs": "Sarrerak",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Gailua",
         "name": "Izena",
-        "level": "Erakutsi sarrera-maila"
+        "input_level": "Erakutsi sarrera-maila"
     },
     "hint": {
         "noDevice": "Hautatu TOPPING gailu bat txartel honen ezarpenetan.",

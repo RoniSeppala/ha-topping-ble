@@ -11,38 +11,45 @@
     "muteUnknown": "Stlmenie: neznáme",
     "input": "Vstup",
     "output": "Výstup",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Ovláda TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control malá",
+            "description": "Napájanie, hlasitosť, vstup a výstup na malom priestore."
+        },
+        "dial": {
+            "name": "TOPPING Control kruhový ovládač",
+            "description": "Veľký kruhový ovládač hlasitosti so vstupom a výstupom."
+        },
+        "medium": {
+            "name": "TOPPING Control stredná",
+            "description": "Hlasitosť, vstup a výstup a PEQ s jeho krivkou, vysoké zosilnenie a crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control veľká",
+            "description": "Všetko na počúvanie: kruhový ovládač hlasitosti, vstupy, výstupy, zvuk a tlačidlá A, B, C1 a C2."
+        },
+        "wide": {
+            "name": "TOPPING Control široká",
+            "description": "Ovládací panel pre širokú sekciu alebo celú stránku, s krivkou PEQ a vstupnou úrovňou."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Doplnková karta: zobrazuje a mení filtre aktívneho slotu PEQ."
+        },
+        "level": {
+            "name": "TOPPING Control vstupná úroveň",
+            "description": "Doplnková karta: úroveň a spektrum vstupného signálu vo veľkom zobrazení."
+        },
+        "settings": {
+            "name": "TOPPING Control nastavenia",
+            "description": "Doplnková karta: nastavenia zariadenia v štyroch kartách."
+        },
+        "buttons": {
+            "name": "TOPPING Control tlačidlá",
+            "description": "Doplnková karta: tlačidlá A, B, C1 a C2 diaľkového ovládania."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompaktná",
-        "description": "Napájanie, hlasitosť, vstup a výstup na malom priestore."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control stredná",
-        "description": "Pridáva PEQ s jeho krivkou, vysoké zosilnenie a crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control rozšírená",
-        "description": "Úplný ovládací panel s kruhovým ovládačom hlasitosti a nastaveniami zvuku a displeja."
-    },
-    "dialCard": {
-        "name": "TOPPING Control kruhový ovládač",
-        "description": "Veľký kruhový ovládač hlasitosti s napájaním a stlmením."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control diaľkové ovládanie",
-        "description": "Funguje ako diaľkové ovládanie, s tlačidlami A, B, C1 a C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Zobrazuje a mení filtre aktívneho slotu PEQ a zobrazuje vstupnú úroveň."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control nastavenia",
-        "description": "Nastavenia zariadenia v štyroch kartách."
-    },
+    "settings": "Nastavenia",
     "advanced": "Rozšírené",
     "offline": "Nepripojené",
     "unavailable": "Nedostupné",
@@ -63,7 +70,6 @@
     "filter": "Filter PCM",
     "display": "Displej",
     "theme": "Téma: {name}",
-    "brightness": "Jas displeja",
     "peqName": "{name} ({slot})",
     "peqNames": "Názvy slotov PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Tlačidlo nemožno použiť, kým nie je známa jeho funkcia."
     },
     "choices": "Položky v zariadení",
-    "choicesHint": "Na tejto karte, otočným ovládačom a diaľkovým ovládaním možno vybrať iba označené položky.",
+    "offeredHint": "Na ostatných kartách, otočným ovládačom a diaľkovým ovládaním možno vybrať iba označené položky.",
     "choiceInUse": "Táto položka sa používa, preto ju nemožno vypnúť",
     "choiceGroups": {
         "enabledInputs": "Vstupy",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Zariadenie",
         "name": "Názov",
-        "level": "Zobraziť vstupnú úroveň"
+        "input_level": "Zobraziť vstupnú úroveň"
     },
     "hint": {
         "noDevice": "Vyberte zariadenie TOPPING v nastaveniach tejto karty.",

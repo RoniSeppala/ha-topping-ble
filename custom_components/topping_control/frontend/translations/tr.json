@@ -11,38 +11,45 @@
     "muteUnknown": "Sessiz: Bilinmeyen",
     "input": "Giriş",
     "output": "Çıkış",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Bir TOPPING DX5 II cihazını kontrol eder."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control küçük",
+            "description": "Az yer kaplar: güç, ses seviyesi, giriş ve çıkış."
+        },
+        "dial": {
+            "name": "TOPPING Control kadran",
+            "description": "Giriş ve çıkışla birlikte büyük bir ses seviyesi kadranı."
+        },
+        "medium": {
+            "name": "TOPPING Control orta",
+            "description": "Ses seviyesi, giriş ve çıkış ile eğrisiyle birlikte PEQ, yüksek kazanç ve crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control büyük",
+            "description": "Dinlemek için her şey: ses seviyesi kadranı, girişler, çıkışlar, ses ve A, B, C1 ve C2 tuşları."
+        },
+        "wide": {
+            "name": "TOPPING Control geniş",
+            "description": "Geniş bir bölüm veya tam bir sayfa için, PEQ eğrisi ve giriş seviyesi içeren bir kontrol paneli."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Ek kart: etkin PEQ yuvasının filtrelerini gösterir ve değiştirir."
+        },
+        "level": {
+            "name": "TOPPING Control giriş seviyesi",
+            "description": "Ek kart: giriş sinyalinin seviyesi ve spektrumu, büyük boyutta."
+        },
+        "settings": {
+            "name": "TOPPING Control ayarlar",
+            "description": "Ek kart: cihazın ayarları dört sekmede."
+        },
+        "buttons": {
+            "name": "TOPPING Control tuşlar",
+            "description": "Ek kart: uzaktan kumandanın A, B, C1 ve C2 tuşları."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompakt",
-        "description": "Az yer kaplar: güç, ses seviyesi, giriş ve çıkış."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control orta",
-        "description": "Eğrisiyle birlikte PEQ, yüksek kazanç ve crossfeed ekler."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control geniş",
-        "description": "Ses seviyesi kadranı, ses ve ekran ayarları içeren tam bir kontrol paneli."
-    },
-    "dialCard": {
-        "name": "TOPPING Control kadran",
-        "description": "Güç ve sessize alma düğmeleri olan büyük bir ses seviyesi kadranı."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control kumanda",
-        "description": "A, B, C1 ve C2 tuşlarıyla uzaktan kumanda gibi çalışır."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Etkin PEQ yuvasının filtrelerini gösterip değiştirir ve giriş seviyesini gösterir."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control ayarlar",
-        "description": "Cihazın ayarları dört sekmede."
-    },
+    "settings": "Ayarlar",
     "advanced": "Gelişmiş",
     "offline": "Bağlı değil",
     "unavailable": "Kullanım dışı",
@@ -63,7 +70,6 @@
     "filter": "PCM filtresi",
     "display": "Ekran",
     "theme": "Tema: {name}",
-    "brightness": "Ekran parlaklığı",
     "peqName": "{name} ({slot})",
     "peqNames": "PEQ yuvalarının adları",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "İşlevi bilinmeyen bir tuş kullanılamaz."
     },
     "choices": "Cihazdaki seçenekler",
-    "choicesHint": "Bu kartta, döner düğmede ve uzaktan kumandada yalnızca işaretli seçenekler sunulur.",
+    "offeredHint": "Diğer kartlarda, döner düğmede ve uzaktan kumandada yalnızca işaretli seçenekler sunulur.",
     "choiceInUse": "Bu seçenek kullanımda olduğundan kapatılamaz",
     "choiceGroups": {
         "enabledInputs": "Girişler",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Cihaz",
         "name": "Ad",
-        "level": "Giriş seviyesini göster"
+        "input_level": "Giriş seviyesini göster"
     },
     "hint": {
         "noDevice": "Bu kartın ayarlarında bir TOPPING cihazı seçin.",

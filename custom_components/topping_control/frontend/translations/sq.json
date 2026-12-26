@@ -11,38 +11,45 @@
     "muteUnknown": "Heshtja: E panjohur",
     "input": "Hyrja",
     "output": "Dalja",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Kontrollon një TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control e vogël",
+            "description": "Ndezja, volumi, hyrja dhe dalja në pak hapësirë."
+        },
+        "dial": {
+            "name": "TOPPING Control rrotull",
+            "description": "Një rrotull e madhe volumi, me hyrjen dhe daljen."
+        },
+        "medium": {
+            "name": "TOPPING Control mesatare",
+            "description": "Volumi, hyrja dhe dalja, si dhe PEQ me kurbën e tij, përforcimin e lartë dhe crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control e madhe",
+            "description": "Gjithçka për dëgjim: një rrotull volumi, hyrjet, daljet, zëri dhe butonat A, B, C1 dhe C2."
+        },
+        "wide": {
+            "name": "TOPPING Control e gjerë",
+            "description": "Një panel kontrolli për një seksion të gjerë ose një faqe të tërë, me kurbën PEQ dhe nivelin e hyrjes."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Kartë shtesë: shfaq dhe ndryshon filtrat e slotit aktiv PEQ."
+        },
+        "level": {
+            "name": "TOPPING Control niveli i hyrjes",
+            "description": "Kartë shtesë: niveli dhe spektri i sinjalit hyrës, në format të madh."
+        },
+        "settings": {
+            "name": "TOPPING Control cilësimet",
+            "description": "Kartë shtesë: cilësimet e pajisjes në katër skeda."
+        },
+        "buttons": {
+            "name": "TOPPING Control butonat",
+            "description": "Kartë shtesë: butonat A, B, C1 dhe C2 të telekomandës."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompakte",
-        "description": "Ndezja, volumi, hyrja dhe dalja në pak hapësirë."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control mesatare",
-        "description": "Shton PEQ me kurbën e tij, përforcimin e lartë dhe crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control e zgjeruar",
-        "description": "Një panel i plotë kontrolli me rrotull volumi, cilësime të zërit dhe të ekranit."
-    },
-    "dialCard": {
-        "name": "TOPPING Control rrotull",
-        "description": "Një rrotull e madhe volumi me ndezje dhe heshtje."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control telekomandë",
-        "description": "Funksionon si telekomandë, me butonat A, B, C1 dhe C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Shfaq dhe ndryshon filtrat e slotit aktiv PEQ dhe shfaq nivelin e hyrjes."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control cilësimet",
-        "description": "Cilësimet e pajisjes në katër skeda."
-    },
+    "settings": "Cilësimet",
     "advanced": "Të avancuara",
     "offline": "I palidhur",
     "unavailable": "I padisponueshëm",
@@ -63,7 +70,6 @@
     "filter": "Filtri PCM",
     "display": "Ekrani",
     "theme": "Tema {name}",
-    "brightness": "Shkëlqimi i ekranit",
     "peqName": "{name} ({slot})",
     "peqNames": "Emrat e sloteve PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Një buton nuk mund të përdoret kur funksioni i tij është i panjohur."
     },
     "choices": "Zgjedhjet në pajisje",
-    "choicesHint": "Vetëm zgjedhjet e shënuara ofrohen në këtë kartë, nga butoni rrotullues dhe nga telekomanda.",
+    "offeredHint": "Vetëm zgjedhjet e shënuara ofrohen në kartat e tjera, nga butoni rrotullues dhe nga telekomanda.",
     "choiceInUse": "Kjo zgjedhje është në përdorim, prandaj nuk mund të çaktivizohet",
     "choiceGroups": {
         "enabledInputs": "Hyrjet",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Pajisja",
         "name": "Emri",
-        "level": "Shfaq nivelin e hyrjes"
+        "input_level": "Shfaq nivelin e hyrjes"
     },
     "hint": {
         "noDevice": "Zgjidhni një pajisje TOPPING te cilësimet e kësaj karte.",

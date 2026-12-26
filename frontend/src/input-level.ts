@@ -6,6 +6,8 @@ import { type Locale, formatDb, formatNumber, text } from "./text";
 import type { HomeAssistant } from "./types";
 
 const QUIETEST = -60;
+/** As many bars as the device sends bands. */
+const EMPTY_BANDS = 30;
 /** How often it is drawn for somebody who asked for less motion. */
 const CALM_MS = 500;
 
@@ -26,6 +28,89 @@ export interface LevelSource {
 }
 
 type Host = ReactiveControllerHost & HTMLElement;
+
+interface Listener {
+    receive(event: unknown): void;
+    /** The connection was lost and is there again, but the subscription is not. */
+    restart(): void;
+}
+
+/** One subscription for all cards of a page that show the same input. */
+interface Line {
+    listeners: Set<Listener>;
+    last: unknown;
+    opened: Promise<() => unknown>;
+    close(): void;
+}
+
+const lines = new WeakMap<object, Map<string, Line>>();
+
+/**
+ * Listen to an input, and return how to stop that. Home Assistant would skip events for a
+ * browser that has too many of them waiting, for example with a subscription for each card.
+ */
+async function listen(
+    connection: LevelSource["connection"],
+    entityId: string,
+    listener: Listener,
+): Promise<() => void> {
+    const ofConnection = lines.get(connection) ?? new Map<string, Line>();
+    lines.set(connection, ofConnection);
+    const present = ofConnection.get(entityId);
+    const line = present ?? open(connection, entityId, ofConnection);
+    line.listeners.add(listener);
+    const leave = () => {
+        line.listeners.delete(listener);
+        if (line.listeners.size === 0 && ofConnection.get(entityId) === line) {
+            line.close();
+        }
+    };
+    try {
+        await line.opened;
+    } catch (error) {
+        leave();
+        throw error;
+    }
+    if (present && line.last !== undefined && line.listeners.has(listener)) {
+        // The next event can take a while, for example if there is no level.
+        listener.receive(line.last);
+    }
+    return leave;
+}
+
+function open(
+    connection: LevelSource["connection"],
+    entityId: string,
+    ofConnection: Map<string, Line>,
+): Line {
+    /** The connection object stays the same, so nobody may join this line any more. */
+    const lost = () => {
+        line.close();
+        [...line.listeners].forEach((listener) => listener.restart());
+    };
+    const line: Line = {
+        listeners: new Set(),
+        last: undefined,
+        opened: connection.subscribeMessage(
+            (event) => {
+                line.last = event;
+                line.listeners.forEach((listener) => listener.receive(event));
+            },
+            { type: "topping_control/subscribe_input_level", entity_id: entityId },
+            // It starts again by itself, when the states are current again.
+            { resubscribe: false },
+        ),
+        close: () => {
+            connection.removeEventListener("ready", lost);
+            ofConnection.delete(entityId);
+            // Also after a loss, because it can still have been opened on the new connection.
+            line.opened.then((close) => close()).catch(() => undefined);
+        },
+    };
+    connection.addEventListener("ready", lost);
+    ofConnection.set(entityId, line);
+    return line;
+}
 
 export class InputLevel implements ReactiveController {
     private readonly _host: Host;
@@ -97,28 +182,33 @@ export class InputLevel implements ReactiveController {
         const running = { connection, entityId };
         this._running = running;
         try {
-            const unsubscribe = await connection.subscribeMessage(
-                (event) => {
+            const leave = await listen(connection, entityId, {
+                receive: (event) => {
                     if (this._running === running) {
                         this._receive(event);
                     }
                 },
-                { type: "topping_control/subscribe_input_level", entity_id: entityId },
-                // It starts again by itself, when the states are current again.
-                { resubscribe: false },
-            );
-            const stop = () => Promise.resolve(unsubscribe()).catch(() => undefined);
+                restart: () => {
+                    if (this._running === running) {
+                        this._stop();
+                        // It subscribes again once the states are current.
+                        this._host.requestUpdate();
+                    }
+                },
+            });
             if (this._running === running) {
-                this._unsubscribe = stop;
+                this._unsubscribe = leave;
             } else {
                 // It was no longer wanted before it existed.
-                void stop();
+                leave();
             }
         } catch {
             if (this._running === running) {
                 this._running = undefined;
                 this._failed = { ...running, isAvailable };
-                this._show(undefined, undefined);
+                this._state = this._reason = undefined;
+                // Also without an earlier state, because the large one says that it failed.
+                this._host.requestUpdate();
             }
         }
     }
@@ -214,47 +304,104 @@ export class InputLevel implements ReactiveController {
         });
     }
 
-    /** Nothing until the integration has answered, and nothing if it does not know the level. */
-    render(): TemplateResult | typeof nothing {
-        const source = this._source();
-        if (!source || this._state === undefined) {
+    /**
+     * Nothing until the integration has answered, and nothing if it does not know the level.
+     * The notice is what the card itself says, which is not repeated here.
+     */
+    render(notice?: string): TemplateResult | typeof nothing {
+        if (!this._source() || this._state === undefined) {
             return nothing;
         }
-        const running = this._state === "running";
-        const row = (short: string) => html`<div class="meter-row">
-            <span>${short}</span>
-            <div class="meter"><div></div></div>
-            <span class="meter-value"></span>
-        </div>`;
-        return html`<div class="group input-level ${running ? "" : "idle"}">
+        return html`<div class="group input-level ${this._isRunning ? "" : "idle"}">
             <div class="label">${text.inputLevel.title}</div>
-            <p class="subtitle">${text.inputLevel.hint}</p>
-            ${running ? nothing : html`<p class="meter-state">${this._explain()}</p>`}
+            ${this._renderWords(notice)}
             <div class="meters" aria-hidden="true">
-                ${row("L")} ${row("R")}
-                <div class="bands">
-                    ${this._frequencies.map(
-                        (hz) =>
-                            html`<div class="meter" title="${formatNumber(hz, 0, 0, source.locale)} Hz">
-                                <div></div>
-                            </div>`,
-                    )}
-                </div>
-                <div class="band-names">
-                    ${this._frequencies.map((hz, i) =>
-                        i % 6 === 0 || i === this._frequencies.length - 1
-                            ? html`<span style="--at: ${i / (this._frequencies.length - 1)}"
-                                  >${shortHz(hz, source.locale)}</span
-                              >`
-                            : nothing,
-                    )}
+                ${this._renderSides()} ${this._renderBands()} ${this._renderNames()}
+            </div>
+        </div>`;
+    }
+
+    /** The whole content of a card. It has a scale, and stays there without a level. */
+    renderLarge(): TemplateResult {
+        return html`<div class="input-level large ${this._isRunning ? "" : "idle"}">
+            ${this._renderWords()}
+            <div class="meters" aria-hidden="true">
+                ${this._renderSides()}
+                <div class="spectrum">
+                    <div class="levels">
+                        ${[0, -20, -40, QUIETEST].map(
+                            (level) =>
+                                html`<span style="--y: ${level / QUIETEST}"
+                                    >${formatNumber(level, 0, 0, this._source()?.locale)}</span
+                                >`,
+                        )}
+                    </div>
+                    ${this._renderBands()} ${this._renderNames()}
                 </div>
             </div>
         </div>`;
     }
 
+    private get _isRunning(): boolean {
+        return this._state === "running";
+    }
+
+    private _renderWords(notice?: string): TemplateResult {
+        const reason = this._isRunning ? undefined : this._explain();
+        return html`<p class="subtitle">${text.inputLevel.hint}</p>
+            ${reason === undefined || reason === notice
+                ? nothing
+                : html`<p class="meter-state" role="status">${reason}</p>`}`;
+    }
+
+    private _renderSides(): TemplateResult[] {
+        return ["L", "R"].map(
+            (short) => html`<div class="meter-row">
+                <span>${short}</span>
+                <div class="meter"><div></div></div>
+                <span class="meter-value"></span>
+            </div>`,
+        );
+    }
+
+    private _renderBands(): TemplateResult {
+        const locale = this._source()?.locale;
+        // Without a frame, the frequencies are not known yet. Empty bars keep the place.
+        const bands: (number | undefined)[] = this._frequencies.length
+            ? this._frequencies
+            : Array.from({ length: EMPTY_BANDS });
+        return html`<div class="bands">
+            ${bands.map(
+                (hz) =>
+                    html`<div
+                        class="meter"
+                        title=${hz === undefined ? nothing : `${formatNumber(hz, 0, 0, locale)} Hz`}
+                    >
+                        <div></div>
+                    </div>`,
+            )}
+        </div>`;
+    }
+
+    private _renderNames(): TemplateResult {
+        const last = this._frequencies.length - 1;
+        return html`<div class="band-names">
+            ${this._frequencies.map((hz, i) =>
+                i % 6 === 0 || i === last
+                    ? html`<span style="--at: ${i / last}"
+                          >${shortHz(hz, this._source()?.locale)}</span
+                      >`
+                    : nothing,
+            )}
+        </div>`;
+    }
+
     private _explain(): string {
-        if (this._state === "waiting") {
+        if (this._state === undefined && (!this._source() || this._failed)) {
+            // The entity of the input is disabled, or the integration does not know the level.
+            return text.unavailable;
+        }
+        if (this._state === undefined || this._state === "waiting") {
             return text.inputLevel.waiting;
         }
         switch (this._reason) {

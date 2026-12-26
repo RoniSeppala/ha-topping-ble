@@ -11,38 +11,45 @@
     "muteUnknown": "Mykistys: tuntematon",
     "input": "Tulo",
     "output": "Lähtö",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Ohjaa TOPPING DX5 II -laitetta."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control, pieni",
+            "description": "Virta, äänenvoimakkuus, tulo ja lähtö pienessä tilassa."
+        },
+        "dial": {
+            "name": "TOPPING Control, säätökiekko",
+            "description": "Suuri äänenvoimakkuuden säätökiekko sekä tulo ja lähtö."
+        },
+        "medium": {
+            "name": "TOPPING Control, keskikokoinen",
+            "description": "Äänenvoimakkuus, tulo ja lähtö sekä PEQ käyrineen, suuri vahvistus ja crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control, suuri",
+            "description": "Kaikki kuunteluun: äänenvoimakkuuden säätökiekko, tulot, lähdöt, ääni ja painikkeet A, B, C1 ja C2."
+        },
+        "wide": {
+            "name": "TOPPING Control, leveä",
+            "description": "Ohjauspaneeli leveään osioon tai koko sivulle, mukana PEQ-käyrä ja tulotaso."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Lisäkortti: näyttää aktiivisen PEQ-paikan suodattimet ja muuttaa niitä."
+        },
+        "level": {
+            "name": "TOPPING Control, tulotaso",
+            "description": "Lisäkortti: tulosignaalin taso ja spektri suurena."
+        },
+        "settings": {
+            "name": "TOPPING Control, asetukset",
+            "description": "Lisäkortti: laitteen asetukset neljällä välilehdellä."
+        },
+        "buttons": {
+            "name": "TOPPING Control, painikkeet",
+            "description": "Lisäkortti: kaukosäätimen painikkeet A, B, C1 ja C2."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control, pieni",
-        "description": "Virta, äänenvoimakkuus, tulo ja lähtö pienessä tilassa."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control, keskikokoinen",
-        "description": "Lisää PEQ:n käyrineen, suuren vahvistuksen ja crossfeedin."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control, laaja",
-        "description": "Täysi ohjauspaneeli, jossa on äänenvoimakkuuden säätökiekko sekä ääni- ja näyttöasetukset."
-    },
-    "dialCard": {
-        "name": "TOPPING Control, säätökiekko",
-        "description": "Suuri äänenvoimakkuuden säätökiekko, virta ja mykistys."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control, kaukosäädin",
-        "description": "Toimii kuin kaukosäädin, painikkeina A, B, C1 ja C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Näyttää aktiivisen PEQ-paikan suodattimet ja muuttaa niitä sekä näyttää tulotason."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control, asetukset",
-        "description": "Laitteen asetukset neljällä välilehdellä."
-    },
+    "settings": "Asetukset",
     "advanced": "Lisäasetukset",
     "offline": "Ei yhteyttä",
     "unavailable": "Ei saatavilla",
@@ -63,7 +70,6 @@
     "filter": "PCM-suodatin",
     "display": "Näyttö",
     "theme": "Teema: {name}",
-    "brightness": "Näytön kirkkaus",
     "peqName": "{name} ({slot})",
     "peqNames": "PEQ-paikkojen nimet",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Painiketta ei voi käyttää, kun sen toiminto ei ole tiedossa."
     },
     "choices": "Laitteen vaihtoehdot",
-    "choicesHint": "Vain merkityt vaihtoehdot ovat valittavissa tällä kortilla, nupilla ja kaukosäätimellä.",
+    "offeredHint": "Vain merkityt vaihtoehdot ovat valittavissa muilla korteilla, nupilla ja kaukosäätimellä.",
     "choiceInUse": "Tämä vaihtoehto on valittuna, joten sitä ei voi poistaa käytöstä",
     "choiceGroups": {
         "enabledInputs": "Tulot",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Laite",
         "name": "Nimi",
-        "level": "Näytä tulotaso"
+        "input_level": "Näytä tulotaso"
     },
     "hint": {
         "noDevice": "Valitse TOPPING-laite tämän kortin asetuksissa.",

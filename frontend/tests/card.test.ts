@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
+/** The rules in base-card.ts, on the small card, and on the dial card for the volume buttons. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import "../src/topping-control-card";
-import type { HassEntity } from "../src/types";
+import type { BaseCard } from "../src/base-card";
+import type { HassEntity, HomeAssistant } from "../src/types";
 import {
     CONTROLS,
     type Changes,
@@ -28,6 +30,11 @@ import {
 
 const VOLUME = "number.volume_control";
 
+/** The card with buttons for quieter and louder. */
+function mountDial(hass: HomeAssistant, device = DEVICE): Promise<BaseCard> {
+    return mount(hass, { device_id: device }, "topping-control-dial-card");
+}
+
 function volume(state: string, attributes: object = {}): Changes {
     return { [VOLUME]: { state, attributes } };
 }
@@ -36,27 +43,27 @@ function limit(level: number | null, max = level): object {
     return { max, effective_maximum_db: level };
 }
 
-function sliderValue(card: Awaited<ReturnType<typeof mount>>): string {
+function sliderValue(card: BaseCard): string {
     return find<HTMLInputElement>(card, "input").value;
 }
 
-function isDisabled(card: Awaited<ReturnType<typeof mount>>, name: string): boolean {
+function isDisabled(card: BaseCard, name: string): boolean {
     return find(card, `.${name}`).getAttribute("aria-disabled") === "true";
 }
 
 /** What a list shows while it is closed. */
-function selectedText(card: Awaited<ReturnType<typeof mount>>, selector: string): string {
+function selectedText(card: BaseCard, selector: string): string {
     const [option] = find<HTMLSelectElement>(card, selector).selectedOptions;
     return (option?.textContent ?? "").trim();
 }
 
-function click(card: Awaited<ReturnType<typeof mount>>, selector: string): void {
+function click(card: BaseCard, selector: string): void {
     find(card, selector).click();
 }
 
 /** Press a key and return whether the browser would still act on it. */
 function press(
-    card: Awaited<ReturnType<typeof mount>>,
+    card: BaseCard,
     selector: string,
     init: KeyboardEventInit,
 ): boolean {
@@ -117,7 +124,7 @@ describe("content", () => {
 
     it("uses the entities of the configured device only", async () => {
         const hass = createHass({}, { [VOLUME]: { state: "-70" } });
-        const card = await mount(hass, { device_id: OTHER_DEVICE });
+        const card = await mountDial(hass, OTHER_DEVICE);
         expect(textOf(card, ".level")).toBe("−70.0 dB");
         click(card, ".minus");
         expect(hass.callService.mock.calls).toEqual([
@@ -187,7 +194,7 @@ describe("content", () => {
 
     it("explains a missing limit", async () => {
         const hass = createHass(volume("-40", limit(null, -40)));
-        const card = await mount(hass);
+        const card = await mountDial(hass);
         expect(textOf(card, ".notice")).toContain("can only be turned down until you set");
         expect(isDisabled(card, "plus")).toBe(true);
         click(card, ".plus");
@@ -201,7 +208,6 @@ describe("content", () => {
         ["confirming", null, "Waiting for the device to confirm a change."],
         ["standby", null, "The device is in standby."],
         ["unsupported_firmware", null, "not been tested with the firmware"],
-        ["unsupported_setting", "Active route is disabled", ": Active route is disabled"],
         ["unsupported_setting", null, "present settings of the device."],
         ["something_new", null, "The device cannot be controlled at the moment."],
         ["constructor", null, "The device cannot be controlled at the moment."],
@@ -217,6 +223,57 @@ describe("content", () => {
         expect(usable(card)).toEqual([]);
         await useAll(card);
         expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    describe("names the setting that is not supported", () => {
+        const GENERIC = "Control is not supported with the present settings of the device.";
+        const KEY = "component.topping_control.entity.select.headphone_gain_control.name";
+
+        async function noticeFor(detail: unknown, localize?: HomeAssistant["localize"]) {
+            const hass: HomeAssistant = createHass({
+                ...unavailable(...CONTROLS),
+                "sensor.control_state": { state: "unsupported_setting", attributes: { detail } },
+            });
+            if (localize) {
+                hass.localize = localize;
+            }
+            return textOf(await mount(hass), ".notice");
+        }
+
+        it("in the language of the user", async () => {
+            const localize = (key: string) => (key === KEY ? "Kuulokkeiden vahvistus" : "");
+            expect(await noticeFor("headphone_gain", localize)).toBe(
+                "Control is not supported with the present settings of the device: Kuulokkeiden vahvistus",
+            );
+        });
+
+        it.each([
+            ["volume", "number.volume_control"],
+            ["input_type", "select.input_control"],
+            ["output_type", "select.output_control"],
+            ["step", "select.step_control"],
+            ["mode", "select.mode_control"],
+            ["balance", "number.balance_control"],
+            ["input_options", "sensor.enabled_inputs"],
+        ])("%s with the name of %s", async (detail, entity) => {
+            expect(await noticeFor(detail, (key) => `<${key}>`)).toContain(
+                `: <component.topping_control.entity.${entity}.name>`,
+            );
+        });
+
+        it.each([undefined, () => undefined, () => ""])(
+            "not without its name: %s",
+            async (localize) => {
+                expect(await noticeFor("headphone_gain", localize)).toBe(GENERIC);
+            },
+        );
+
+        it.each(["new_setting", "Active route is disabled", "constructor", "", 5, null, ["step"]])(
+            "not with the unknown detail %j",
+            async (detail) => {
+                expect(await noticeFor(detail, () => "Wrong")).toBe(GENERIC);
+            },
+        );
     });
 
     it("explains unavailable controls without a control state sensor", async () => {
@@ -335,7 +392,7 @@ describe("updates", () => {
         await update(card, volume("-10", limit(-20, -10)));
         await update(card, unavailable(...CONTROLS));
         await update(card, volume("-30", limit(-20)));
-        card.setConfig({ type: "custom:topping-control-card", device_id: DEVICE, name: "Desk" });
+        card.setConfig({ type: "custom:topping-control-small-card", device_id: DEVICE, name: "Desk" });
         card.remove();
         document.body.append(card);
         await settle(card);
@@ -389,7 +446,7 @@ describe("power, mute and routes", () => {
 
     it("sends nothing from a button whose control just became unavailable", async () => {
         const hass = createHass();
-        const card = await mount(hass);
+        const card = await mountDial(hass);
         const buttons = [...(card.shadowRoot?.querySelectorAll("button") ?? [])];
         expect(buttons).toHaveLength(4);
         const updated = update(card, unavailable(...CONTROLS));
@@ -495,23 +552,24 @@ describe("volume steps", () => {
         [1, "-40", ".minus", -41],
     ])("with step %d from %s, %s asks for %d", async (step, state, selector, expected) => {
         const hass = createHass(volume(state, { step }));
-        const card = await mount(hass);
+        const card = await mountDial(hass);
         click(card, selector);
         expect(sentLevels(hass)).toEqual([expected]);
     });
 
     it("ignores the repeats of a held key, but not on the slider", async () => {
-        const card = await mount(createHass());
+        const card = await mountDial(createHass());
         for (const selector of [".plus", ".minus", ".muteControl", ".powerControl"]) {
             expect(press(card, selector, { key: "Enter" })).toBe(true);
             expect(press(card, selector, { key: "Enter", repeat: true })).toBe(false);
         }
-        expect(press(card, "input", { key: "ArrowUp", repeat: true })).toBe(true);
+        const slider = await mount(createHass());
+        expect(press(slider, "input", { key: "ArrowUp", repeat: true })).toBe(true);
     });
 
     it("sends nothing from a button without a further step", async () => {
         const hass = createHass(volume("-20"));
-        const card = await mount(hass);
+        const card = await mountDial(hass);
         expect(isDisabled(card, "plus")).toBe(true);
         click(card, ".plus");
         expect(hass.callService).not.toHaveBeenCalled();
@@ -519,8 +577,8 @@ describe("volume steps", () => {
 
     it("stops at the effective maximum, not at the maximum of the slider", async () => {
         const hass = createHass(volume("-30.5", limit(-30, -10)));
-        const card = await mount(hass);
-        expect(find(card, "input").getAttribute("max")).toBe("-30");
+        const card = await mountDial(hass);
+        expect(find(card, ".slider").getAttribute("aria-valuemax")).toBe("-30");
         for (let press = 0; press < 5; press++) {
             click(card, ".plus");
         }
@@ -529,7 +587,7 @@ describe("volume steps", () => {
 
     it("aligns a half-decibel maximum down with 1 dB steps", async () => {
         const hass = createHass(volume("-22", { ...limit(-20.5), step: 1 }));
-        const card = await mount(hass);
+        const card = await mountDial(hass);
         expect(textOf(card, ".level")).toBe("−22 dB");
         click(card, ".plus");
         click(card, ".plus");
@@ -538,16 +596,16 @@ describe("volume steps", () => {
 
     it("goes straight to the maximum from a level above it", async () => {
         const hass = createHass(volume("-10", limit(-20, -10)));
-        const card = await mount(hass);
+        const card = await mountDial(hass);
         expect(textOf(card, ".level")).toBe("−10.0 dB");
-        expect(sliderValue(card)).toBe("-10");
+        expect(find(card, ".slider").getAttribute("aria-valuenow")).toBe("-10");
         expect(isDisabled(card, "plus")).toBe(true);
         click(card, ".minus");
         expect(sentLevels(hass)).toEqual([-20]);
     });
 
     it("cannot go below the minimum", async () => {
-        const card = await mount(createHass(volume("-99")));
+        const card = await mountDial(createHass(volume("-99")));
         expect(isDisabled(card, "minus")).toBe(true);
         expect(isDisabled(card, "plus")).toBe(false);
     });
@@ -555,14 +613,14 @@ describe("volume steps", () => {
     it("adds up quick presses until the newest call settles", async () => {
         const hass = createHass(volume("-40"));
         const calls = holdCalls(hass);
-        const card = await mount(hass);
+        const card = await mountDial(hass);
         click(card, ".plus");
         click(card, ".plus");
         await update(card, volume("-39.5", { pending: true }));
         click(card, ".plus");
         await settle(card);
         expect(textOf(card, ".level")).toBe("−38.5 dB");
-        expect(find(card, "input").getAttribute("aria-busy")).toBe("true");
+        expect(find(card, ".slider").getAttribute("aria-busy")).toBe("true");
         calls[0]?.resolve();
         await settle(card);
         click(card, ".plus");
@@ -580,7 +638,7 @@ describe("volume steps", () => {
     it("keeps quick presses within a maximum that drops", async () => {
         const hass = createHass(volume("-22", limit(-20)));
         holdCalls(hass);
-        const card = await mount(hass);
+        const card = await mountDial(hass);
         click(card, ".plus");
         click(card, ".plus");
         await update(card, volume("-22", limit(-21.5)));
@@ -593,7 +651,7 @@ describe("volume steps", () => {
     it("starts from the entity after a failed call", async () => {
         const hass = createHass(volume("-40"));
         const calls = holdCalls(hass);
-        const card = await mount(hass);
+        const card = await mountDial(hass);
         click(card, ".plus");
         click(card, ".plus");
         calls[1]?.reject(new Error("refused"));
@@ -606,7 +664,7 @@ describe("volume steps", () => {
     it("starts from the entity after an older call failed", async () => {
         const hass = createHass(volume("-40"));
         const calls = holdCalls(hass);
-        const card = await mount(hass);
+        const card = await mountDial(hass);
         click(card, ".plus");
         click(card, ".plus");
         calls[0]?.reject(new Error("refused"));
@@ -618,7 +676,7 @@ describe("volume steps", () => {
     it("starts from the entity after a change from elsewhere", async () => {
         const hass = createHass(volume("-30"));
         const calls = holdCalls(hass);
-        const card = await mount(hass);
+        const card = await mountDial(hass);
         click(card, ".plus");
         await update(card, volume("-60"));
         expect(textOf(card, ".level")).toBe("−60.0 dB");
@@ -633,7 +691,7 @@ describe("volume steps", () => {
     it("starts from the entity after it returned to its old level", async () => {
         const hass = createHass(volume("-30"));
         holdCalls(hass);
-        const card = await mount(hass);
+        const card = await mountDial(hass);
         click(card, ".plus");
         click(card, ".plus");
         await update(card, volume("-29", { pending: true }));
@@ -645,7 +703,7 @@ describe("volume steps", () => {
     it("starts from the entity after the control was unavailable", async () => {
         const hass = createHass(volume("-30"));
         holdCalls(hass);
-        const card = await mount(hass);
+        const card = await mountDial(hass);
         click(card, ".plus");
         click(card, ".plus");
         await update(card, volume("unavailable"));
@@ -787,7 +845,8 @@ describe("the volume slider", () => {
         const hass = createHass();
         const calls = holdCalls(hass);
         const card = await mount(hass);
-        click(card, ".minus");
+        await drag(card, -36);
+        await fire(card, "input", "change");
         await fire(card, "input", "pointerdown");
         await drag(card, -45);
         calls[0]?.resolve();
@@ -803,7 +862,8 @@ describe("the volume slider", () => {
         const hass = createHass();
         const calls = holdCalls(hass);
         const card = await mount(hass);
-        click(card, ".minus");
+        await drag(card, -36);
+        await fire(card, "input", "change");
         await fire(card, "input", "pointerdown");
         await drag(card, -45);
         calls[0]?.reject(new Error("refused"));
@@ -852,7 +912,8 @@ describe("the volume slider", () => {
             await update(card, volume("-60"));
             expect(textOf(card, ".level")).toBe("−60.0 dB");
             expect(sliderValue(card)).toBe("-60");
-            click(card, ".plus");
+            await drag(card, -59.5);
+            await fire(card, "input", "change");
             expect(sentLevels(hass)).toEqual([-59.5]);
         },
     );
@@ -967,7 +1028,7 @@ describe("the volume slider", () => {
         const hass = createHass({}, {});
         const card = await mount(hass);
         await drag(card, -25);
-        card.setConfig({ type: "custom:topping-control-card", device_id: OTHER_DEVICE });
+        card.setConfig({ type: "custom:topping-control-small-card", device_id: OTHER_DEVICE });
         await fire(card, "input", "change");
         expect(hass.callService).not.toHaveBeenCalled();
     });
@@ -987,7 +1048,7 @@ describe("the volume slider", () => {
 
 describe("the connection to Home Assistant", () => {
     async function connect(
-        card: Awaited<ReturnType<typeof mount>>,
+        card: BaseCard,
         changes: Partial<NonNullable<typeof card.hass>>,
     ): Promise<void> {
         card.hass = { ...(card.hass as NonNullable<typeof card.hass>), ...changes };
@@ -1006,7 +1067,7 @@ describe("the connection to Home Assistant", () => {
 
     it("waits for new states after it returns", async () => {
         const hass = createHass();
-        const card = await mount(hass);
+        const card = await mountDial(hass);
         await connect(card, { connected: false });
         await connect(card, { connected: true });
         expect(usable(card)).toEqual([]);
@@ -1026,11 +1087,22 @@ describe("the connection to Home Assistant", () => {
         expect(textOf(card, ".notice")).toBe("");
     });
 
+    it("sends nothing from buttons that are still on the page", async () => {
+        const hass = createHass();
+        const card = await mountDial(hass);
+        const buttons = [".plus", ".minus", ".muteControl"].map((name) => find(card, name));
+        card.hass = { ...hass, connected: false };
+        // Before the card has rendered again.
+        buttons.forEach((element) => element.click());
+        await settle(card);
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
     it("sends nothing from elements that are still on the page", async () => {
         const hass = createHass();
         const card = await mount(hass);
         const slider = find<HTMLInputElement>(card, "input");
-        const elements = [".plus", ".muteControl", ".powerControl"].map((name) => find(card, name));
+        const elements = [".muteControl", ".powerControl"].map((name) => find(card, name));
         const select = find<HTMLSelectElement>(card, "#input");
         await drag(card, -25);
         card.hass = { ...hass, connected: false };
@@ -1046,7 +1118,7 @@ describe("the connection to Home Assistant", () => {
     it("starts from the entity after an open call was lost", async () => {
         const hass = createHass();
         const calls = holdCalls(hass);
-        const card = await mount(hass);
+        const card = await mountDial(hass);
         click(card, ".minus");
         click(card, ".minus");
         await connect(card, { connected: false });
@@ -1061,16 +1133,19 @@ describe("the connection to Home Assistant", () => {
 describe("accessibility", () => {
     it("names every control", async () => {
         const card = await mount(createHass());
-        expect(usable(card)).toEqual([
+        expect(usable(card)).toEqual(["Power", "Mute", "Volume", "Input", "Output"]);
+        expect(find(card, "input").getAttribute("aria-valuetext")).toBe("−35.5\u00a0dB");
+    });
+
+    it("names every button for the volume", async () => {
+        expect(usable(await mountDial(createHass()))).toEqual([
             "Power",
-            "Volume",
             "Decrease volume",
             "Mute",
             "Increase volume",
             "Input",
             "Output",
         ]);
-        expect(find(card, "input").getAttribute("aria-valuetext")).toBe("−35.5\u00a0dB");
     });
 
     it("keeps one polite live region for the notice", async () => {

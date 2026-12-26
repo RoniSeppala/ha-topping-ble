@@ -11,38 +11,45 @@
     "muteUnknown": "Isključenje zvuka: nepoznato",
     "input": "Ulaz",
     "output": "Izlaz",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Upravlja uređajem TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control mala",
+            "description": "Napajanje, glasnoća, ulaz i izlaz na malo prostora."
+        },
+        "dial": {
+            "name": "TOPPING Control kotačić",
+            "description": "Velik kotačić za glasnoću s ulazom i izlazom."
+        },
+        "medium": {
+            "name": "TOPPING Control srednja",
+            "description": "Glasnoća, ulaz i izlaz te PEQ s krivuljom, visoko pojačanje i crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control velika",
+            "description": "Sve za slušanje: kotačić za glasnoću, ulazi, izlazi, zvuk i gumbi A, B, C1 i C2."
+        },
+        "wide": {
+            "name": "TOPPING Control široka",
+            "description": "Upravljačka ploča za širok odjeljak ili cijelu stranicu, s PEQ krivuljom i ulaznom razinom."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Dopunska kartica: prikazuje i mijenja filtre aktivnog PEQ mjesta."
+        },
+        "level": {
+            "name": "TOPPING Control ulazna razina",
+            "description": "Dopunska kartica: razina i spektar ulaznog signala u velikom prikazu."
+        },
+        "settings": {
+            "name": "TOPPING Control postavke",
+            "description": "Dopunska kartica: postavke uređaja na četiri kartice."
+        },
+        "buttons": {
+            "name": "TOPPING Control gumbi",
+            "description": "Dopunska kartica: gumbi A, B, C1 i C2 daljinskog upravljača."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompaktna",
-        "description": "Napajanje, glasnoća, ulaz i izlaz na malo prostora."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control srednja",
-        "description": "Dodaje PEQ s krivuljom, visoko pojačanje i crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control proširena",
-        "description": "Potpuna upravljačka ploča s kotačićem za glasnoću te postavkama zvuka i zaslona."
-    },
-    "dialCard": {
-        "name": "TOPPING Control kotačić",
-        "description": "Velik kotačić za glasnoću s napajanjem i isključenjem zvuka."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control daljinski",
-        "description": "Radi kao daljinski upravljač, s gumbima A, B, C1 i C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Prikazuje i mijenja filtre aktivnog PEQ mjesta te prikazuje ulaznu razinu."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control postavke",
-        "description": "Postavke uređaja na četiri kartice."
-    },
+    "settings": "Postavke",
     "advanced": "Napredno",
     "offline": "Nije povezano",
     "unavailable": "Nedostupno",
@@ -63,7 +70,6 @@
     "filter": "PCM filtar",
     "display": "Zaslon",
     "theme": "Tema: {name}",
-    "brightness": "Svjetlina zaslona",
     "peqName": "{name} ({slot})",
     "peqNames": "Nazivi PEQ mjesta",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Gumb se ne može koristiti dok njegova funkcija nije poznata."
     },
     "choices": "Izbori na uređaju",
-    "choicesHint": "Samo se označeni izbori nude na ovoj kartici te putem kotačića i daljinskog upravljača.",
+    "offeredHint": "Samo se označeni izbori nude na ostalim karticama te putem kotačića i daljinskog upravljača.",
     "choiceInUse": "Ovaj se izbor koristi, pa se ne može isključiti",
     "choiceGroups": {
         "enabledInputs": "Ulazi",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Uređaj",
         "name": "Naziv",
-        "level": "Prikaži ulaznu razinu"
+        "input_level": "Prikaži ulaznu razinu"
     },
     "hint": {
         "noDevice": "Odaberite uređaj TOPPING u postavkama ove kartice.",
