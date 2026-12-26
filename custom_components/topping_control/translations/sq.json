@@ -534,7 +534,7 @@
             "output_mode": {
                 "name": "Mënyra e daljes",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -891,6 +891,7 @@
         "high_gain_routing": {"message": "Ndryshimi i hyrjes ose i daljes me përforcim të lartë dhe memorie volumi është i paverifikuar"},
         "inconsistent_identity": {"message": "Identiteti i pajisjes së konfiguruar nuk është i njëtrajtshëm"},
         "input_after_dac": {"message": "Pas modalitetit DAC, një ndryshim automatik i hyrjes mund të rikthejë një volum më të lartë"},
+        "input_high_gain": {"message": "Memoria e volumit ndjek daljen me përforcim të lartë ndërsa pajisja i ndërron hyrjet automatikisht, gjë që mund të rikthejë një volum më të lartë"},
         "input_volume_memory": {"message": "Memoria e volumit ndjek hyrjen ndërsa pajisja i ndërron hyrjet automatikisht, gjë që mund të rikthejë një volum më të lartë"},
         "invalid_response": {"message": "Përgjigje e pavlefshme e pajisjes ({code})"},
         "invalid_volume": {"message": "Volum i pavlefshëm"},

@@ -534,7 +534,7 @@
             "output_mode": {
                 "name": "Uitgangsmodus",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -891,6 +891,7 @@
         "high_gain_routing": {"message": "Routering bij hoge versterking met volumegeheugen is niet geverifieerd"},
         "inconsistent_identity": {"message": "De identiteit van het geconfigureerde apparaat is niet consistent"},
         "input_after_dac": {"message": "Na de DAC-modus zou een automatische wisseling van ingang een luider volume kunnen herstellen"},
+        "input_high_gain": {"message": "Het volumegeheugen volgt bij hoge versterking de uitgang terwijl het apparaat automatisch van ingang wisselt; dat zou een luider volume kunnen herstellen"},
         "input_volume_memory": {"message": "Het volumegeheugen volgt de ingang terwijl het apparaat automatisch van ingang wisselt; dat zou een luider volume kunnen herstellen"},
         "invalid_response": {"message": "Ongeldig antwoord van apparaat ({code})"},
         "invalid_volume": {"message": "Ongeldig volume"},

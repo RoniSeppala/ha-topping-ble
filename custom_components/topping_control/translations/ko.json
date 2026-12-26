@@ -534,7 +534,7 @@
             "output_mode": {
                 "name": "출력 모드",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -891,6 +891,7 @@
         "high_gain_routing": {"message": "음량 메모리를 사용할 때 높은 게인에서의 입출력 전환은 검증되지 않았습니다"},
         "inconsistent_identity": {"message": "구성된 기기의 식별 정보가 일치하지 않습니다"},
         "input_after_dac": {"message": "DAC 모드 이후 입력이 자동으로 변경되면 더 큰 음량이 복원될 수 있습니다"},
+        "input_high_gain": {"message": "기기가 입력을 자동으로 전환하는 동안 높은 게인에서 음량 메모리가 출력에 연동되므로 더 큰 음량이 복원될 수 있습니다"},
         "input_volume_memory": {"message": "기기가 입력을 자동으로 전환하는 동안 음량 메모리가 입력에 연동되므로 더 큰 음량이 복원될 수 있습니다"},
         "invalid_response": {"message": "기기의 응답이 잘못되었습니다({code})"},
         "invalid_volume": {"message": "음량이 잘못되었습니다"},

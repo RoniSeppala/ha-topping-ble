@@ -534,7 +534,7 @@
             "output_mode": {
                 "name": "Izejas režīms",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -891,6 +891,7 @@
         "high_gain_routing": {"message": "Ieejas vai izejas maiņa ar augstu pastiprinājumu un skaļuma atmiņu nav pārbaudīta"},
         "inconsistent_identity": {"message": "Konfigurētās ierīces identitāte ir pretrunīga"},
         "input_after_dac": {"message": "Pēc DAC režīma automātiska ieejas maiņa varētu ielādēt lielāku skaļumu"},
+        "input_high_gain": {"message": "Pie augsta pastiprinājuma skaļuma atmiņa ir atkarīga no izejas, un ierīce ieejas pārslēdz automātiski, tāpēc varētu tikt ielādēts lielāks skaļums"},
         "input_volume_memory": {"message": "Skaļuma atmiņa ir atkarīga no ieejas, un ierīce ieejas pārslēdz automātiski, tāpēc varētu tikt ielādēts lielāks skaļums"},
         "invalid_response": {"message": "Nederīga ierīces atbilde ({code})"},
         "invalid_volume": {"message": "Nederīgs skaļums"},

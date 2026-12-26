@@ -286,11 +286,15 @@ def _validate_input_memory(status: DeviceStatus, *, left_dac: bool = False) -> N
     """Refuse a state in which the device can recall a level by itself."""
     if status.raw.get("input_option") != 0:
         return
-    if status.raw["volume_memory_mode"] == 0:
+    memory = status.raw["volume_memory_mode"]
+    if memory == 0:
         raise ProtocolError(
             "policy_rejected",
             ErrorText("input_volume_memory"),
         )
+    # As in is_recall(): at high gain, an input change counts with either memory.
+    if status.raw["headphone_gain"] == 1 and memory != 2:
+        raise ProtocolError("policy_rejected", ErrorText("input_high_gain"))
     if left_dac:
         raise ProtocolError(
             "policy_rejected",
@@ -374,6 +378,9 @@ def validate_recall(
             "policy_rejected",
             ErrorText("loud_change"),
         )
+    if command in ROUTING_COMMANDS or function in (KEY_INPUT, KEY_OUTPUT):
+        # The device would stay muted afterwards, so do not mute it at all.
+        _validate_input_memory(status)
     if command in (CMD_VOLUME_MEMORY, CMD_LINE_OUT, *ROUTING_COMMANDS):
         # The output is known, so do not mute if unmuting would be refused anyway.
         output = OUTPUT_NAMES[value] if command == CMD_OUTPUT else status.output_name
@@ -436,6 +443,8 @@ def validate_policy(
         _validate_input_memory(
             DeviceStatus({**status.raw, "input_option": 0}), left_dac=left_dac
         )
+    if command == CMD_GAIN and value == 1 and status.raw["volume_memory_mode"] == 1:
+        _validate_input_memory(DeviceStatus({**status.raw, "headphone_gain": 1}))
     if command in RANGE_OPTIONS:
         _validate_range(status, command, value, peq_index)
         return

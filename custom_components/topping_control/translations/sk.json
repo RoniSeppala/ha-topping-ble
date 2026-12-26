@@ -534,7 +534,7 @@
             "output_mode": {
                 "name": "Režim výstupu",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -891,6 +891,7 @@
         "high_gain_routing": {"message": "Zmena signálovej cesty pri vysokom zosilnení s pamäťou hlasitosti nie je overená"},
         "inconsistent_identity": {"message": "Nakonfigurovaná identita zariadenia nie je konzistentná"},
         "input_after_dac": {"message": "Po režime DAC by automatická zmena vstupu mohla obnoviť vyššiu hlasitosť"},
+        "input_high_gain": {"message": "Pamäť hlasitosti sa pri vysokom zosilnení riadi výstupom, zatiaľ čo zariadenie prepína vstupy automaticky, čo by mohlo obnoviť vyššiu hlasitosť"},
         "input_volume_memory": {"message": "Pamäť hlasitosti sa riadi vstupom, zatiaľ čo zariadenie prepína vstupy automaticky, čo by mohlo obnoviť vyššiu hlasitosť"},
         "invalid_response": {"message": "Neplatná odpoveď zariadenia ({code})"},
         "invalid_volume": {"message": "Neplatná hlasitosť"},

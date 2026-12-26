@@ -534,7 +534,7 @@
             "output_mode": {
                 "name": "Modus vun der Sortie",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -891,6 +891,7 @@
         "high_gain_routing": {"message": "D’Ëmschalte vum Signalwee bei héijer Verstäerkung mat Lautstäerktspäicher ass net gepréift"},
         "inconsistent_identity": {"message": "D’Identitéit vum konfiguréierten Apparat ass widderspréchlech"},
         "input_after_dac": {"message": "No dem DAC-Modus kéint en automatesche Wiessel vun der Entrée eng méi héich Lautstäerkt restauréieren"},
+        "input_high_gain": {"message": "De Lautstäerktspäicher follegt bei héijer Verstäerkung der Sortie, während den Apparat d’Entréeën automatesch ëmschalt. Dat kéint eng méi héich Lautstäerkt restauréieren"},
         "input_volume_memory": {"message": "De Lautstäerktspäicher follegt der Entrée, während den Apparat d’Entréeën automatesch ëmschalt. Dat kéint eng méi héich Lautstäerkt restauréieren"},
         "invalid_response": {"message": "Ongëlteg Äntwert vum Apparat ({code})"},
         "invalid_volume": {"message": "Ongëlteg Lautstäerkt"},

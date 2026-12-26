@@ -534,7 +534,7 @@
             "output_mode": {
                 "name": "Ausgangsmodus",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -891,6 +891,7 @@
         "high_gain_routing": {"message": "Das Umschalten des Signalwegs bei hoher Verstärkung mit Lautstärkespeicher ist ungeprüft"},
         "inconsistent_identity": {"message": "Die Identität des konfigurierten Geräts ist widersprüchlich"},
         "input_after_dac": {"message": "Nach dem DAC-Modus könnte ein automatischer Eingangswechsel eine höhere Lautstärke wiederherstellen"},
+        "input_high_gain": {"message": "Der Lautstärkespeicher folgt bei hoher Verstärkung dem Ausgang, während das Gerät die Eingänge automatisch umschaltet. Das könnte eine höhere Lautstärke wiederherstellen"},
         "input_volume_memory": {"message": "Der Lautstärkespeicher folgt dem Eingang, während das Gerät die Eingänge automatisch umschaltet. Das könnte eine höhere Lautstärke wiederherstellen"},
         "invalid_response": {"message": "Ungültige Antwort des Geräts ({code})"},
         "invalid_volume": {"message": "Ungültige Lautstärke"},

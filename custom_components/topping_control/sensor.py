@@ -57,7 +57,7 @@ LABELLED_FIELDS: dict[str, tuple[str, dict[int, str]]] = {
         "volume_memory_mode",
         {0: "follow_input", 1: "follow_output", 2: "disabled"},
     ),
-    "output_mode": ("mode", {0: "pre", 1: "dac"}),
+    "output_mode": ("mode", {0: "preamp", 1: "dac"}),
     "headphone_gain": LEVEL_OPTIONS[CMD_GAIN],
 }
 

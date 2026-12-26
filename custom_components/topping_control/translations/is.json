@@ -534,7 +534,7 @@
             "output_mode": {
                 "name": "Úttakshamur",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -891,6 +891,7 @@
         "high_gain_routing": {"message": "Skipti á merkjaleið með hárri mögnun og hljóðstyrksminni hafa ekki verið sannreynd"},
         "inconsistent_identity": {"message": "Auðkenni uppsetta tækisins stemmir ekki"},
         "input_after_dac": {"message": "Eftir DAC-ham gætu sjálfvirk skipti á inntaki kallað fram hærri hljóðstyrk"},
+        "input_high_gain": {"message": "Hljóðstyrksminnið fylgir úttakinu við háa mögnun meðan tækið skiptir sjálfkrafa um inntak, og það gæti kallað fram hærri hljóðstyrk"},
         "input_volume_memory": {"message": "Hljóðstyrksminnið fylgir inntakinu meðan tækið skiptir sjálfkrafa um inntak, og það gæti kallað fram hærri hljóðstyrk"},
         "invalid_response": {"message": "Ógilt svar frá tækinu ({code})"},
         "invalid_volume": {"message": "Ógildur hljóðstyrkur"},

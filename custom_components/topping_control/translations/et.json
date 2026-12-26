@@ -534,7 +534,7 @@
             "output_mode": {
                 "name": "Väljundi režiim",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -891,6 +891,7 @@
         "high_gain_routing": {"message": "Suure võimendusega marsruutimine koos helitugevuse mäluga pole kontrollitud"},
         "inconsistent_identity": {"message": "Häälestatud seadme andmed on vastuolulised"},
         "input_after_dac": {"message": "Pärast DAC-režiimi võib automaatne sisendi vahetus taastada valjema helitugevuse"},
+        "input_high_gain": {"message": "Helitugevuse mälu järgib suure võimenduse korral väljundit, samal ajal kui seade vahetab sisendeid automaatselt, mis võib taastada valjema helitugevuse"},
         "input_volume_memory": {"message": "Helitugevuse mälu järgib sisendit, samal ajal kui seade vahetab sisendeid automaatselt, mis võib taastada valjema helitugevuse"},
         "invalid_response": {"message": "Seadme vastus on vigane ({code})"},
         "invalid_volume": {"message": "Vigane helitugevus"},

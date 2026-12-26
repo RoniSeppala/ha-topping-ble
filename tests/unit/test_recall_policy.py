@@ -13,6 +13,7 @@ from custom_components.topping_control.control import (
     mutes_first,
     validate_policy,
     validate_recall,
+    validate_recalled,
 )
 from custom_components.topping_control.protocol import (
     CommandAcknowledgement,
@@ -209,6 +210,91 @@ def test_memory_may_not_follow_an_input_that_changes_by_itself() -> None:
             validate_recall(automatic, 376, 0, options(mode))
         validate_recall(automatic, 376, 1, options(mode))
     validate_recall(automatic, 376, 0, options("any"))
+
+
+# Auto Detect, high gain and volume memory on Output: an input change by the device
+# itself counts as a recall. Command and value of each part, and a harmless value.
+AUTOMATIC: dict[str, object] = {
+    "input_option": 0,
+    "headphone_gain": 1,
+    "volume_memory_mode": 1,
+}
+PARTS = [
+    ("input_option", 362, 0, 1),
+    ("headphone_gain", 354, 1, 0),
+    ("volume_memory_mode", 376, 1, 2),
+]
+
+
+def change(status: DeviceStatus, command: int, value: int, mode: str) -> None:
+    check = validate_recall if is_recall(status, command, value) else validate_policy
+    check(status, command, value, options(mode))
+
+
+@pytest.mark.parametrize("mode", ["muted", "limits"])
+@pytest.mark.parametrize("field,command,value,harmless", PARTS)
+def test_automatic_inputs_at_high_gain_need_volume_memory_off(
+    mode: str, field: str, command: int, value: int, harmless: int
+) -> None:
+    # Auto Detect is refused under mute anyway, and memory needs mute in one mode.
+    context = {**AUTOMATIC, "is_mute": int(command == 376 and mode == "muted")}
+    with pytest.raises(ProtocolError, match="follows the output at high gain"):
+        change(supported(**{**context, field: harmless}), command, value, mode)
+    # Any two of the three are allowed.
+    for other, _, _, off in PARTS:
+        if other != field:
+            status = supported(**{**context, field: harmless, other: off})
+            change(status, command, value, mode)
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_a_button_cannot_select_high_gain_with_automatic_inputs(mode: str) -> None:
+    status = supported(**{**AUTOMATIC, "headphone_gain": 0, "remote_a_key_function": 9})
+    with pytest.raises(ProtocolError, match="follows the output at high gain"):
+        validate_recall(status, 384, 0, options(mode))
+
+
+def test_only_the_option_without_protection_lets_memory_follow() -> None:
+    status = supported(**{**AUTOMATIC, "volume_memory_mode": 2})
+    validate_recall(status, 376, 1, options("any"))
+
+
+@pytest.mark.parametrize("mode", MODES)
+def test_control_and_the_way_out_work_with_automatic_inputs(mode: str) -> None:
+    for muted in (0, 1):
+        status = supported(**AUTOMATIC, is_mute=muted)
+        for command, value in ((260, 0), (260, 1), (256, 0), (354, 0), (362, 1)):
+            validate_policy(status, command, value, options(mode))
+        if muted or mode != "muted":
+            validate_recall(status, 376, 2, options(mode))
+    validate_policy(supported(**AUTOMATIC), 258, 160, options(mode))
+
+
+@pytest.mark.parametrize(
+    "command,value,button",
+    [(262, 1, {}), (264, 6, {})]
+    + [(384, 0, {"remote_a_key_function": key}) for key in (0, 1)]
+    + [(386, 0, {"remote_b_key_function": key}) for key in (0, 1)],
+)
+@pytest.mark.parametrize("memory", [0, 1])
+def test_a_route_is_not_muted_for_a_result_that_stays_muted(
+    memory: int, command: int, value: int, button: dict[str, object]
+) -> None:
+    context = {**AUTOMATIC, **button, "volume_memory_mode": memory}
+    status = supported(**context)
+    assert is_recall(status, command, value)
+    with pytest.raises(ProtocolError, match="inputs automatically"):
+        validate_recall(status, command, value, options("limits"))
+    validate_recall(status, command, value, options("any"))
+    validate_recall(supported(**context, is_mute=1), command, value, options("limits"))
+
+
+def test_a_recall_that_ends_with_automatic_inputs_stays_muted() -> None:
+    with pytest.raises(ProtocolError, match="follows the output at high gain"):
+        validate_recalled(supported(**AUTOMATIC, is_mute=1), options("limits"))
+    for field, _, _, harmless in PARTS:
+        status = supported(**{**AUTOMATIC, "is_mute": 1, field: harmless})
+        validate_recalled(status, options("limits"))
 
 
 def test_disabled_routes_and_fixed_dac_mode_reject_recalls() -> None:

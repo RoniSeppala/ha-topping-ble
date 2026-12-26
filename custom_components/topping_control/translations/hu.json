@@ -534,7 +534,7 @@
             "output_mode": {
                 "name": "Kimeneti mód",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -891,6 +891,7 @@
         "high_gain_routing": {"message": "A bemenet vagy kimenet váltása magas erősítéssel és hangerőmemóriával nincs ellenőrizve"},
         "inconsistent_identity": {"message": "A konfigurált eszköz azonosítása ellentmondásos"},
         "input_after_dac": {"message": "DAC mód után egy automatikus bemenetváltás nagyobb hangerőt állíthat vissza"},
+        "input_high_gain": {"message": "A hangerőmemória magas erősítésnél a kimenetet követi, miközben az eszköz automatikusan váltja a bemeneteket, ami nagyobb hangerőt állíthat vissza"},
         "input_volume_memory": {"message": "A hangerőmemória a bemenetet követi, miközben az eszköz automatikusan váltja a bemeneteket, ami nagyobb hangerőt állíthat vissza"},
         "invalid_response": {"message": "Érvénytelen válasz az eszköztől ({code})"},
         "invalid_volume": {"message": "Érvénytelen hangerő"},

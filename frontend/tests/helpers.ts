@@ -122,7 +122,7 @@ const FILTERS = {
     "F-3: Linear Phase Fast Roll-Off": "f_3",
 };
 const NEW_VALUES: Record<string, Record<string, string>> = {
-    "sensor.output_mode": { PRE: "pre", DAC: "dac" },
+    "sensor.output_mode": { PRE: "preamp", DAC: "dac" },
     "sensor.headphone_gain": { Low: "low", High: "high" },
     "select.headphone_gain_control": { Low: "low", High: "high" },
     "select.filter_control": FILTERS,

@@ -161,7 +161,7 @@ Home Assistant shows options and states as texts, and translates them. Automatio
 | Knob press function, Knob double press function, Remote button A function, Remote button B function | `Input Select` → `input_select`<br>`Output Select` → `output_select`<br>`Home` → `home`<br>`Brightness` → `brightness`<br>`Dim screen` → `dim_screen`<br>`Mute` → `mute`<br>`PEQ` → `peq`<br>`Power Trigger` → `power_trigger`<br>`PCM Filter` → `pcm_filter`<br>`Gain` → `gain`<br>`Crossfeed` → `crossfeed`<br>`Play/Pause` → `play_pause`<br>`Previous Track` → `previous_track` |
 | Volume memory control, PEQ memory, Crossfeed memory, Volume memory | `Follow input` → `follow_input`<br>`Follow output` → `follow_output`<br>`Disabled` → `disabled` |
 | Line out mode | `Preamp` → `preamp`<br>`DAC` → `dac` |
-| Output mode | `PRE` → `pre`<br>`DAC` → `dac` |
+| Output mode | `PRE` → `preamp`<br>`DAC` → `dac` |
 | aptX enable, Remote enable | `Off` → `off`<br>`On` → `on` |
 | Enabled inputs, Enabled outputs, Enabled PCM filters, Enabled PEQ slots, Enabled crossfeed presets | `None` → `none` |
 
@@ -415,7 +415,8 @@ The option **Allow changes that can recall a louder level** decides what happens
 - The integration never unmutes a device that was muted before the change, or that you mute during it.
 - If a step fails or is interrupted, the device can stay muted. Nothing is repeated. Check the level, then unmute.
 - With the middle choice, the present output needs a limit, or the new output for an output change. A scene can select any output, so its limit is checked afterwards.
-- Unless changes are allowed without protection, volume memory cannot follow the input while **Input switching** is on Auto Detect, because the device could then recall a level by itself. A scene that ends in this combination stays muted.
+- While **Input switching** is on Auto Detect, the device changes its input by itself and could then recall a louder level. Two combinations with it are therefore refused: volume memory that follows the input, and volume memory that follows the output at high gain. It does not matter which of the settings you change last. With the choice **Any time, without protection**, only **Volume memory control** can still be changed that way, and scenes are not checked.
+- With the middle choice, the device stays muted if a scene ends in one of these combinations. If the device is already in one of them, volume, mute and the settings that end it work as usual, but with the middle choice, an input or output change that can recall a level is refused unless the device is muted.
 - After **DAC mode**, the next input or output change recalls another level, even with volume memory disabled and even if you changed the volume in between. Home Assistant only knows this if it saw DAC mode: in persistent mode while connected, in fresh mode if a status was read during it. It forgets it when Home Assistant restarts. In other cases, mute the device before the first input or output change after DAC mode.
 
 ### Rules for single controls
@@ -459,7 +460,7 @@ Except for **Power control**, all controls need the device to be awake. If a rul
 - **USB mode** interrupts USB audio, and the computer detects the device again.
 - Turning **Remote control** off disables the infrared remote until you turn it on again here, in the app or on the device.
 - **aptX** restarts the device's Bluetooth. The controls are unavailable until a new connection confirms the change, normally within half a minute.
-- **Input switching** cannot be set to Auto Detect while muted, while volume memory follows the input or directly after DAC mode, because the device could then change to a louder stored volume by itself.
+- **Input switching** cannot be set to Auto Detect while muted, while volume memory follows the input, while it follows the output at high gain, or directly after DAC mode, because the device could then change to a louder stored volume by itself.
 - A function that was assigned to the knob on the device can be one that the integration does not know. The selector then shows unknown, and you can still select any listed function.
 
 **Enabled inputs and outputs, and ranges** need PRE mode, and no limits.

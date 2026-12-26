@@ -534,7 +534,7 @@
             "output_mode": {
                 "name": "Çıkış modu",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -891,6 +891,7 @@
         "high_gain_routing": {"message": "Ses seviyesi belleği açıkken yüksek kazançla ses yolu değiştirmenin güvenli olduğu doğrulanmadı"},
         "inconsistent_identity": {"message": "Yapılandırılmış cihaz kimliği tutarsız"},
         "input_after_dac": {"message": "DAC modundan sonra otomatik bir giriş değişikliği daha yüksek bir ses seviyesini geri yükleyebilir"},
+        "input_high_gain": {"message": "Cihaz girişleri otomatik değiştirirken ses seviyesi belleği yüksek kazançta çıkışa göre çalışıyor; bu, daha yüksek bir ses seviyesini geri yükleyebilir"},
         "input_volume_memory": {"message": "Cihaz girişleri otomatik değiştirirken ses seviyesi belleği girişe göre çalışıyor; bu, daha yüksek bir ses seviyesini geri yükleyebilir"},
         "invalid_response": {"message": "Geçersiz cihaz yanıtı ({code})"},
         "invalid_volume": {"message": "Geçersiz ses seviyesi"},

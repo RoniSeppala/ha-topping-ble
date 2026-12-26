@@ -534,7 +534,7 @@
             "output_mode": {
                 "name": "出力モード",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -891,6 +891,7 @@
         "high_gain_routing": {"message": "音量メモリー使用時の高ゲインでの入出力の切り替えは未検証です"},
         "inconsistent_identity": {"message": "設定されたデバイスの識別情報が一致しません"},
         "input_after_dac": {"message": "DACモードの後に入力が自動的に変更されると、より大きい音量が復元される可能性があります"},
+        "input_high_gain": {"message": "デバイスが入力を自動的に切り替える間、高ゲインでは音量メモリーは出力に連動するため、より大きい音量が復元される可能性があります"},
         "input_volume_memory": {"message": "デバイスが入力を自動的に切り替える間、音量メモリーは入力に連動するため、より大きい音量が復元される可能性があります"},
         "invalid_response": {"message": "デバイスの応答が無効です（{code}）"},
         "invalid_volume": {"message": "音量が無効です"},

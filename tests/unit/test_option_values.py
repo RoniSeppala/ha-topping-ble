@@ -81,6 +81,9 @@ def test_values_follow_the_rule() -> None:
         # A name with a short code uses only the code.
         short = re.match(r"(F-\d|[CS]\d): ", old)
         source = short[1] if short else old
+        if old == "PRE":
+            # The sensor shows the label of the device, with the value of the select.
+            source = "Preamp"
         assert new == re.sub(r"[^a-z0-9]+", "_", source.lower())
         # Home Assistant accepts no other keys for translated states.
         assert re.fullmatch(r"[a-z0-9]+(_[a-z0-9]+)*", new)

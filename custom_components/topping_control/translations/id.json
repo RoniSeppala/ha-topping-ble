@@ -534,7 +534,7 @@
             "output_mode": {
                 "name": "Mode output",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -891,6 +891,7 @@
         "high_gain_routing": {"message": "Perpindahan jalur audio dengan gain tinggi dan memori volume belum diverifikasi aman"},
         "inconsistent_identity": {"message": "Identitas perangkat yang dikonfigurasi tidak konsisten"},
         "input_after_dac": {"message": "Setelah mode DAC, perubahan input otomatis dapat memulihkan volume yang lebih keras"},
+        "input_high_gain": {"message": "Memori volume mengikuti output pada gain tinggi sementara perangkat berganti input secara otomatis, dan ini dapat memulihkan volume yang lebih keras"},
         "input_volume_memory": {"message": "Memori volume mengikuti input sementara perangkat berganti input secara otomatis, dan ini dapat memulihkan volume yang lebih keras"},
         "invalid_response": {"message": "Respons perangkat tidak valid ({code})"},
         "invalid_volume": {"message": "Volume tidak valid"},

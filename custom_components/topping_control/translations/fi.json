@@ -534,7 +534,7 @@
             "output_mode": {
                 "name": "Lähtötila",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -891,6 +891,7 @@
         "high_gain_routing": {"message": "Reititystä suurella vahvistuksella ja äänenvoimakkuuden muistilla ei ole varmistettu"},
         "inconsistent_identity": {"message": "Määritetyn laitteen tunnistetiedot ovat ristiriitaiset"},
         "input_after_dac": {"message": "DAC-tilan jälkeen automaattinen tulon vaihto voisi palauttaa kovemman äänenvoimakkuuden"},
+        "input_high_gain": {"message": "Äänenvoimakkuuden muisti seuraa lähtöä suurella vahvistuksella samalla kun laite vaihtaa tuloja automaattisesti, mikä voisi palauttaa kovemman äänenvoimakkuuden"},
         "input_volume_memory": {"message": "Äänenvoimakkuuden muisti seuraa tuloa samalla kun laite vaihtaa tuloja automaattisesti, mikä voisi palauttaa kovemman äänenvoimakkuuden"},
         "invalid_response": {"message": "Laitteen vastaus on virheellinen ({code})"},
         "invalid_volume": {"message": "Virheellinen äänenvoimakkuus"},

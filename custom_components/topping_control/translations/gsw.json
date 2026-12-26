@@ -534,7 +534,7 @@
             "output_mode": {
                 "name": "Usgangsmodus",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -891,6 +891,7 @@
         "high_gain_routing": {"message": "Ds Umschaute vom Signauwäg bi höcher Verstärkig mit Lutsterchispycher isch nid prüeft"},
         "inconsistent_identity": {"message": "D Identität vom konfigurierte Grät isch widersprüchlech"},
         "input_after_dac": {"message": "Nach em DAC-Modus chönnt en outomatische Yygangswächsu e höcheri Lutsterchi widerhärsteue"},
+        "input_high_gain": {"message": "Der Lutsterchispycher fougt bi höcher Verstärkig em Usgang, während ds Grät d Yygäng outomatisch umschautet. Das chönnt e höcheri Lutsterchi widerhärsteue"},
         "input_volume_memory": {"message": "Der Lutsterchispycher fougt em Yygang, während ds Grät d Yygäng outomatisch umschautet. Das chönnt e höcheri Lutsterchi widerhärsteue"},
         "invalid_response": {"message": "Ungüutegi Antwort vom Grät ({code})"},
         "invalid_volume": {"message": "Ungüutegi Lutsterchi"},

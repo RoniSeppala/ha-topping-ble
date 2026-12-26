@@ -534,7 +534,7 @@
             "output_mode": {
                 "name": "Modd allbwn",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -891,6 +891,7 @@
         "high_gain_routing": {"message": "Nid yw llwybro gyda chynnydd uchel a chof uchder sain wedi’i wirio"},
         "inconsistent_identity": {"message": "Mae hunaniaeth y ddyfais a ffurfweddwyd yn anghyson"},
         "input_after_dac": {"message": "Ar ôl y modd DAC, gallai newid mewnbwn awtomatig adalw uchder sain uwch"},
+        "input_high_gain": {"message": "Mae’r cof uchder sain yn dilyn yr allbwn ar gynnydd uchel tra bod y ddyfais yn newid mewnbynnau’n awtomatig, a allai adalw uchder sain uwch"},
         "input_volume_memory": {"message": "Mae’r cof uchder sain yn dilyn y mewnbwn tra bod y ddyfais yn newid mewnbynnau’n awtomatig, a allai adalw uchder sain uwch"},
         "invalid_response": {"message": "Ateb annilys gan y ddyfais ({code})"},
         "invalid_volume": {"message": "Uchder sain annilys"},

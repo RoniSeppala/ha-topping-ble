@@ -534,7 +534,7 @@
             "output_mode": {
                 "name": "Udgangstilstand",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -891,6 +891,7 @@
         "high_gain_routing": {"message": "Skift af signalvej ved høj forstærkning med lydstyrkehukommelse er ikke verificeret"},
         "inconsistent_identity": {"message": "Den konfigurerede enheds identitet stemmer ikke overens"},
         "input_after_dac": {"message": "Efter DAC-tilstand kan et automatisk skift af indgang gendanne en højere lydstyrke"},
+        "input_high_gain": {"message": "Lydstyrkehukommelsen følger udgangen ved høj forstærkning, mens enheden skifter indgang automatisk, og det kan gendanne en højere lydstyrke"},
         "input_volume_memory": {"message": "Lydstyrkehukommelsen følger indgangen, mens enheden skifter indgang automatisk, og det kan gendanne en højere lydstyrke"},
         "invalid_response": {"message": "Ugyldigt svar fra enheden ({code})"},
         "invalid_volume": {"message": "Ugyldig lydstyrke"},
