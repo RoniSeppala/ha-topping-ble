@@ -6,23 +6,25 @@ The first supported device is the **DX5 II** DAC and headphone amplifier. The go
 
 The integration and its cards speak every language of Home Assistant. This page is only in English, but your browser can translate it.
 
-Eight dashboard cards are included, and they follow your theme. **[See each card in a light and a dark theme](docs/cards.md).**
+Nine dashboard cards are included, and they follow your theme. **[See each card in a light and a dark theme](docs/cards.md).**
+
+<img src="docs/images/card-dark-wide.png" alt="The wide card with a volume dial, the PEQ with its curve, the input level and the buttons A, B, C1 and C2" width="830">
 
 <table>
 <tr>
 <td valign="top">
-<img src="docs/images/card-dark.png" alt="The TOPPING Control card with power, volume, mute, input and output" width="265"><br><br>
-<img src="docs/images/card-dark-compact.png" alt="The compact card with a button for each input and output" width="265"><br><br>
-<img src="docs/images/card-dark-dial.png" alt="The dial card with a large volume dial, power and mute" width="265"><br><br>
+<img src="docs/images/card-dark-small.png" alt="The small card with power, volume, mute, input and output" width="265"><br><br>
+<img src="docs/images/card-dark-dial.png" alt="The dial card with a large volume dial, input and output" width="265"><br><br>
+<img src="docs/images/card-dark-level.png" alt="The input level card with the level and the spectrum of the signal" width="265"><br><br>
+<img src="docs/images/card-dark-buttons.png" alt="The buttons card with the buttons A, B, C1 and C2" width="265">
+</td>
+<td valign="top">
+<img src="docs/images/card-dark-medium.png" alt="The medium card with a button for each input and output, and the PEQ with its curve, high gain and crossfeed" width="265"><br><br>
+<img src="docs/images/card-dark-peq.png" alt="The PEQ card with a large curve and the filters" width="265">
+</td>
+<td valign="top">
+<img src="docs/images/card-dark-large.png" alt="The large card with a volume dial, sound settings and the buttons of the remote control" width="265"><br><br>
 <img src="docs/images/card-dark-settings.png" alt="The settings card with the tabs Input, Output, Display and Advanced" width="265">
-</td>
-<td valign="top">
-<img src="docs/images/card-dark-medium.png" alt="The medium card, which also has the PEQ with its curve, high gain and crossfeed" width="265"><br><br>
-<img src="docs/images/card-dark-peq.png" alt="The PEQ card with a large curve, the filters and the input level" width="265">
-</td>
-<td valign="top">
-<img src="docs/images/card-dark-expanded.png" alt="The expanded card with a volume dial, sound and display settings, and the buttons of the remote control" width="265"><br><br>
-<img src="docs/images/card-dark-remote.png" alt="The remote card with large volume buttons, inputs, outputs and the buttons A, B, C1 and C2" width="265">
 </td>
 </tr>
 </table>
@@ -36,7 +38,7 @@ Eight dashboard cards are included, and they follow your theme. **[See each card
 
 - **See the state of your DAC**: power, volume in dB, mute, input, output, headphone gain, sampling rate and more.
 - **Control it**: power, mute, volume, inputs and outputs, PEQ on/off, slots and filters, crossfeed, headphone gain, balance, PCM filter, display, scenes and most device settings.
-- **Dashboard cards**: eight to choose from, from a compact card to a full control panel, set up without YAML.
+- **Dashboard cards**: nine to choose from, from a small card to a control panel for a whole page, set up without YAML.
 - **Volume limits**: a maximum for each output, and for the boost of a PEQ change, when the change is made from Home Assistant.
 - **Follows the device**: changes made with the knob or the remote appear in Home Assistant, in the persistent connection mode usually at once.
 - **In your language**: the integration and the cards have texts in all 65 languages of Home Assistant. They are machine translated, so please [tell us about mistakes](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=translation.yml).
@@ -120,27 +122,33 @@ If it does not work for you, use an ESPHome Bluetooth proxy. [More about direct 
 
 The cards come with the integration, so there is nothing else to install. They use the colours of your Home Assistant theme. Choose the one that fits your dashboard ([pictures of each card](docs/cards.md)):
 
-- **TOPPING Control**: power, volume, mute, input and output.
-- **TOPPING Control compact**: the same in less space.
+- **TOPPING Control small**: power, volume, mute, input and output in little space.
+- **TOPPING Control dial**: the same with a large volume dial.
 - **TOPPING Control medium**: also the PEQ with its curve, high gain and crossfeed.
-- **TOPPING Control expanded**: a full control panel with a volume dial, sound and display settings, and the buttons A, B, C1 and C2 of the remote control.
-- **TOPPING Control dial**: a large volume dial with power and mute.
-- **TOPPING Control remote**: works like a remote control, with large volume buttons, power, mute, input and output, and the buttons A, B, C1 and C2.
-- **TOPPING Control PEQ**: shows and changes the PEQ filters, and shows the level at the input.
+- **TOPPING Control large**: everything for listening in one column, with a volume dial, sound settings, and the buttons A, B, C1 and C2 of the remote control.
+- **TOPPING Control wide**: a control panel for a wide section or a whole page, with the PEQ curve and the input level.
+
+These extra cards have one purpose each, and go next to one of the cards above:
+
+- **TOPPING Control PEQ**: shows and changes the PEQ filters.
+- **TOPPING Control input level**: the level and the spectrum of the signal at the input.
 - **TOPPING Control settings**: the other settings of the device in four tabs, for example the display, the balance and the remote control.
+- **TOPPING Control buttons**: the buttons A, B, C1 and C2.
+
+If a card shows "Custom element doesn't exist" after an update to v1.0.0, it has [another name now](docs/usage.md#cards-from-before-v100).
 
 **Add a card to a dashboard:**
 
 1. Open the dashboard and select the **pencil** in the top right corner.
 2. Select the **plus** where you want the card.
 3. Open the **By card** tab and search for **TOPPING**. The previews show your DAC with its present values. Select a card.
-4. The next window has the settings of the card. Your DX5 II is already selected. **Name** is optional and changes the title. The medium, expanded and PEQ cards can also show your own names for the PEQ slots.
+4. The next window has the settings of the card. Your DX5 II is already selected. **Name** is optional and changes the title. The medium, large, wide and PEQ cards can also show your own names for the PEQ slots.
 5. Select **Save**, then **Done** in the top right corner.
 
 **Good to know:**
 
 - **While the DAC is muted**, the card shows "Muted" in large text and the volume in small text. Unmute it to change the volume.
-- **Volume** changes when you let go of the slider, not while you drag it. A tap on the slider goes straight to that level, but never above your limit. The dial of the expanded and dial cards turns only by its handle.
+- **Volume** changes when you let go of the slider, not while you drag it. A tap on the slider goes straight to that level, but never above your limit. The dial of the dial, large and wide cards turns only by its handle.
 - **A PEQ change** is not sent if it could make the sound louder than your option **Maximum PEQ boost** permits.
 - **A pulsing value** means that the device has not confirmed the change yet.
 - **If something cannot be controlled**, the card says why, for example because the DAC is in standby.
