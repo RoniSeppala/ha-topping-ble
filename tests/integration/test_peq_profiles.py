@@ -973,6 +973,38 @@ async def test_only_the_same_request_in_a_row_counts_once(
 
 
 @MODES
+@pytest.mark.parametrize(("command", "action"), [(332, add), (340, rename)])
+async def test_mute_in_between_does_not_repeat_the_same_request(
+    hass: HomeAssistant,
+    mode: str,
+    command: int,
+    action: Any,
+    setup_control: SetupControl,
+) -> None:
+    device = ProfileDevice()
+    entry, sensor = await setup(hass, setup_control, device, mode)
+    mute = entity_ids(hass, entry)["mute_control"]
+    first = await pause(device, command, action(hass, sensor))
+    others = await later(
+        action(hass, sensor), turn(hass, mute, 1), action(hass, sensor)
+    )
+    await settle()
+    device.reached_step.clear()
+    device.paused_at = 260
+    device.release.set()
+    await first
+    device.release.clear()
+    await reached(device.reached_step)
+    # They have their result already, so a failure of mute cannot change it.
+    assert others[0].done() and others[2].done()
+    device.paused_at = None
+    device.release.set()
+    assert await asyncio.gather(*others) == [None] * 3
+    assert [sent for sent, _ in device.log] == [command, 260]
+    assert device.mute == 1
+
+
+@MODES
 @pytest.mark.parametrize("action", [add, rename])
 @pytest.mark.parametrize("end", ["running", "newest", "unload", "standby"])
 async def test_every_same_request_hears_that_it_may_have_been_sent(

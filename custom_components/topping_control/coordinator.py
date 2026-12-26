@@ -916,6 +916,14 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             waiting.context = self._after(finished, waiting.context)
             waiting.reuse_until = 0.0
         if self._waiting and finished.error is None and not finished.superseded:
+            if (
+                finished.edit is not None
+                and self._waiting[0].mutes
+                and len(self._waiting) > 1
+                and self._repeats(self._waiting[1], finished)
+            ):
+                # Mute went ahead of it, but does not change what an edit has done.
+                self._waiting.pop(1).done = True
             following = self._waiting[0]
             following.done = self._repeats(following, finished)
             following.reuse_until = asyncio.get_running_loop().time() + BASELINE_REUSE
