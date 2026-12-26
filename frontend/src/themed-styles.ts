@@ -1455,9 +1455,22 @@ export const themedStyles = css`
         .readout .level {
             font-size: 26px;
         }
+
+        .readout .words {
+            font-size: 16px;
+            line-height: 20px;
+        }
+
+        .band-names span:is(:nth-child(2), :nth-last-child(2)) {
+            display: none;
+        }
     }
 
     @container (max-width: 300px) {
+        .tabs button {
+            flex-basis: 40%;
+        }
+
         .panels.three {
             grid-template-columns: minmax(0, 1fr);
         }

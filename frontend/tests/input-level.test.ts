@@ -249,4 +249,21 @@ describe("the input level", () => {
         await frame(card);
         expect(has(card, ".input-level")).toBe(false);
     });
+
+    it("does not repeat what the notice of the card says", async () => {
+        const { card, open } = await start();
+        await show(card);
+        open[0]?.settle();
+        open[0]?.send({ state: "unavailable", reason: "standby" });
+        await frame(card);
+        // The card does not say it yet, so the level does.
+        const words = textOf(card, ".meter-state");
+        await update(card, { "sensor.control_state": { state: "standby" } });
+        expect(textOf(card, ".notice")).toBe(words);
+        expect(has(card, ".meter-state")).toBe(false);
+        // Another reason is still told.
+        open[0]?.send({ state: "unavailable", reason: "no_data" });
+        await frame(card);
+        expect(textOf(card, ".meter-state")).not.toBe("");
+    });
 });

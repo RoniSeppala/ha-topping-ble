@@ -65,6 +65,6 @@ export class ToppingControlPeqCard extends ThemedCard {
 
     protected override renderContent(name: string): TemplateResult {
         return html`${this._renderTitle(name)} ${this._renderProfile()}
-            ${this._editor.render(false)} ${this._level.render()}`;
+            ${this._editor.render(false)} ${this._level.render(this._notice())}`;
     }
 }

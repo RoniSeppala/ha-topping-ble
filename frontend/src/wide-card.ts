@@ -57,7 +57,7 @@ export class ToppingControlWideCard extends EditorDialogCard {
                     ${this._renderDial()} ${this._renderSteps()} ${this._renderRouteLists()}
                 </div>
                 ${this._renderPeq()}
-                <div class="area side">${this._level.render()} ${this._renderActions()}</div>
+                <div class="area side">${this._level.render(this._notice())} ${this._renderActions()}</div>
             </div>
             ${this._has("peqBoost") ? this._renderEditor() : nothing}`;
     }

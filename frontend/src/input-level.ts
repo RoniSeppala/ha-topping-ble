@@ -216,14 +216,17 @@ export class InputLevel implements ReactiveController {
         });
     }
 
-    /** Nothing until the integration has answered, and nothing if it does not know the level. */
-    render(): TemplateResult | typeof nothing {
+    /**
+     * Nothing until the integration has answered, and nothing if it does not know the level.
+     * The notice is what the card itself says, which is not repeated here.
+     */
+    render(notice?: string): TemplateResult | typeof nothing {
         if (!this._source() || this._state === undefined) {
             return nothing;
         }
         return html`<div class="group input-level ${this._isRunning ? "" : "idle"}">
             <div class="label">${text.inputLevel.title}</div>
-            ${this._renderWords()}
+            ${this._renderWords(notice)}
             <div class="meters" aria-hidden="true">
                 ${this._renderSides()} ${this._renderBands()} ${this._renderNames()}
             </div>
@@ -255,11 +258,12 @@ export class InputLevel implements ReactiveController {
         return this._state === "running";
     }
 
-    private _renderWords(): TemplateResult {
+    private _renderWords(notice?: string): TemplateResult {
+        const reason = this._isRunning ? undefined : this._explain();
         return html`<p class="subtitle">${text.inputLevel.hint}</p>
-            ${this._isRunning
+            ${reason === undefined || reason === notice
                 ? nothing
-                : html`<p class="meter-state" role="status">${this._explain()}</p>`}`;
+                : html`<p class="meter-state" role="status">${reason}</p>`}`;
     }
 
     private _renderSides(): TemplateResult[] {
