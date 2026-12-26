@@ -57,6 +57,8 @@ UNAVAILABLE = (
     "Home Assistant cannot use its own Bluetooth adapter in the way that the DAC needs, "
     "so the connection may fail. An ESPHome Bluetooth proxy works. "
 )
+# What a private member that was renamed, removed or changed leads to.
+CHANGED = (AttributeError, TypeError)
 
 _warned: set[str] = set()
 
@@ -65,6 +67,17 @@ def _warn_once(message: str) -> None:
     if message not in _warned:
         _warned.add(message)
         _LOGGER.warning(message)
+
+
+def _warn_unsupported(error: Exception | None = None) -> None:
+    if error is not None:
+        # Only the name of the member, because the text can contain private data.
+        _LOGGER.debug(
+            "The Bluetooth library is different: %s %s",
+            type(error).__name__,
+            getattr(error, "name", None),
+        )
+    _warn_once(UNAVAILABLE + "This version of Home Assistant is not supported")
 
 
 class PeerClient(ATTClient):
@@ -133,13 +146,13 @@ class KernelClient(HaMgmtClient):
                 )
                 await client.exchange_mtu(MTU)
                 services = await client.discover()
+            self.services = self._build_services(services)
         except BaseException as error:
             self._handle_disconnect(None)
             if isinstance(error, OSError) and not isinstance(error, TimeoutError):
                 # Only a Bleak error is tried again.
                 raise BleakError(f"connection failed: {error.strerror}") from error
             raise
-        self.services = self._build_services(services)
         self._connected = True
 
     async def disconnect(self) -> None:
@@ -166,23 +179,52 @@ class KernelRoute:
     _service: str
     _hass: HomeAssistant
     _kernel = False
+    # Set on the class, which is made for one connection and its repeated attempts.
+    _unsupported = False
+
+    def _give_up(self, error: Exception) -> None:
+        """Use the normal connection for the attempts that follow."""
+        type(self)._unsupported = True
+        _warn_unsupported(error)
+
+    async def connect(self, **kwargs: Any) -> None:
+        """Let the next attempt take the normal way if the library has changed."""
+        parent: Any = super()
+        try:
+            await parent.connect(**kwargs)
+        except CHANGED as error:
+            if not self._kernel:
+                raise
+            self._give_up(error)
+            # Only a Bleak error is tried again.
+            raise BleakError("the Bluetooth library is not supported") from error
 
     def _async_get_backend_for_ble_device(self, *args: Any) -> Any:
         parent: Any = super()
         route = parent._async_get_backend_for_ble_device(*args)
         self._kernel = False
-        if route is None or device_source(route.device) is not None:
+        if route is None or self._unsupported:
+            return route
+        try:
+            return self._kernel_route(route)
+        except CHANGED as error:
+            self._give_up(error)
+            return route
+
+    def _kernel_route(self, route: Any) -> Any:
+        """Replace the client of a local adapter, as the last step."""
+        if device_source(route.device) is not None:
             return route
         if not can_use_l2cap():
             _warn_once(UNAVAILABLE + "Give it the NET_ADMIN and NET_RAW permissions")
             async_note_adapter(self._hass, permitted=False)
             return route
-        self._kernel = True
         data = MgmtClientData(
             adapter_address=route.scanner.source, scanner=route.scanner
         )
-        route.client = partial(KernelClient, client_data=data, service=self._service)
         route.backend_name = "kernel"
+        route.client = partial(KernelClient, client_data=data, service=self._service)
+        self._kernel = True
         return route
 
     def _load_conn_params(self, *args: Any) -> None:
@@ -222,7 +264,12 @@ def client_class(
     arrives here before the adapter lists the device.
     """
     scanners = bluetooth.async_current_scanners(hass)
-    if all(scanner.adapter_idx is None for scanner in scanners):
+    try:
+        remote = all(scanner.adapter_idx is None for scanner in scanners)
+    except AttributeError as error:
+        _warn_unsupported(error)
+        return base
+    if remote:
         # Without any scanner, Bluetooth is only starting or has a problem.
         if scanners:
             async_note_adapter(hass, permitted=True)
@@ -231,7 +278,7 @@ def client_class(
         hasattr(base, name)
         for name in ("_async_get_backend_for_ble_device", "_load_conn_params")
     ):
-        _warn_once(UNAVAILABLE + "This version of Home Assistant is not supported")
+        _warn_unsupported()
         return base
     return type(
         "LocalClient", (KernelRoute, base), {"_service": service, "_hass": hass}

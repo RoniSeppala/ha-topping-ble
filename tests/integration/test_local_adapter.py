@@ -16,8 +16,10 @@ from bleak.backends.scanner import AdvertisementData
 from bleak.exc import BleakError
 from bleak_retry_connector import establish_connection
 from habluetooth import BaseHaScanner, get_manager
+from habluetooth.channels.att import ATTClient
 from habluetooth.channels.bluez import MGMTBluetoothCtl
 from habluetooth.channels.l2cap import L2CAPSocket
+from habluetooth.client_mgmt import HaMgmtClient
 from habluetooth.const import ConnectParams
 from homeassistant.components import bluetooth
 from homeassistant.core import HomeAssistant
@@ -343,8 +345,86 @@ async def test_changed_library(
     assert [record.levelno for record in warnings(caplog)] == [logging.WARNING]
 
 
+@pytest.mark.parametrize(
+    ("owner", "member"),
+    [
+        (local_adapter, "MgmtClientData"),
+        (local_adapter, "KernelClient"),
+        (local_adapter, "PeerClient"),
+        (local_adapter, "get_manager"),
+        (ATTClient, "exchange_mtu"),
+        (HaMgmtClient, "_build_services"),
+    ],
+)
+@pytest.mark.parametrize("change", ["missing", "signature"])
+async def test_changed_private_member(
+    hass: HomeAssistant,
+    kernel: Kernel,
+    caplog: pytest.LogCaptureFixture,
+    owner: Any,
+    member: str,
+    change: str,
+) -> None:
+    """Without a member of the library, the connection takes the normal way."""
+    error: Exception = (
+        AttributeError(f"no attribute '{member}'")
+        if change == "missing"
+        else TypeError(f"{member}() got an unexpected keyword argument")
+    )
+    normal = AsyncMock()
+    with (
+        patch.object(owner, member, Mock(side_effect=error)),
+        patch.object(BleakClientBlueZDBus, "connect", normal),
+    ):
+        client: Any = await connect(hass)
+    normal.assert_awaited_once()
+    assert isinstance(client._backend, BleakClientBlueZDBus)
+    # Nothing was written to the device, and the channel is closed again.
+    assert kernel.written == []
+    assert kernel.closed == kernel.events.count(CONNECTION)
+    assert kernel.scanner.connecting_count == 0
+    assert [record.levelno for record in warnings(caplog)] == [logging.WARNING]
+    assert "is not supported" in caplog.text
+    # The next connection tries the preferred way again.
+    status = await transport.async_get_status(hass, ADDRESS)
+    assert status.raw["volume"] == RECORDED_VOLUME
+
+
+async def test_changed_scanner_with_a_proxy(
+    hass: HomeAssistant, simulation: Simulation, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A proxy still works if scanners no longer tell which of them are local."""
+    advertise(hass, source="proxy")
+    base = bleak.BleakClient
+    with patch.object(
+        bluetooth, "async_current_scanners", return_value=[object(), object()]
+    ):
+        assert local_adapter.client_class(hass, base, SERVICE_UUID) is base
+        await transport.async_get_status(hass, ADDRESS)
+    assert [record.levelno for record in warnings(caplog)] == [logging.WARNING]
+
+
+async def test_unrelated_error_of_a_proxy_is_kept(
+    hass: HomeAssistant, kernel: Kernel, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Only a connection through the local adapter has another way."""
+    client = local_adapter.client_class(hass, bleak.BleakClient, SERVICE_UUID)
+    device = generate_ble_device(ADDRESS, "TOPPING-DX5-II", {"source": "proxy"})
+    instance: Any = client(device, _is_retry_client=True)
+    with (
+        patch.object(bleak.BleakClient, "connect", side_effect=TypeError("other")),
+        pytest.raises(TypeError, match="other"),
+    ):
+        await instance.connect()
+    assert warnings(caplog) == []
+
+
 def warnings(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
-    return [r for r in caplog.records if r.name == local_adapter.__name__]
+    return [
+        record
+        for record in caplog.records
+        if record.name == local_adapter.__name__ and record.levelno > logging.DEBUG
+    ]
 
 
 async def test_interval_that_cannot_be_loaded(
