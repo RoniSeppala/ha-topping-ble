@@ -1014,6 +1014,13 @@ describe.each([EXPANDED, DIAL])("dial of %s", (type) => {
         expect(hass.callService).not.toHaveBeenCalled();
     });
 
+    it("has a handle that touch-action works on", async () => {
+        const card = await openDial(createFullHass(at60));
+        // Chromium ignores it on shapes in a drawing, and scrolls the page instead.
+        expect(find(card, ".grip")).toBeInstanceOf(HTMLElement);
+        expect(find(card, ".grip").closest("svg")).toBeNull();
+    });
+
     it("ignores a tap elsewhere on the dial", async () => {
         const hass = createFullHass(at60);
         const card = await openDial(hass);

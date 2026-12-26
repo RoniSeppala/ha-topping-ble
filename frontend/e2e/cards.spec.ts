@@ -244,6 +244,48 @@ for (const type of ["topping-control-expanded-card", "topping-control-dial-card"
     });
 }
 
+for (const name of ["dial", "large", "wide"]) {
+    test(`turns the dial of the ${name} card with a finger, and scrolls beside the handle`, async ({
+        page,
+        browserName,
+    }) => {
+        test.skip(browserName !== "chromium", "Only Chromium offers a finger that moves");
+        const seen = watch(page);
+        await page.setViewportSize({ width: 884, height: 460 });
+        const card = await openCard(page, `topping-control-${name}-card`);
+        const client = await page.context().newCDPSession(page);
+        await client.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+        const touch = (type: string, touchPoints: object[]) =>
+            client.send("Input.dispatchTouchEvent", { type, touchPoints } as never);
+        const scrolled = () => page.evaluate(() => document.scrollingElement?.scrollTop ?? 0);
+
+        const box = await card.locator(".dial svg").boundingBox();
+        const middle = { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
+        await touch("touchStart", [middle]);
+        for (let i = 1; i <= 15; i++) {
+            await touch("touchMove", [{ ...middle, y: middle.y - 4 * i }]);
+        }
+        await touch("touchEnd", []);
+        await expect.poll(scrolled).toBeGreaterThan(20);
+        expect(seen.calls).toEqual([]);
+
+        // The page can still move for a moment after the finger is gone.
+        await page.waitForTimeout(500);
+        await card.locator(".dial").evaluate((dial) => dial.scrollIntoView({ block: "center" }));
+        const before = await scrolled();
+        await touch("touchStart", [await dialPoint(card, -40)]);
+        for (let level = -41; level >= -60; level--) {
+            await touch("touchMove", [await dialPoint(card, level)]);
+        }
+        await expect(card.locator(".dial .level")).toHaveText("−60.0 dB");
+        expect(seen.calls).toEqual([]);
+        await touch("touchEnd", []);
+        await expect.poll(() => seen.calls.length).toBe(1);
+        expect(seen.calls[0]).toMatchObject({ service: "set_value", service_data: { value: -60 } });
+        expect(await scrolled()).toBe(before);
+    });
+}
+
 test("does not wrap the dial from quiet to loud", async ({ page }) => {
     const seen = watch(page);
     const card = await openCard(page, "topping-control-expanded-card");

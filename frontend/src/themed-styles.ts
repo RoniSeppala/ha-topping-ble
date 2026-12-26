@@ -1141,7 +1141,14 @@ export const themedStyles = css`
     }
 
     .grip {
-        fill: transparent;
+        position: absolute;
+        /* The drawing is the same in every writing direction. */
+        left: calc(100% * var(--x));
+        top: calc(100% * var(--y));
+        width: 20%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        translate: -50% -50%;
         cursor: grab;
         /* The finger turns the handle, so the page must not scroll. */
         touch-action: none;
