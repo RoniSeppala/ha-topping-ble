@@ -15,7 +15,7 @@ Use this when: parsing, framing or assembling DX5 II messages, or changing statu
 | Non-zero high length octet | Not observed | Unknown |
 | Raw version fields `611`, `611`, `260` | Meaning (6.11, 6.11, 2.60) | Unknown (inferred) |
 | Command `413` | Unsolicited `seq` message about every 10 s, no reply needed over a 25-minute idle window | Verified (hardware) for no reply on Windows; an answer starts the [meter stream](#live-meter-stream) |
-| Unsolicited state events | Commands 256, 258, 260, 262, 264, 288, 298, 330, 336, 354, 370, 376, 396, 398, 400 (table in "Continuous notification decoding") | Recorded |
+| Unsolicited state events | Commands 256, 258, 260, 262, 264, 288, 298, 330, 336, 344, 354, 370, 372, 376, 394, 396, 398, 400 (table in "Continuous notification decoding") | Recorded |
 | Input labels | 0 USB, 1 OPT, 2 COAX, 3 BT | Verified (hardware) V2.63 |
 | Output labels | 0 ALL, 1 HPA ALL, 2 LO ALL, 3 HPA SE, 4 HPA BAL, 5 LO SE, 6 LO BAL | Verified (hardware) V2.63 |
 | Other settings | See the verified control settings and observations | Additional codes unknown |
@@ -131,10 +131,10 @@ The [PR 13 captures](persistent-ble.md#physical-state-change-notifications) and 
 
 | Command | Field | Validated value | Monitoring behaviour |
 | --- | --- | --- | --- |
-| 256 | `is_on` | Boolean | Normalise to integer 0 or 1, publish changed power and reconcile full status |
+| 256 | `is_on` | Boolean | Normalise to integer 0 or 1, publish changed power and reconcile full status, 1.5 s after the event if the device woke up |
 | 258 | `volume` | Integer | Publish raw value; defer if coupled volume context reconciliation is pending |
 | 260 | `is_mute` | Boolean | Normalise to integer 0 or 1 and publish |
-| 262 | `input_type` | Integer | Publish verified codes or reconcile if input-based volume memory is active or unknown |
+| 262 | `input_type` | Integer | Publish verified codes. Reconcile instead if the input is not enabled, or if the change can recall a volume: input-based or unknown volume memory, after DAC mode, or high gain unless volume memory is disabled |
 | 264 | `output_type` | Integer | Reconcile full status including associated volume |
 | 288 | `mode` | Integer | Reconcile full status and associated volume |
 | 354 | `headphone_gain` | Integer | Publish observed codes 0, 1; reconcile other codes |
@@ -145,6 +145,7 @@ The [PR 13 captures](persistent-ble.md#physical-state-change-notifications) and 
 | 370 | `step` | Integer | Reconcile volume units and invalidate pending volume requests |
 | 372 | `vu_meter_level` | Integer | Publish the code |
 | 376 | `volume_memory_mode` | Integer | Reconcile full status and associated volume/gain |
+| 394 | `dc_detection_sensitivity` | Integer | Update state. Reported on every recorded wake |
 | 396 | `crossfeed_type` | Integer | Publish the code |
 | 398 | `convolution` | Integer | Publish the code |
 | 400 | `simple` | Integer | Publish the code |
@@ -247,7 +248,7 @@ The upstream BLE project reports command IDs 256 (power), 258 (volume), 260 (mut
 
 ## Fixtures and verification
 
-The [outgoing control investigation](control-protocol.md) verified the setter schemas for power, mute, volume, input and output through supervised direct Windows BLE and official-app captures. The bidirectional fixtures preserve correlated acknowledgements, delayed wake-state reconciliation, step-dependent volume and routing changes. The implementation exposes these five preview controls under the verified safety configurations, and nine further settings from the [setter evidence](control-protocol.md#setters-for-the-remaining-settings-pr-77).
+The [outgoing control investigation](control-protocol.md) verified the setter schemas for power, mute, volume, input and output through supervised direct Windows BLE and official-app captures. The bidirectional fixtures preserve correlated acknowledgements, delayed wake-state reconciliation, step-dependent volume and routing changes. The integration exposes these five controls, and the other settings that the [usage reference](usage.md#controls) lists.
 
 Keep original experimental material in the ignored `.captures/` or `.diagnostics/` directories. Inspect the complete response for credentials, device addresses, serial numbers, personal identifiers and other sensitive information. Preserve protocol-relevant values, document necessary redactions and retain sanitised decoded JSON and wire-format fixtures where appropriate. Generate synthetic frames independently for unobserved scenarios.
 
@@ -262,4 +263,4 @@ Keep original experimental material in the ignored `.captures/` or `.diagnostics
 - [dx5_ii_peq_profile_evidence.json](../tests/unit/fixtures/dx5_ii_peq_profile_evidence.json) contains complete profiles and new names that were sent directly, with the frames, the replies and the profile that the device then reported. The names of the other profiles are left out. See [the session](control-protocol.md#peq-profiles-add-and-rename-pr-251).
 - [dx5_ii_standby_capture.json](../tests/unit/fixtures/dx5_ii_standby_capture.json) contains retained and fresh standby status retrievals, two standby/wake event sequences and passive traffic during both standby holds. See [the standby investigation](persistent-ble.md#standby-and-wake-investigation-pr-15).
 
-The recorded JSON tests verify interpretation of actual device output. Offline fixture checks independently verify the captured sequence, lengths, checksum and decompressed JSON, and the current payload parser accepts the complete status. The independent experimental decoder also validated all 700 two-part splits of the captured stream and rejected six malformed or incomplete fragment sequences. The synthetic frame tests verify offline framing, checksums, compression, parsing, notification assembly and error handling. Home Assistant integration tests exercise the protocol through simulated GATT connections. The production assembler replays the recorded fragments and returns all 49 captured status fields. Simulated Home Assistant tests exercise configuration validation, initial refresh, polling, interruptions and recovery using the recorded numbered response. Physical end-to-end Home Assistant verification of PR 11 succeeded as recorded in [Bluetooth operation](verification.md#physical-home-assistant-verification).
+The recorded JSON tests verify interpretation of actual device output. Offline fixture checks independently verify the captured sequence, lengths, checksum and decompressed JSON, and the current payload parser accepts the complete status. The independent experimental decoder also validated all 700 two-part splits of the captured stream and rejected six malformed or incomplete fragment sequences. The synthetic frame tests verify offline framing, checksums, compression, parsing, notification assembly and error handling. Home Assistant integration tests exercise the protocol through simulated GATT connections. The production assembler replays the recorded fragments and returns all 49 captured status fields. Simulated Home Assistant tests exercise configuration validation, initial refresh, polling, interruptions and recovery using the recorded numbered response. Physical end-to-end Home Assistant verification of PR 11 succeeded as recorded in the [verification results](verification.md#physical-home-assistant-verification).

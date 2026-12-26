@@ -18,6 +18,7 @@ Read only what your task needs. Always start with [AGENTS.md](../AGENTS.md), the
 | [untested.md](untested.md) | What has not been tested in a real Home Assistant, and who allowed its release |
 | [hardware-testing.md](hardware-testing.md) | Supervised testing on hardware: preparation, acceptance tests, stop conditions |
 | [quality-scale.md](quality-scale.md) | Adding a platform, an option or a dependency: the rules of Home Assistant and the Marketplace, and which ones do not apply |
+| [SECURITY.md](SECURITY.md) | How users report a security problem in private |
 | [releases.md](releases.md) | Release preparation, drafts, publication checks |
 | [release-notes-template.md](release-notes-template.md) | Writing release notes, together with the rules in releases.md |
 

@@ -98,6 +98,12 @@ Tests use the official plugin's temporary Home Assistant configuration directory
 | `tests/integration/test_queue.py` | Changes requested while another one is running: order, replacement, cancellation, mute, standby, limits |
 | `tests/integration/test_peq_edit.py` | The actions that change a PEQ filter or the preamp: exact changes of a complete simulated slot, refusals without a write, boost limit, lost connections, late replies, waiting and merging |
 | `tests/integration/test_input_level.py` | The WebSocket command for the input level: subscribers, answers to the device, reconnection, standby, reload, permission, slow clients |
+| `tests/integration/test_requests.py` | Pending values, repeated requests, and the reason why control is unavailable |
+| `tests/integration/test_recall.py` | Changes that can recall a louder level, and the option that allows them |
+| `tests/integration/test_interrupted.py` | Changes that the end of the entry interrupts |
+| `tests/integration/test_lost_proxy.py` | Release of a connection through a proxy that disappears |
+| `tests/integration/test_option_values.py` | Fixed values of options and states, and their English texts |
+| `tests/integration/test_peq.py` | The PEQ query, its sensor, and what may change while the PEQ is unknown |
 | `tests/integration/test_diagnostics.py` | Configuration-entry diagnostics download, identifier redaction, unavailable states, zero-I/O and lock-free guarantees |
 
 Add a row when you add a test file. Recorded responses are replayed from the fixtures described in [protocol.md](protocol.md#fixtures-and-verification).
