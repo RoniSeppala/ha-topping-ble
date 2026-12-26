@@ -1,11 +1,14 @@
-/** What the compact, medium and expanded cards have in common. */
+/** What the cards have in common: their parts, and the rules for each of them. */
 
 import { type TemplateResult, html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 
 import { BaseCard, openWithKey, selectOptions, switchEntity } from "./base-card";
 import { CROSSFEED_PRESETS, type CrossfeedKind, OFF } from "./crossfeed";
+import { renderCurve } from "./curve-view";
 import { BASIC_ROLES, type EntityRole, isPending, withValue } from "./entities";
+import type { LevelSource } from "./input-level";
+import { type PeqResponse, readResponse, sameResponse } from "./peq-curve";
 import { PeqEditor } from "./peq-editor";
 import { fill, formatNumber, text } from "./text";
 import { themedStyles } from "./themed-styles";
@@ -13,7 +16,7 @@ import type { CardConfig, ConfigForm, HassEntity } from "./types";
 import { PEQ_SLOTS, type Value, choiceName, findOption, isValue, routeIcon } from "./values";
 import { parseLevel, stepTarget } from "./volume";
 
-/** The entities of the smallest card. */
+/** The entities of the smallest general card. */
 export const THEMED_ROLES = [
     ...BASIC_ROLES,
     "samplingRate",
@@ -126,7 +129,7 @@ export abstract class ThemedCard extends BaseCard {
         return parts || text.on;
     }
 
-    /** The same on every card: icon, name, status line and power button. */
+    /** The same on every general card: icon, name, status line and power button. */
     protected _renderHeader(name: string): TemplateResult {
         return html`<div class="header">
             <div class="badge" aria-hidden="true"><ha-icon icon="mdi:audio-video"></ha-icon></div>
@@ -136,6 +139,11 @@ export abstract class ThemedCard extends BaseCard {
             </div>
             ${this._renderRoundButton("powerControl", this._power, text.power, "mdi:power")}
         </div>`;
+    }
+
+    /** An add-on has only a title, because the card next to it has the rest. */
+    protected _renderTitle(name: string): TemplateResult {
+        return html`<h2 class="name">${name}</h2>`;
     }
 
     protected _renderMuteButton(): TemplateResult | typeof nothing {
@@ -282,8 +290,19 @@ export abstract class ThemedCard extends BaseCard {
         }));
     }
 
-    /** The same as a list. */
-    protected _renderRouteList(route: Route, label: string): TemplateResult {
+    /** The input and the output as lists, next to each other if there is room. */
+    protected _renderRouteLists(): TemplateResult {
+        const list = (route: Route, label: string) =>
+            html`<div class="group ${route}">
+                <div class="label" aria-hidden="true">${label}</div>
+                ${this._renderRouteList(route, label)}
+            </div>`;
+        return html`<div class="routes">
+            ${list("input", text.input)} ${list("output", text.output)}
+        </div>`;
+    }
+
+    private _renderRouteList(route: Route, label: string): TemplateResult {
         const { role, control, shown, active, usable } = this._route(route);
         return this._renderList(
             route,
@@ -294,18 +313,6 @@ export abstract class ThemedCard extends BaseCard {
             isPending(control),
             (name) => void this._selectOption(role, name),
         );
-    }
-
-    /** Inputs and outputs as rows of buttons, with their titles in a common column at the side. */
-    protected _renderRows(): TemplateResult {
-        const row = (route: "input" | "output", label: string) =>
-            html`<div class="line ${route}">
-                <span class="label" aria-hidden="true">${label}</span>
-                ${this._renderChoices("pills", label, this._routes(route))}
-            </div>`;
-        return html`<div class="lines">
-            ${row("input", text.input)} ${row("output", text.output)}
-        </div>`;
     }
 
     /** The choices of a list as buttons, for lists with a few short options. */
@@ -474,6 +481,110 @@ export abstract class ThemedCard extends BaseCard {
         return typeof name === "string" ? name.trim() : undefined;
     }
 
+    /** The active PEQ profile and the switch of the PEQ. */
+    protected _renderProfile(): TemplateResult | typeof nothing {
+        const list = this._has("peqSlotControl");
+        const power = this._has("peqControl");
+        return list || power
+            ? html`<div class="field">
+                  <div class="field-head">
+                      <span>${list ? text.peqProfile : text.peq}</span>
+                      ${power ? this._renderSwitch("peqControl", text.peq) : nothing}
+                  </div>
+                  ${list ? this._renderPeqList(text.peqProfile) : nothing}
+              </div>`
+            : nothing;
+    }
+
+    /** High gain and crossfeed, each as a button that turns it on or off. */
+    protected _renderChips(): TemplateResult | typeof nothing {
+        const chips = [this._renderGainChip(), this._renderCrossfeedChip()];
+        return chips.some((chip) => chip !== nothing)
+            ? html`<div class="chips">${chips}</div>`
+            : nothing;
+    }
+
+    private _renderGainChip(): TemplateResult | typeof nothing {
+        const gain = this._value("gainControl");
+        return this._has("gainControl")
+            ? this._renderChip(
+                  "gain",
+                  "mdi:lightning-bolt",
+                  text.highGain,
+                  // The gain stays visible while it cannot be changed.
+                  isValue(gain ?? this._value("gain"), "high"),
+                  gain !== undefined,
+                  isPending(this._entity("gainControl")),
+                  () => this._toggleGain(),
+              )
+            : nothing;
+    }
+
+    private _renderCrossfeedChip(): TemplateResult | typeof nothing {
+        const type = this._value("crossfeedTypeControl");
+        return this._has("crossfeedTypeControl")
+            ? this._renderChip(
+                  "crossfeed",
+                  "mdi:headphones-settings",
+                  text.crossfeed,
+                  type !== undefined && !isValue(type, "off"),
+                  type !== undefined,
+                  this._crossfeedPending,
+                  () => this._toggleCrossfeed(),
+              )
+            : nothing;
+    }
+
+    private _renderChip(
+        name: string,
+        icon: string,
+        label: string,
+        on: boolean,
+        usable: boolean,
+        pending: boolean,
+        toggle: () => void,
+    ): TemplateResult {
+        return html`<button
+            type="button"
+            class="chip ${name}"
+            aria-pressed=${on ? "true" : "false"}
+            aria-busy=${pending ? "true" : "false"}
+            title=${pending ? text.unconfirmed : nothing}
+            ?disabled=${!usable}
+            @click=${toggle}
+        >
+            <ha-icon icon=${icon} aria-hidden="true"></ha-icon>${label}
+        </button>`;
+    }
+
+    protected _renderCurve(tall = false): TemplateResult | typeof nothing {
+        const attributes = this._entity("peqBoost")?.attributes;
+        const left = readResponse(attributes?.["left"]);
+        const right = readResponse(attributes?.["right"]);
+        if (!left || !right) {
+            return nothing;
+        }
+        const off = this._entity("peqControl")?.state === "off";
+        const flat: PeqResponse = { gain: 0, filters: [] };
+        const channels = off ? [flat] : sameResponse(left, right) ? [left] : [left, right];
+        return renderCurve({ channels, off, tall, locale: this.hass?.locale });
+    }
+
+    /** Where the level at the input comes from, unless the card does not show it. */
+    protected _levelSource(): LevelSource | undefined {
+        const connection = this.hass?.connection;
+        const entityId = this._ids.input;
+        const input = this._entity("input")?.state;
+        return connection && entityId && this._isLive() && this._config?.["input_level"] !== false
+            ? {
+                  connection,
+                  entityId,
+                  isAvailable: input !== undefined && input !== "unavailable",
+                  locale: this.hass?.locale,
+              }
+            : undefined;
+    }
+
     /** The editor of the filters, which works in every card in the same way. */
     protected _createEditor(): PeqEditor {
         return new PeqEditor({
@@ -593,12 +704,14 @@ export abstract class ThemedCard extends BaseCard {
     }
 
     /** The buttons A, B, C1 and C2, with what they do and when they cannot be used. */
-    protected _renderActions(): TemplateResult | typeof nothing {
+    protected _renderActions(titled = true): TemplateResult | typeof nothing {
         const actions = ACTIONS.filter(({ role }) => this._has(role));
         return actions.length === 0
             ? nothing
             : html`<div class="group actions">
-                  <div class="label" aria-hidden="true">${text.actions.title}</div>
+                  ${titled
+                      ? html`<div class="label" aria-hidden="true">${text.actions.title}</div>`
+                      : nothing}
                   <div class="keys" role="group" aria-label=${text.actions.title}>
                       ${actions.map((action) => this._renderAction(action))}
                   </div>
@@ -815,6 +928,23 @@ export function checkPeqNames({ peq_names: own }: CardConfig): void {
             throw new Error(`The name of ${slot} in the card option peq_names must be text`);
         }
     }
+}
+
+/** The option that hides the input level on a card with other content. */
+export function checkInputLevel({ input_level: shown }: CardConfig): void {
+    if (shown !== undefined && typeof shown !== "boolean") {
+        throw new Error("The card option input_level must be true or false");
+    }
+}
+
+/** The form with this option after the name. */
+export function withInputLevel(form: ConfigForm): ConfigForm {
+    const [device, name, ...rest] = form.schema;
+    const level = { name: "input_level", default: true, selector: { boolean: {} } };
+    return {
+        ...form,
+        schema: [device, name, level, ...rest].filter((field) => field !== undefined),
+    };
 }
 
 /** The editor with a section for the names of the PEQ slots. */

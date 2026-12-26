@@ -6,6 +6,8 @@ import { type Locale, formatDb, formatNumber, text } from "./text";
 import type { HomeAssistant } from "./types";
 
 const QUIETEST = -60;
+/** As many bars as the device sends bands. */
+const EMPTY_BANDS = 30;
 /** How often it is drawn for somebody who asked for less motion. */
 const CALM_MS = 500;
 
@@ -216,45 +218,98 @@ export class InputLevel implements ReactiveController {
 
     /** Nothing until the integration has answered, and nothing if it does not know the level. */
     render(): TemplateResult | typeof nothing {
-        const source = this._source();
-        if (!source || this._state === undefined) {
+        if (!this._source() || this._state === undefined) {
             return nothing;
         }
-        const running = this._state === "running";
-        const row = (short: string) => html`<div class="meter-row">
-            <span>${short}</span>
-            <div class="meter"><div></div></div>
-            <span class="meter-value"></span>
-        </div>`;
-        return html`<div class="group input-level ${running ? "" : "idle"}">
+        return html`<div class="group input-level ${this._isRunning ? "" : "idle"}">
             <div class="label">${text.inputLevel.title}</div>
-            <p class="subtitle">${text.inputLevel.hint}</p>
-            ${running ? nothing : html`<p class="meter-state">${this._explain()}</p>`}
+            ${this._renderWords()}
             <div class="meters" aria-hidden="true">
-                ${row("L")} ${row("R")}
-                <div class="bands">
-                    ${this._frequencies.map(
-                        (hz) =>
-                            html`<div class="meter" title="${formatNumber(hz, 0, 0, source.locale)} Hz">
-                                <div></div>
-                            </div>`,
-                    )}
-                </div>
-                <div class="band-names">
-                    ${this._frequencies.map((hz, i) =>
-                        i % 6 === 0 || i === this._frequencies.length - 1
-                            ? html`<span style="--at: ${i / (this._frequencies.length - 1)}"
-                                  >${shortHz(hz, source.locale)}</span
-                              >`
-                            : nothing,
-                    )}
+                ${this._renderSides()} ${this._renderBands()} ${this._renderNames()}
+            </div>
+        </div>`;
+    }
+
+    /** The whole content of a card. It has a scale, and stays there without a level. */
+    renderLarge(): TemplateResult {
+        return html`<div class="input-level large ${this._isRunning ? "" : "idle"}">
+            ${this._renderWords()}
+            <div class="meters" aria-hidden="true">
+                ${this._renderSides()}
+                <div class="spectrum">
+                    <div class="levels">
+                        ${[0, -20, -40, QUIETEST].map(
+                            (level) =>
+                                html`<span style="--y: ${level / QUIETEST}"
+                                    >${formatNumber(level, 0, 0, this._source()?.locale)}</span
+                                >`,
+                        )}
+                    </div>
+                    ${this._renderBands()} ${this._renderNames()}
                 </div>
             </div>
         </div>`;
     }
 
+    private get _isRunning(): boolean {
+        return this._state === "running";
+    }
+
+    private _renderWords(): TemplateResult {
+        return html`<p class="subtitle">${text.inputLevel.hint}</p>
+            ${this._isRunning
+                ? nothing
+                : html`<p class="meter-state" role="status">${this._explain()}</p>`}`;
+    }
+
+    private _renderSides(): TemplateResult[] {
+        return ["L", "R"].map(
+            (short) => html`<div class="meter-row">
+                <span>${short}</span>
+                <div class="meter"><div></div></div>
+                <span class="meter-value"></span>
+            </div>`,
+        );
+    }
+
+    private _renderBands(): TemplateResult {
+        const locale = this._source()?.locale;
+        // Without a frame, the frequencies are not known yet. Empty bars keep the place.
+        const bands: (number | undefined)[] = this._frequencies.length
+            ? this._frequencies
+            : Array.from({ length: EMPTY_BANDS });
+        return html`<div class="bands">
+            ${bands.map(
+                (hz) =>
+                    html`<div
+                        class="meter"
+                        title=${hz === undefined ? nothing : `${formatNumber(hz, 0, 0, locale)} Hz`}
+                    >
+                        <div></div>
+                    </div>`,
+            )}
+        </div>`;
+    }
+
+    private _renderNames(): TemplateResult {
+        const last = this._frequencies.length - 1;
+        return html`<div class="band-names">
+            ${this._frequencies.map((hz, i) =>
+                i % 6 === 0 || i === last
+                    ? html`<span style="--at: ${i / last}"
+                          >${shortHz(hz, this._source()?.locale)}</span
+                      >`
+                    : nothing,
+            )}
+        </div>`;
+    }
+
     private _explain(): string {
-        if (this._state === "waiting") {
+        if (this._state === undefined && (!this._source() || this._failed)) {
+            // The entity of the input is disabled, or the integration does not know the level.
+            return text.unavailable;
+        }
+        if (this._state === undefined || this._state === "waiting") {
             return text.inputLevel.waiting;
         }
         switch (this._reason) {

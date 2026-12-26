@@ -129,6 +129,11 @@ export abstract class BaseCard extends LitElement {
     /** Reject the wrong options of a single card. */
     protected checkConfig(_config: CardConfig): void {}
 
+    /** The title of an add-on. The other cards have the name of the device. */
+    protected defaultName(): string | undefined {
+        return undefined;
+    }
+
     abstract getCardSize(): number;
 
     abstract getGridOptions(): GridOptions;
@@ -557,7 +562,12 @@ export abstract class BaseCard extends LitElement {
             return nothing;
         }
         const device = config.device_id ? hass.devices[config.device_id] : undefined;
-        const name = config.name || device?.name_by_user || device?.name || DEFAULT_NAME;
+        const name =
+            config.name ||
+            this.defaultName() ||
+            device?.name_by_user ||
+            device?.name ||
+            DEFAULT_NAME;
         if (Object.keys(this._ids).length === 0) {
             return html`<ha-card>
                 <div class="content">

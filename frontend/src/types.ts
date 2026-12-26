@@ -61,7 +61,8 @@ export interface CardConfig {
 }
 
 export interface GridOptions {
-    columns: number;
+    /** Of the 12 columns for each unit of width that a section has, or all of them. */
+    columns: number | "full";
     min_columns: number;
 }
 
