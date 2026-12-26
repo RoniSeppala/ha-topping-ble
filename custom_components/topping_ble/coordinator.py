@@ -251,6 +251,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         self._failures = 0
         self._active: asyncio.Task[Any] | None = None
         self._active_finished = asyncio.Event()
+        # The task whose read was cancelled by the shutdown.
+        self._interrupted: asyncio.Task[Any] | None = None
         self._operation = asyncio.Lock()
         self._control_task: asyncio.Task[Any] | None = None
         self._control_finished = asyncio.Event()
@@ -1490,7 +1492,20 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
     async def async_request_refresh(self) -> None:
         """Refresh immediately when idle, without accumulating refresh requests."""
-        await self.async_refresh()
+        task = asyncio.current_task()
+        assert task is not None
+        earlier = task.cancelling()
+        try:
+            await self.async_refresh()
+        except asyncio.CancelledError:
+            # A shutdown cancels the task of the caller, who needs an answer. A
+            # cancellation that comes from the caller itself is passed on.
+            if self._interrupted is not task or task.cancelling() > earlier + 1:
+                raise
+            raise translated(HomeAssistantError, ErrorText("entry_stopping")) from None
+        finally:
+            if self._interrupted is task:
+                task.uncancel()
 
     async def async_refresh(self) -> None:
         """Discard manual refreshes while paused, stopping or communicating."""
@@ -1563,7 +1578,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if (
                 task := self._active
             ) is not None and task is not asyncio.current_task():
-                task.cancel()
+                if self._interrupted is not task:
+                    self._interrupted = task
+                    task.cancel()
                 # Wait for the operation and its cleanup, without waiting for
                 # the enclosing Core setup task's on-unload callbacks.
                 await self._active_finished.wait()
