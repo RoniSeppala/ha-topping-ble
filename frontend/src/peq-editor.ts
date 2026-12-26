@@ -343,7 +343,7 @@ export class PeqEditor {
         const { slot, channel, number } = edit;
         try {
             await hass.callService(
-                "topping_ble",
+                "topping_control",
                 number === 0 ? "set_peq_preamp" : "set_peq_filter",
                 { slot, channel, ...(number > 0 && { filter: number }), ...changes },
                 { entity_id: id },

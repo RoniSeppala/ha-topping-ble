@@ -2,7 +2,7 @@
 /** Every card except the first one. The rules of the volume that they share are in card.test.ts. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import "../src/topping-ble-card";
+import "../src/topping-control-card";
 import type { BaseCard } from "../src/base-card";
 import type { CardConfig, ConfigForm, HassEntity } from "../src/types";
 import {
@@ -34,14 +34,14 @@ import {
     valueOf,
 } from "./helpers";
 
-const COMPACT = "topping-ble-compact-card";
-const MEDIUM = "topping-ble-medium-card";
-const EXPANDED = "topping-ble-expanded-card";
-const DIAL = "topping-ble-dial-card";
-const REMOTE = "topping-ble-remote-card";
+const COMPACT = "topping-control-compact-card";
+const MEDIUM = "topping-control-medium-card";
+const EXPANDED = "topping-control-expanded-card";
+const DIAL = "topping-control-dial-card";
+const REMOTE = "topping-control-remote-card";
 /** The cards with buttons for the input and output, and a slider for the volume. */
 const TYPES = [COMPACT, MEDIUM, EXPANDED];
-const ALL = ["topping-ble-card", ...TYPES, DIAL, REMOTE];
+const ALL = ["topping-control-card", ...TYPES, DIAL, REMOTE];
 const VOLUME = "number.volume_control";
 const SOUND_CONTROLS = SOUND_KEYS.filter((key) => /^button\.|_control$/.test(key));
 
@@ -501,7 +501,7 @@ describe("menu of the choices on the device", () => {
         const card = await open(hass, EXPANDED);
         button(card, group(name), choice).click();
         expect(calls(hass)).toEqual([
-            ["topping_ble.set_enabled_choices", key, { choices: expected }],
+            ["topping_control.set_enabled_choices", key, { choices: expected }],
         ]);
     });
 
@@ -530,7 +530,7 @@ describe("menu of the choices on the device", () => {
         expect(pressed(card, group("enabledInputs"))).toContain("BT");
         button(card, group("enabledInputs"), "OPT").click();
         expect(calls(hass)[1]).toEqual([
-            "topping_ble.set_enabled_choices",
+            "topping_control.set_enabled_choices",
             "sensor.enabled_inputs",
             { choices: ["USB", "COAX", "BT"] },
         ]);

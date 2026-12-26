@@ -11,7 +11,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.setup import async_setup_component
 
-from custom_components.topping_ble import transport
+from custom_components.topping_control import transport
 
 from .conftest import (
     SetupControl,
@@ -91,7 +91,7 @@ async def test_an_interrupted_edit_is_answered(
     # Also a persistent connection reads the filters first then.
     entry.runtime_data.peq.stale = True
     await request(
-        client, "topping_ble", "set_peq_filter", entity_id=sensor, filter=3, gain=-3
+        client, "topping_control", "set_peq_filter", entity_id=sensor, filter=3, gain=-3
     )
     await reached(device.reached_step)
     device.paused_at = None

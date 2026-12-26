@@ -1,10 +1,10 @@
 # Contributing
 
-Thank you for your interest in HA TOPPING BLE. Bug reports, feature requests, documentation, tests and code contributions are all welcome.
+Thank you for your interest in HA TOPPING Control. Bug reports, feature requests, documentation, tests and code contributions are all welcome.
 
 ## Reporting bugs and requesting features
 
-Open an issue with the [form that fits](https://github.com/RoniSeppala/ha-topping-ble/issues/new/choose), for example for a bug, a feature request or a mistake in a language. The forms ask for the versions, connection details and evidence that a report needs.
+Open an issue with the [form that fits](https://github.com/RoniSeppala/ha-topping-control/issues/new/choose), for example for a bug, a feature request or a mistake in a language. The forms ask for the versions, connection details and evidence that a report needs.
 
 Before sharing logs, Bluetooth captures or other diagnostic material, remove credentials, personal identifiers and any sensitive information about your infrastructure.
 
@@ -28,7 +28,7 @@ Every pull request that changes a text of the integration or the cards updates i
 
 Follow the [development guide](docs/development.md) for environment setup, dependency management and local quality checks. Keep evolving technical documentation in `docs/`.
 
-Several contributors, including AI coding agents, may work at the same time. The [milestones](https://github.com/RoniSeppala/ha-topping-ble/milestones) show what is planned for each release and how far it is, and the [roadmap](docs/roadmap.md) explains the goals and the order. Each agent implementation task has its own GitHub issue. Related tasks of one agent share a branch and a pull request, so that CI runs less often. The maintainer assigns tasks, and a draft pull request that links the issue (`Closes #N`) makes the assignment visible. Check for existing work before you start. Agents follow the [parallel work rules](docs/agents/parallel-work.md) for assignment, worktrees, publication authority and cleanup.
+Several contributors, including AI coding agents, may work at the same time. The [milestones](https://github.com/RoniSeppala/ha-topping-control/milestones) show what is planned for each release and how far it is, and the [roadmap](docs/roadmap.md) explains the goals and the order. Each agent implementation task has its own GitHub issue. Related tasks of one agent share a branch and a pull request, so that CI runs less often. The maintainer assigns tasks, and a draft pull request that links the issue (`Closes #N`) makes the assignment visible. Check for existing work before you start. Agents follow the [parallel work rules](docs/agents/parallel-work.md) for assignment, worktrees, publication authority and cleanup.
 
 Run the relevant local checks before submitting a pull request. Require the mandatory `CI required` check to pass on the final revision before merging, including documentation-only changes. Investigate and document the disposition of dependency audit findings. Review dependency updates for compatibility and security, and keep metadata, documentation and the lockfile consistent.
 
@@ -36,7 +36,7 @@ Explain and review changes to CI workflows, test requirements and security contr
 
 ## Release policy
 
-[GitHub Releases](https://github.com/RoniSeppala/ha-topping-ble/releases) are the public release history and primary distribution mechanism for the Home Assistant Marketplace and manual installations. Releases are cut from reviewed, verified commits on `main` when meaningful user-facing changes or important fixes warrant a new version.
+[GitHub Releases](https://github.com/RoniSeppala/ha-topping-control/releases) are the public release history and primary distribution mechanism for the Home Assistant Marketplace and manual installations. Releases are cut from reviewed, verified commits on `main` when meaningful user-facing changes or important fixes warrant a new version.
 
 Use [Semantic Versioning](https://semver.org/) with `vMAJOR.MINOR.PATCH` Git tags and matching numeric `MAJOR.MINOR.PATCH` versions in `manifest.json`, `pyproject.toml` and `uv.lock`. During initial `0.x` development, increment PATCH for bug fixes and MINOR for new functionality or significant changes. Clearly describe compatibility changes, including breaking changes. Reserve `1.0.0` for an established compatibility commitment. Use GitHub's pre-release flag for previews: releases where some behaviour has not yet been verified on physical hardware in a real Home Assistant, with the limits stated in the notes. A regular release (no pre-release flag) is made once every feature it claims has been physically verified in a real Home Assistant on the release commit.
 

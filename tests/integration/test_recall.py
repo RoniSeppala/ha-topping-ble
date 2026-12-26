@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.exceptions import HomeAssistantError
 
-from custom_components.topping_ble import coordinator, persistent, transport
+from custom_components.topping_control import coordinator, persistent, transport
 
 from .conftest import (
     SetupControl,

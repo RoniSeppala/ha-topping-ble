@@ -16,8 +16,8 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry
 from homeassistant.util.yaml import load_yaml_dict
 
-from custom_components.topping_ble import coordinator, transport
-from custom_components.topping_ble.const import DOMAIN
+from custom_components.topping_control import coordinator, transport
+from custom_components.topping_control.const import DOMAIN
 
 from .conftest import (
     PEQ_PRESET,
@@ -40,7 +40,7 @@ from .test_recall import press
 
 __all__ = ["short_waits"]
 
-COMPONENT = Path(__file__).parents[2] / "custom_components/topping_ble"
+COMPONENT = Path(__file__).parents[2] / "custom_components/topping_control"
 LIMITS = {"max_volume_hpa_bal": 100, "max_volume_lo_bal": 140}
 CODES = {"both": 2, "left": 0, "right": 1}
 SIDES = ("left", "right")
@@ -1476,7 +1476,7 @@ async def test_a_disabled_sensor_cannot_be_used(
 
 
 def test_the_forms_of_the_actions_match_the_limits() -> None:
-    from custom_components.topping_ble.peq_edit import CHANNELS, RANGES, TYPES
+    from custom_components.topping_control.peq_edit import CHANNELS, RANGES, TYPES
 
     actions = load_yaml_dict(str(COMPONENT / "services.yaml"))
     texts = json.loads((COMPONENT / "translations/en.json").read_bytes())

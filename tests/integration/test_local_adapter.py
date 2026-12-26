@@ -28,7 +28,7 @@ from pytest_homeassistant.components.bluetooth import (  # type: ignore[import-u
     inject_advertisement_with_source,
 )
 
-from custom_components.topping_ble import local_adapter, transport
+from custom_components.topping_control import local_adapter, transport
 
 from .conftest import (
     ADDRESS,

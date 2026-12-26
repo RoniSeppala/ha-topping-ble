@@ -7,8 +7,8 @@ One or two sentences: what this release brings, and for whom. For a pre-release,
 
 ## What's new
 
-- **Name of the feature:** what you can do with it now. ([#1](https://github.com/RoniSeppala/ha-topping-ble/pull/1))
-- **Name of an untested feature:** what you can do with it now. **Not tested in a real Home Assistant yet.** ([#2](https://github.com/RoniSeppala/ha-topping-ble/pull/2))
+- **Name of the feature:** what you can do with it now. ([#1](https://github.com/RoniSeppala/ha-topping-control/pull/1))
+- **Name of an untested feature:** what you can do with it now. **Not tested in a real Home Assistant yet.** ([#2](https://github.com/RoniSeppala/ha-topping-control/pull/2))
 
 ## Changed
 
@@ -35,7 +35,7 @@ One or two sentences: what this release brings, and for whom. For a pre-release,
 <details>
 <summary>Test results and release details</summary>
 
-**Release commit:** `full SHA`, [CI run](https://github.com/RoniSeppala/ha-topping-ble/actions)
+**Release commit:** `full SHA`, [CI run](https://github.com/RoniSeppala/ha-topping-control/actions)
 
 | Test | Result |
 | --- | --- |
@@ -47,7 +47,7 @@ One or two sentences: what this release brings, and for whom. For a pre-release,
 
 **Not verified**
 
-- Every feature and fix of this release that has not been tested in a real Home Assistant, and what was tested instead. [Full list](https://github.com/RoniSeppala/ha-topping-ble/blob/vX.Y.Z/docs/untested.md)
+- Every feature and fix of this release that has not been tested in a real Home Assistant, and what was tested instead. [Full list](https://github.com/RoniSeppala/ha-topping-control/blob/vX.Y.Z/docs/untested.md)
 
 **Other limitations**
 

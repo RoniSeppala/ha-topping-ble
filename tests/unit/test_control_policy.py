@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from custom_components.topping_ble.control import (
+from custom_components.topping_control.control import (
     LIMIT_KEYS,
     effective_limit,
     is_baseline_fresh,
@@ -14,7 +14,7 @@ from custom_components.topping_ble.control import (
     volume_in_half_db,
     volume_to_raw,
 )
-from custom_components.topping_ble.protocol import (
+from custom_components.topping_control.protocol import (
     DeviceStatus,
     ProtocolError,
     validate_control_status,

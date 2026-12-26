@@ -18,15 +18,17 @@ from pytest_homeassistant.typing import (  # type: ignore[import-untyped]
     WebSocketGenerator,
 )
 
-from custom_components.topping_ble import (
+from custom_components.topping_control import (
     coordinator,
     input_level,
     persistent,
     transport,
     websocket_api,
 )
-from custom_components.topping_ble.const import DOMAIN
-from custom_components.topping_ble.diagnostics import async_get_config_entry_diagnostics
+from custom_components.topping_control.const import DOMAIN
+from custom_components.topping_control.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
 
 from .conftest import (
     SetupControl,
@@ -561,7 +563,7 @@ async def test_nothing_is_stored(
     simulation.clients[-1].emit(LEFT)
     assert shown(await client.event())[0] == "running"
     assert {state.entity_id: state for state in hass.states.async_all()} == states
-    assert not [record for record in caplog.records if "topping_ble" in record.name]
+    assert not [record for record in caplog.records if "topping_control" in record.name]
     present = await async_get_config_entry_diagnostics(hass, entry)
     assert present.keys() == diagnostics.keys()
     assert "bands" not in json.dumps(present, default=str)

@@ -1,6 +1,6 @@
 [project]
-name = "ha-topping-ble"
-version = "0.10.0"
+name = "ha-topping-control"
+version = "0.11.0"
 requires-python = "==3.14.10"
 dependencies = []
 
@@ -34,7 +34,7 @@ strict = true
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]
-module = "custom_components.topping_ble"
+module = "custom_components.topping_control"
 follow_imports = "skip"
 
 [tool.pytest.ini_options]
@@ -43,7 +43,7 @@ pythonpath = ["."]
 
 [tool.coverage.run]
 branch = true
-source = ["custom_components/topping_ble"]
+source = ["custom_components/topping_control"]
 
 [tool.coverage.report]
 show_missing = true

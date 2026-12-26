@@ -1,0 +1,149 @@
+{
+    "unknown": "I panjohur",
+    "unconfirmed": "Në pritje të konfirmimit",
+    "power": "Ndezja",
+    "powerOff": "Në gatishmëri",
+    "volume": "Volumi",
+    "volumeUp": "Rrit volumin",
+    "volumeDown": "Ul volumin",
+    "mute": "Heshtja",
+    "muted": "Në heshtje",
+    "muteUnknown": "Heshtja: E panjohur",
+    "input": "Hyrja",
+    "output": "Dalja",
+    "card": {
+        "name": "TOPPING Control",
+        "description": "Kontrollon një TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING Control kompakte",
+        "description": "Ndezja, volumi, hyrja dhe dalja në pak hapësirë."
+    },
+    "mediumCard": {
+        "name": "TOPPING Control mesatare",
+        "description": "Shton PEQ me kurbën e tij, përforcimin e lartë dhe crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING Control e zgjeruar",
+        "description": "Një panel i plotë kontrolli me rrotull volumi, cilësime të zërit dhe të ekranit."
+    },
+    "dialCard": {
+        "name": "TOPPING Control rrotull",
+        "description": "Një rrotull e madhe volumi me ndezje dhe heshtje."
+    },
+    "remoteCard": {
+        "name": "TOPPING Control telekomandë",
+        "description": "Funksionon si telekomandë, me butonat A, B, C1 dhe C2."
+    },
+    "peqCard": {
+        "name": "TOPPING Control PEQ",
+        "description": "Shfaq dhe ndryshon filtrat e slotit aktiv PEQ dhe shfaq nivelin e hyrjes."
+    },
+    "settingsCard": {
+        "name": "TOPPING Control cilësimet",
+        "description": "Cilësimet e pajisjes në katër skeda."
+    },
+    "advanced": "Të avancuara",
+    "offline": "I palidhur",
+    "unavailable": "I padisponueshëm",
+    "tuning": "Rregullimi i audios",
+    "sound": "Zëri dhe DSP",
+    "peq": "PEQ",
+    "peqProfile": "Profili PEQ",
+    "preset": "Paracaktimi",
+    "on": "Ndezur",
+    "off": "Fikur",
+    "curve": "Kurba PEQ e llogaritur",
+    "curveOf": "Kurba PEQ e llogaritur, midis {lowest} dhe {highest}",
+    "left": "Majtas",
+    "right": "Djathtas",
+    "gain": "Përforcimi",
+    "highGain": "Përforcim i lartë",
+    "crossfeed": "Crossfeed",
+    "filter": "Filtri PCM",
+    "display": "Ekrani",
+    "theme": "Tema {name}",
+    "brightness": "Shkëlqimi i ekranit",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Emrat e sloteve PEQ",
+    "actions": {
+        "title": "Butonat e telekomandës",
+        "scene": "Skena",
+        "hint": "Një skenë zgjat rreth pesë sekonda. Një shtypje mund të refuzohet, sepse mund të rikthejë një nivel më të lartë zëri.",
+        "pressing": "Në pritje që pajisja të kryejë funksionin e butonit.",
+        "recalling": "Pajisja po rikthen skenën. Kjo zgjat pesë sekonda ose më shumë. Deri atëherë, funksionon vetëm heshtja.",
+        "dacMode": "Këta butona nuk mund të përdoren kur mënyra e daljes së linjës është DAC.",
+        "unknownFunction": "Një buton nuk mund të përdoret kur funksioni i tij është i panjohur."
+    },
+    "choices": "Zgjedhjet në pajisje",
+    "choicesHint": "Vetëm zgjedhjet e shënuara ofrohen në këtë kartë, nga butoni rrotullues dhe nga telekomanda.",
+    "choiceInUse": "Kjo zgjedhje është në përdorim, prandaj nuk mund të çaktivizohet",
+    "choiceGroups": {
+        "enabledInputs": "Hyrjet",
+        "enabledOutputs": "Daljet",
+        "enabledPeqSlots": "Slotet PEQ",
+        "enabledFilters": "Filtrat PCM",
+        "enabledCrossfeed": "Paracaktimet crossfeed"
+    },
+    "close": "Mbyll",
+    "peqEditor": {
+        "open": "Ndrysho filtrat",
+        "channel": "Kanali",
+        "both": "Majtas dhe djathtas",
+        "differ": "Kanali i majtë dhe i djathtë ndryshojnë, prandaj mund të ndryshoni vetëm njërin prej tyre në të njëjtën kohë.",
+        "filters": "Filtrat",
+        "preamp": "Preamp",
+        "filterName": "Filtri {number}",
+        "type": "Lloji",
+        "types": {
+            "peaking": "Me kulm",
+            "low_pass": "Kalim i ulët",
+            "high_pass": "Kalim i lartë",
+            "low_shelf": "Shelf i ulët",
+            "high_shelf": "Shelf i lartë"
+        },
+        "frequency": "Frekuenca",
+        "gain": "Përforcimi",
+        "boost": "Theksimi i mundshëm: {boost}. I lejuar: {maximum}.",
+        "refused": "Ky ndryshim nuk dërgohet, sepse theksimi i tij i mundshëm do të ishte mbi {maximum} të lejuar, ose nuk dihet.",
+        "invalid": "Shkruani një numër nga {lowest} deri në {highest}.",
+        "unknown": "Filtrat e slotit aktiv PEQ nuk dihen.",
+        "outdated": "Për të ndryshuar filtrat, përditësoni TOPPING Control. Nëse e keni bërë tashmë këtë, rinisni Home Assistant.",
+        "dacMode": "PEQ nuk mund të ndryshohet kur mënyra e daljes së linjës është DAC.",
+        "failed": "Ndryshimi nuk u konfirmua. Karta shfaq vlerat që pajisja raportoi për herë të fundit."
+    },
+    "inputLevel": {
+        "title": "Niveli i hyrjes",
+        "hint": "Sinjali para PEQ, heshtjes dhe volumit.",
+        "waiting": "Në pritje të pajisjes",
+        "freshConnection": "Niveli i hyrjes ka nevojë për lidhjen e përhershme. Mund ta zgjidhni te opsionet e TOPPING Control.",
+        "noData": "Pajisja nuk po dërgon nivel hyrjeje për momentin."
+    },
+    "form": {
+        "device_id": "Pajisja",
+        "name": "Emri",
+        "level": "Shfaq nivelin e hyrjes"
+    },
+    "hint": {
+        "noDevice": "Zgjidhni një pajisje TOPPING te cilësimet e kësaj karte.",
+        "notFound": "Pajisja e zgjedhur nuk u gjet, ose nuk ka entitete TOPPING Control."
+    },
+    "notice": {
+        "disconnected": "Nuk ka lidhje me Home Assistant. Vlerat mund të jenë të vjetruara.",
+        "unreachable": "Monitorimi është i fikur, ose pajisja nuk mund të arrihet.",
+        "muted": "Volumi nuk mund të ndryshohet për sa kohë që pajisja është në heshtje.",
+        "fixedVolume": "Volumi është fiks, sepse mënyra e daljes së linjës është DAC.",
+        "noLimit": "Volumi mund vetëm të ulet, derisa të vendosni një volum maksimal te opsionet e TOPPING Control.",
+        "unavailable": "Disa kontrolle nuk janë të disponueshme për momentin.",
+        "unknownState": "Pajisja nuk mund të kontrollohet për momentin."
+    },
+    "controlState": {
+        "disabled": "Për të kontrolluar pajisjen, aktivizoni “Kontrolli i pajisjes” te opsionet e TOPPING Control.",
+        "no_connection": "Nuk ka lidhje me pajisjen.",
+        "confirming": "Në pritje që pajisja të konfirmojë një ndryshim.",
+        "standby": "Pajisja është në gatishmëri. Ndizeni për të përdorur kontrollet e tjera.",
+        "unsupported_firmware": "Kontrolli nuk është testuar me firmware-in e kësaj pajisjeje, prandaj mbetet i fikur.",
+        "unsupported_setting": "Kontrolli nuk mbështetet me cilësimet e tanishme të pajisjes."
+    },
+    "unsupportedSetting": "Kontrolli nuk mbështetet me cilësimet e tanishme të pajisjes: {detail}"
+}

@@ -13,10 +13,10 @@ const FILES: Record<string, object> = {
 };
 
 test("keeps the buttons clear of long labels", async ({ page }) => {
-    await page.route("**/topping_ble/translations/ka.json*", (route) =>
+    await page.route("**/topping_control/translations/ka.json*", (route) =>
         route.fulfill({ json: FILES.ka }),
     );
-    const card = await openCard(page, "topping-ble-compact-card");
+    const card = await openCard(page, "topping-control-compact-card");
     const edges = (route: string) =>
         card.locator(`.line.${route}`).evaluate((line) => {
             const text = document.createRange();
@@ -42,13 +42,13 @@ test("keeps the buttons clear of long labels", async ({ page }) => {
 test("follows the language of the user, also from right to left", async ({ page }) => {
     const seen = watch(page);
     const requests: URL[] = [];
-    await page.route("**/topping_ble/translations/*.json*", async (route) => {
+    await page.route("**/topping_control/translations/*.json*", async (route) => {
         const url = new URL(route.request().url());
         requests.push(url);
         const file = FILES[/([^/]+)\.json$/.exec(url.pathname)?.[1] ?? ""];
         await (file ? route.fulfill({ json: file }) : route.fulfill({ status: 404 }));
     });
-    const card = await openCard(page, "topping-ble-medium-card");
+    const card = await openCard(page, "topping-control-medium-card");
     const label = card.locator(".group.input .label");
     await expect(label).toHaveText("Input");
     try {
@@ -57,7 +57,7 @@ test("follows the language of the user, also from right to left", async ({ page 
         await expect(label).toHaveText("Tulo (testi)");
         // The version in the address makes browsers load the texts after an update.
         const version = await page.evaluate(
-            () => performance.getEntriesByType("resource").find((entry) => entry.name.includes("topping-ble-card.js"))?.name,
+            () => performance.getEntriesByType("resource").find((entry) => entry.name.includes("topping-control-card.js"))?.name,
         );
         expect(requests.at(-1)?.search).toBe(new URL(version as string).search);
         expect(requests.at(-1)?.search).toMatch(/^\?v=\d/);

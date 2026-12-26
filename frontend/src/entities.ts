@@ -2,7 +2,7 @@
 
 import type { HassEntity, HomeAssistant } from "./types";
 
-const PLATFORM = "topping_ble";
+const PLATFORM = "topping_control";
 
 /** The domain and translation key of every entity that the card uses. */
 const ENTITIES = {

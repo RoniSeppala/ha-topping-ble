@@ -1,0 +1,149 @@
+{
+    "unknown": "Ismeretlen",
+    "unconfirmed": "Várakozás megerősítésre",
+    "power": "Tápellátás",
+    "powerOff": "Készenlétben",
+    "volume": "Hangerő",
+    "volumeUp": "Hangerő növelése",
+    "volumeDown": "Hangerő csökkentése",
+    "mute": "Némítás",
+    "muted": "Némítva",
+    "muteUnknown": "Némítás: Ismeretlen",
+    "input": "Bemenet",
+    "output": "Kimenet",
+    "card": {
+        "name": "TOPPING Control",
+        "description": "Egy TOPPING DX5 II vezérlése."
+    },
+    "compactCard": {
+        "name": "TOPPING Control kompakt",
+        "description": "Tápellátás, hangerő, bemenet és kimenet kis helyen."
+    },
+    "mediumCard": {
+        "name": "TOPPING Control közepes",
+        "description": "Kiegészítve a PEQ-val és görbéjével, a magas erősítéssel és a crossfeeddel."
+    },
+    "expandedCard": {
+        "name": "TOPPING Control bővített",
+        "description": "Teljes vezérlőpult hangerőtárcsával, hang- és kijelzőbeállításokkal."
+    },
+    "dialCard": {
+        "name": "TOPPING Control tárcsa",
+        "description": "Nagy hangerőtárcsa be- és kikapcsolással és némítással."
+    },
+    "remoteCard": {
+        "name": "TOPPING Control távirányító",
+        "description": "Úgy működik, mint egy távirányító, A, B, C1 és C2 gombbal."
+    },
+    "peqCard": {
+        "name": "TOPPING Control PEQ",
+        "description": "Megjeleníti és módosítja az aktív PEQ-tárhely szűrőit, valamint mutatja a bemeneti szintet."
+    },
+    "settingsCard": {
+        "name": "TOPPING Control beállítások",
+        "description": "Az eszköz beállításai négy lapon."
+    },
+    "advanced": "Speciális",
+    "offline": "Nincs csatlakoztatva",
+    "unavailable": "Nem elérhető",
+    "tuning": "Hangzás beállítása",
+    "sound": "Hang és DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ-profil",
+    "preset": "Előbeállítás",
+    "on": "Be",
+    "off": "Ki",
+    "curve": "Számított PEQ-görbe",
+    "curveOf": "Számított PEQ-görbe {lowest} és {highest} között",
+    "left": "Bal",
+    "right": "Jobb",
+    "gain": "Erősítés",
+    "highGain": "Magas erősítés",
+    "crossfeed": "Crossfeed",
+    "filter": "PCM-szűrő",
+    "display": "Kijelző",
+    "theme": "Téma: {name}",
+    "brightness": "Kijelző fényereje",
+    "peqName": "{name} ({slot})",
+    "peqNames": "PEQ-tárhelyek nevei",
+    "actions": {
+        "title": "A távirányító gombjai",
+        "scene": "Jelenet",
+        "hint": "Egy jelenet körülbelül öt másodpercig tart. Előfordulhat, hogy a gombnyomás el lesz utasítva, mert hangosabb szintet állíthat vissza.",
+        "pressing": "Várakozás arra, hogy az eszköz végrehajtsa a gomb funkcióját.",
+        "recalling": "Az eszköz előhívja a jelenetet. Ez öt másodpercig vagy tovább tart. Addig csak a némítás működik.",
+        "dacMode": "Ezek a gombok nem használhatók, amíg a vonalkimenet módja DAC.",
+        "unknownFunction": "Egy gomb nem használható, amíg a funkciója ismeretlen."
+    },
+    "choices": "Lehetőségek az eszközön",
+    "choicesHint": "Csak a megjelölt lehetőségek választhatók ezen a kártyán, a forgatógombbal és a távirányítóval.",
+    "choiceInUse": "Ez a lehetőség használatban van, ezért nem kapcsolható ki",
+    "choiceGroups": {
+        "enabledInputs": "Bemenetek",
+        "enabledOutputs": "Kimenetek",
+        "enabledPeqSlots": "PEQ-tárhelyek",
+        "enabledFilters": "PCM-szűrők",
+        "enabledCrossfeed": "Crossfeed-előbeállítások"
+    },
+    "close": "Bezárás",
+    "peqEditor": {
+        "open": "Szűrők szerkesztése",
+        "channel": "Csatorna",
+        "both": "Bal és jobb",
+        "differ": "A bal és a jobb csatorna eltér, ezért egyszerre csak az egyiket módosíthatja.",
+        "filters": "Szűrők",
+        "preamp": "Előerősítés",
+        "filterName": "{number}. szűrő",
+        "type": "Típus",
+        "types": {
+            "peaking": "Csúcs",
+            "low_pass": "Aluláteresztő",
+            "high_pass": "Felüláteresztő",
+            "low_shelf": "Alsó polc",
+            "high_shelf": "Felső polc"
+        },
+        "frequency": "Frekvencia",
+        "gain": "Erősítés",
+        "boost": "Lehetséges kiemelés: {boost}. Megengedett: {maximum}.",
+        "refused": "Ez a módosítás nem kerül elküldésre, mert a lehetséges kiemelése a megengedett {maximum} fölött lenne, vagy nem ismert.",
+        "invalid": "Adjon meg egy számot {lowest} és {highest} között.",
+        "unknown": "Az aktív PEQ-tárhely szűrői nem ismertek.",
+        "outdated": "A szűrők módosításához frissítse a TOPPING Controlt. Ha ezt már megtette, indítsa újra a Home Assistantot.",
+        "dacMode": "A PEQ nem módosítható, amíg a vonalkimenet módja DAC.",
+        "failed": "A módosítás nem lett megerősítve. A kártya az eszköz által utoljára jelentett értékeket mutatja."
+    },
+    "inputLevel": {
+        "title": "Bemeneti szint",
+        "hint": "A jel a PEQ, a némítás és a hangerő előtt.",
+        "waiting": "Várakozás az eszközre",
+        "freshConnection": "A bemeneti szinthez állandó kapcsolat szükséges. Ezt a TOPPING Control opcióiban választhatja ki.",
+        "noData": "Az eszköz jelenleg nem küld bemeneti szintet."
+    },
+    "form": {
+        "device_id": "Eszköz",
+        "name": "Elnevezés",
+        "level": "Bemeneti szint megjelenítése"
+    },
+    "hint": {
+        "noDevice": "Válasszon egy TOPPING eszközt a kártya beállításaiban.",
+        "notFound": "A kiválasztott eszköz nem található, vagy nincsenek TOPPING Control entitásai."
+    },
+    "notice": {
+        "disconnected": "Nincs kapcsolat a Home Assistanttal. Az értékek elavultak lehetnek.",
+        "unreachable": "A figyelés ki van kapcsolva, vagy az eszköz nem érhető el.",
+        "muted": "A hangerő nem módosítható, amíg az eszköz némítva van.",
+        "fixedVolume": "A hangerő rögzített, mert a vonalkimenet módja DAC.",
+        "noLimit": "A hangerő csak csökkenthető, amíg nem állít be maximális hangerőt a TOPPING Control opcióiban.",
+        "unavailable": "Néhány vezérlő jelenleg nem érhető el.",
+        "unknownState": "Az eszköz jelenleg nem vezérelhető."
+    },
+    "controlState": {
+        "disabled": "Az eszköz vezérléséhez kapcsolja be az „Eszközvezérlés” opciót a TOPPING Control opcióiban.",
+        "no_connection": "Nincs kapcsolat az eszközzel.",
+        "confirming": "Várakozás arra, hogy az eszköz megerősítsen egy módosítást.",
+        "standby": "Az eszköz készenlétben van. Kapcsolja be a többi vezérlő használatához.",
+        "unsupported_firmware": "A vezérlés nincs tesztelve ennek az eszköznek a firmware-ével, ezért kikapcsolva marad.",
+        "unsupported_setting": "A vezérlés nem támogatott az eszköz jelenlegi beállításaival."
+    },
+    "unsupportedSetting": "A vezérlés nem támogatott az eszköz jelenlegi beállításaival: {detail}"
+}

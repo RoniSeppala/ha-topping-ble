@@ -26,13 +26,13 @@ from pytest_homeassistant.components.bluetooth import (  # type: ignore[import-u
     generate_ble_device,
 )
 
-from custom_components.topping_ble import coordinator, transport
-from custom_components.topping_ble.const import (
+from custom_components.topping_control import coordinator, transport
+from custom_components.topping_control.const import (
     CONF_CONNECTION_MODE,
     CONF_CONTROL_ENABLED,
     DOMAIN,
 )
-from custom_components.topping_ble.sensor import ToppingCodeSensor
+from custom_components.topping_control.sensor import ToppingCodeSensor
 
 ADDRESS = "AA:BB:CC:DD:EE:01"
 SECOND = "AA:BB:CC:DD:EE:02"

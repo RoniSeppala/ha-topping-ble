@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-from custom_components.topping_ble.protocol import (
+from custom_components.topping_control.protocol import (
     EFFECT_OPTIONS,
     LEVEL_OPTIONS,
     MEMORY_OPTIONS,
@@ -14,7 +14,7 @@ from custom_components.topping_ble.protocol import (
 
 ROOT = Path(__file__).parents[2]
 ENTITIES = json.loads(
-    (ROOT / "custom_components/topping_ble/translations/en.json").read_bytes()
+    (ROOT / "custom_components/topping_control/translations/en.json").read_bytes()
 )["entity"]
 OPTIONS = dict(
     (

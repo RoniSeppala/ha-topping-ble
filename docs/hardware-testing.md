@@ -4,10 +4,10 @@ Use this when: planning or running a supervised physical test. Agents never star
 
 ## Install a test revision
 
-Before installing or updating a test revision, disable any existing TOPPING BLE configuration entry and follow the physical isolation procedure below. An enabled existing entry can start polling automatically when Home Assistant restarts. Keep the entry disabled until the device is isolated and you have confirmed the intended Bluetooth address.
+Before installing or updating a test revision, disable any existing TOPPING Control configuration entry and follow the physical isolation procedure below. An enabled existing entry can start polling automatically when Home Assistant restarts. Keep the entry disabled until the device is isolated and you have confirmed the intended Bluetooth address.
 
 1. Back up the Home Assistant configuration and any existing installation of the integration.
-2. Install the release through the Marketplace, or copy `custom_components/topping_ble` from the source archive of the exact pull request or merged commit into the Home Assistant configuration directory.
+2. Install the release through the Marketplace, or copy `custom_components/topping_control` from the source archive of the exact pull request or merged commit into the Home Assistant configuration directory.
 3. Restart Home Assistant and confirm that the installed version is the intended one.
 
 If an update fails, disable the entry, install the last working release by the same method and restart Home Assistant. Restore the configuration backup if a release has introduced incompatible configuration changes. Keep the device isolated until safe behaviour is confirmed.
@@ -32,7 +32,7 @@ Proceed in order, checking the physical settings and the transaction diagnostics
 
 | Stage | Procedure | Expected result |
 | --- | --- | --- |
-| Discovery | Open Settings → Devices & services. Find TOPPING BLE, or use Add integration if discovery has not appeared. | Intended Bluetooth address is visible, settings unchanged. |
+| Discovery | Open Settings → Devices & services. Find TOPPING Control, or use Add integration if discovery has not appeared. | Intended Bluetooth address is visible, settings unchanged. |
 | BLE connectivity | Confirm the intended address and inspect the validation transaction. | Connection succeeds, expected GATT layout and properties pass, reported write capacity is at least 74 bytes. |
 | Protocol communication | Check subscription, request and reception diagnostics. | Status response validates, framing is identifiable, settings unchanged. |
 | Cleanup | Check unsubscribe and disconnect outcomes before further testing. | Cleanup succeeds, resources resolve and the proxy connection slot is released. |
@@ -178,7 +178,7 @@ With all physical outputs disconnected and the quiet baseline above, work in eac
 3. Start a brightness change and change **Display theme** at once. Confirm that the second change waits, and that both are carried out in this order.
 4. Confirm that **Control state** shows Standby in standby, No connection while the Bluetooth route is interrupted, and Available afterwards.
 
-What still needs a test is in the [list of untested features](untested.md). Planned tests are issues in the [milestones](https://github.com/RoniSeppala/ha-topping-ble/milestones) with the label `hardware`.
+What still needs a test is in the [list of untested features](untested.md). Planned tests are issues in the [milestones](https://github.com/RoniSeppala/ha-topping-control/milestones) with the label `hardware`.
 
 Restore the original device settings manually and verify fresh full status, then follow the restoration procedure below.
 

@@ -11,7 +11,7 @@
                 },
                 "disabled_by": null,
                 "discovery_keys": {},
-                "domain": "topping_ble",
+                "domain": "topping_control",
                 "entry_id": "01TESTENTRY000000000000000",
                 "minor_version": 1,
                 "modified_at": "2026-01-01T00:00:00+00:00",

@@ -13,8 +13,10 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
-from custom_components.topping_ble import coordinator, persistent, transport
-from custom_components.topping_ble.diagnostics import async_get_config_entry_diagnostics
+from custom_components.topping_control import coordinator, persistent, transport
+from custom_components.topping_control.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
 
 from .conftest import (
     PEQ_PRESET,
@@ -196,7 +198,7 @@ async def test_slot_boost_and_filters_are_read_without_any_setter(
         for record in caplog.records
         if record.name != "homeassistant.core"
     )
-    assert "custom_components.topping_ble" in {
+    assert "custom_components.topping_control" in {
         record.name.rpartition(".")[0] for record in caplog.records
     }
     for text in (log, json.dumps(diagnostics)):

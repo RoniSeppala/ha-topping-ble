@@ -219,7 +219,7 @@ function addDevice(
         const registry: RegistryEntity = {
             entity_id: id,
             device_id: device,
-            platform: "topping_ble",
+            platform: "topping_control",
             translation_key: key.split(".")[1] as string,
         };
         hass.entities[id] = registry;
@@ -330,7 +330,7 @@ export async function update(card: BaseCard, changes: Changes): Promise<void> {
 export async function mount(
     hass: HomeAssistant,
     config: Partial<CardConfig> = { device_id: DEVICE },
-    type = "topping-ble-card",
+    type = "topping-control-card",
 ): Promise<BaseCard> {
     const card = document.createElement(type) as BaseCard;
     card.setConfig({ type: `custom:${type}`, ...config });

@@ -1,0 +1,149 @@
+{
+    "unknown": "Nekonata",
+    "unconfirmed": "Atendas konfirmon",
+    "power": "Ŝaltado",
+    "powerOff": "Atendoreĝimo",
+    "volume": "Laŭteco",
+    "volumeUp": "Pliigi la laŭtecon",
+    "volumeDown": "Malpliigi la laŭtecon",
+    "mute": "Silentigi",
+    "muted": "Silentigita",
+    "muteUnknown": "Silentigo: nekonata",
+    "input": "Enigo",
+    "output": "Eligo",
+    "card": {
+        "name": "TOPPING Control",
+        "description": "Regas TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING Control kompakta",
+        "description": "Ŝaltado, laŭteco, enigo kaj eligo en malmulte da spaco."
+    },
+    "mediumCard": {
+        "name": "TOPPING Control meza",
+        "description": "Aldonas la PEQ kun ĝia kurbo, altan plifortigon kaj crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING Control plena",
+        "description": "Kompleta regpanelo kun laŭteca turnregilo kaj agordoj de sono kaj ekrano."
+    },
+    "dialCard": {
+        "name": "TOPPING Control turnregilo",
+        "description": "Granda laŭteca turnregilo kun ŝaltado kaj silentigo."
+    },
+    "remoteCard": {
+        "name": "TOPPING Control teleregilo",
+        "description": "Funkcias kiel teleregilo, kun la butonoj A, B, C1 kaj C2."
+    },
+    "peqCard": {
+        "name": "TOPPING Control PEQ",
+        "description": "Montras kaj ŝanĝas la filtrilojn de la aktiva PEQ-loko, kaj montras la enigan nivelon."
+    },
+    "settingsCard": {
+        "name": "TOPPING Control agordoj",
+        "description": "La agordoj de la aparato en kvar langetoj."
+    },
+    "advanced": "Altnivela",
+    "offline": "Ne konektita",
+    "unavailable": "Ne disponebla",
+    "tuning": "Aŭdia agordado",
+    "sound": "Sono kaj DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ-profilo",
+    "preset": "Antaŭagordo",
+    "on": "Ŝaltita",
+    "off": "Malŝaltita",
+    "curve": "Kalkulita PEQ-kurbo",
+    "curveOf": "Kalkulita PEQ-kurbo, inter {lowest} kaj {highest}",
+    "left": "Maldekstra",
+    "right": "Dekstra",
+    "gain": "Plifortigo",
+    "highGain": "Alta plifortigo",
+    "crossfeed": "Crossfeed",
+    "filter": "PCM-filtrilo",
+    "display": "Ekrano",
+    "theme": "Etoso: {name}",
+    "brightness": "Heleco de la ekrano",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Nomoj de la PEQ-lokoj",
+    "actions": {
+        "title": "Butonoj de la teleregilo",
+        "scene": "Sceno",
+        "hint": "Sceno daŭras ĉirkaŭ kvin sekundojn. Premo povas esti rifuzita, ĉar ĝi povas revoki pli laŭtan nivelon.",
+        "pressing": "Atendas, ke la aparato plenumu la funkcion de la butono.",
+        "recalling": "La aparato revokas la scenon. Tio daŭras kvin sekundojn aŭ pli longe. Ĝis tiam nur silentigo funkcias.",
+        "dacMode": "Ĉi tiuj butonoj ne uzeblas, dum la reĝimo de la linia eligo estas DAC.",
+        "unknownFunction": "Butono ne uzeblas, dum ĝia funkcio estas nekonata."
+    },
+    "choices": "Elektoj sur la aparato",
+    "choicesHint": "Nur la markitaj elektoj estas proponataj sur ĉi tiu karto, per la turnbutono kaj per la teleregilo.",
+    "choiceInUse": "Ĉi tiu elekto estas uzata, do ĝi ne povas esti malŝaltita",
+    "choiceGroups": {
+        "enabledInputs": "Enigoj",
+        "enabledOutputs": "Eligoj",
+        "enabledPeqSlots": "PEQ-lokoj",
+        "enabledFilters": "PCM-filtriloj",
+        "enabledCrossfeed": "Antaŭagordoj de crossfeed"
+    },
+    "close": "Fermi",
+    "peqEditor": {
+        "open": "Redakti filtrilojn",
+        "channel": "Kanalo",
+        "both": "Maldekstra kaj dekstra",
+        "differ": "La maldekstra kaj la dekstra kanaloj malsamas, do vi povas ŝanĝi nur unu el ili samtempe.",
+        "filters": "Filtriloj",
+        "preamp": "Preamp",
+        "filterName": "Filtrilo {number}",
+        "type": "Tipo",
+        "types": {
+            "peaking": "Pinta",
+            "low_pass": "Malaltpasa",
+            "high_pass": "Altpasa",
+            "low_shelf": "Malalta breto",
+            "high_shelf": "Alta breto"
+        },
+        "frequency": "Frekvenco",
+        "gain": "Plifortigo",
+        "boost": "Ebla pliigo: {boost}. Permesata: {maximum}.",
+        "refused": "Ĉi tiu ŝanĝo ne estas sendata, ĉar ĝia ebla pliigo estus super la permesata {maximum}, aŭ ne estas konata.",
+        "invalid": "Enigu nombron de {lowest} ĝis {highest}.",
+        "unknown": "La filtriloj de la aktiva PEQ-loko ne estas konataj.",
+        "outdated": "Por ŝanĝi la filtrilojn, ĝisdatigu TOPPING Control. Se vi jam faris tion, restartigu Home Assistant.",
+        "dacMode": "La PEQ ne ŝanĝeblas, dum la reĝimo de la linia eligo estas DAC.",
+        "failed": "La ŝanĝo ne estis konfirmita. La karto montras la valorojn, kiujn la aparato raportis laste."
+    },
+    "inputLevel": {
+        "title": "Eniga nivelo",
+        "hint": "La signalo antaŭ PEQ, silentigo kaj laŭteco.",
+        "waiting": "Atendante la aparaton",
+        "freshConnection": "La eniga nivelo bezonas la opcion “Daŭra konekto”. Vi povas elekti ĝin en la opcioj de TOPPING Control.",
+        "noData": "La aparato nuntempe ne sendas enigan nivelon."
+    },
+    "form": {
+        "device_id": "Aparato",
+        "name": "Nomo",
+        "level": "Montri la enigan nivelon"
+    },
+    "hint": {
+        "noDevice": "Elektu aparaton TOPPING en la agordoj de ĉi tiu karto.",
+        "notFound": "La elektita aparato ne troviĝis, aŭ ĝi ne havas entojn de TOPPING Control."
+    },
+    "notice": {
+        "disconnected": "Ne estas konekto al Home Assistant. La valoroj eble ne estas aktualaj.",
+        "unreachable": "La monitorado estas malŝaltita, aŭ la aparato ne estas atingebla.",
+        "muted": "La laŭteco ne ŝanĝeblas, dum la aparato estas silentigita.",
+        "fixedVolume": "La laŭteco estas fiksa, ĉar la reĝimo de la linia eligo estas DAC.",
+        "noLimit": "La laŭteco nur malpliigeblas, ĝis vi difinas maksimuman laŭtecon en la opcioj de TOPPING Control.",
+        "unavailable": "Kelkaj regiloj momente ne disponeblas.",
+        "unknownState": "La aparato momente ne regeblas."
+    },
+    "controlState": {
+        "disabled": "Por regi la aparaton, ŝaltu “Regado de la aparato” en la opcioj de TOPPING Control.",
+        "no_connection": "Ne estas konekto al la aparato.",
+        "confirming": "Atendas, ke la aparato konfirmu ŝanĝon.",
+        "standby": "La aparato estas en atendoreĝimo. Ŝaltu ĝin por uzi la aliajn regilojn.",
+        "unsupported_firmware": "La regado ne estis provita kun la mikroprogramo de ĉi tiu aparato, do ĝi restas malŝaltita.",
+        "unsupported_setting": "La regado ne estas subtenata kun la nunaj agordoj de la aparato."
+    },
+    "unsupportedSetting": "La regado ne estas subtenata kun la nunaj agordoj de la aparato: {detail}"
+}

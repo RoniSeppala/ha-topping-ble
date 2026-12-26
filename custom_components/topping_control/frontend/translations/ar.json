@@ -1,0 +1,149 @@
+{
+    "unknown": "غير معروف",
+    "unconfirmed": "في انتظار التأكيد",
+    "power": "التشغيل",
+    "powerOff": "وضع الاستعداد",
+    "volume": "مستوى الصوت",
+    "volumeUp": "رفع مستوى الصوت",
+    "volumeDown": "خفض مستوى الصوت",
+    "mute": "كتم الصوت",
+    "muted": "الصوت مكتوم",
+    "muteUnknown": "كتم الصوت: غير معروف",
+    "input": "المدخل",
+    "output": "المخرج",
+    "card": {
+        "name": "TOPPING Control",
+        "description": "تتحكم بجهاز TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING Control مصغّرة",
+        "description": "التشغيل ومستوى الصوت والمدخل والمخرج في مساحة صغيرة."
+    },
+    "mediumCard": {
+        "name": "TOPPING Control متوسطة",
+        "description": "تضيف PEQ مع منحناه والكسب المرتفع وCrossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING Control موسّعة",
+        "description": "لوحة تحكم كاملة مع قرص لمستوى الصوت وإعدادات الصوت والشاشة."
+    },
+    "dialCard": {
+        "name": "TOPPING Control قرص",
+        "description": "قرص كبير لمستوى الصوت مع التشغيل وكتم الصوت."
+    },
+    "remoteCard": {
+        "name": "TOPPING Control جهاز تحكم عن بُعد",
+        "description": "تعمل مثل جهاز التحكم عن بُعد، بالأزرار A وB وC1 وC2."
+    },
+    "peqCard": {
+        "name": "TOPPING Control PEQ",
+        "description": "تعرض مرشحات خانة PEQ النشطة وتغيّرها، وتعرض مستوى الدخل."
+    },
+    "settingsCard": {
+        "name": "TOPPING Control للإعدادات",
+        "description": "إعدادات الجهاز في أربع علامات تبويب."
+    },
+    "advanced": "متقدم",
+    "offline": "غير متصل",
+    "unavailable": "غير متوفر",
+    "tuning": "ضبط الصوت",
+    "sound": "الصوت وDSP",
+    "peq": "PEQ",
+    "peqProfile": "ملف PEQ",
+    "preset": "إعداد مسبق",
+    "on": "تشغيل",
+    "off": "إيقاف",
+    "curve": "منحنى PEQ المحسوب",
+    "curveOf": "منحنى PEQ المحسوب، بين {lowest} و {highest}",
+    "left": "يسار",
+    "right": "يمين",
+    "gain": "الكسب",
+    "highGain": "كسب مرتفع",
+    "crossfeed": "Crossfeed",
+    "filter": "مرشح PCM",
+    "display": "الشاشة",
+    "theme": "السمة: {name}",
+    "brightness": "سطوع الشاشة",
+    "peqName": "{name} ({slot})",
+    "peqNames": "أسماء خانات PEQ",
+    "actions": {
+        "title": "أزرار جهاز التحكم عن بُعد",
+        "scene": "مشهد",
+        "hint": "يستغرق المشهد نحو خمس ثوانٍ. قد تُرفض الضغطة، لأنها يمكن أن تستدعي مستوى صوت أعلى.",
+        "pressing": "في انتظار أن ينفّذ الجهاز وظيفة الزر.",
+        "recalling": "يستدعي الجهاز المشهد الآن. يستغرق ذلك خمس ثوانٍ أو أكثر. حتى ذلك الحين، يعمل كتم الصوت فقط.",
+        "dacMode": "لا يمكن استخدام هذه الأزرار ما دام وضع مخرج الخط هو DAC.",
+        "unknownFunction": "لا يمكن استخدام زر ما دامت وظيفته غير معروفة."
+    },
+    "choices": "الاختيارات على الجهاز",
+    "choicesHint": "لا تُعرض إلا الاختيارات المحددة في هذه البطاقة، وعبر المقبض وجهاز التحكم عن بُعد.",
+    "choiceInUse": "هذا الاختيار مستخدم، لذلك لا يمكن إيقافه",
+    "choiceGroups": {
+        "enabledInputs": "المدخلات",
+        "enabledOutputs": "المخرجات",
+        "enabledPeqSlots": "خانات PEQ",
+        "enabledFilters": "مرشحات PCM",
+        "enabledCrossfeed": "إعدادات Crossfeed المسبقة"
+    },
+    "close": "إغلاق",
+    "peqEditor": {
+        "open": "تعديل المرشحات",
+        "channel": "القناة",
+        "both": "اليسرى واليمنى",
+        "differ": "القناتان اليسرى واليمنى مختلفتان، لذلك لا يمكنك تغيير سوى واحدة منهما في كل مرة.",
+        "filters": "المرشحات",
+        "preamp": "التضخيم المسبق",
+        "filterName": "المرشح {number}",
+        "type": "النوع",
+        "types": {
+            "peaking": "ذروي",
+            "low_pass": "تمرير منخفض",
+            "high_pass": "تمرير عالٍ",
+            "low_shelf": "رف منخفض",
+            "high_shelf": "رف عالٍ"
+        },
+        "frequency": "التردد",
+        "gain": "الكسب",
+        "boost": "التعزيز الممكن: {boost}. المسموح: {maximum}.",
+        "refused": "لا يُرسل هذا التغيير، لأن التعزيز الممكن منه سيكون أعلى من المسموح {maximum}، أو لأنه غير معروف.",
+        "invalid": "أدخل رقمًا من {lowest} إلى {highest}.",
+        "unknown": "مرشحات خانة PEQ النشطة غير معروفة.",
+        "outdated": "لتغيير المرشحات، حدّث TOPPING Control. إذا كنت قد فعلت ذلك، فأعد تشغيل Home Assistant.",
+        "dacMode": "لا يمكن تغيير PEQ ما دام وضع مخرج الخط هو DAC.",
+        "failed": "لم يتم تأكيد التغيير. تعرض البطاقة القيم التي أبلغ عنها الجهاز آخر مرة."
+    },
+    "inputLevel": {
+        "title": "مستوى الدخل",
+        "hint": "الإشارة قبل PEQ وكتم الصوت ومستوى الصوت.",
+        "waiting": "في انتظار الجهاز",
+        "freshConnection": "يحتاج مستوى الدخل إلى الاتصال الدائم. يمكنك اختياره في خيارات TOPPING Control.",
+        "noData": "لا يرسل الجهاز مستوى الدخل في الوقت الحالي."
+    },
+    "form": {
+        "device_id": "الجهاز",
+        "name": "الاسم",
+        "level": "عرض مستوى الدخل"
+    },
+    "hint": {
+        "noDevice": "اختر جهاز TOPPING في إعدادات هذه البطاقة.",
+        "notFound": "لم يُعثر على الجهاز المحدد، أو ليست لديه كيانات TOPPING Control."
+    },
+    "notice": {
+        "disconnected": "لا يوجد اتصال بـ Home Assistant. قد تكون القيم قديمة.",
+        "unreachable": "المراقبة متوقفة، أو يتعذّر الوصول إلى الجهاز.",
+        "muted": "لا يمكن تغيير مستوى الصوت أثناء كتم صوت الجهاز.",
+        "fixedVolume": "مستوى الصوت ثابت، لأن وضع مخرج الخط هو DAC.",
+        "noLimit": "لا يمكن إلا خفض مستوى الصوت، إلى أن تعيّن حدًا أقصى لمستوى الصوت في خيارات TOPPING Control.",
+        "unavailable": "بعض عناصر التحكم غير متوفرة حاليًا.",
+        "unknownState": "لا يمكن التحكم بالجهاز حاليًا."
+    },
+    "controlState": {
+        "disabled": "للتحكم بالجهاز، شغّل «التحكم بالجهاز» في خيارات TOPPING Control.",
+        "no_connection": "لا يوجد اتصال بالجهاز.",
+        "confirming": "في انتظار أن يؤكد الجهاز تغييرًا.",
+        "standby": "الجهاز في وضع الاستعداد. شغّله لاستخدام عناصر التحكم الأخرى.",
+        "unsupported_firmware": "لم يُختبر التحكم مع البرنامج الثابت لهذا الجهاز، لذلك يبقى متوقفًا.",
+        "unsupported_setting": "التحكم غير مدعوم مع الإعدادات الحالية للجهاز."
+    },
+    "unsupportedSetting": "التحكم غير مدعوم مع الإعدادات الحالية للجهاز: {detail}"
+}

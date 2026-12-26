@@ -12,15 +12,15 @@ from pytest_homeassistant.typing import (  # type: ignore[import-untyped]
 )
 from yarl import URL
 
-from custom_components.topping_ble.const import CONF_MONITORING_ENABLED, DOMAIN
+from custom_components.topping_control.const import CONF_MONITORING_ENABLED, DOMAIN
 
 from .conftest import SECOND, Simulation, advertise, create_entry
 
-COMPONENT = Path(__file__).parents[2] / "custom_components/topping_ble"
+COMPONENT = Path(__file__).parents[2] / "custom_components/topping_control"
 VERSION = json.loads((COMPONENT / "manifest.json").read_text(encoding="utf-8"))[
     "version"
 ]
-MODULE = f"/topping_ble/topping-ble-card.js?v={VERSION}"
+MODULE = f"/topping_control/topping-control-card.js?v={VERSION}"
 
 
 async def test_card_is_served(
@@ -35,10 +35,10 @@ async def test_card_is_served(
     response = await client.get(MODULE)
     assert response.status == 200
     assert response.content_type in ("text/javascript", "application/javascript")
-    card = COMPONENT / "frontend/topping-ble-card.js"
+    card = COMPONENT / "frontend/topping-control-card.js"
     assert await response.read() == card.read_bytes()
     # Only the card and its texts are public.
-    for path in ("/topping_ble/", "/topping_ble/manifest.json"):
+    for path in ("/topping_control/", "/topping_control/manifest.json"):
         assert (await client.get(path)).status == 404
 
 
@@ -55,18 +55,18 @@ async def test_card_texts_are_served(
     assert files
     for file in files:
         response = await client.get(
-            f"/topping_ble/translations/{file.name}?v={VERSION}"
+            f"/topping_control/translations/{file.name}?v={VERSION}"
         )
         assert response.status == 200
         assert response.content_type == "application/json"
         assert await response.read() == file.read_bytes()
     # A missing language has to be an error, so that the card shows English.
-    assert (await client.get("/topping_ble/translations/xx.json")).status == 404
+    assert (await client.get("/topping_control/translations/xx.json")).status == 404
     # The folder shows no list of its files, and nothing outside it.
-    assert (await client.get("/topping_ble/translations/")).status in (403, 404)
+    assert (await client.get("/topping_control/translations/")).status in (403, 404)
     for path in ("%2e%2e/LICENSE-lit.txt", "..%2f..%2fmanifest.json"):
         response = await client.get(
-            URL(f"/topping_ble/translations/{path}", encoded=True)
+            URL(f"/topping_control/translations/{path}", encoded=True)
         )
         assert response.status in (400, 403, 404)
 

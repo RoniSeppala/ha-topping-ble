@@ -26,8 +26,8 @@ from pytest_homeassistant.typing import (  # type: ignore[import-untyped]
     ClientSessionGenerator,
 )
 
-from custom_components.topping_ble import persistent
-from custom_components.topping_ble.const import (
+from custom_components.topping_control import persistent
+from custom_components.topping_control.const import (
     CONF_CONNECTION_MODE,
     CONF_CONTROL_ENABLED,
     CONF_MONITORING_ENABLED,

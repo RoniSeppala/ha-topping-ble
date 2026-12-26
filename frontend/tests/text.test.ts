@@ -2,10 +2,10 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import english from "../../custom_components/topping_ble/frontend/translations/en.json";
+import english from "../../custom_components/topping_control/frontend/translations/en.json";
 import type { BaseCard } from "../src/base-card";
 import { fill, formatDb, onTextChange, parseNumber, text, useLanguage } from "../src/text";
-import "../src/topping-ble-card";
+import "../src/topping-control-card";
 import { DEVICE, createHass } from "./helpers";
 
 type Reply = object | string | number | Error;
@@ -20,7 +20,7 @@ let hold: string[];
 const FINNISH = {
     mute: "Mykistä",
     input: "Tulo",
-    card: { name: "TOPPING BLE suomeksi" },
+    card: { name: "TOPPING Control suomeksi" },
     peqName: "{name}, {slot}",
     controlState: { standby: "Laite on valmiustilassa." },
 };
@@ -80,7 +80,7 @@ describe("the texts", () => {
         await change("fi");
         expect(text.input).toBe("Tulo");
         expect(text.output).toBe("Output");
-        expect(text.card.name).toBe("TOPPING BLE suomeksi");
+        expect(text.card.name).toBe("TOPPING Control suomeksi");
         expect(text.card.description).toBe(english.card.description);
         expect(text.controlState["standby"]).toBe("Laite on valmiustilassa.");
         expect(text.controlState["confirming"]).toBe(english.controlState.confirming);
@@ -222,11 +222,11 @@ describe("a card", () => {
     const shown = (card: BaseCard) => card.renderRoot.textContent ?? "";
 
     it.each([
-        "topping-ble-card",
-        "topping-ble-compact-card",
-        "topping-ble-medium-card",
-        "topping-ble-expanded-card",
-        "topping-ble-remote-card",
+        "topping-control-card",
+        "topping-control-compact-card",
+        "topping-control-medium-card",
+        "topping-control-expanded-card",
+        "topping-control-remote-card",
     ])("%s follows the language while it is open", async (type) => {
         const card = await mount(type, "fi");
         expect(shown(card)).toContain("Tulo");
@@ -238,7 +238,7 @@ describe("a card", () => {
     });
 
     it("shows a language that arrived while it was not on the page", async () => {
-        const card = await mount("topping-ble-card", "en");
+        const card = await mount("topping-control-card", "en");
         card.remove();
         await change("fi");
         document.body.append(card);
@@ -248,18 +248,18 @@ describe("a card", () => {
 
     it("shows a translation as text, never as HTML", async () => {
         files["fi"] = { input: "<img src=x>" };
-        const card = await mount("topping-ble-card", "fi");
+        const card = await mount("topping-control-card", "fi");
         expect(shown(card)).toContain("<img src=x>");
         expect(card.renderRoot.querySelector("img")).toBeNull();
     });
 
     it("has its name in the picker in the language of the page", async () => {
-        const entry = window.customCards?.find(({ type }) => type === "topping-ble-card");
-        expect(entry?.name).toBe("TOPPING BLE");
+        const entry = window.customCards?.find(({ type }) => type === "topping-control-card");
+        expect(entry?.name).toBe("TOPPING Control");
         document.documentElement.lang = "fi";
-        await vi.waitFor(() => expect(entry?.name).toBe("TOPPING BLE suomeksi"));
+        await vi.waitFor(() => expect(entry?.name).toBe("TOPPING Control suomeksi"));
         document.documentElement.lang = "en";
-        await vi.waitFor(() => expect(entry?.name).toBe("TOPPING BLE"));
+        await vi.waitFor(() => expect(entry?.name).toBe("TOPPING Control"));
     });
 });
 

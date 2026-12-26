@@ -9,19 +9,19 @@ The integration and its dashboard cards have their texts in every language that 
 
 You know your language better than a machine does, so every correction is welcome. You do not need to know how to program.
 
-- **Tell us:** [fill in this short form](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=translation.yml).
+- **Tell us:** [fill in this short form](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=translation.yml).
 - **Or change it yourself:** open the file of your language in one of the two folders [below](#files) on GitHub, select the pencil and propose your change as a pull request. Change only the text to the right of the colon, and keep everything in curly brackets, such as `{name}`.
 
 The correction of a native speaker counts more than the glossary and the words of Home Assistant.
 
-If the English text itself is unclear, [report that](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=translation.yml) with the same form. Every language is translated from it.
+If the English text itself is unclear, [report that](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=translation.yml) with the same form. Every language is translated from it.
 
 ## Files
 
 | Texts | Folder | Shown by |
 | --- | --- | --- |
-| Integration: setup, options, entities, their states, services, errors and repair messages | `custom_components/topping_ble/translations/` | Home Assistant |
-| Dashboard cards | `custom_components/topping_ble/frontend/translations/` | The cards |
+| Integration: setup, options, entities, their states, services, errors and repair messages | `custom_components/topping_control/translations/` | Home Assistant |
+| Dashboard cards | `custom_components/topping_control/frontend/translations/` | The cards |
 
 Each folder has one file per language, named after its code in the [list](#languages), for example `pt-BR.json`. `en.json` is the source.
 
@@ -76,7 +76,7 @@ A wrong word here can make somebody's headphones much louder than expected. Comp
 
 Do not translate or transliterate these, whatever the script of your language is:
 
-- **Products and companies:** TOPPING, TOPPING BLE, DX5 II, Home Assistant, ESPHome, aptX, XMOS.
+- **Products and companies:** TOPPING, TOPPING Control, DX5 II, Home Assistant, ESPHome, aptX, XMOS.
 - **Inputs and outputs:** USB, OPT, COAX, BT, HPA SE, HPA BAL, HPA ALL, LO SE, LO BAL, LO ALL, ALL, S/PDIF.
 - **Audio terms and units:** PEQ, EQ1 and other slots, PCM, DAC, DSP, UAC, VU, FFT, dB, dBu, 12V.
 - **Labels on the device:** the buttons and scenes A, B, C1 and C2, and the output mode PRE.

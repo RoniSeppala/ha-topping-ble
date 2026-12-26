@@ -13,7 +13,7 @@ import {
     watch,
 } from "./helpers";
 
-const SETTINGS_CARD = "topping-ble-settings-card";
+const SETTINGS_CARD = "topping-control-settings-card";
 const TABS = ["input", "output", "display", "advanced"] as const;
 
 /** What every list of a tab shows, by its name. */
@@ -42,9 +42,9 @@ test("adds the settings card with the visual editor", async ({ page }) => {
     await page.locator("hui-section .add").click();
     await page.locator("hui-dialog-create-card").getByText("By card").click();
     const picker = page.locator("hui-card-picker");
-    await typeInto(picker.locator("ha-input-search input"), "topping ble settings");
+    await typeInto(picker.locator("ha-input-search input"), "topping control settings");
     await expect(picker.locator(`${SETTINGS_CARD} [role=tablist]`)).toBeVisible();
-    await picker.getByRole("button", { name: "TOPPING BLE settings" }).click();
+    await picker.getByRole("button", { name: "TOPPING Control settings" }).click();
     const dialog = page.locator("hui-dialog-edit-card");
     await expect(dialog.locator(`${SETTINGS_CARD} [role=tablist]`)).toBeVisible();
     await dialog.getByRole("button", { name: "Save" }).click();

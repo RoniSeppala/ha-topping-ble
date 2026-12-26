@@ -1,6 +1,6 @@
 # Release guide
 
-Policy: [CONTRIBUTING.md](../CONTRIBUTING.md#release-policy). [GitHub Releases](https://github.com/RoniSeppala/ha-topping-ble/releases) are the distribution channel for the Home Assistant Marketplace and manual installs, so GitHub's source archive of the tagged commit is the release. Agents prepare and verify. The maintainer decides, merges and publishes. Only one agent prepares a release at a time (see [parallel work](agents/parallel-work.md#3-respect-file-ownership)).
+Policy: [CONTRIBUTING.md](../CONTRIBUTING.md#release-policy). [GitHub Releases](https://github.com/RoniSeppala/ha-topping-control/releases) are the distribution channel for the Home Assistant Marketplace and manual installs, so GitHub's source archive of the tagged commit is the release. Agents prepare and verify. The maintainer decides, merges and publishes. Only one agent prepares a release at a time (see [parallel work](agents/parallel-work.md#3-respect-file-ownership)).
 
 ## Who does what
 
@@ -44,7 +44,7 @@ Without permission, leave the feature out of the release. An exception never cha
 
 1. Check the [milestone](agents/parallel-work.md#milestones) of the release. Create it if it is missing, for example for a patch release. The maintainer decides about each issue that is still open, apart from the one for the release itself: finish it first, or move it to another milestone. Add closed issues that are missing.
 2. Review published releases, tags and `main`. Go through the descriptions of all pull requests since the last release, and add everything that was not tested to [untested.md](untested.md). Recommend a version and release type ([Semantic Versioning](https://semver.org/), see the policy), and ask for the permissions that are still missing.
-3. After the maintainer agrees, branch from `main`. Set the same numeric version in `custom_components/topping_ble/manifest.json` and `pyproject.toml`. Run `uv lock` and check the `uv.lock` diff changes only the project version. Check the Marketplace metadata and user documentation against the actual candidate.
+3. After the maintainer agrees, branch from `main`. Set the same numeric version in `custom_components/topping_control/manifest.json` and `pyproject.toml`. Run `uv lock` and check the `uv.lock` diff changes only the project version. Check the Marketplace metadata and user documentation against the actual candidate.
 4. Write the release notes from the actual source, tests and recorded hardware results.
 5. Bring the [roadmap](roadmap.md#how-to-update-this-file) up to date with the milestone. Task pull requests do not edit it.
 6. Run the checks in [development.md](development.md), review the full diff, open the release PR and monitor CI.
@@ -83,7 +83,7 @@ Use the configured GitHub authentication. First check that no tag or release (in
 $tag = 'vX.Y.Z'
 $sha = '<verified full commit SHA>'
 $notes = '<path to release notes Markdown file>'
-gh release create $tag --repo RoniSeppala/ha-topping-ble --target $sha --title "$tag preview" --notes-file $notes --draft --prerelease
+gh release create $tag --repo RoniSeppala/ha-topping-control --target $sha --title "$tag preview" --notes-file $notes --draft --prerelease
 ```
 
 For a regular release, drop `--prerelease` and use `--title "$tag"`. Then confirm the draft has the right version, target SHA, notes and pre-release status, and give the maintainer the draft link, verification evidence and limitations. If you cannot create or inspect the draft, report the blocker.
@@ -94,7 +94,7 @@ The maintainer reviews the draft and publishes it. Afterwards the agent checks t
 
 - the release is public and the tag points at the intended SHA,
 - the tag matches the version in `manifest.json`,
-- the source archive contains the whole `custom_components/topping_ble` directory and `hacs.json`,
+- the source archive contains the whole `custom_components/topping_control` directory and `hacs.json`,
 - the Marketplace can select and download it in an authorised isolated environment (with **Include pre-releases** for a preview).
 
 Record any check that could not be done.
@@ -102,9 +102,9 @@ Record any check that could not be done.
 Then close the milestone, and make sure that the next release has one with a description, no due date and the issues from the roadmap:
 
 ```shell
-gh api repos/RoniSeppala/ha-topping-ble/milestones --jq '.[] | [.number, .title, .open_issues, .closed_issues] | @tsv'
-gh api --method PATCH repos/RoniSeppala/ha-topping-ble/milestones/<number> -f state=closed
-gh api repos/RoniSeppala/ha-topping-ble/milestones -f title=vX.Y.Z -f description="<goal in one or two sentences>"
+gh api repos/RoniSeppala/ha-topping-control/milestones --jq '.[] | [.number, .title, .open_issues, .closed_issues] | @tsv'
+gh api --method PATCH repos/RoniSeppala/ha-topping-control/milestones/<number> -f state=closed
+gh api repos/RoniSeppala/ha-topping-control/milestones -f title=vX.Y.Z -f description="<goal in one or two sentences>"
 ```
 
 A milestone with open issues stays open until the maintainer has decided where they go. If the release becomes a regular one later, its milestone stays closed.

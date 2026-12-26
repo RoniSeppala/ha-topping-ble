@@ -2,7 +2,7 @@
 /** The editor of the PEQ filters, on its own card and in the dialog of the expanded card. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import "../src/topping-ble-card";
+import "../src/topping-control-card";
 import type { BaseCard } from "../src/base-card";
 import type { CardConfig, ConfigForm } from "../src/types";
 import {
@@ -22,8 +22,8 @@ import {
     update,
 } from "./helpers";
 
-const PEQ = "topping-ble-peq-card";
-const EXPANDED = "topping-ble-expanded-card";
+const PEQ = "topping-control-peq-card";
+const EXPANDED = "topping-control-expanded-card";
 const SENSOR = "sensor.peq_boost";
 const LIMITS = {
     gain: { min: -12, max: 12, step: 0.1 },
@@ -76,7 +76,7 @@ function sent(hass: FakeHass): unknown[] {
 }
 
 const edit = (changes: object, more: object = {}) => [
-    "topping_ble.set_peq_filter",
+    "topping_control.set_peq_filter",
     { slot: "EQ2", channel: "both", filter: 1, ...changes, ...more },
 ];
 
@@ -344,8 +344,8 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
         expect(sent(hass)).toEqual([
             edit({ enabled: false }),
             edit({ type: "low_shelf" }),
-            ["topping_ble.set_peq_preamp", { ...preamp, enabled: false }],
-            ["topping_ble.set_peq_preamp", { ...preamp, gain: -5 }],
+            ["topping_control.set_peq_preamp", { ...preamp, enabled: false }],
+            ["topping_control.set_peq_preamp", { ...preamp, gain: -5 }],
         ]);
     });
 
@@ -695,7 +695,7 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
     });
 
     it.each<[string, Changes, RegExp]>([
-        ["an older integration", slot(BASE, BASE, { limits: undefined }), /update TOPPING BLE/],
+        ["an older integration", slot(BASE, BASE, { limits: undefined }), /update TOPPING Control/],
         ["an unknown PEQ", slot(BASE, BASE, { slot: null, left: null, right: null }), /not known/],
         ["the DAC mode", { ...slot(), "sensor.output_mode": { state: "DAC" } }, /DAC/],
     ])("offers no change with %s, and says why", async (_name, changes, reason) => {

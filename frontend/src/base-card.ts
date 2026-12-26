@@ -97,7 +97,7 @@ export abstract class BaseCard extends LitElement {
                 {
                     name: "device_id",
                     required: true,
-                    selector: { device: { filter: { integration: "topping_ble" } } },
+                    selector: { device: { filter: { integration: "topping_control" } } },
                 },
                 { name: "name", selector: { text: {} } },
             ],

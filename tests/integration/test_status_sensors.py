@@ -11,9 +11,9 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry
 
-from custom_components.topping_ble import persistent
-from custom_components.topping_ble.const import DOMAIN
-from custom_components.topping_ble.sensor import RAW_FIELDS
+from custom_components.topping_control import persistent
+from custom_components.topping_control.const import DOMAIN
+from custom_components.topping_control.sensor import RAW_FIELDS
 
 from .conftest import (
     ADDRESS,

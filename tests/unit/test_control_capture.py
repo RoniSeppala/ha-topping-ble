@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from custom_components.topping_ble.protocol import (
+from custom_components.topping_control.protocol import (
     CommandAcknowledgement,
     DeviceStatus,
     Message,

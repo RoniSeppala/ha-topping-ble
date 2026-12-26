@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import "../src/topping-ble-card";
+import "../src/topping-control-card";
 import type { HassEntity } from "../src/types";
 import {
     CONTROLS,
@@ -196,7 +196,7 @@ describe("content", () => {
     });
 
     it.each([
-        ["disabled", null, "turn on “Device control” in the options of TOPPING BLE"],
+        ["disabled", null, "turn on “Device control” in the options of TOPPING Control"],
         ["no_connection", null, "There is no connection to the device."],
         ["confirming", null, "Waiting for the device to confirm a change."],
         ["standby", null, "The device is in standby."],
@@ -335,7 +335,7 @@ describe("updates", () => {
         await update(card, volume("-10", limit(-20, -10)));
         await update(card, unavailable(...CONTROLS));
         await update(card, volume("-30", limit(-20)));
-        card.setConfig({ type: "custom:topping-ble-card", device_id: DEVICE, name: "Desk" });
+        card.setConfig({ type: "custom:topping-control-card", device_id: DEVICE, name: "Desk" });
         card.remove();
         document.body.append(card);
         await settle(card);
@@ -967,7 +967,7 @@ describe("the volume slider", () => {
         const hass = createHass({}, {});
         const card = await mount(hass);
         await drag(card, -25);
-        card.setConfig({ type: "custom:topping-ble-card", device_id: OTHER_DEVICE });
+        card.setConfig({ type: "custom:topping-control-card", device_id: OTHER_DEVICE });
         await fire(card, "input", "change");
         expect(hass.callService).not.toHaveBeenCalled();
     });

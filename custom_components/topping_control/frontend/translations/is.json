@@ -1,0 +1,149 @@
+{
+    "unknown": "Óþekkt",
+    "unconfirmed": "Beðið eftir staðfestingu",
+    "power": "Afl",
+    "powerOff": "Biðstaða",
+    "volume": "Hljóðstyrkur",
+    "volumeUp": "Hækka hljóðstyrk",
+    "volumeDown": "Lækka hljóðstyrk",
+    "mute": "Þagga",
+    "muted": "Þaggað",
+    "muteUnknown": "Þaggað: Óþekkt",
+    "input": "Inntak",
+    "output": "Úttak",
+    "card": {
+        "name": "TOPPING Control",
+        "description": "Stýrir TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING Control lítið",
+        "description": "Afl, hljóðstyrkur, inntak og úttak á litlu plássi."
+    },
+    "mediumCard": {
+        "name": "TOPPING Control miðlungs",
+        "description": "Bætir við PEQ með ferli, hárri mögnun og crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING Control stórt",
+        "description": "Fullbúið stjórnborð með hljóðstyrksskífu og stillingum fyrir hljóð og skjá."
+    },
+    "dialCard": {
+        "name": "TOPPING Control skífa",
+        "description": "Stór hljóðstyrksskífa með hnöppum fyrir afl og þöggun."
+    },
+    "remoteCard": {
+        "name": "TOPPING Control fjarstýring",
+        "description": "Virkar eins og fjarstýring, með hnöppunum A, B, C1 og C2."
+    },
+    "peqCard": {
+        "name": "TOPPING Control PEQ",
+        "description": "Sýnir og breytir síunum í virka PEQ-hólfinu og sýnir inntaksstyrk."
+    },
+    "settingsCard": {
+        "name": "TOPPING Control stillingar",
+        "description": "Stillingar tækisins í fjórum flipum."
+    },
+    "advanced": "Ítarlegt",
+    "offline": "Ekki tengt",
+    "unavailable": "Ekki tiltækt",
+    "tuning": "Hljóðstillingar",
+    "sound": "Hljóð og DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ-snið",
+    "preset": "Forstilling",
+    "on": "Kveikt",
+    "off": "Slökkt",
+    "curve": "Reiknaður PEQ-ferill",
+    "curveOf": "Reiknaður PEQ-ferill, lægst {lowest}, hæst {highest}",
+    "left": "Vinstri",
+    "right": "Hægri",
+    "gain": "Mögnun",
+    "highGain": "Há mögnun",
+    "crossfeed": "Crossfeed",
+    "filter": "PCM-sía",
+    "display": "Skjár",
+    "theme": "Þema: {name}",
+    "brightness": "Birtustig skjás",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Nöfn PEQ-hólfa",
+    "actions": {
+        "title": "Hnappar fjarstýringarinnar",
+        "scene": "Sena",
+        "hint": "Sena tekur um fimm sekúndur. Hægt er að hafna ýtingu á hnapp, því hún getur kallað fram hærri hljóðstyrk.",
+        "pressing": "Beðið eftir að tækið framkvæmi aðgerð hnappsins.",
+        "recalling": "Tækið er að kalla fram senuna. Það tekur fimm sekúndur eða lengur. Þangað til er aðeins hægt að þagga tækið.",
+        "dacMode": "Ekki er hægt að nota þessa hnappa meðan hamur línuúttaks er DAC.",
+        "unknownFunction": "Ekki er hægt að nota hnapp meðan aðgerð hans er óþekkt."
+    },
+    "choices": "Kostir í tækinu",
+    "choicesHint": "Aðeins merktu kostirnir eru í boði á þessu spjaldi, með snúningshnappinum og með fjarstýringunni.",
+    "choiceInUse": "Þessi kostur er í notkun og því er ekki hægt að slökkva á honum",
+    "choiceGroups": {
+        "enabledInputs": "Inntök",
+        "enabledOutputs": "Úttök",
+        "enabledPeqSlots": "PEQ-hólf",
+        "enabledFilters": "PCM-síur",
+        "enabledCrossfeed": "Crossfeed-forstillingar"
+    },
+    "close": "Loka",
+    "peqEditor": {
+        "open": "Breyta síum",
+        "channel": "Rás",
+        "both": "Vinstri og hægri",
+        "differ": "Vinstri og hægri rásin eru ólíkar, svo þú getur aðeins breytt annarri þeirra í einu.",
+        "filters": "Síur",
+        "preamp": "Formögnun",
+        "filterName": "Sía {number}",
+        "type": "Gerð",
+        "types": {
+            "peaking": "Bjöllusía",
+            "low_pass": "Lághleypisía",
+            "high_pass": "Háhleypisía",
+            "low_shelf": "Lág hillusía",
+            "high_shelf": "Há hillusía"
+        },
+        "frequency": "Tíðni",
+        "gain": "Mögnun",
+        "boost": "Möguleg hækkun: {boost}. Leyfð: {maximum}.",
+        "refused": "Þessi breyting er ekki send, því möguleg hækkun hennar færi yfir leyfðu mörkin {maximum} eða er ekki þekkt.",
+        "invalid": "Sláðu inn tölu frá {lowest} til {highest}.",
+        "unknown": "Síurnar í virka PEQ-hólfinu eru ekki þekktar.",
+        "outdated": "Uppfærðu TOPPING Control til að breyta síunum. Ef þú hefur þegar gert það skaltu endurræsa Home Assistant.",
+        "dacMode": "Ekki er hægt að breyta PEQ meðan hamur línuúttaks er DAC.",
+        "failed": "Breytingin var ekki staðfest. Spjaldið sýnir gildin sem tækið tilkynnti síðast."
+    },
+    "inputLevel": {
+        "title": "Inntaksstyrkur",
+        "hint": "Merkið á undan PEQ, þöggun og hljóðstyrk.",
+        "waiting": "Beðið eftir tækinu",
+        "freshConnection": "Inntaksstyrkurinn krefst viðvarandi tengingar. Þú getur valið hana í valkostum TOPPING Control.",
+        "noData": "Tækið sendir engan inntaksstyrk eins og er."
+    },
+    "form": {
+        "device_id": "Tæki",
+        "name": "Nafn",
+        "level": "Sýna inntaksstyrk"
+    },
+    "hint": {
+        "noDevice": "Veldu TOPPING-tæki í stillingum þessa spjalds.",
+        "notFound": "Valda tækið fannst ekki, eða það er ekki með neinar TOPPING Control-einingar."
+    },
+    "notice": {
+        "disconnected": "Engin tenging er við Home Assistant. Gildin gætu verið úrelt.",
+        "unreachable": "Slökkt er á vöktun, eða ekki næst samband við tækið.",
+        "muted": "Ekki er hægt að breyta hljóðstyrknum meðan tækið er þaggað.",
+        "fixedVolume": "Hljóðstyrkurinn er fastur, því hamur línuúttaks er DAC.",
+        "noLimit": "Aðeins er hægt að lækka hljóðstyrkinn þar til þú stillir hámarkshljóðstyrk í valkostum TOPPING Control.",
+        "unavailable": "Sumar stýringar eru ekki tiltækar eins og er.",
+        "unknownState": "Ekki er hægt að stýra tækinu eins og er."
+    },
+    "controlState": {
+        "disabled": "Til að stýra tækinu skaltu kveikja á „Stýring tækis“ í valkostum TOPPING Control.",
+        "no_connection": "Engin tenging er við tækið.",
+        "confirming": "Beðið eftir að tækið staðfesti breytingu.",
+        "standby": "Tækið er í biðstöðu. Kveiktu á því til að nota aðrar stýringar.",
+        "unsupported_firmware": "Stýring hefur ekki verið prófuð með fastbúnaði þessa tækis og því er áfram slökkt á henni.",
+        "unsupported_setting": "Stýring er ekki studd með núverandi stillingum tækisins."
+    },
+    "unsupportedSetting": "Stýring er ekki studd með núverandi stillingum tækisins: {detail}"
+}

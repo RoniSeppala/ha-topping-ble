@@ -16,14 +16,14 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.translation import async_get_translations
 from pytest_homeassistant.common import MockConfigEntry  # type: ignore[import-untyped]
 
-from custom_components.topping_ble import transport
-from custom_components.topping_ble.const import (
+from custom_components.topping_control import transport
+from custom_components.topping_control.const import (
     CONF_CONNECTION_MODE,
     CONNECTION_FRESH,
     CONNECTION_PERSISTENT,
     DOMAIN,
 )
-from custom_components.topping_ble.control import LIMIT_KEYS
+from custom_components.topping_control.control import LIMIT_KEYS
 
 from .conftest import (
     ADDRESS,
@@ -477,7 +477,7 @@ async def test_validation_diagnostics(
     fault: str,
     expected: str,
 ) -> None:
-    caplog.set_level(logging.DEBUG, logger="custom_components.topping_ble")
+    caplog.set_level(logging.DEBUG, logger="custom_components.topping_control")
     advertise(
         hass, name="TOPPING DX5 II" if discovered else "TOPPING-DX5-II", source="proxy"
     )
@@ -527,7 +527,7 @@ async def test_validation_diagnostics(
         assert "unsupported_sequence" in caplog.text
         assert "cleanup success=False resolved=False" in caplog.text
     for record in caplog.records:
-        if record.name.startswith("custom_components.topping_ble"):
+        if record.name.startswith("custom_components.topping_control"):
             assert ADDRESS not in record.getMessage()
             assert "private-canary" not in record.getMessage()
     if fault in ("cleanup", "both"):

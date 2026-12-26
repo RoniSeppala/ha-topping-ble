@@ -29,7 +29,7 @@ def test_python_version_pins() -> None:
 
 
 def test_installation_metadata() -> None:
-    component = ROOT / "custom_components/topping_ble"
+    component = ROOT / "custom_components/topping_control"
     manifest = json.loads((component / "manifest.json").read_text(encoding="utf-8"))
     hacs = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
@@ -117,7 +117,7 @@ def test_json_files() -> None:
         ".mypy_cache/file",
         ".ruff_cache/file",
         ".pytest_cache/file",
-        "custom_components/topping_ble/__pycache__/sensor.pyc",
+        "custom_components/topping_control/__pycache__/sensor.pyc",
         "build/package.py",
         "dist/package.whl",
         ".coverage",

@@ -38,7 +38,7 @@ if not path.is_file():
 for parent in path.parents:
     if (parent / ".git").exists():
         if (parent / "pyproject.toml").is_file() and (
-            parent / "custom_components/topping_ble/manifest.json"
+            parent / "custom_components/topping_control/manifest.json"
         ).is_file():
             sys.stdout.buffer.write(f"{parent.as_posix()}\n{path.as_posix()}".encode())
         break

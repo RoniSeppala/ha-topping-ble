@@ -14,19 +14,19 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.selector import SelectSelector
 from homeassistant.setup import async_setup_component
 
-from custom_components.topping_ble.const import (
+from custom_components.topping_control.const import (
     CONF_CONNECTION_MODE,
     CONF_LOUD_CHANGES,
     CONF_POLLING_MODE,
 )
-from custom_components.topping_ble.protocol import (
+from custom_components.topping_control.protocol import (
     EFFECT_OPTIONS,
     LEVEL_OPTIONS,
     MEMORY_OPTIONS,
     RECALL_OPTIONS,
     SETTING_OPTIONS,
 )
-from custom_components.topping_ble.select import RouteControl
+from custom_components.topping_control.select import RouteControl
 
 from .conftest import SetupControl, Simulation, entity_ids
 from .test_control import ControlDevice
@@ -34,7 +34,8 @@ from .test_status_sensors import enable_raw_sensors
 
 ENGLISH = json.loads(
     (
-        Path(__file__).parents[2] / "custom_components/topping_ble/translations/en.json"
+        Path(__file__).parents[2]
+        / "custom_components/topping_control/translations/en.json"
     ).read_bytes()
 )
 # Names of the device, numbers and units, which are the same in every language.

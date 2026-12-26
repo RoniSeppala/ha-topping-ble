@@ -6,7 +6,7 @@ import { ACTION_ROLES, THEMED_ROLES, ThemedCard } from "./themed-card";
 import type { GridOptions } from "./types";
 
 /** Works like a remote control: large volume buttons, and the buttons A, B, C1 and C2. */
-export class ToppingBleRemoteCard extends ThemedCard {
+export class ToppingControlRemoteCard extends ThemedCard {
     protected override readonly roles: readonly EntityRole[] = [...THEMED_ROLES, ...ACTION_ROLES];
 
     getCardSize(): number {

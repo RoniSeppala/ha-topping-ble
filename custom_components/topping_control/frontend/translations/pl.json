@@ -1,0 +1,149 @@
+{
+    "unknown": "Nieznany",
+    "unconfirmed": "Oczekiwanie na potwierdzenie",
+    "power": "Zasilanie",
+    "powerOff": "Tryb czuwania",
+    "volume": "Głośność",
+    "volumeUp": "Zwiększ głośność",
+    "volumeDown": "Zmniejsz głośność",
+    "mute": "Wyciszenie",
+    "muted": "Wyciszone",
+    "muteUnknown": "Wyciszenie: nieznane",
+    "input": "Wejście",
+    "output": "Wyjście",
+    "card": {
+        "name": "TOPPING Control",
+        "description": "Steruje TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING Control kompaktowa",
+        "description": "Zasilanie, głośność, wejście i wyjście na małej powierzchni."
+    },
+    "mediumCard": {
+        "name": "TOPPING Control średnia",
+        "description": "Dodaje PEQ z jego krzywą, wysokie wzmocnienie i crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING Control rozszerzona",
+        "description": "Pełny panel sterowania z pokrętłem głośności oraz ustawieniami dźwięku i wyświetlacza."
+    },
+    "dialCard": {
+        "name": "TOPPING Control pokrętło",
+        "description": "Duże pokrętło głośności z zasilaniem i wyciszeniem."
+    },
+    "remoteCard": {
+        "name": "TOPPING Control pilot",
+        "description": "Działa jak pilot, z przyciskami A, B, C1 i C2."
+    },
+    "peqCard": {
+        "name": "TOPPING Control PEQ",
+        "description": "Pokazuje i zmienia filtry aktywnego slotu PEQ oraz pokazuje poziom wejściowy."
+    },
+    "settingsCard": {
+        "name": "TOPPING Control ustawienia",
+        "description": "Ustawienia urządzenia na czterech kartach."
+    },
+    "advanced": "Zaawansowane",
+    "offline": "Brak połączenia",
+    "unavailable": "Niedostępny",
+    "tuning": "Strojenie dźwięku",
+    "sound": "Dźwięk i DSP",
+    "peq": "PEQ",
+    "peqProfile": "Profil PEQ",
+    "preset": "Preset",
+    "on": "Włączono",
+    "off": "Wyłączono",
+    "curve": "Obliczona krzywa PEQ",
+    "curveOf": "Obliczona krzywa PEQ, od {lowest} do {highest}",
+    "left": "Lewy",
+    "right": "Prawy",
+    "gain": "Wzmocnienie",
+    "highGain": "Wysokie wzmocnienie",
+    "crossfeed": "Crossfeed",
+    "filter": "Filtr PCM",
+    "display": "Wyświetlacz",
+    "theme": "Motyw: {name}",
+    "brightness": "Jasność wyświetlacza",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Nazwy slotów PEQ",
+    "actions": {
+        "title": "Przyciski pilota",
+        "scene": "Scena",
+        "hint": "Scena trwa około pięciu sekund. Naciśnięcie może zostać odrzucone, ponieważ może przywrócić głośniejszy poziom.",
+        "pressing": "Oczekiwanie, aż urządzenie wykona funkcję przycisku.",
+        "recalling": "Urządzenie przywołuje scenę. Trwa to pięć sekund lub dłużej. Do tego czasu działa tylko wyciszenie.",
+        "dacMode": "Tych przycisków nie można używać, gdy tryb wyjścia liniowego to DAC.",
+        "unknownFunction": "Nie można użyć przycisku, dopóki jego funkcja jest nieznana."
+    },
+    "choices": "Pozycje w urządzeniu",
+    "choicesHint": "Tylko zaznaczone pozycje są dostępne na tej karcie oraz za pomocą pokrętła urządzenia i pilota.",
+    "choiceInUse": "Ta pozycja jest używana, więc nie można jej wyłączyć",
+    "choiceGroups": {
+        "enabledInputs": "Wejścia",
+        "enabledOutputs": "Wyjścia",
+        "enabledPeqSlots": "Sloty PEQ",
+        "enabledFilters": "Filtry PCM",
+        "enabledCrossfeed": "Presety crossfeed"
+    },
+    "close": "Zamknij",
+    "peqEditor": {
+        "open": "Edytuj filtry",
+        "channel": "Kanał",
+        "both": "Lewy i prawy",
+        "differ": "Lewy i prawy kanał różnią się, więc naraz można zmieniać tylko jeden z nich.",
+        "filters": "Filtry",
+        "preamp": "Preamp",
+        "filterName": "Filtr {number}",
+        "type": "Typ",
+        "types": {
+            "peaking": "Szczytowy",
+            "low_pass": "Dolnoprzepustowy",
+            "high_pass": "Górnoprzepustowy",
+            "low_shelf": "Dolnopółkowy",
+            "high_shelf": "Górnopółkowy"
+        },
+        "frequency": "Częstotliwość",
+        "gain": "Wzmocnienie",
+        "boost": "Możliwe podbicie: {boost}. Dozwolone: {maximum}.",
+        "refused": "Ta zmiana nie jest wysyłana, ponieważ jej możliwe podbicie przekroczyłoby dozwolone {maximum} lub nie jest znane.",
+        "invalid": "Wpisz liczbę od {lowest} do {highest}.",
+        "unknown": "Filtry aktywnego slotu PEQ nie są znane.",
+        "outdated": "Aby zmieniać filtry, zaktualizuj TOPPING Control. Jeśli to już zrobiono, uruchom ponownie Home Assistant.",
+        "dacMode": "Nie można zmieniać PEQ, gdy tryb wyjścia liniowego to DAC.",
+        "failed": "Zmiana nie została potwierdzona. Karta pokazuje wartości ostatnio zgłoszone przez urządzenie."
+    },
+    "inputLevel": {
+        "title": "Poziom wejściowy",
+        "hint": "Sygnał przed PEQ, wyciszeniem i regulacją głośności.",
+        "waiting": "Oczekiwanie na urządzenie",
+        "freshConnection": "Poziom wejściowy wymaga stałego połączenia. Możesz wybrać „Stałe połączenie” w opcjach TOPPING Control.",
+        "noData": "Urządzenie nie wysyła w tej chwili poziomu wejściowego."
+    },
+    "form": {
+        "device_id": "Urządzenie",
+        "name": "Nazwa",
+        "level": "Pokaż poziom wejściowy"
+    },
+    "hint": {
+        "noDevice": "Wybierz urządzenie TOPPING w ustawieniach tej karty.",
+        "notFound": "Nie znaleziono wybranego urządzenia lub nie ma ono encji TOPPING Control."
+    },
+    "notice": {
+        "disconnected": "Brak połączenia z Home Assistant. Wartości mogą być nieaktualne.",
+        "unreachable": "Monitorowanie jest wyłączone lub nie można połączyć się z urządzeniem.",
+        "muted": "Nie można zmienić głośności, gdy urządzenie jest wyciszone.",
+        "fixedVolume": "Głośność jest stała, ponieważ tryb wyjścia liniowego to DAC.",
+        "noLimit": "Głośność można tylko zmniejszać, dopóki nie ustawisz maksymalnej głośności w opcjach TOPPING Control.",
+        "unavailable": "Niektóre elementy sterujące są obecnie niedostępne.",
+        "unknownState": "Obecnie nie można sterować urządzeniem."
+    },
+    "controlState": {
+        "disabled": "Aby sterować urządzeniem, włącz „Sterowanie urządzeniem” w opcjach TOPPING Control.",
+        "no_connection": "Brak połączenia z urządzeniem.",
+        "confirming": "Oczekiwanie, aż urządzenie potwierdzi zmianę.",
+        "standby": "Urządzenie jest w trybie czuwania. Włącz je, aby używać pozostałych elementów sterujących.",
+        "unsupported_firmware": "Sterowanie nie zostało przetestowane z oprogramowaniem sprzętowym tego urządzenia, więc pozostaje wyłączone.",
+        "unsupported_setting": "Sterowanie nie jest obsługiwane przy obecnych ustawieniach urządzenia."
+    },
+    "unsupportedSetting": "Sterowanie nie jest obsługiwane przy obecnych ustawieniach urządzenia: {detail}"
+}

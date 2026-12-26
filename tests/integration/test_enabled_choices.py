@@ -10,7 +10,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry, entity_registry
 from homeassistant.util.yaml import load_yaml_dict
 
-from custom_components.topping_ble.const import DOMAIN
+from custom_components.topping_control.const import DOMAIN
 
 from .conftest import (
     SetupControl,
@@ -319,7 +319,7 @@ async def test_an_ignored_change_is_an_error(
 
 
 def test_the_action_offers_every_choice_once() -> None:
-    component = Path(__file__).parents[2] / "custom_components/topping_ble"
+    component = Path(__file__).parents[2] / "custom_components/topping_control"
     action = load_yaml_dict(str(component / "services.yaml"))["set_enabled_choices"]
     options = action["fields"]["choices"]["selector"]["select"]["options"]
     assert options == [choice for choices in CHOICES.values() for choice in choices]

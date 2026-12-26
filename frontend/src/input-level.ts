@@ -103,7 +103,7 @@ export class InputLevel implements ReactiveController {
                         this._receive(event);
                     }
                 },
-                { type: "topping_ble/subscribe_input_level", entity_id: entityId },
+                { type: "topping_control/subscribe_input_level", entity_id: entityId },
                 // It starts again by itself, when the states are current again.
                 { resubscribe: false },
             );

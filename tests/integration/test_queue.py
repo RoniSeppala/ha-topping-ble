@@ -9,7 +9,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 
-from custom_components.topping_ble import coordinator
+from custom_components.topping_control import coordinator
 
 from .conftest import SetupControl, Simulation, entity_ids, event_frame, settle
 from .test_control import old_status
