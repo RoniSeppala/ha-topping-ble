@@ -498,7 +498,7 @@ export const themedStyles = css`
 
     .routes {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
         gap: 12px;
     }
 
@@ -1205,7 +1205,9 @@ export const themedStyles = css`
 
     .keys {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+        /* One row, or two by two on a narrow card, but never three and one. */
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
         gap: 8px;
     }
 
@@ -1445,6 +1447,11 @@ export const themedStyles = css`
     }
 
     @container (max-width: 240px) {
+        .keys {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-auto-flow: row;
+        }
+
         .readout .level {
             font-size: 26px;
         }
