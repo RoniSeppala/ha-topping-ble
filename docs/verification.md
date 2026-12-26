@@ -364,3 +364,23 @@ The code was a local combination of the three pull requests: [PR 228](https://gi
 At the end the status, the seven profiles of the maintainer and their names were the same as in a backup from the start, and the maintainer compared the display. Volume, mute, gain, input and output never changed unexpectedly.
 
 **Limits:** a test installation, one computer, one adapter and one proxy. Not tested: EQ10, other settings than the display brightness through the settings card, the input level on the card against a tone, the calculated curve of low-pass and high-pass filters against the device, Firefox, Safari, a phone or tablet, and a second connection while a lost proxy still holds the device.
+
+### Profile commands and power cut (PR 251)
+
+On 26 December 2026 the maintainer supervised a test of the commands for adding and renaming PEQ profiles ([results](control-protocol.md#peq-profiles-add-and-rename-pr-251)), and of the steps after a power cut. The computer, adapter and device were the same as in the session before. Only power and USB were connected, at −90 dB, USB and HPA BAL.
+
+For the power cut, the code of [PR 245](https://github.com/RoniSeppala/ha-topping-control/pull/245) at `1032273` ran in a test installation of Home Assistant 2026.12.2, in persistent mode with **Device control** off. The DAC was without power for 15 seconds. The steps in [After the DAC was without power](usage.md#after-the-dac-was-without-power) were followed as they are written.
+
+| Step | Result |
+| --- | --- |
+| Setup under the new name TOPPING Control, with the local adapter | Pass. The DAC was discovered, and volume, input, output and mute were as on the display |
+| Power cut | The values became unavailable. Afterwards the DAC accepted connections and answered no read |
+| Message under **Repairs** | Pass. It appeared after three unanswered reads, about 3 minutes after the values became unavailable |
+| Connect once with the TOPPING app, and close it | Pass |
+| Home Assistant reads the DAC again by itself, without a reload | Pass, 8 s after the app was closed, because the next attempt was due. The longest wait between attempts was not tried |
+| Message under **Repairs** disappears | Pass |
+| Settings and profiles | The same as in a backup from the start |
+
+The app was first closed before it had connected, by a mistake of the test script. Home Assistant stayed without values, and the step was repeated.
+
+**Limits:** a test installation, one computer and one adapter, and a DAC that had been without power before the session as well. Not tested: a proxy, fresh mode, and **Turn off Monitoring enabled** for an app that cannot connect.
