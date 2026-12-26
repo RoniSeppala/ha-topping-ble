@@ -455,6 +455,91 @@ async def test_a_scene_that_can_recall_a_level_by_itself_stays_muted(
     assert device.sent == [MUTE, (302, 0)]
 
 
+# At high gain, an input change counts as a recall with volume memory on Output too.
+AUTOMATIC = {"input_option": 0, "headphone_gain": 1, "volume_memory_mode": 1}
+HIGH_LIMITS = {**LIMITS, "max_volume_hpa_se_high": 100, "max_volume_hpa_bal_high": 100}
+
+
+@MODES
+@pytest.mark.parametrize(
+    "key,field,harmless,option",
+    [
+        ("input_option_control", "input_option", 1, "auto_detect"),
+        ("headphone_gain_control", "headphone_gain", 0, "high"),
+        ("volume_memory_mode_control", "volume_memory_mode", 2, "follow_output"),
+    ],
+)
+async def test_automatic_inputs_at_high_gain_are_refused_with_memory_on_output(
+    hass: HomeAssistant,
+    mode: str,
+    setup_control: SetupControl,
+    key: str,
+    field: str,
+    harmless: int,
+    option: str,
+) -> None:
+    device = RecallDevice()
+    device.settings |= {**AUTOMATIC, field: harmless}
+    entry = await setup_control(
+        device.configure, mode, loud_changes="limits", **HIGH_LIMITS
+    )
+    with pytest.raises(HomeAssistantError, match="follows the output at high gain"):
+        await select(hass, entity_ids(hass, entry)[key], option)
+    assert device.sent == []
+
+
+@MODES
+async def test_a_scene_ending_with_automatic_inputs_at_high_gain_stays_muted(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    device.recalled[302] = dict(AUTOMATIC)
+    entry = await setup_control(
+        device.configure, mode, loud_changes="limits", **HIGH_LIMITS
+    )
+    with pytest.raises(HomeAssistantError, match=r"stays muted: .*at high gain"):
+        await press(hass, entity_ids(hass, entry)["scene_c1"])
+    assert device.sent == [MUTE, (302, 0)]
+    # The user can still decide to unmute it.
+    await entry.runtime_data.async_set_mute(0)
+    assert device.sent[2:] == [UNMUTE]
+
+
+@MODES
+@pytest.mark.parametrize(
+    "key,option,sent",
+    [
+        ("input_option_control", "manual_selection", [(362, 1)]),
+        ("headphone_gain_control", "low", [(354, 0)]),
+        ("volume_memory_mode_control", "disabled", [MUTE, (376, 2), UNMUTE]),
+    ],
+)
+async def test_a_device_with_automatic_inputs_at_high_gain_stays_controllable(
+    hass: HomeAssistant,
+    mode: str,
+    setup_control: SetupControl,
+    key: str,
+    option: str,
+    sent: list[Step],
+) -> None:
+    device = RecallDevice()
+    device.settings |= AUTOMATIC
+    entry = await setup_control(
+        device.configure, mode, loud_changes="limits", **HIGH_LIMITS
+    )
+    entities, runtime = entity_ids(hass, entry), entry.runtime_data
+    with pytest.raises(HomeAssistantError, match="follows the output at high gain"):
+        await select(hass, entities["input_control"], "OPT")
+    # It was not muted for a change that would have left it muted.
+    assert device.sent == []
+    await runtime.async_set_volume(-60)
+    await runtime.async_set_mute(1)
+    await runtime.async_set_mute(0)
+    assert device.sent == [(258, 120), MUTE, UNMUTE]
+    await select(hass, entities[key], option)
+    assert device.sent[3:] == sent
+
+
 @MODES
 async def test_a_scene_is_read_after_it_was_applied_completely(
     hass: HomeAssistant, mode: str, setup_control: SetupControl

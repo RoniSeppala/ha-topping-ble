@@ -502,7 +502,7 @@
             "output_mode": {
                 "name": "Mód aschuir",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -859,6 +859,7 @@
         "high_gain_routing": {"message": "Níor fíoraíodh ródú le gnóthachan ard agus cuimhne toirte"},
         "inconsistent_identity": {"message": "Tá aitheantas an ghléis chumraithe neamhréireach"},
         "input_after_dac": {"message": "Tar éis an mhóid DAC, d’fhéadfadh athrú uathoibríoch ionchuir toirt níos airde a athlódáil"},
+        "input_high_gain": {"message": "Leanann an chuimhne toirte an t-aschur ag gnóthachan ard fad is a athraíonn an gléas ionchuir go huathoibríoch, rud a d’fhéadfadh toirt níos airde a athlódáil"},
         "input_volume_memory": {"message": "Leanann an chuimhne toirte an t-ionchur fad is a athraíonn an gléas ionchuir go huathoibríoch, rud a d’fhéadfadh toirt níos airde a athlódáil"},
         "invalid_response": {"message": "Freagra neamhbhailí ón ngléas ({code})"},
         "invalid_volume": {"message": "Toirt neamhbhailí"},

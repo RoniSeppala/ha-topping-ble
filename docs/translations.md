@@ -66,7 +66,7 @@ A wrong word here can make somebody's headphones much louder than expected. Comp
 | *High gain*, *Low*, *High* | *High* is louder. Do not turn it into *good* or *much* |
 | *Mute*, *Muted* | The sound is off, but the device stays on. Do not confuse it with *Off* or *Standby* |
 | `maybe_still_muted`, `stays_muted` | *May still be* and *stays* are different. The first one is uncertain |
-| Errors about a louder level, such as `loud_change`, `input_after_dac`, `input_volume_memory` and `route_volume_memory` | *Could*, *can* and *may* say that it is possible, not certain. *Mute the device first* is an instruction to the user |
+| Errors about a louder level, such as `loud_change`, `input_after_dac`, `input_high_gain`, `input_volume_memory` and `route_volume_memory` | *Could*, *can* and *may* say that it is possible, not certain. *Mute the device first* is an instruction to the user |
 | `max_peq_boost` and its description | It is the highest permitted boost, not a fixed one. It limits **only** changes of the filters and the preamp from Home Assistant. It does **not** limit the choice of a slot, and does **not** affect the TOPPING app |
 | `peq_boost_exceeded`, `peq_boost_unknown` | `{boost}` is what the change would cause, and `{maximum}` is what is permitted. The change was refused, so nothing was changed |
 | Errors about limits, such as `limit_exceeded`, `configure_limit` and `dac_limits` | Which limit is meant, and that 0 dB is the loudest level |

@@ -502,7 +502,7 @@
             "output_mode": {
                 "name": "Tryb wyjścia",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -859,6 +859,7 @@
         "high_gain_routing": {"message": "Zmiana ścieżki sygnału przy wysokim wzmocnieniu i pamięci głośności nie została sprawdzona"},
         "inconsistent_identity": {"message": "Skonfigurowana tożsamość urządzenia jest niespójna"},
         "input_after_dac": {"message": "Po trybie DAC automatyczna zmiana wejścia mogłaby przywrócić większą głośność"},
+        "input_high_gain": {"message": "Pamięć głośności przy wysokim wzmocnieniu jest zależna od wyjścia, a urządzenie automatycznie przełącza wejścia, co mogłoby przywrócić większą głośność"},
         "input_volume_memory": {"message": "Pamięć głośności jest zależna od wejścia, a urządzenie automatycznie przełącza wejścia, co mogłoby przywrócić większą głośność"},
         "invalid_response": {"message": "Nieprawidłowa odpowiedź urządzenia ({code})"},
         "invalid_volume": {"message": "Nieprawidłowa głośność"},

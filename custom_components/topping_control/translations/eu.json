@@ -502,7 +502,7 @@
             "output_mode": {
                 "name": "Irteera modua",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -859,6 +859,7 @@
         "high_gain_routing": {"message": "Irabazi altuarekin eta bolumen-memoriarekin sarrera edo irteera aldatzea ez dago egiaztatuta"},
         "inconsistent_identity": {"message": "Konfiguratutako gailuaren identitatea ez da koherentea"},
         "input_after_dac": {"message": "DAC moduaren ondoren, sarrera-aldaketa automatiko batek bolumen ozenagoa berreskura lezake"},
+        "input_high_gain": {"message": "Bolumen-memoria irteeraren araberakoa da irabazi altuarekin eta gailuak sarrera automatikoki aldatzen du; horrek bolumen ozenagoa berreskura lezake"},
         "input_volume_memory": {"message": "Bolumen-memoria sarreraren araberakoa da eta gailuak sarrera automatikoki aldatzen du; horrek bolumen ozenagoa berreskura lezake"},
         "invalid_response": {"message": "Gailuaren erantzuna ez da baliozkoa ({code})"},
         "invalid_volume": {"message": "Bolumena ez da baliozkoa"},

@@ -502,7 +502,7 @@
             "output_mode": {
                 "name": "Način izlaza",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -859,6 +859,7 @@
         "high_gain_routing": {"message": "Promjena signalnog puta uz visoko pojačanje i memoriju glasnoće nije provjerena"},
         "inconsistent_identity": {"message": "Identitet konfiguriranog uređaja nije dosljedan"},
         "input_after_dac": {"message": "Nakon načina DAC automatska promjena ulaza mogla bi vratiti veću glasnoću"},
+        "input_high_gain": {"message": "Memorija glasnoće prati izlaz pri visokom pojačanju dok uređaj automatski prebacuje ulaze, što bi moglo vratiti veću glasnoću"},
         "input_volume_memory": {"message": "Memorija glasnoće prati ulaz dok uređaj automatski prebacuje ulaze, što bi moglo vratiti veću glasnoću"},
         "invalid_response": {"message": "Nevažeći odgovor uređaja ({code})"},
         "invalid_volume": {"message": "Nevažeća glasnoća"},

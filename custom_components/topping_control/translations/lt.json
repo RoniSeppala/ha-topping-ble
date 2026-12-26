@@ -502,7 +502,7 @@
             "output_mode": {
                 "name": "Išvesties režimas",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -859,6 +859,7 @@
         "high_gain_routing": {"message": "Įvesties ar išvesties keitimas esant dideliam stiprinimui, kai naudojama garsumo atmintis, nepatikrintas"},
         "inconsistent_identity": {"message": "Sukonfigūruoto prietaiso tapatybė nenuosekli"},
         "input_after_dac": {"message": "Po DAC režimo automatinis įvesties pakeitimas galėtų atkurti didesnį garsumą"},
+        "input_high_gain": {"message": "Esant dideliam stiprinimui garsumo atmintis priklauso nuo išvesties, o prietaisas įvestis perjungia automatiškai, todėl galėtų būti atkurtas didesnis garsumas"},
         "input_volume_memory": {"message": "Garsumo atmintis priklauso nuo įvesties, o prietaisas įvestis perjungia automatiškai, todėl galėtų būti atkurtas didesnis garsumas"},
         "invalid_response": {"message": "Netinkamas prietaiso atsakymas ({code})"},
         "invalid_volume": {"message": "Netinkamas garsumas"},

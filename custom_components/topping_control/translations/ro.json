@@ -502,7 +502,7 @@
             "output_mode": {
                 "name": "Mod de ieșire",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -859,6 +859,7 @@
         "high_gain_routing": {"message": "Schimbarea intrării sau a ieșirii cu amplificare ridicată și memoria volumului nu a fost verificată"},
         "inconsistent_identity": {"message": "Identitatea dispozitivului configurat este inconsecventă"},
         "input_after_dac": {"message": "După modul DAC, o schimbare automată a intrării ar putea readuce un volum mai mare"},
+        "input_high_gain": {"message": "Memoria volumului urmează ieșirea la amplificare ridicată în timp ce dispozitivul schimbă automat intrările, ceea ce ar putea readuce un volum mai mare"},
         "input_volume_memory": {"message": "Memoria volumului urmează intrarea în timp ce dispozitivul schimbă automat intrările, ceea ce ar putea readuce un volum mai mare"},
         "invalid_response": {"message": "Răspuns nevalid al dispozitivului ({code})"},
         "invalid_volume": {"message": "Volum nevalid"},

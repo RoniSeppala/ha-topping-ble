@@ -502,7 +502,7 @@
             "output_mode": {
                 "name": "Útgongsmodus",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -859,6 +859,7 @@
         "high_gain_routing": {"message": "Rûtering by hege fersterking mei folumeûnthâld is net ferifiearre"},
         "inconsistent_identity": {"message": "De identiteit fan it konfigurearre apparaat is net konsekwint"},
         "input_after_dac": {"message": "Nei de DAC-modus soe in automatyske wikseling fan yngong in lûder folume weromsette kinne"},
+        "input_high_gain": {"message": "It folumeûnthâld folget by hege fersterking de útgong wylst it apparaat automatysk fan yngong wikselet; dat soe in lûder folume weromsette kinne"},
         "input_volume_memory": {"message": "It folumeûnthâld folget de yngong wylst it apparaat automatysk fan yngong wikselet; dat soe in lûder folume weromsette kinne"},
         "invalid_response": {"message": "Ûnjildich antwurd fan apparaat ({code})"},
         "invalid_volume": {"message": "Ûnjildich folume"},

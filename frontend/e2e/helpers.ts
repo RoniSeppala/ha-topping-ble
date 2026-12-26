@@ -17,7 +17,7 @@ export const AWAKE: Record<string, [state: string, attributes?: Record<string, u
     "sensor.volume": ["-40", { unit_of_measurement: "dB" }],
     "sensor.input": ["USB"],
     "sensor.output": ["HPA BAL"],
-    "sensor.output_mode": ["pre"],
+    "sensor.output_mode": ["preamp"],
     "sensor.control_state": ["available"],
 };
 

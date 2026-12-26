@@ -502,7 +502,7 @@
             "output_mode": {
                 "name": "Output mode",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -859,6 +859,7 @@
         "high_gain_routing": {"message": "High-gain routing with volume memory is unverified"},
         "inconsistent_identity": {"message": "Configured device identity is inconsistent"},
         "input_after_dac": {"message": "After DAC mode, an automatic input change could restore a louder volume"},
+        "input_high_gain": {"message": "Volume memory follows the output at high gain while the device switches inputs automatically, which could restore a louder volume"},
         "input_volume_memory": {"message": "Volume memory follows the input while the device switches inputs automatically, which could restore a louder volume"},
         "invalid_response": {"message": "Invalid device response ({code})"},
         "invalid_volume": {"message": "Invalid volume"},

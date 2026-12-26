@@ -502,7 +502,7 @@
             "output_mode": {
                 "name": "Utgångens läge",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -859,6 +859,7 @@
         "high_gain_routing": {"message": "Byte av signalväg med hög förstärkning och volymminne är inte verifierat"},
         "inconsistent_identity": {"message": "Den konfigurerade enhetens identitet är motsägelsefull"},
         "input_after_dac": {"message": "Efter DAC-läget kan ett automatiskt byte av ingång hämta en högre volym"},
+        "input_high_gain": {"message": "Volymminnet följer utgången vid hög förstärkning medan enheten byter ingång automatiskt, vilket kan hämta en högre volym"},
         "input_volume_memory": {"message": "Volymminnet följer ingången medan enheten byter ingång automatiskt, vilket kan hämta en högre volym"},
         "invalid_response": {"message": "Ogiltigt svar från enheten ({code})"},
         "invalid_volume": {"message": "Ogiltig volym"},

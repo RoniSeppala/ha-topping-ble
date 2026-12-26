@@ -502,7 +502,7 @@
             "output_mode": {
                 "name": "Chế độ đầu ra",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -859,6 +859,7 @@
         "high_gain_routing": {"message": "Việc chuyển đầu vào/đầu ra ở gain cao khi dùng bộ nhớ âm lượng chưa được kiểm chứng"},
         "inconsistent_identity": {"message": "Thông tin nhận dạng của thiết bị đã cấu hình không nhất quán"},
         "input_after_dac": {"message": "Sau chế độ DAC, việc tự động đổi đầu vào có thể khôi phục âm lượng lớn hơn"},
+        "input_high_gain": {"message": "Bộ nhớ âm lượng theo đầu ra ở gain cao trong khi thiết bị tự động chuyển đầu vào, điều này có thể khôi phục âm lượng lớn hơn"},
         "input_volume_memory": {"message": "Bộ nhớ âm lượng theo đầu vào trong khi thiết bị tự động chuyển đầu vào, điều này có thể khôi phục âm lượng lớn hơn"},
         "invalid_response": {"message": "Phản hồi của thiết bị không hợp lệ ({code})"},
         "invalid_volume": {"message": "Âm lượng không hợp lệ"},

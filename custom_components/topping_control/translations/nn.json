@@ -502,7 +502,7 @@
             "output_mode": {
                 "name": "Utgangsmodus",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -859,6 +859,7 @@
         "high_gain_routing": {"message": "Byte av signalveg ved høg forsterking med volumminne er ikkje verifisert"},
         "inconsistent_identity": {"message": "Identiteten til den konfigurerte eininga stemmer ikkje overeins"},
         "input_after_dac": {"message": "Etter DAC-modus kan eit automatisk byte av inngang gjenopprette eit høgare volum"},
+        "input_high_gain": {"message": "Volumminnet følgjer utgangen ved høg forsterking medan eininga byter inngang automatisk, og det kan gjenopprette eit høgare volum"},
         "input_volume_memory": {"message": "Volumminnet følgjer inngangen medan eininga byter inngang automatisk, og det kan gjenopprette eit høgare volum"},
         "invalid_response": {"message": "Ugyldig svar frå eininga ({code})"},
         "invalid_volume": {"message": "Ugyldig volum"},

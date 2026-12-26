@@ -502,7 +502,7 @@
             "output_mode": {
                 "name": "Mod output",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -859,6 +859,7 @@
         "high_gain_routing": {"message": "Pertukaran laluan audio dengan gain tinggi dan memori kelantangan belum disahkan selamat"},
         "inconsistent_identity": {"message": "Identiti peranti yang dikonfigurasikan tidak konsisten"},
         "input_after_dac": {"message": "Selepas mod DAC, pertukaran input automatik boleh memulihkan kelantangan yang lebih kuat"},
+        "input_high_gain": {"message": "Memori kelantangan mengikut output pada gain tinggi sedangkan peranti menukar input secara automatik, dan ini boleh memulihkan kelantangan yang lebih kuat"},
         "input_volume_memory": {"message": "Memori kelantangan mengikut input sedangkan peranti menukar input secara automatik, dan ini boleh memulihkan kelantangan yang lebih kuat"},
         "invalid_response": {"message": "Respons peranti tidak sah ({code})"},
         "invalid_volume": {"message": "Kelantangan tidak sah"},

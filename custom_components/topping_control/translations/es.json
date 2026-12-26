@@ -502,7 +502,7 @@
             "output_mode": {
                 "name": "Modo de salida",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -859,6 +859,7 @@
         "high_gain_routing": {"message": "El cambio de entrada o salida con ganancia alta y memoria de volumen no está verificado"},
         "inconsistent_identity": {"message": "La identidad del dispositivo configurado no es coherente"},
         "input_after_dac": {"message": "Después del modo DAC, un cambio automático de entrada podría recuperar un volumen más alto"},
+        "input_high_gain": {"message": "La memoria de volumen depende de la salida con ganancia alta mientras el dispositivo cambia de entrada automáticamente, lo que podría recuperar un volumen más alto"},
         "input_volume_memory": {"message": "La memoria de volumen depende de la entrada mientras el dispositivo cambia de entrada automáticamente, lo que podría recuperar un volumen más alto"},
         "invalid_response": {"message": "Respuesta no válida del dispositivo ({code})"},
         "invalid_volume": {"message": "Volumen no válido"},

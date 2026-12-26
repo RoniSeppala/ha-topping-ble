@@ -103,6 +103,10 @@ MESSAGES = {
     "input_after_dac": (
         "After DAC mode, an automatic input change could restore a louder volume"
     ),
+    "input_high_gain": (
+        "Volume memory follows the output at high gain while the device switches "
+        "inputs automatically, which could restore a louder volume"
+    ),
     "input_volume_memory": (
         "Volume memory follows the input while the device switches inputs "
         "automatically, which could restore a louder volume"

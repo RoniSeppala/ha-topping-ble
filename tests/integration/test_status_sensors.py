@@ -145,7 +145,7 @@ async def test_raw_sensors_disabled_diagnostic_and_recorded_values(
             assert current.name.endswith("(raw)")
     assert state(hass, entities["volume_step"]) == "0.5 dB"
     assert state(hass, entities["volume_memory"]) == "follow_output"
-    assert state(hass, entities["output_mode"]) == "pre"
+    assert state(hass, entities["output_mode"]) == "preamp"
     device_name = RECORDED["device_name"]
     assert all(device_name not in state(hass, entity) for entity in entities.values())
     assert await hass.config_entries.async_unload(entry.entry_id)
@@ -235,11 +235,11 @@ async def test_volume_and_headphone_gain(
     [
         (
             {"step": 0, "volume_memory_mode": 0, "mode": 0},
-            ("0.5 dB", "follow_input", "pre"),
+            ("0.5 dB", "follow_input", "preamp"),
         ),
         (
             {"step": 1, "volume": 81, "volume_memory_mode": 1, "mode": 0},
-            ("1 dB", "follow_output", "pre"),
+            ("1 dB", "follow_output", "preamp"),
         ),
         (
             {"step": 0, "volume_memory_mode": 2, "mode": 1, "volume": 0},
@@ -307,7 +307,7 @@ async def test_raw_sensors_missing_or_invalid_values_are_unknown(
     assert invalid.attributes["code"] is None
     assert state(hass, entities["volume_step"]) == "unknown"
     assert state(hass, entities["volume_memory"]) == "follow_output"
-    assert state(hass, entities["output_mode"]) == "pre"
+    assert state(hass, entities["output_mode"]) == "preamp"
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 

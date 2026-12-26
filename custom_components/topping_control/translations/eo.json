@@ -502,7 +502,7 @@
             "output_mode": {
                 "name": "Eliga reĝimo",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -859,6 +859,7 @@
         "high_gain_routing": {"message": "Ŝanĝo de enigo aŭ eligo kun alta plifortigo kaj laŭteca memoro ne estas kontrolita"},
         "inconsistent_identity": {"message": "La identeco de la agordita aparato estas nekonsekvenca"},
         "input_after_dac": {"message": "Post la DAC-reĝimo, aŭtomata ŝanĝo de enigo povus revoki pli laŭtan nivelon"},
+        "input_high_gain": {"message": "La laŭteca memoro dependas de la eligo ĉe alta plifortigo, dum la aparato aŭtomate ŝanĝas la enigon, kio povus revoki pli laŭtan nivelon"},
         "input_volume_memory": {"message": "La laŭteca memoro dependas de la enigo, dum la aparato aŭtomate ŝanĝas la enigon, kio povus revoki pli laŭtan nivelon"},
         "invalid_response": {"message": "Nevalida respondo de la aparato ({code})"},
         "invalid_volume": {"message": "Nevalida laŭteco"},

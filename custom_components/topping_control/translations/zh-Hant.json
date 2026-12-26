@@ -502,7 +502,7 @@
             "output_mode": {
                 "name": "輸出模式",
                 "state": {
-                    "pre": "PRE",
+                    "preamp": "PRE",
                     "dac": "DAC"
                 }
             },
@@ -859,6 +859,7 @@
         "high_gain_routing": {"message": "啟用音量記憶時，在高增益下切換輸入或輸出未經驗證"},
         "inconsistent_identity": {"message": "已設定的裝置識別資訊不一致"},
         "input_after_dac": {"message": "離開 DAC 模式後，自動切換輸入可能會恢復更大的音量"},
+        "input_high_gain": {"message": "高增益時音量記憶跟隨輸出，而裝置會自動切換輸入，這可能會恢復更大的音量"},
         "input_volume_memory": {"message": "音量記憶跟隨輸入，而裝置會自動切換輸入，這可能會恢復更大的音量"},
         "invalid_response": {"message": "無效的裝置回應（{code}）"},
         "invalid_volume": {"message": "無效的音量"},
