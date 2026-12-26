@@ -69,6 +69,7 @@ from .protocol import (
     CMD_VOLUME,
     CONTROL_ARGUMENTS,
     EFFECT_COMMANDS,
+    KEY_MUTE,
     LEVEL_OPTIONS,
     PEQ_COMMANDS,
     PEQ_EDIT_COMMANDS,
@@ -371,7 +372,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         limit = effective_limit(self._options, self.data.output_name, gain)
         if limit is None:
             return None
-        if self.data.raw.get("balance") in BALANCE_VALUES:
+        balance = self.data.raw.get("balance")
+        # Other types can equal a valid value, for example 0.0 or False.
+        if type(balance) is int and balance in BALANCE_VALUES:
             limit = min(198, limit + balance_offset(self.data))
         return -limit / 2
 
@@ -691,7 +694,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 raise translated(HomeAssistantError, error.message) from None
         if not self.available_for(command) or not self._control_authorised():
             raise translated(HomeAssistantError, ErrorText("control_unavailable"))
-        recalls = self._recalls(self.data, command, value)
+        recalls = self.recalls(self.data, command, value)
         if recalls:
             allowed = RECALL_DEADLINE
         elif self._persistent_monitor is None:
@@ -707,7 +710,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             edit=edit,
         )
 
-    def _recalls(self, status: DeviceStatus, command: int, value: int) -> bool:
+    def recalls(self, status: DeviceStatus, command: int, value: int) -> bool:
+        """Whether the level after a change cannot be known before it is made."""
         left_dac = self._left_dac(status)
         return is_recall(status, command, value, left_dac=left_dac)
 
@@ -716,7 +720,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         routes = self.hass.data.get(_DAC_ROUTE, {})
         route = (status.raw["input_type"], status.raw["output_type"])
         return (
-            status.raw["mode"] == 0
+            status.raw.get("mode") == 0
             and self.address in routes
             and routes[self.address] in (None, route)
         )
@@ -729,7 +733,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         """Forget DAC mode once a full status shows a later input or output change."""
         routes = self.hass.data.get(_DAC_ROUTE, {})
         route = (status.raw["input_type"], status.raw["output_type"])
-        if status.raw["mode"] == 1:
+        # Unlike the input and output, not every status needs to have it.
+        if status.raw.get("mode") == 1:
             self.note_dac_mode()
         elif self.address not in routes:
             return
@@ -792,7 +797,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         if waited is not None:
             # Not what the device reports now, which the user has not seen yet.
             request.context = waited.context
-            request.recalls = self._recalls(
+            request.recalls = self.recalls(
                 request.context, request.command, request.value
             )
             request.reuse_until = waited.reuse_until
@@ -822,13 +827,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             if request is not None:
                 # Also ends a temporary mute without unmuting.
                 request.keep_muted = True
-                if self._unmutes(request.command, request.value):
+                if self._unmutes(request):
                     contradicted |= self._revoke(request)
         self._pending_volume = None
         for waiting in list(self._waiting):
-            contradicted |= waiting.command != CMD_MUTE and self._unmutes(
-                waiting.command, waiting.value
-            )
+            contradicted |= waiting.command != CMD_MUTE and self._unmutes(waiting)
             if waiting.command == CMD_MUTE:
                 waiting.superseded = True
             elif contradicted:
@@ -839,10 +842,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         self._wake_waiting()
 
     @staticmethod
-    def _unmutes(command: int, value: int) -> bool:
-        return command == CMD_VOLUME or (command, value) in (
-            (CMD_MUTE, 0),
-            (CMD_POWER, 1),
+    def _unmutes(request: ControlIntent | WaitingRequest) -> bool:
+        return (
+            request.command == CMD_VOLUME
+            or (request.command, request.value) in ((CMD_MUTE, 0), (CMD_POWER, 1))
+            # A button with this function toggles mute.
+            or button_function(request.context, request.command) == KEY_MUTE
         )
 
     def _drop_waiting(
@@ -1253,7 +1258,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 assert type(mute) is int
                 verify_control(request.context, status, CMD_MUTE, mute)
                 return
-            if self._recalls(status, request.command, request.value):
+            if self.recalls(status, request.command, request.value):
                 raise ProtocolError("state_mismatch", ErrorText("device_changed"))
             if (
                 request.command == CMD_PEQ_SLOT

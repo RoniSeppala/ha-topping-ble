@@ -51,6 +51,9 @@ INITIAL_TIMEOUT = 60
 MIN_REQUEST_INTERVAL = 2
 EVENT_DEBOUNCE = 0.5
 MAX_EVENT_DELAY = 2
+# Recorded: a wake at the device ends mute without an event, and the status reports
+# that up to about a second later.
+WAKE_SETTLE = 1.5
 
 
 class PersistentMonitor:
@@ -84,6 +87,7 @@ class PersistentMonitor:
         self._routing_dirty = False
         self._routing_during_request = False
         self._control_dirty = False
+        self._wake_settled_at = 0.0
         self._pending_control_baseline: DeviceStatus | None = None
         self._full_status_at: float | None = None
         self._last_retrieve_at = 0.0
@@ -247,6 +251,15 @@ class PersistentMonitor:
             # The device may return to Preamp before the next full status.
             self.coordinator.note_dac_mode()
         status = self.coordinator.data
+        if (
+            event.field == "is_on"
+            and event.value == 1
+            and not self._controlling
+            and (status is None or status.raw.get("is_on") == 0)
+        ):
+            self._wake_settled_at = self._loop.time() + WAKE_SETTLE
+            self._control_dirty = True
+            self._schedule_event_refresh()
         input_options = status.raw.get("input_options") if status is not None else None
         coupled_route = event.field in ROUTING_FIELDS and (
             event.field != "input_type"
@@ -255,6 +268,8 @@ class PersistentMonitor:
             or type(input_options) is not int
             or event.value not in range(4)
             or not input_options & (1 << event.value)
+            # Recalls a volume for another reason, for example after DAC mode.
+            or self.coordinator.recalls(status, CMD_INPUT, event.value)
         )
         route = {"input_type": CMD_INPUT, "output_type": CMD_OUTPUT}.get(event.field)
         recalled = (
@@ -521,6 +536,10 @@ class PersistentMonitor:
         self, session: PersistentSession, *, read_peq: bool = True
     ) -> None:
         """Preserve newer event values and reconcile the coupled routing and volume."""
+        while (  # noqa: ASYNC110 - another wake can extend the time meanwhile.
+            delay := self._wake_settled_at - self._loop.time()
+        ) > 0:
+            await asyncio.sleep(delay)
         self._requesting = True
         self._request_events.clear()
         self._routing_during_request = False
@@ -545,6 +564,15 @@ class PersistentMonitor:
                 else:
                     await self._read_peq(session)
             status = await session.read_status()
+            if (
+                known is not None
+                and known.raw.get("is_on") == 0
+                and status.raw.get("is_on") == 1
+                and status.raw.get("is_mute") == 1
+            ):
+                # A wake that no event has reported yet.
+                await asyncio.sleep(WAKE_SETTLE)
+                status = await session.read_status()
             raw = dict(status.raw)
             if self._routing_during_request:
                 # A request already in flight cannot reconcile the latest switch.

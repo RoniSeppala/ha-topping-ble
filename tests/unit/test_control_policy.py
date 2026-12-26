@@ -348,6 +348,17 @@ def test_fixed_dac_rejects_unmeasured_context(
         validate_policy(DeviceStatus({**fixed.raw, **changes}), command, value, options)
 
 
+def test_fixed_dac_rejects_routing_and_wake_under_mute() -> None:
+    options = dict.fromkeys(LIMIT_KEYS, 0)
+    muted = supported(mode=1, output_type=6, volume=0, is_mute=1)
+    for command, value in ((262, 1), (264, 2)):
+        with pytest.raises(ProtocolError, match="Muted routing is unverified"):
+            validate_policy(muted, command, value, options)
+    standby = DeviceStatus({**muted.raw, "is_on": 0})
+    with pytest.raises(ProtocolError, match="Wake while muted is unverified"):
+        validate_policy(standby, 256, 1, options)
+
+
 def test_fixed_dac_rejects_unmeasured_input() -> None:
     fixed = supported(mode=1, output_type=6, volume=0)
     with pytest.raises(ProtocolError, match="DAC input"):

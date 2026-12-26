@@ -227,6 +227,8 @@ def test_payload_size_limit() -> None:
         RECORDED.replace(b'"theme": 6', b'"theme": Infinity'),
         RECORDED.replace(b'"theme": 6', b'"theme": -Infinity'),
         RECORDED.replace(b'"theme": 6', b'"theme": 1e9999'),
+        RECORDED.replace(b'"theme": 6', b'"theme": 9223372036854775808'),
+        RECORDED.replace(b'"theme": 6', b'"theme": -9223372036854775809'),
         b"[" * 10_000 + b"]" * 10_000,
         b"null",
         b"[]",
