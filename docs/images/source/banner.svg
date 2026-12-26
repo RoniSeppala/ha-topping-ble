@@ -7,7 +7,7 @@
    viewBox="0 0 291.04166 67.733333"
    version="1.1"
    id="svg1"
-   sodipodi:docname="topping_ble_banner.svg"
+   sodipodi:docname="topping_control_banner.svg"
    inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
@@ -85,15 +85,15 @@
        ry="0.52916664" />
     <text
        xml:space="preserve"
-       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:17.6389px;line-height:0;font-family:Verdana;-inkscape-font-specification:'Verdana Bold';letter-spacing:1.05833px;writing-mode:lr-tb;direction:ltr;fill:#f0f6fc;fill-opacity:1;stroke-width:0.264583;stroke-dasharray:none"
-       x="119.67483"
-       y="26.916101"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:12.4393px;line-height:0;font-family:'DejaVu Sans';-inkscape-font-specification:'DejaVu Sans Bold';letter-spacing:0.74636px;writing-mode:lr-tb;direction:ltr;fill:#f0f6fc;fill-opacity:1;stroke-width:0.264583;stroke-dasharray:none"
+       x="119.96191"
+       y="26.916"
        id="text5"><tspan
          sodipodi:role="line"
          id="tspan5"
-         style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:17.6389px;line-height:0;font-family:Verdana;-inkscape-font-specification:'Verdana Bold';letter-spacing:1.05833px;fill:#f0f6fc;fill-opacity:1;stroke-width:0.264583;stroke-dasharray:none"
-         x="119.67483"
-         y="26.916101">TOPPING BLE</tspan></text>
+         style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:12.4393px;line-height:0;font-family:'DejaVu Sans';-inkscape-font-specification:'DejaVu Sans Bold';letter-spacing:0.74636px;fill:#f0f6fc;fill-opacity:1;stroke-width:0.264583;stroke-dasharray:none"
+         x="119.96191"
+         y="26.916">TOPPING CONTROL</tspan></text>
   </g>
   <g
      inkscape:label="Layer 1"
