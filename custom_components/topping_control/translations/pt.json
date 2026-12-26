@@ -180,6 +180,38 @@
                     "description": "Quanto a pré-amplificação aumenta ou reduz o nível."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Adicionar perfil de PEQ",
+            "description": "Escreve um novo perfil de PEQ na próxima ranhura livre. O dispositivo seleciona-o de imediato: se o PEQ estiver ligado, o som muda imediatamente e pode ficar mais alto. Requer o controlo do dispositivo e um limite de volume para a saída ativa. A opção «Reforço máximo do PEQ (dB)» limita o novo perfil.",
+            "fields": {
+                "name": {
+                    "name": "Nome",
+                    "description": "1 a 14 carateres: letras latinas, números e símbolos comuns."
+                },
+                "text": {
+                    "name": "Texto",
+                    "description": "Um perfil como texto, no formato do AutoEq ou do Equalizer APO. Todas as linhas são verificadas antes de algo ser enviado. Sem um texto, o novo perfil é plano: não aumenta nem reduz nenhuma frequência."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Mudar o nome do perfil de PEQ",
+            "description": "Dá outro nome a um perfil de PEQ. A ranhura ativa e os filtros mantêm-se. Requer o controlo do dispositivo.",
+            "fields": {
+                "slot": {
+                    "name": "Ranhura",
+                    "description": "A ranhura do perfil. Não tem de estar ativa."
+                },
+                "name": {
+                    "name": "Novo nome",
+                    "description": "1 a 14 carateres: letras latinas, números e símbolos comuns."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Exportar perfil de PEQ",
+            "description": "Devolve o perfil de PEQ ativo como texto, no formato do AutoEq e do Equalizer APO. Nada é enviado para o dispositivo."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Pelo menos uma escolha de {entity_id} tem de continuar ativada"},
         "limit_exceeded": {"message": "O volume pedido excede o máximo configurado"},
         "loud_change": {"message": "Esta alteração pode recuperar um volume mais alto: silencie primeiro o dispositivo, ou altere nas opções da integração quando estas alterações são permitidas"},
+        "maybe_added": {"message": "O perfil de PEQ pode ter sido adicionado, por isso verifique os perfis antes de tentar novamente: {error}"},
+        "maybe_renamed": {"message": "O perfil de PEQ pode já ter o novo nome, por isso verifique-o antes de tentar novamente: {error}"},
         "maybe_still_muted": {"message": "O dispositivo pode ainda estar silenciado: {error}"},
         "missing_address": {"message": "Falta o endereço do dispositivo configurado"},
         "missing_service": {"message": "Falta o serviço de controlo ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Esta alteração aumentaria o reforço do PEQ para {boost} dB. As opções da integração permitem no máximo {maximum} dB, por isso nada foi alterado"},
         "peq_boost_unknown": {"message": "O reforço do PEQ após esta alteração seria desconhecido, por isso nada foi alterado"},
         "peq_channels_differ": {"message": "O canal esquerdo e o direito são diferentes, por isso altere apenas um deles de cada vez"},
+        "peq_export_unsupported": {"message": "Este perfil de PEQ não pode ser escrito como texto, porque os seus dois canais são diferentes ou tem um valor que o formato não suporta"},
         "peq_filter_gain": {"message": "Os filtros passa-baixo e passa-alto não têm ganho"},
+        "peq_import_empty": {"message": "O texto não tem nenhum filtro, por isso nada foi alterado"},
+        "peq_import_line": {"message": "A linha {line} do texto não é suportada, por isso nada foi alterado. Um filtro tem este aspeto: {example}. Tipos suportados: {types}"},
+        "peq_import_long": {"message": "O texto tem mais de {maximum} carateres, por isso nada foi alterado"},
+        "peq_import_range": {"message": "Linha {line} do texto: o valor de «{field}» tem de estar entre {minimum} e {maximum}. Nada foi alterado"},
+        "peq_import_repeated": {"message": "A linha {line} do texto define novamente o mesmo filtro ou a pré-amplificação, por isso nada foi alterado"},
+        "peq_name": {"message": "O nome de um perfil tem de ter 1 a {maximum} carateres: letras latinas, números e símbolos comuns, sem espaço no início nem no fim"},
         "peq_nothing": {"message": "Indique pelo menos um valor para alterar"},
+        "peq_profile_capacity": {"message": "Esta ligação Bluetooth não consegue enviar um perfil de PEQ inteiro, por isso nada foi alterado"},
+        "peq_profile_changed": {"message": "Os perfis de PEQ não são os que foram apresentados, por isso nada foi alterado"},
+        "peq_profile_differs": {"message": "O dispositivo não comunicou o resultado esperado. Número de perfis de PEQ: {slots}, ativo: {slot}"},
         "peq_range": {"message": "O valor de «{field}» tem de estar entre {minimum} e {maximum}"},
         "peq_slot_changed": {"message": "Está ativa outra ranhura de PEQ, por isso nada foi alterado"},
         "peq_slot_missing": {"message": "O dispositivo não tem esta ranhura de PEQ"},
+        "peq_slots_full": {"message": "O dispositivo já tem {maximum} perfis de PEQ. Elimine um na aplicação TOPPING antes de adicionar outro"},
         "peq_unknown": {"message": "Os filtros atuais do PEQ são desconhecidos, por isso nada foi alterado"},
         "previous_cleanup_failed": {"message": "Não foi possível fechar corretamente a ligação anterior ({code})"},
         "reconciliation_pending": {"message": "O estado do dispositivo ainda está a ser verificado ({code})"},

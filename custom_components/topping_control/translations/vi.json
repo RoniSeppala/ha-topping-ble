@@ -180,6 +180,38 @@
                     "description": "Mức preamp tăng hoặc giảm tín hiệu."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Thêm hồ sơ PEQ",
+            "description": "Ghi một hồ sơ PEQ mới vào khe trống tiếp theo. Thiết bị chọn hồ sơ này ngay: nếu PEQ đang bật, âm thanh thay đổi ngay lập tức và có thể to hơn. Cần bật điều khiển thiết bị và có giới hạn âm lượng cho đầu ra đang dùng. Tùy chọn “Mức tăng tối đa của PEQ (dB)” giới hạn hồ sơ mới.",
+            "fields": {
+                "name": {
+                    "name": "Tên",
+                    "description": "Từ 1 đến 14 ký tự: chữ cái Latinh, chữ số và các ký hiệu thông dụng."
+                },
+                "text": {
+                    "name": "Văn bản",
+                    "description": "Một hồ sơ dưới dạng văn bản, theo định dạng của AutoEq hoặc Equalizer APO. Mọi dòng đều được kiểm tra trước khi gửi bất cứ thứ gì. Nếu không có văn bản, hồ sơ mới sẽ phẳng: không tăng cũng không giảm tần số nào."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Đổi tên hồ sơ PEQ",
+            "description": "Đặt tên khác cho một hồ sơ PEQ. Khe đang dùng và các bộ lọc giữ nguyên. Cần bật điều khiển thiết bị.",
+            "fields": {
+                "slot": {
+                    "name": "Khe",
+                    "description": "Khe của hồ sơ. Khe này không cần đang được dùng."
+                },
+                "name": {
+                    "name": "Tên mới",
+                    "description": "Từ 1 đến 14 ký tự: chữ cái Latinh, chữ số và các ký hiệu thông dụng."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Xuất hồ sơ PEQ",
+            "description": "Trả về hồ sơ PEQ đang dùng dưới dạng văn bản, theo định dạng của AutoEq và Equalizer APO. Không có gì được gửi đến thiết bị."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Ít nhất một lựa chọn của {entity_id} phải được giữ ở trạng thái bật"},
         "limit_exceeded": {"message": "Âm lượng được yêu cầu vượt quá mức tối đa đã đặt"},
         "loud_change": {"message": "Thay đổi này có thể nạp lại mức âm lượng lớn hơn: hãy tắt tiếng thiết bị trước, hoặc đổi thời điểm cho phép các thay đổi có thể gây âm lượng lớn trong tùy chọn của bộ tích hợp"},
+        "maybe_added": {"message": "Hồ sơ PEQ có thể đã được thêm, vì vậy hãy kiểm tra các hồ sơ trước khi thử lại: {error}"},
+        "maybe_renamed": {"message": "Hồ sơ PEQ có thể đã mang tên mới, vì vậy hãy kiểm tra trước khi thử lại: {error}"},
         "maybe_still_muted": {"message": "Thiết bị có thể vẫn đang tắt tiếng: {error}"},
         "missing_address": {"message": "Thiếu địa chỉ của thiết bị đã cấu hình"},
         "missing_service": {"message": "Thiếu dịch vụ điều khiển ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Thay đổi này sẽ làm mức tăng của PEQ lên đến {boost} dB. Tùy chọn của tích hợp cho phép tối đa {maximum} dB, nên không có gì bị thay đổi"},
         "peq_boost_unknown": {"message": "Mức tăng của PEQ sau thay đổi này sẽ không xác định được, nên không có gì bị thay đổi"},
         "peq_channels_differ": {"message": "Kênh trái và kênh phải khác nhau, nên mỗi lần chỉ thay đổi một kênh"},
+        "peq_export_unsupported": {"message": "Không thể ghi hồ sơ PEQ này thành văn bản, vì hai kênh của nó khác nhau hoặc nó có giá trị mà định dạng không hỗ trợ"},
         "peq_filter_gain": {"message": "Bộ lọc thông thấp và thông cao không có gain"},
+        "peq_import_empty": {"message": "Văn bản không có bộ lọc nào, nên không có gì bị thay đổi"},
+        "peq_import_line": {"message": "Dòng {line} của văn bản không được hỗ trợ, nên không có gì bị thay đổi. Một bộ lọc có dạng như sau: {example}. Các loại được hỗ trợ: {types}"},
+        "peq_import_long": {"message": "Văn bản có hơn {maximum} ký tự, nên không có gì bị thay đổi"},
+        "peq_import_range": {"message": "Dòng {line} của văn bản: {field} phải từ {minimum} đến {maximum}. Không có gì bị thay đổi"},
+        "peq_import_repeated": {"message": "Dòng {line} của văn bản đặt cùng một bộ lọc hoặc preamp thêm một lần nữa, nên không có gì bị thay đổi"},
+        "peq_name": {"message": "Tên hồ sơ phải có từ 1 đến {maximum} ký tự: chữ cái Latinh, chữ số và các ký hiệu thông dụng, không có dấu cách ở đầu hoặc cuối"},
         "peq_nothing": {"message": "Cung cấp ít nhất một giá trị cần thay đổi"},
+        "peq_profile_capacity": {"message": "Kết nối Bluetooth này không thể gửi trọn một hồ sơ PEQ, nên không có gì bị thay đổi"},
+        "peq_profile_changed": {"message": "Các hồ sơ PEQ không phải là những hồ sơ đã được hiển thị, nên không có gì bị thay đổi"},
+        "peq_profile_differs": {"message": "Thiết bị không báo kết quả như mong đợi. Số hồ sơ PEQ: {slots}, khe đang dùng: {slot}"},
         "peq_range": {"message": "{field} phải từ {minimum} đến {maximum}"},
         "peq_slot_changed": {"message": "Một khe PEQ khác đang được dùng, nên không có gì bị thay đổi"},
         "peq_slot_missing": {"message": "Thiết bị không có khe PEQ này"},
+        "peq_slots_full": {"message": "Thiết bị đã có số hồ sơ PEQ tối đa ({maximum}). Hãy xóa một hồ sơ trong ứng dụng TOPPING trước khi thêm hồ sơ khác"},
         "peq_unknown": {"message": "Không xác định được các bộ lọc PEQ hiện tại, nên không có gì bị thay đổi"},
         "previous_cleanup_failed": {"message": "Không thể đóng kết nối trước đó đúng cách ({code})"},
         "reconciliation_pending": {"message": "Việc đối chiếu trạng thái chưa hoàn tất ({code})"},

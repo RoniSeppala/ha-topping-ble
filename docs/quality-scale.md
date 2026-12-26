@@ -19,7 +19,7 @@ A rule about documentation counts as done when the README or a document in this 
 | `config-flow` | Done | Every field has a description. The address is in the data of the entry, everything else in its options |
 | `config-flow-test-coverage` | Done | `tests/integration/test_config_flow.py`, including failures and another attempt after them |
 | `dependency-transparency` | Does not apply | No requirements. The protocol is part of the integration. Core would expect it as a library of its own |
-| `docs-actions` | Done | [Enabled choices](usage.md#enabled-choices) and [PEQ](usage.md#change-the-peq) |
+| `docs-actions` | Done | [Enabled choices](usage.md#enabled-choices) [PEQ](usage.md#change-the-peq) and [PEQ profiles](usage.md#add-rename-import-and-export-peq-profiles) |
 | `docs-conditions` | Does not apply | No conditions |
 | `docs-high-level-description` | Done | [README](../README.md) |
 | `docs-installation-instructions` | Done | [README](../README.md#installation) |

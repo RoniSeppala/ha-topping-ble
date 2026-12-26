@@ -23,6 +23,14 @@ FILTERS = 10
 # Every known DX5 II had at least these, whose names may be unknown.
 DEFAULT_SLOTS = 7
 _MAX_NAME_LENGTH = 64
+# The limit of the official app for a name that it writes.
+MAX_NEW_NAME_LENGTH = 14
+# Printable ASCII and the Latin letters with accents, but not the two signs of
+# mathematics between them. Other characters were never sent to the device; see
+# docs/control-protocol.md.
+_NEW_NAME = re.compile(
+    f"[ -~\\u00c0-\\u00d6\\u00d8-\\u00f6\\u00f8-\\u017f]{{1,{MAX_NEW_NAME_LENGTH}}}"
+)
 # Invisible, but Persian and combined emoji need them between two characters.
 _JOINERS = "\u200c\u200d"
 
@@ -111,6 +119,8 @@ class PeqState:
     slots: int | None = None
     # Whether an edit applies to both channels, or None if that is unknown.
     together: bool | None = None
+    # All names exactly as received, or None if one of them is in doubt.
+    raw_names: tuple[str, ...] | None = field(default=None, repr=False)
 
     def profile(self, slot: int) -> Profile:
         """Return what tells the profile in a slot from others. It must not be logged."""
@@ -120,6 +130,11 @@ class PeqState:
     def settings(self) -> tuple[object, ...]:
         """Return everything that an edit must leave as it is or change as planned."""
         return self.slot, self.together, self.left, self.right
+
+    @property
+    def contents(self) -> tuple[object, ...]:
+        """Return the settings and all names, which also tell how many slots exist."""
+        return self.settings, self.raw_names
 
     @property
     def boost(self) -> float | None:
@@ -175,7 +190,16 @@ def _clean_name(value: object) -> str:
     return name[:_MAX_NAME_LENGTH].rstrip(f" {_JOINERS}")
 
 
-def _names(names: object, slot: int, active: object) -> list[str] | None:
+def valid_new_name(name: object) -> bool:
+    """Whether a profile can get this name from Home Assistant."""
+    return (
+        isinstance(name, str)
+        and _NEW_NAME.fullmatch(name) is not None
+        and name == name.strip()
+    )
+
+
+def _names(names: object, slot: int, active: object) -> list[object] | None:
     """Return the names in the order of the slots, or None if that is in doubt.
 
     That the list is in the order of the slots is inferred, so it is used only if
@@ -188,7 +212,7 @@ def _names(names: object, slot: int, active: object) -> list[str] | None:
         or names[slot - 1] != active
     ):
         return None
-    return [_clean_name(name) for name in names]
+    return names
 
 
 def parse_peq(data: object) -> PeqState | None:
@@ -198,17 +222,20 @@ def parse_peq(data: object) -> PeqState | None:
     try:
         slot = _number(peq, "index", 0, SLOTS - 1) + 1
         names = _names(data.get("names"), slot, peq.get("name"))
+        raw_names = tuple(name for name in names or () if isinstance(name, str))
+        clean_names = enumerate(map(_clean_name, names or ()), 1)
         channel = peq.get("channel")
         return PeqState(
             slot,
             _channel(peq, "left"),
             _channel(peq, "right"),
-            tuple((n, name) for n, name in enumerate(names or (), 1) if name),
+            tuple((n, name) for n, name in clean_names if name),
             None if names is None else len(names),
             # The device reports 0 for the left as well as for the right one.
             {0: False, 1: False, 2: True}.get(channel)
             if type(channel) is int
             else None,
+            None if names is None or len(raw_names) != len(names) else raw_names,
         )
     except ValueError:
         return None
@@ -319,7 +346,7 @@ class PeqTracker:
     def forget_names(self) -> None:
         """Drop names that can be outdated, because the device is not asked again."""
         if self.state is not None:
-            self.state = replace(self.state, names=(), slots=None)
+            self.state = replace(self.state, names=(), slots=None, raw_names=None)
 
     def report(self, field: str, value: int) -> None:
         """Store an event or an acknowledged change."""

@@ -45,6 +45,14 @@ MESSAGES = {
     "wrong_device": "Connected device does not match the selection ({code})",
     # Added to one of the other errors.
     "also_cleanup_failed": "{error}; cleanup failed (resolved={resolved})",
+    "maybe_added": (
+        "The PEQ profile may have been added, so check the profiles before you try "
+        "again: {error}"
+    ),
+    "maybe_renamed": (
+        "The PEQ profile may already have the new name, so check it before you try "
+        "again: {error}"
+    ),
     "maybe_still_muted": "The device may still be muted: {error}",
     "stays_muted": "The device stays muted: {error}",
     # Requests.
@@ -155,10 +163,49 @@ MESSAGES = {
         "The left and the right channel differ, so change only one of them at a time"
     ),
     "peq_filter_gain": "Low-pass and high-pass filters have no gain",
+    "peq_export_unsupported": (
+        "This PEQ profile cannot be written as text, because its two channels differ "
+        "or it has a value that the format does not support"
+    ),
+    "peq_import_empty": "The text has no filter, so nothing was changed",
+    "peq_import_line": (
+        "Line {line} of the text is not supported, so nothing was changed. A filter "
+        "looks like this: {example}. Supported types: {types}"
+    ),
+    "peq_import_long": (
+        "The text has more than {maximum} characters, so nothing was changed"
+    ),
+    "peq_import_range": (
+        "Line {line} of the text: {field} must be from {minimum} to {maximum}. "
+        "Nothing was changed"
+    ),
+    "peq_import_repeated": (
+        "Line {line} of the text sets the same filter or the preamp again, so nothing "
+        "was changed"
+    ),
+    "peq_name": (
+        "The name of a profile must have 1 to {maximum} characters: Latin letters, "
+        "numbers and common symbols, without a space at the beginning or the end"
+    ),
     "peq_nothing": "Give at least one value to change",
+    "peq_profile_capacity": (
+        "This Bluetooth connection cannot send a whole PEQ profile, so nothing was "
+        "changed"
+    ),
+    "peq_profile_changed": (
+        "The PEQ profiles are not the ones that were shown, so nothing was changed"
+    ),
+    "peq_profile_differs": (
+        "The device did not report the expected result. It has {slots} PEQ profiles, "
+        "and {slot} is active"
+    ),
     "peq_range": "{field} must be from {minimum} to {maximum}",
     "peq_slot_changed": "Another PEQ slot is active, so nothing was changed",
     "peq_slot_missing": "The device does not have this PEQ slot",
+    "peq_slots_full": (
+        "The device already has {maximum} PEQ profiles. Delete one in the TOPPING app "
+        "before you add another one"
+    ),
     "peq_unknown": "The present PEQ filters are unknown, so nothing was changed",
     # Setup of the entry.
     "inconsistent_identity": "Configured device identity is inconsistent",

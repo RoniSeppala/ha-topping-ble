@@ -97,6 +97,7 @@ Tests use the official plugin's temporary Home Assistant configuration directory
 | `tests/integration/test_issues.py` | Messages under Repairs: when they appear, what does not cause them, and when they disappear |
 | `tests/integration/test_queue.py` | Changes requested while another one is running: order, replacement, cancellation, mute, standby, limits |
 | `tests/integration/test_peq_edit.py` | The actions that change a PEQ filter or the preamp: exact changes of a complete simulated slot, refusals without a write, boost limit, lost connections, late replies, waiting and merging |
+| `tests/integration/test_peq_profiles.py` | The actions that add, rename and export PEQ profiles: both frames and what may not go between them, refusals without a write, uncertain results, names, private data |
 | `tests/integration/test_input_level.py` | The WebSocket command for the input level: subscribers, answers to the device, reconnection, standby, reload, permission, slow clients |
 | `tests/integration/test_diagnostics.py` | Configuration-entry diagnostics download, identifier redaction, unavailable states, zero-I/O and lock-free guarantees |
 

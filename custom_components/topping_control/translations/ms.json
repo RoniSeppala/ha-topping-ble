@@ -180,6 +180,38 @@
                     "description": "Sejauh mana preamp menaikkan atau menurunkan aras."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Tambah profil PEQ",
+            "description": "Menulis profil PEQ baharu ke slot kosong yang seterusnya. Peranti terus memilihnya: jika PEQ dihidupkan, bunyi berubah serta-merta dan boleh menjadi lebih kuat. Memerlukan kawalan peranti dan had kelantangan untuk output yang aktif. Pilihan “Penguatan maksimum PEQ (dB)” mengehadkan profil baharu.",
+            "fields": {
+                "name": {
+                    "name": "Nama",
+                    "description": "1 hingga 14 aksara: huruf Latin, nombor dan simbol biasa."
+                },
+                "text": {
+                    "name": "Teks",
+                    "description": "Profil sebagai teks, dalam format AutoEq atau Equalizer APO. Setiap baris disemak sebelum apa-apa dihantar. Tanpa teks, profil baharu adalah rata: ia tidak menaikkan atau menurunkan sebarang frekuensi."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Namakan semula profil PEQ",
+            "description": "Memberikan nama lain kepada profil PEQ. Slot aktif dan penapis kekal seperti sedia ada. Memerlukan kawalan peranti.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "Slot profil tersebut. Ia tidak semestinya aktif."
+                },
+                "name": {
+                    "name": "Nama baharu",
+                    "description": "1 hingga 14 aksara: huruf Latin, nombor dan simbol biasa."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Eksport profil PEQ",
+            "description": "Mengembalikan profil PEQ yang aktif sebagai teks, dalam format AutoEq dan Equalizer APO. Tiada apa-apa dihantar kepada peranti."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Sekurang-kurangnya satu pilihan {entity_id} mesti kekal didayakan"},
         "limit_exceeded": {"message": "Kelantangan yang diminta melebihi maksimum yang ditetapkan"},
         "loud_change": {"message": "Perubahan ini boleh memulihkan aras yang lebih kuat: senyapkan peranti dahulu, atau ubah masa perubahan seperti ini dibenarkan dalam opsyen integrasi"},
+        "maybe_added": {"message": "Profil PEQ mungkin sudah ditambah, jadi semak profil sebelum anda mencuba lagi: {error}"},
+        "maybe_renamed": {"message": "Profil PEQ mungkin sudah mempunyai nama baharu, jadi semaknya sebelum anda mencuba lagi: {error}"},
         "maybe_still_muted": {"message": "Peranti mungkin masih disenyapkan: {error}"},
         "missing_address": {"message": "Alamat peranti yang dikonfigurasikan tiada"},
         "missing_service": {"message": "Perkhidmatan kawalan tiada ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Perubahan ini akan menaikkan penguatan PEQ kepada {boost} dB. Pilihan integrasi membenarkan paling banyak {maximum} dB, jadi tiada apa-apa yang diubah"},
         "peq_boost_unknown": {"message": "Penguatan PEQ selepas perubahan ini tidak akan diketahui, jadi tiada apa-apa yang diubah"},
         "peq_channels_differ": {"message": "Saluran kiri dan kanan berbeza, jadi ubah salah satu sahaja pada satu masa"},
+        "peq_export_unsupported": {"message": "Profil PEQ ini tidak boleh ditulis sebagai teks, kerana dua salurannya berbeza atau ia mempunyai nilai yang tidak disokong oleh format tersebut"},
         "peq_filter_gain": {"message": "Penapis low-pass dan high-pass tidak mempunyai gain"},
+        "peq_import_empty": {"message": "Teks tidak mempunyai penapis, jadi tiada apa-apa yang diubah"},
+        "peq_import_line": {"message": "Baris {line} dalam teks tidak disokong, jadi tiada apa-apa yang diubah. Penapis kelihatan seperti ini: {example}. Jenis yang disokong: {types}"},
+        "peq_import_long": {"message": "Teks mempunyai lebih daripada {maximum} aksara, jadi tiada apa-apa yang diubah"},
+        "peq_import_range": {"message": "Baris {line} dalam teks: {field} mestilah dari {minimum} hingga {maximum}. Tiada apa-apa yang diubah"},
+        "peq_import_repeated": {"message": "Baris {line} dalam teks menetapkan penapis yang sama atau preamp sekali lagi, jadi tiada apa-apa yang diubah"},
+        "peq_name": {"message": "Nama profil mesti mempunyai 1 hingga {maximum} aksara: huruf Latin, nombor dan simbol biasa, tanpa ruang di awal atau di akhir"},
         "peq_nothing": {"message": "Berikan sekurang-kurangnya satu nilai untuk diubah"},
+        "peq_profile_capacity": {"message": "Sambungan Bluetooth ini tidak dapat menghantar keseluruhan profil PEQ, jadi tiada apa-apa yang diubah"},
+        "peq_profile_changed": {"message": "Profil PEQ bukan seperti yang telah dipaparkan, jadi tiada apa-apa yang diubah"},
+        "peq_profile_differs": {"message": "Peranti tidak melaporkan hasil yang dijangkakan. Bilangan profil PEQ padanya: {slots}, yang aktif: {slot}"},
         "peq_range": {"message": "{field} mestilah dari {minimum} hingga {maximum}"},
         "peq_slot_changed": {"message": "Slot PEQ lain sedang aktif, jadi tiada apa-apa yang diubah"},
         "peq_slot_missing": {"message": "Peranti tidak mempunyai slot PEQ ini"},
+        "peq_slots_full": {"message": "Peranti sudah mempunyai {maximum} profil PEQ. Padamkan satu dalam aplikasi TOPPING sebelum anda menambah yang lain"},
         "peq_unknown": {"message": "Penapis PEQ semasa tidak diketahui, jadi tiada apa-apa yang diubah"},
         "previous_cleanup_failed": {"message": "Penutupan sambungan sebelumnya gagal ({code})"},
         "reconciliation_pending": {"message": "Penyelarasan status belum selesai ({code})"},

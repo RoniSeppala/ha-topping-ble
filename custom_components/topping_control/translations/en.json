@@ -180,6 +180,38 @@
                     "description": "How much the preamp raises or lowers the level."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Add PEQ profile",
+            "description": "Writes a new PEQ profile to the next free slot. The device selects it at once: if PEQ is on, the sound changes immediately and can become louder. Needs device control and a volume limit for the active output. The option “Maximum PEQ boost (dB)” limits the new profile.",
+            "fields": {
+                "name": {
+                    "name": "Name",
+                    "description": "1 to 14 characters: Latin letters, numbers and common symbols."
+                },
+                "text": {
+                    "name": "Text",
+                    "description": "A profile as text, in the format of AutoEq or Equalizer APO. Every line is checked before anything is sent. Without a text, the new profile is flat: it neither raises nor lowers any frequency."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Rename PEQ profile",
+            "description": "Gives a PEQ profile another name. The active slot and the filters stay as they are. Needs device control.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "The slot of the profile. It does not have to be active."
+                },
+                "name": {
+                    "name": "New name",
+                    "description": "1 to 14 characters: Latin letters, numbers and common symbols."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Export PEQ profile",
+            "description": "Returns the active PEQ profile as text, in the format of AutoEq and Equalizer APO. Nothing is sent to the device."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "At least one choice of {entity_id} must stay enabled"},
         "limit_exceeded": {"message": "Requested volume exceeds the configured maximum"},
         "loud_change": {"message": "This change can recall a louder level: mute the device first, or change when loud changes are allowed in the integration options"},
+        "maybe_added": {"message": "The PEQ profile may have been added, so check the profiles before you try again: {error}"},
+        "maybe_renamed": {"message": "The PEQ profile may already have the new name, so check it before you try again: {error}"},
         "maybe_still_muted": {"message": "The device may still be muted: {error}"},
         "missing_address": {"message": "Missing configured device address"},
         "missing_service": {"message": "Missing control service ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "This change would raise the PEQ boost to {boost} dB. The integration options allow at most {maximum} dB, so nothing was changed"},
         "peq_boost_unknown": {"message": "The PEQ boost after this change would be unknown, so nothing was changed"},
         "peq_channels_differ": {"message": "The left and the right channel differ, so change only one of them at a time"},
+        "peq_export_unsupported": {"message": "This PEQ profile cannot be written as text, because its two channels differ or it has a value that the format does not support"},
         "peq_filter_gain": {"message": "Low-pass and high-pass filters have no gain"},
+        "peq_import_empty": {"message": "The text has no filter, so nothing was changed"},
+        "peq_import_line": {"message": "Line {line} of the text is not supported, so nothing was changed. A filter looks like this: {example}. Supported types: {types}"},
+        "peq_import_long": {"message": "The text has more than {maximum} characters, so nothing was changed"},
+        "peq_import_range": {"message": "Line {line} of the text: {field} must be from {minimum} to {maximum}. Nothing was changed"},
+        "peq_import_repeated": {"message": "Line {line} of the text sets the same filter or the preamp again, so nothing was changed"},
+        "peq_name": {"message": "The name of a profile must have 1 to {maximum} characters: Latin letters, numbers and common symbols, without a space at the beginning or the end"},
         "peq_nothing": {"message": "Give at least one value to change"},
+        "peq_profile_capacity": {"message": "This Bluetooth connection cannot send a whole PEQ profile, so nothing was changed"},
+        "peq_profile_changed": {"message": "The PEQ profiles are not the ones that were shown, so nothing was changed"},
+        "peq_profile_differs": {"message": "The device did not report the expected result. It has {slots} PEQ profiles, and {slot} is active"},
         "peq_range": {"message": "{field} must be from {minimum} to {maximum}"},
         "peq_slot_changed": {"message": "Another PEQ slot is active, so nothing was changed"},
         "peq_slot_missing": {"message": "The device does not have this PEQ slot"},
+        "peq_slots_full": {"message": "The device already has {maximum} PEQ profiles. Delete one in the TOPPING app before you add another one"},
         "peq_unknown": {"message": "The present PEQ filters are unknown, so nothing was changed"},
         "previous_cleanup_failed": {"message": "Previous connection cleanup failed ({code})"},
         "reconciliation_pending": {"message": "State reconciliation pending ({code})"},

@@ -180,6 +180,38 @@
                     "description": "Quant apuja o abaixa el nivell la preamplificació."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Afegeix un perfil de PEQ",
+            "description": "Escriu un perfil de PEQ nou a la següent ranura lliure. El dispositiu el selecciona de seguida: si el PEQ està activat, el so canvia immediatament i pot sonar més fort. Necessita el control del dispositiu i un límit de volum per a la sortida activa. L’opció «Reforç màxim del PEQ (dB)» limita el perfil nou.",
+            "fields": {
+                "name": {
+                    "name": "Nom",
+                    "description": "D’1 a 14 caràcters: lletres llatines, xifres i símbols habituals."
+                },
+                "text": {
+                    "name": "Text",
+                    "description": "Un perfil com a text, en el format d’AutoEq o Equalizer APO. Cada línia es comprova abans d’enviar res. Sense text, el perfil nou és pla: no apuja ni abaixa cap freqüència."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Canvia el nom d’un perfil de PEQ",
+            "description": "Dona un altre nom a un perfil de PEQ. La ranura activa i els filtres es mantenen. Necessita el control del dispositiu.",
+            "fields": {
+                "slot": {
+                    "name": "Ranura",
+                    "description": "La ranura del perfil. No cal que estigui activa."
+                },
+                "name": {
+                    "name": "Nom nou",
+                    "description": "D’1 a 14 caràcters: lletres llatines, xifres i símbols habituals."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Exporta el perfil de PEQ",
+            "description": "Retorna el perfil de PEQ actiu com a text, en el format d’AutoEq i Equalizer APO. No s’envia res al dispositiu."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Com a mínim una opció de {entity_id} ha de continuar activada"},
         "limit_exceeded": {"message": "El volum sol·licitat supera el màxim configurat"},
         "loud_change": {"message": "Aquest canvi pot recuperar un volum més alt: silencia abans el dispositiu, o canvia a les opcions de la integració quan es permeten aquests canvis"},
+        "maybe_added": {"message": "És possible que el perfil de PEQ s’hagi afegit, així que comprova els perfils abans de tornar-ho a provar: {error}"},
+        "maybe_renamed": {"message": "És possible que el perfil de PEQ ja tingui el nom nou, així que comprova-ho abans de tornar-ho a provar: {error}"},
         "maybe_still_muted": {"message": "És possible que el dispositiu continuï silenciat: {error}"},
         "missing_address": {"message": "Falta l’adreça del dispositiu configurat"},
         "missing_service": {"message": "Falta el servei de control ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Aquest canvi apujaria el reforç del PEQ a {boost} dB. Les opcions de la integració permeten com a màxim {maximum} dB, així que no s’ha canviat res"},
         "peq_boost_unknown": {"message": "El reforç del PEQ després d’aquest canvi seria desconegut, així que no s’ha canviat res"},
         "peq_channels_differ": {"message": "El canal esquerre i el dret són diferents, així que canvia’n només un cada vegada"},
+        "peq_export_unsupported": {"message": "Aquest perfil de PEQ no es pot escriure com a text, perquè els seus dos canals són diferents o té un valor que el format no admet"},
         "peq_filter_gain": {"message": "Els filtres passabaix i passaalt no tenen guany"},
+        "peq_import_empty": {"message": "El text no té cap filtre, així que no s’ha canviat res"},
+        "peq_import_line": {"message": "La línia {line} del text no és compatible, així que no s’ha canviat res. Un filtre té aquest aspecte: {example}. Tipus compatibles: {types}"},
+        "peq_import_long": {"message": "El text té més de {maximum} caràcters, així que no s’ha canviat res"},
+        "peq_import_range": {"message": "Línia {line} del text: el valor de «{field}» ha d’estar entre {minimum} i {maximum}. No s’ha canviat res"},
+        "peq_import_repeated": {"message": "La línia {line} del text torna a establir el mateix filtre o la preamplificació, així que no s’ha canviat res"},
+        "peq_name": {"message": "El nom d’un perfil ha de tenir d’1 a {maximum} caràcters: lletres llatines, xifres i símbols habituals, sense cap espai al principi ni al final"},
         "peq_nothing": {"message": "Indica com a mínim un valor per canviar"},
+        "peq_profile_capacity": {"message": "Aquesta connexió Bluetooth no pot enviar un perfil de PEQ sencer, així que no s’ha canviat res"},
+        "peq_profile_changed": {"message": "Els perfils de PEQ no són els que es mostraven, així que no s’ha canviat res"},
+        "peq_profile_differs": {"message": "El dispositiu no ha comunicat el resultat esperat. Nombre de perfils de PEQ al dispositiu: {slots}. Ranura activa: {slot}"},
         "peq_range": {"message": "El valor de «{field}» ha d’estar entre {minimum} i {maximum}"},
         "peq_slot_changed": {"message": "Hi ha una altra ranura de PEQ activa, així que no s’ha canviat res"},
         "peq_slot_missing": {"message": "El dispositiu no té aquesta ranura de PEQ"},
+        "peq_slots_full": {"message": "El dispositiu ja té {maximum} perfils de PEQ. Suprimeix-ne un a l’aplicació TOPPING abans d’afegir-ne un altre"},
         "peq_unknown": {"message": "Els filtres actuals del PEQ es desconeixen, així que no s’ha canviat res"},
         "previous_cleanup_failed": {"message": "No s’ha pogut tancar correctament la connexió anterior ({code})"},
         "reconciliation_pending": {"message": "Encara s’està comprovant l’estat del dispositiu ({code})"},

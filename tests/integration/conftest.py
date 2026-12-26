@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 import struct
 import zlib
 from collections.abc import AsyncIterator, Callable, Iterator
@@ -61,6 +62,7 @@ EDITS: dict[int, dict[str, range]] = {
     },
     342: {"channel": range(3)},
 }
+PROFILE_NAME = re.compile(r"[ -~\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u017f]{1,14}")
 SCANNERS = {
     "local": "AA:BB:CC:DD:00:01",
     "proxy": "AA:BB:CC:DD:00:02",
@@ -103,8 +105,40 @@ def decode_request(payload: bytes) -> dict[str, Any]:
     """Independently audit the framing and outgoing envelope."""
     assert payload[:4] == b"\x5e\xc7\xff\xfe"
     assert int.from_bytes(payload[4:6], "big") == len(payload) - 6
-    assert zlib.crc32(payload[6:-4]) == int.from_bytes(payload[-4:], "big")
-    message: dict[str, Any] = json.loads(zlib.decompress(payload[6:-4], wbits=-15))
+    return decode_body(payload[6:])
+
+
+def decode_profile(first: bytes, second: bytes) -> dict[str, Any]:
+    """Independently audit the only request with two frames, a whole PEQ profile."""
+    assert first[:6] == b"\x5e\xc7\x00\x00\x00\xfe" and len(first) == 260
+    assert second[:4] == b"\x5e\xc7\xff\xff"
+    assert int.from_bytes(second[4:6], "big") == len(second) - 6
+    assert 0 < len(second) - 6 <= 254
+    message = decode_body(first[6:] + second[6:])
+    assert message["cmd"] == 332
+    data = message["data"]
+    assert list(data) == [
+        *("index", "name", "channel", "filter_num"),
+        *("left_gain", "right_gain", "left_filters", "right_filters"),
+    ]
+    assert type(data["index"]) is int and data["index"] in range(10)
+    assert PROFILE_NAME.fullmatch(data["name"])
+    assert (data["channel"], data["filter_num"]) == (2, 10)
+    for side, name in enumerate(("left", "right")):
+        assert len(data[f"{name}_filters"]) == 10
+        for number, item in enumerate([data[f"{name}_gain"], *data[f"{name}_filters"]]):
+            fields = EDITS[326 if number else 328]
+            assert list(item) == list(fields)
+            for field, values in fields.items():
+                assert type(item[field]) is int and item[field] in values
+            assert (item["peq_index"], item["l_or_r"]) == (data["index"], side)
+            assert item.get("fir_index", -1) == number - 1
+    return message
+
+
+def decode_body(body: bytes) -> dict[str, Any]:
+    assert zlib.crc32(body[:-4]) == int.from_bytes(body[-4:], "big")
+    message: dict[str, Any] = json.loads(zlib.decompress(body[:-4], wbits=-15))
     # Only the question whether to continue the input levels gets an answer.
     assert message["type"] == int(message["cmd"] == 413)
     assert message["errcode"] == 0
@@ -256,7 +290,7 @@ class SimulatedGatt:
         self.client.is_connected = True
         self.write = MagicMock(
             uuid=WRITE_UUID,
-            properties=["write-without-response"],
+            properties=["write-without-response", "write"],
             max_write_without_response_size=260,
         )
         self.notify = MagicMock(uuid=NOTIFY_UUID, properties=["notify"])
@@ -274,6 +308,8 @@ class SimulatedGatt:
         # The numbers of the questions that the test expects an answer to.
         self.expected_answers: list[int] = []
         self.control = False
+        # Whether the test ends the connection before the second frame of a profile.
+        self.incomplete_profile = False
         # PEQ queries that the test expects.
         self.peq_queries = 0
         self.pre_request = FRAME
@@ -286,10 +322,30 @@ class SimulatedGatt:
     @property
     def commands(self) -> list[int]:
         """List the application commands written on this connection."""
-        return [
-            decode_request(call.args[1])["cmd"]
-            for call in self.client.write_gatt_char.call_args_list
-        ]
+        return [request["cmd"] for request, _ in self.requests]
+
+    @property
+    def requests(self) -> list[tuple[dict[str, Any], Any]]:
+        """List the complete requests, each with the call that wrote it.
+
+        Nothing may be written between the two frames of a profile, or after the first
+        one if the second one is missing.
+        """
+        result = []
+        calls = list(self.client.write_gatt_char.call_args_list)
+        while calls:
+            call = calls.pop(0)
+            if call.args[1][2:4] != b"\x00\x00":
+                result.append((decode_request(call.args[1]), call))
+                continue
+            assert call.args[0] is self.write and call.kwargs == {"response": True}
+            if not calls:
+                assert self.incomplete_profile
+                break
+            second = calls.pop(0)
+            assert second.args[0] is self.write and second.kwargs == {"response": True}
+            result.append((decode_profile(call.args[1], second.args[1]), second))
+        return result
 
     async def subscribe(
         self, characteristic: Any, callback: Callable[[Any, bytearray], None]
@@ -375,7 +431,7 @@ class SimulatedGatt:
         self.client.pair.assert_not_called()
         self.client.unpair.assert_not_called()
         self.client.write_gatt_descriptor.assert_not_called()
-        writes = self.client.write_gatt_char.call_args_list
+        writes = self.requests
         if not self.persistent and not self.control:
             assert len(writes) <= 1
         setters: list[tuple[int, object]] = []
@@ -383,9 +439,8 @@ class SimulatedGatt:
         sessions = []
         peq_sessions = set()
         queries = 0
-        for write in writes:
+        for request, write in writes:
             assert write.args[0] is self.write
-            request = decode_request(write.args[1])
             if request["cmd"] == 413:
                 assert write.kwargs == {"response": False}
                 assert request["data"].keys() == {"seq"}
@@ -403,6 +458,18 @@ class SimulatedGatt:
                 if request["cmd"] in (302, 304, 384, 386):
                     assert request["data"] == {}
                     setters.append((request["cmd"], 0))
+                    assert write.kwargs == {"response": False}
+                    continue
+                if request["cmd"] == 332:
+                    # Its content and both writes are audited by requests.
+                    setters.append((332, request["data"]))
+                    continue
+                if request["cmd"] == 340:
+                    data = request["data"]
+                    assert list(data) == ["index", "name"]
+                    assert type(data["index"]) is int and data["index"] in range(10)
+                    assert PROFILE_NAME.fullmatch(data["name"])
+                    setters.append((340, data))
                     assert write.kwargs == {"response": False}
                     continue
                 if (fields := EDITS.get(request["cmd"])) is not None:
@@ -534,6 +601,7 @@ def peq_queries(request: pytest.FixtureRequest) -> Iterator[None]:
         "test_interrupted",
         "test_peq",
         "test_peq_edit",
+        "test_peq_profiles",
         "test_recall",
         "test_requests",
     )

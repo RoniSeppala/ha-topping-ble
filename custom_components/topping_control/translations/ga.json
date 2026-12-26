@@ -180,6 +180,38 @@
                     "description": "An méid a ardaíonn nó a íslíonn an réamhaimpliú an leibhéal."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Cuir próifíl PEQ leis",
+            "description": "Scríobhann sé seo próifíl PEQ nua sa chéad sliotán saor eile. Roghnaíonn an gléas láithreach í: má tá PEQ ar siúl, athraíonn an fhuaim láithreach bonn agus féadfaidh sí éirí níos airde. Ní mór “Rialú gléis” a bheith ar siúl agus teorainn toirte a bheith ann don aschur gníomhach. Cuireann an rogha “Treisiú uasta PEQ (dB)” teorainn leis an bpróifíl nua.",
+            "fields": {
+                "name": {
+                    "name": "Ainm",
+                    "description": "1 go 14 charachtar: litreacha Laidineacha, uimhreacha agus siombailí coitianta."
+                },
+                "text": {
+                    "name": "Téacs",
+                    "description": "Próifíl mar théacs, i bhformáid AutoEq nó Equalizer APO. Seiceáiltear gach líne sula seoltar aon rud. Gan téacs, bíonn an phróifíl nua cothrom: ní ardaíonn ná ní íslíonn sí aon mhinicíocht."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Athainmnigh próifíl PEQ",
+            "description": "Tugann sé seo ainm eile ar phróifíl PEQ. Fanann an sliotán gníomhach agus na scagairí mar atá siad. Ní mór “Rialú gléis” a bheith ar siúl.",
+            "fields": {
+                "slot": {
+                    "name": "Sliotán",
+                    "description": "Sliotán na próifíle. Ní gá é a bheith gníomhach."
+                },
+                "name": {
+                    "name": "Ainm nua",
+                    "description": "1 go 14 charachtar: litreacha Laidineacha, uimhreacha agus siombailí coitianta."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Easpórtáil próifíl PEQ",
+            "description": "Tugann sé seo an phróifíl PEQ ghníomhach ar ais mar théacs, i bhformáid AutoEq agus Equalizer APO. Ní sheoltar aon rud chuig an ngléas."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Ní mór do rogha amháin ar a laghad de {entity_id} fanacht cumasaithe"},
         "limit_exceeded": {"message": "Sáraíonn an toirt a iarradh an uastoirt chumraithe"},
         "loud_change": {"message": "Is féidir leis an athrú seo leibhéal níos airde a athlódáil: balbhaigh an gléas ar dtús, nó athraigh cathain a cheadaítear athruithe den sórt seo i roghanna an chomhtháthaithe"},
+        "maybe_added": {"message": "B’fhéidir gur cuireadh an phróifíl PEQ leis, mar sin seiceáil na próifílí sula mbaineann tú triail eile as: {error}"},
+        "maybe_renamed": {"message": "B’fhéidir go bhfuil an t-ainm nua ar an bpróifíl PEQ cheana, mar sin seiceáil í sula mbaineann tú triail eile as: {error}"},
         "maybe_still_muted": {"message": "B’fhéidir go bhfuil an gléas fós balbhaithe: {error}"},
         "missing_address": {"message": "Tá seoladh an ghléis chumraithe ar iarraidh"},
         "missing_service": {"message": "Seirbhís rialaithe ar iarraidh ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "D’ardódh an t-athrú seo treisiú PEQ go {boost} dB. Ceadaíonn roghanna an chomhtháthaithe {maximum} dB ar a mhéad, mar sin níor athraíodh aon rud"},
         "peq_boost_unknown": {"message": "Ní bheadh an treisiú PEQ tar éis an athraithe seo ar eolas, mar sin níor athraíodh aon rud"},
         "peq_channels_differ": {"message": "Tá difear idir an cainéal clé agus an cainéal deas, mar sin ná hathraigh ach ceann amháin díobh ag an am"},
+        "peq_export_unsupported": {"message": "Ní féidir an phróifíl PEQ seo a scríobh mar théacs, mar go bhfuil difear idir a dhá cainéal nó go bhfuil luach inti nach dtacaíonn an fhormáid leis"},
         "peq_filter_gain": {"message": "Níl gnóthachan ag scagairí íseal-phas ná ard-phas"},
+        "peq_import_empty": {"message": "Níl aon scagaire sa téacs, mar sin níor athraíodh aon rud"},
+        "peq_import_line": {"message": "Ní thacaítear le líne {line} den téacs, mar sin níor athraíodh aon rud. Seo an chuma atá ar scagaire: {example}. Cineálacha a dtacaítear leo: {types}"},
+        "peq_import_long": {"message": "Tá níos mó ná {maximum} carachtar sa téacs, mar sin níor athraíodh aon rud"},
+        "peq_import_range": {"message": "Líne {line} den téacs: ní mór do {field} a bheith idir {minimum} agus {maximum}. Níor athraíodh aon rud"},
+        "peq_import_repeated": {"message": "Socraíonn líne {line} den téacs an scagaire céanna nó an réamhaimpliú arís, mar sin níor athraíodh aon rud"},
+        "peq_name": {"message": "Ní mór idir 1 agus {maximum} carachtar a bheith in ainm próifíle: litreacha Laidineacha, uimhreacha agus siombailí coitianta, gan spás ag an tús ná ag an deireadh"},
         "peq_nothing": {"message": "Tabhair luach amháin ar a laghad le hathrú"},
+        "peq_profile_capacity": {"message": "Ní féidir leis an nasc Bluetooth seo próifíl PEQ iomlán a sheoladh, mar sin níor athraíodh aon rud"},
+        "peq_profile_changed": {"message": "Ní hiad na próifílí PEQ na cinn a taispeánadh, mar sin níor athraíodh aon rud"},
+        "peq_profile_differs": {"message": "Níor thuairiscigh an gléas an toradh a rabhthas ag súil leis. Líon na bpróifílí PEQ atá aige: {slots}. Gníomhach: {slot}"},
         "peq_range": {"message": "Ní mór do {field} a bheith idir {minimum} agus {maximum}"},
         "peq_slot_changed": {"message": "Tá sliotán PEQ eile gníomhach, mar sin níor athraíodh aon rud"},
         "peq_slot_missing": {"message": "Níl an sliotán PEQ seo ag an ngléas"},
+        "peq_slots_full": {"message": "Tá {maximum} próifíl PEQ ar an ngléas cheana. Scrios ceann amháin san aip TOPPING sula gcuireann tú ceann eile leis"},
         "peq_unknown": {"message": "Níl na scagairí PEQ atá ann faoi láthair ar eolas, mar sin níor athraíodh aon rud"},
         "previous_cleanup_failed": {"message": "Theip ar ghlanadh an naisc roimhe seo ({code})"},
         "reconciliation_pending": {"message": "Réiteach staide ar feitheamh ({code})"},

@@ -180,6 +180,38 @@
                     "description": "前级将电平提高或降低多少。"
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "添加 PEQ 配置",
+            "description": "将新的 PEQ 配置写入下一个空闲槽位。设备会立即选用它：如果 PEQ 已开启，声音会立即改变，并且可能变得更响。需要开启设备控制，并为当前输出设置音量限制。选项“PEQ 最大提升（dB）”会限制新配置。",
+            "fields": {
+                "name": {
+                    "name": "名称",
+                    "description": "1 到 14 个字符：拉丁字母、数字和常用符号。"
+                },
+                "text": {
+                    "name": "文本",
+                    "description": "文本形式的配置，采用 AutoEq 或 Equalizer APO 的格式。发送任何内容之前会检查每一行。如果不提供文本，新配置是平直的：不提升也不降低任何频率。"
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "重命名 PEQ 配置",
+            "description": "为 PEQ 配置换一个名称。当前槽位和滤波器保持不变。需要开启设备控制。",
+            "fields": {
+                "slot": {
+                    "name": "槽位",
+                    "description": "该配置所在的槽位。它不必处于使用中。"
+                },
+                "name": {
+                    "name": "新名称",
+                    "description": "1 到 14 个字符：拉丁字母、数字和常用符号。"
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "导出 PEQ 配置",
+            "description": "以文本形式返回当前 PEQ 配置，采用 AutoEq 和 Equalizer APO 的格式。不会向设备发送任何内容。"
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "{entity_id} 必须至少保持启用一个可选项"},
         "limit_exceeded": {"message": "请求的音量超过了所设的最大音量"},
         "loud_change": {"message": "此更改可能恢复更大的音量：请先将设备静音，或在集成选项中修改何时允许此类更改"},
+        "maybe_added": {"message": "PEQ 配置可能已添加，因此请在重试前检查各配置：{error}"},
+        "maybe_renamed": {"message": "PEQ 配置可能已使用新名称，因此请在重试前检查：{error}"},
         "maybe_still_muted": {"message": "设备可能仍处于静音状态：{error}"},
         "missing_address": {"message": "缺少已配置的设备地址"},
         "missing_service": {"message": "缺少控制服务（{code}）"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "此更改会将 PEQ 提升提高到 {boost} dB。集成选项最多允许 {maximum} dB，因此未进行任何更改"},
         "peq_boost_unknown": {"message": "此更改之后的 PEQ 提升将无法得知，因此未进行任何更改"},
         "peq_channels_differ": {"message": "左右声道不同，请一次只更改其中一个"},
+        "peq_export_unsupported": {"message": "无法将此 PEQ 配置写为文本，因为它的两个声道不同，或它含有该格式不支持的值"},
         "peq_filter_gain": {"message": "低通和高通滤波器没有增益"},
+        "peq_import_empty": {"message": "文本中没有滤波器，因此未进行任何更改"},
+        "peq_import_line": {"message": "不支持文本的第 {line} 行，因此未进行任何更改。滤波器的写法如下：{example}。支持的类型：{types}"},
+        "peq_import_long": {"message": "文本超过 {maximum} 个字符，因此未进行任何更改"},
+        "peq_import_range": {"message": "文本第 {line} 行：{field} 必须在 {minimum} 到 {maximum} 之间。未进行任何更改"},
+        "peq_import_repeated": {"message": "文本第 {line} 行再次设置了同一个滤波器或前级增益，因此未进行任何更改"},
+        "peq_name": {"message": "配置名称必须为 1 到 {maximum} 个字符：拉丁字母、数字和常用符号，开头和结尾不能有空格"},
         "peq_nothing": {"message": "请至少给出一个要更改的值"},
+        "peq_profile_capacity": {"message": "此蓝牙连接无法发送完整的 PEQ 配置，因此未进行任何更改"},
+        "peq_profile_changed": {"message": "PEQ 配置与之前显示的不一致，因此未进行任何更改"},
+        "peq_profile_differs": {"message": "设备未报告预期的结果。PEQ 配置数量：{slots}，当前使用：{slot}"},
         "peq_range": {"message": "{field} 必须在 {minimum} 到 {maximum} 之间"},
         "peq_slot_changed": {"message": "当前使用的是另一个 PEQ 槽位，因此未进行任何更改"},
         "peq_slot_missing": {"message": "设备没有此 PEQ 槽位"},
+        "peq_slots_full": {"message": "设备上的 PEQ 配置已达上限（{maximum} 个）。请先在 TOPPING 应用中删除一个，再添加新配置"},
         "peq_unknown": {"message": "当前的 PEQ 滤波器未知，因此未进行任何更改"},
         "previous_cleanup_failed": {"message": "先前的连接清理失败（{code}）"},
         "reconciliation_pending": {"message": "状态核对尚未完成（{code}）"},

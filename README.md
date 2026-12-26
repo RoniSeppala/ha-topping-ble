@@ -202,7 +202,7 @@ Your entity IDs can differ. Nothing happens if a control is unavailable, for exa
 - After the DAC was without power, it does not answer Home Assistant until the TOPPING app has connected to it once. Standby is not affected.
 - Volume cannot be changed while the device is muted, because the device would unmute itself.
 - The device does not tell whether PEQ is on when Home Assistant connects. The PEQ switch is unknown until it changes, and always in fresh connection mode.
-- PEQ filters can be changed only in the active slot. Adding, renaming, deleting and importing PEQ profiles needs the TOPPING app.
+- PEQ filters can be changed only in the active slot. Deleting PEQ profiles needs the TOPPING app.
 - Scenes can be recalled, but not saved. Use the TOPPING app or the device for that.
 - In fresh connection mode, a slow connection can make a change fail. Nothing is sent then, and you can try again.
 - The integration and the cards support all languages of Home Assistant, but the texts are machine translated and were not checked by native speakers. If you find a mistake, please [fill in this short form](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=translation.yml) or [correct it yourself](docs/translations.md#correct-a-text).

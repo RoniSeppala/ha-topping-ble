@@ -41,7 +41,9 @@ MIN_INTERVAL = 24
 MAX_INTERVAL = 100
 LATENCY = 0
 SUPERVISION_TIMEOUT = 1000
-MTU = 247
+# What the device and the official app agree on. The first frame of a whole PEQ profile
+# needs all of it.
+MTU = 263
 ADDRESS_TYPES = {"public": 1, "random": 2}
 
 ATT_ERROR = 0x01

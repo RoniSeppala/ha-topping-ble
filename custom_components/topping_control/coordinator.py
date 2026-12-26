@@ -53,7 +53,13 @@ from .errors import ErrorText, translated
 from .input_level import InputLevelHub
 from .issues import async_note_answer, async_note_failure
 from .peq import PeqState, PeqTracker
-from .peq_edit import PeqEdit, Request, maximum_boost, validate_edit
+from .peq_edit import (
+    PeqChange,
+    Request,
+    maximum_boost,
+    merge_changes,
+    validate_change,
+)
 from .persistent import PersistentMonitor
 from .protocol import (
     ACTION_COMMANDS,
@@ -63,6 +69,8 @@ from .protocol import (
     CMD_GAIN,
     CMD_MUTE,
     CMD_PEQ_ENABLE,
+    CMD_PEQ_PROFILE,
+    CMD_PEQ_RENAME,
     CMD_PEQ_SLOT,
     CMD_POWER,
     CMD_STEP,
@@ -116,6 +124,8 @@ MAX_WAITING = 8
 DROPPED = ErrorText("dropped")
 MUTE_REQUESTED = ErrorText("mute_requested")
 STANDBY_REQUESTED = ErrorText("standby_requested")
+# Which text says that a command was sent, but that its result is not known.
+UNCERTAIN = {CMD_PEQ_PROFILE: "maybe_added", CMD_PEQ_RENAME: "maybe_renamed"}
 # An unconfirmed power or aptX command fences control until a full status read either
 # confirms the target with unchanged settings or is taken after this window.
 # The window is a design bound (twice the transition wait), not a measured
@@ -178,8 +188,8 @@ class ControlIntent:
     # The request whose fresh connection writes this one, and how that ended.
     carrier: ControlIntent | None = None
     error: HomeAssistantError | None = None
-    # The change of one PEQ filter or preamp, which has no value of its own.
-    edit: PeqEdit | None = None
+    # The change of the PEQ filters, preamp or profiles, which has no value of its own.
+    edit: PeqChange | None = None
 
 
 @dataclass
@@ -202,7 +212,7 @@ class WaitingRequest:
     # Until then the status after the previous change needs no second reading.
     reuse_until: float = 0.0
     # A newer edit of the same filter is added to this one, and this one ends as it.
-    edit: PeqEdit | None = None
+    edit: PeqChange | None = None
     successor: WaitingRequest | None = None
     outcome: asyncio.Future[HomeAssistantError | None] | None = None
     # The control that carries it out, once it has its turn.
@@ -487,8 +497,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             raise HomeAssistantError("Unsupported range command")
         await self._set_non_volume(command, mask)
 
-    async def async_edit_peq(self, edit: PeqEdit) -> None:
-        """Change one filter or the preamp of the active slot after earlier changes."""
+    async def async_change_peq(self, edit: PeqChange) -> None:
+        """Change the active slot or the profiles after earlier changes."""
         waiting = WaitingRequest(edit.command, 0, None, self.data, edit=edit)
         outcome = waiting.outcome = asyncio.get_running_loop().create_future()
         error: HomeAssistantError | None = translated(
@@ -520,6 +530,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             raise
         except asyncio.CancelledError:
             self._drop_successor(waiting)
+            if waiting.intent is not None and waiting.intent.error is not None:
+                # It may have been sent, which a request that joined it must say.
+                error = _again(waiting.intent.error)
             raise
         finally:
             outcome.set_result(error)
@@ -685,7 +698,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 self.invalidate_pending_volume()
 
     def _new_intent(
-        self, command: int, value: int, edit: PeqEdit | None = None
+        self, command: int, value: int, edit: PeqChange | None = None
     ) -> ControlIntent:
         if edit is None:
             try:
@@ -859,7 +872,11 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         does. A repetition of the failed change reports the same error.
         """
         for waiting in [item for item in self._waiting if not item.mutes]:
-            waiting.error = translated(HomeAssistantError, reason)
+            message = reason
+            if self._intent is not None and self._repeats(waiting, self._intent):
+                # The same change is still running, and may have been sent.
+                message = self._doubtful(self._intent, reason)
+            waiting.error = translated(HomeAssistantError, message)
             if (
                 finished is not None
                 and finished.error is not None
@@ -984,7 +1001,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             return False
         if newer.edit is not None and last.edit is not None:
             # Unlike a value, an edit keeps what only the older one changes.
-            if (merged := last.edit.followed_by(newer.edit)) is None:
+            if (merged := merge_changes(last.edit, newer.edit)) is None:
                 return False
             newer.edit = merged
             last.successor = newer
@@ -1185,7 +1202,8 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             _LOGGER.debug("Newest volume request failed: %s", error)
         except BaseException:
             request.error = translated(
-                HomeAssistantError, ErrorText("control_cancelled")
+                HomeAssistantError,
+                self._doubtful(request, ErrorText("control_cancelled")),
             )
             raise
         finally:
@@ -1210,10 +1228,23 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 stopping = ErrorText(
                     "maybe_still_muted", {"error": self._localised(stopping)}
                 )
+            else:
+                stopping = self._doubtful(request, stopping)
             raise translated(HomeAssistantError, stopping) from None
         finally:
             if request.interrupted:
                 task.uncancel()
+
+    @staticmethod
+    def _uncertain(request: ControlIntent) -> str | None:
+        """Return what an error has to add if a profile may have been written."""
+        return UNCERTAIN.get(request.command) if request.submitted else None
+
+    def _doubtful(self, request: ControlIntent, message: ErrorText) -> ErrorText:
+        """Add to a message that a profile may have been written, if that is so."""
+        if (prefix := self._uncertain(request)) is None:
+            return message
+        return ErrorText(prefix, {"error": self._localised(message)})
 
     async def _execute_control(self, request: ControlIntent) -> None:
         """Serialise explicit control with entry-owned monitoring."""
@@ -1303,12 +1334,12 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
             def edit_policy(
                 status: DeviceStatus, state: PeqState
             ) -> tuple[PeqState, list[Request]]:
-                planned = validate_edit(status, state, edit, self._options)
+                planned = validate_change(status, state, edit, self._options)
                 verify_control(request.context, status, CMD_PEQ_ENABLE, 1)
                 request.unchanged = not planned[1]
                 return planned
 
-            plan = EditPlan(request.context, edit_policy)
+            plan = EditPlan(request.command, request.context, edit_policy)
 
         def submitted(before: DeviceStatus) -> None:
             request.submitted = True
@@ -1442,7 +1473,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 raise translated(
                     HomeAssistantError, ErrorText("expired_before_sending")
                 ) from None
-            raise self._connection_error(error, HomeAssistantError) from None
+            raise self._connection_error(
+                error, HomeAssistantError, self._uncertain(request)
+            ) from None
         except CommunicationError as error:
             cleanup_failed = error.cleanup_failed
             if error.reason not in ("busy", "not_ready"):
@@ -1460,7 +1493,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
                 raise self._connection_error(
                     error, HomeAssistantError, "maybe_still_muted"
                 ) from None
-            raise self._connection_error(error, HomeAssistantError) from None
+            raise self._connection_error(
+                error, HomeAssistantError, self._uncertain(request)
+            ) from None
         except asyncio.CancelledError:
             self.invalidate_pending_volume()
             if request.submitted:

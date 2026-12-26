@@ -1,11 +1,11 @@
-"""Checks and commands of one change of a PEQ filter or preamp."""
+"""Checks and commands of one change of the PEQ filters, the preamp or the profiles."""
 
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field, fields, replace
 
 from .const import CONF_MAX_PEQ_BOOST, DEFAULT_MAX_PEQ_BOOST, PEQ_BOOST_LIMITS
-from .control import validate_policy
+from .control import validate_policy, validate_rename
 from .errors import ErrorText
 from .peq import (
     FILTERS,
@@ -13,17 +13,23 @@ from .peq import (
     HIGH_SHELF,
     LOW_PASS,
     LOW_SHELF,
+    MAX_NEW_NAME_LENGTH,
     PEAKING,
+    SLOTS,
     UNITY_GAIN,
     PeqChannel,
+    PeqFilter,
     PeqState,
     Profile,
+    valid_new_name,
 )
 from .protocol import (
     CMD_PEQ_CHANNEL,
     CMD_PEQ_ENABLE,
     CMD_PEQ_FILTER,
     CMD_PEQ_PREAMP,
+    CMD_PEQ_PROFILE,
+    CMD_PEQ_RENAME,
     EDIT_ARGUMENTS,
     DeviceStatus,
     ProtocolError,
@@ -47,7 +53,7 @@ RANGES: dict[str, tuple[float, float, float]] = {
 }
 # The units of the device per decibel, hertz and Q.
 _SCALES = {"gain": 10, "frequency": 1, "q": 10_000}
-type Request = tuple[int, dict[str, int]]
+type Request = tuple[int, Mapping[str, object]]
 
 
 def _refused(message: ErrorText) -> ProtocolError:
@@ -138,6 +144,76 @@ class PeqEdit:
             return None
 
 
+@dataclass(frozen=True)
+class AddProfile:
+    """A new profile in the next free slot, with the same values for both channels."""
+
+    # The user's own text, so it must not be logged.
+    name: str = field(repr=False)
+    channel: PeqChannel
+
+    def __post_init__(self) -> None:
+        _check_name(self.name)
+
+    @property
+    def command(self) -> int:
+        return CMD_PEQ_PROFILE
+
+    @property
+    def key(self) -> tuple[object, ...]:
+        """Only the same profile, requested twice in a row, counts as one."""
+        return (self,)
+
+
+@dataclass(frozen=True)
+class RenameProfile:
+    """Another name for the profile in one slot."""
+
+    slot: int
+    name: str = field(repr=False)
+    # All names that were shown at the time of the request, exactly as received.
+    shown: tuple[str, ...] = field(repr=False)
+
+    def __post_init__(self) -> None:
+        _check_name(self.name)
+
+    @property
+    def command(self) -> int:
+        return CMD_PEQ_RENAME
+
+    @property
+    def key(self) -> tuple[object, ...]:
+        """Return what is changed. A newer name for the same can replace this one."""
+        return self.slot, self.shown
+
+
+type PeqChange = PeqEdit | AddProfile | RenameProfile
+
+
+def merge_changes(older: PeqChange, newer: PeqChange) -> PeqChange | None:
+    """Return two changes with the same key as one, or None if that is impossible."""
+    if isinstance(older, PeqEdit) and isinstance(newer, PeqEdit):
+        return older.followed_by(newer)
+    return newer
+
+
+def _check_name(name: str) -> None:
+    if not valid_new_name(name):
+        raise _refused(ErrorText("peq_name", {"maximum": str(MAX_NEW_NAME_LENGTH)}))
+
+
+def preamp_gain(tenths: int) -> int:
+    """Convert tenths of a decibel to the linear gain of the device."""
+    return round(UNITY_GAIN * 10 ** (tenths / 200))
+
+
+# What the official app writes for a filter that is not used.
+UNUSED_FILTER = PeqFilter(
+    enabled=False, type=PEAKING, gain=0, frequency_hz=1000, q_val=10_000
+)
+FLAT = PeqChannel(True, UNITY_GAIN, (UNUSED_FILTER,) * FILTERS)
+
+
 def filter_edit(
     slot: int,
     channel: int,
@@ -179,9 +255,7 @@ def _edited(channel: PeqChannel, edit: PeqEdit) -> PeqChannel:
         return replace(
             channel,
             enabled=channel.enabled if enabled is None else enabled,
-            gain=channel.gain
-            if edit.gain is None
-            else round(UNITY_GAIN * 10 ** (edit.gain / 200)),
+            gain=channel.gain if edit.gain is None else preamp_gain(edit.gain),
         )
     item = channel.filters[edit.filter]
     kind = item.type if edit.type is None else edit.type
@@ -233,7 +307,7 @@ def edit_requests(state: PeqState, expected: PeqState, edit: PeqEdit) -> list[Re
         # Which single channel is selected is not reported, so it is always selected.
         requests.append((CMD_PEQ_CHANNEL, {"channel": edit.channel}))
     channel = expected.right if edit.channel == RIGHT else expected.left
-    data = {"peq_index": edit.slot - 1}
+    data: dict[str, int] = {"peq_index": edit.slot - 1}
     if edit.filter is None:
         data |= {
             "l_or_r": edit.channel,
@@ -268,9 +342,14 @@ def maximum_boost(options: Mapping[str, object]) -> float:
     return value if math.isfinite(value) and low <= value <= high else 0
 
 
-def _validate_boost(present: PeqChannel, new: PeqChannel, maximum: float) -> None:
-    """Refuse a louder channel above the maximum. A quieter one is always accepted."""
-    boost, before = new.boost, present.boost
+def _validate_boost(
+    present: PeqChannel | None, new: PeqChannel, maximum: float
+) -> None:
+    """Refuse a louder channel above the maximum. A quieter one is always accepted.
+
+    Without a present channel, which a new profile does not have, the maximum counts.
+    """
+    boost, before = new.boost, None if present is None else present.boost
     if boost is None:
         raise _refused(ErrorText("peq_boost_unknown"))
     if round(boost, 1) <= maximum or (before is not None and boost <= before):
@@ -280,6 +359,101 @@ def _validate_boost(present: PeqChannel, new: PeqChannel, maximum: float) -> Non
             "peq_boost_exceeded", {"boost": f"{boost:.1f}", "maximum": f"{maximum:g}"}
         )
     )
+
+
+def _profile_data(index: int, profile: AddProfile) -> dict[str, object]:
+    """Return every field of a profile in the order of the official app."""
+    data: dict[str, object] = {
+        "index": index,
+        "name": profile.name,
+        "channel": BOTH,
+        "filter_num": FILTERS,
+    }
+    sides = {"left": LEFT, "right": RIGHT}
+    for name, side in sides.items():
+        data[f"{name}_gain"] = {
+            "peq_index": index,
+            "l_or_r": side,
+            "enable": int(profile.channel.enabled),
+            "gain": profile.channel.gain,
+        }
+    for name, side in sides.items():
+        data[f"{name}_filters"] = [
+            {
+                "peq_index": index,
+                "fir_index": number,
+                "l_or_r": side,
+                "enable": int(item.enabled),
+                "type": item.type,
+                "frequency": item.frequency_hz,
+                "gain": item.gain,
+                "q_val": item.q_val,
+            }
+            for number, item in enumerate(profile.channel.filters)
+        ]
+    return data
+
+
+def _validate_new(
+    status: DeviceStatus,
+    state: PeqState,
+    profile: AddProfile,
+    options: Mapping[str, object],
+) -> tuple[PeqState, list[Request]]:
+    """Check a new profile, which the device selects by itself."""
+    # It can become louder at once, also if the PEQ is off now and turned on later.
+    validate_policy(status, CMD_PEQ_ENABLE, 1, options)
+    if (names := state.raw_names) is None:
+        # Without a reliable number, the next free slot could be a used one.
+        raise _refused(ErrorText("peq_unknown"))
+    if len(names) >= SLOTS:
+        raise _refused(ErrorText("peq_slots_full", {"maximum": str(SLOTS)}))
+    _validate_boost(None, profile.channel, maximum_boost(options))
+    slot = len(names) + 1
+    expected = PeqState(
+        slot,
+        profile.channel,
+        profile.channel,
+        (*state.names, (slot, profile.name)),
+        slot,
+        True,
+        (*names, profile.name),
+    )
+    return expected, [(CMD_PEQ_PROFILE, _profile_data(len(names), profile))]
+
+
+def _validate_name(
+    status: DeviceStatus, state: PeqState, change: RenameProfile
+) -> tuple[PeqState, list[Request]]:
+    """Check that the slot still has the profile that was shown."""
+    validate_rename(status)
+    if (names := state.raw_names) is None:
+        raise _refused(ErrorText("peq_unknown"))
+    if change.slot > len(names):
+        raise _refused(ErrorText("peq_slot_missing"))
+    if names != change.shown:
+        raise _refused(ErrorText("peq_profile_changed"))
+    index = change.slot - 1
+    expected = replace(
+        state, raw_names=(*names[:index], change.name, *names[change.slot :])
+    )
+    if expected == state:
+        return expected, []
+    return expected, [(CMD_PEQ_RENAME, {"index": index, "name": change.name})]
+
+
+def validate_change(
+    status: DeviceStatus,
+    state: PeqState,
+    change: PeqChange,
+    options: Mapping[str, object],
+) -> tuple[PeqState, list[Request]]:
+    """Check a change against the present state, and return its result and commands."""
+    if isinstance(change, AddProfile):
+        return _validate_new(status, state, change, options)
+    if isinstance(change, RenameProfile):
+        return _validate_name(status, state, change)
+    return validate_edit(status, state, change, options)
 
 
 def validate_edit(

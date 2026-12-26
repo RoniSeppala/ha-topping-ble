@@ -9,14 +9,27 @@ from homeassistant.const import EntityCategory, UnitOfFrequency
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util.json import JsonValueType
 
 from .const import DOMAIN
 from .control import volume_in_half_db
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingEntity
 from .errors import ErrorText, translated
-from .peq import FILTER_TYPES, PeqChannel
-from .peq_edit import CHANNELS, RANGES, TYPES, PeqEdit, filter_edit, preamp_edit
+from .peq import FILTER_TYPES, MAX_NEW_NAME_LENGTH, SLOTS, PeqChannel
+from .peq_edit import (
+    CHANNELS,
+    FLAT,
+    RANGES,
+    TYPES,
+    AddProfile,
+    PeqChange,
+    PeqEdit,
+    RenameProfile,
+    filter_edit,
+    preamp_edit,
+)
+from .peq_text import parse_profile, write_profile
 from .protocol import (
     CMD_CROSSFEED_RANGE,
     CMD_FILTER_RANGE,
@@ -349,11 +362,15 @@ class ToppingPeqBoostSensor(ToppingEntity, SensorEntity):
                 },
                 "types": list(TYPES),
                 "maximum_boost": self.coordinator.maximum_peq_boost,
+                "profiles": SLOTS,
+                "name_length": MAX_NEW_NAME_LENGTH,
             },
             "channels": None
             if together is None
             else ("together" if together else "separate"),
             "slot": None if state is None else state.slot,
+            # Also counts the profiles without a readable name.
+            "profiles": self.coordinator.peq.slots,
             "left": None if state is None else _channel_attributes(state.left),
             "right": None if state is None else _channel_attributes(state.right),
         }
@@ -397,9 +414,46 @@ class ToppingPeqBoostSensor(ToppingEntity, SensorEntity):
         except ProtocolError as error:
             raise translated(ServiceValidationError, error.message) from None
 
-    async def async_edit(self, edit: PeqEdit) -> None:
-        """Request a change of the active slot."""
-        await self.coordinator.async_edit_peq(edit)
+    def added_profile(self, values: Mapping[str, Any]) -> AddProfile:
+        """Return the new profile, or raise what is wrong with its name or text."""
+        text = values.get("text")
+        try:
+            return AddProfile(
+                values["name"], FLAT if text is None else parse_profile(text)
+            )
+        except ProtocolError as error:
+            raise translated(ServiceValidationError, error.message) from None
+
+    def renamed_profile(self, values: Mapping[str, Any]) -> RenameProfile:
+        """Return the new name for the profile that is shown in a slot."""
+        last = self.coordinator.peq.state
+        if last is None or last.raw_names is None:
+            raise translated(HomeAssistantError, ErrorText("peq_unknown"))
+        try:
+            return RenameProfile(
+                PEQ_SLOTS.index(values["slot"]) + 1, values["name"], last.raw_names
+            )
+        except ProtocolError as error:
+            raise translated(ServiceValidationError, error.message) from None
+
+    def exported_profile(self) -> dict[str, JsonValueType]:
+        """Return the shown profile as text, without asking the device."""
+        state = self.coordinator.peq.shown
+        if state is None:
+            raise translated(HomeAssistantError, ErrorText("peq_unknown"))
+        try:
+            text = write_profile(state)
+        except ProtocolError as error:
+            raise translated(HomeAssistantError, error.message) from None
+        return {
+            "slot": f"EQ{state.slot}",
+            "name": dict(state.names).get(state.slot, ""),
+            "text": text,
+        }
+
+    async def async_change(self, change: PeqChange) -> None:
+        """Request a change of the active slot or of the profiles."""
+        await self.coordinator.async_change_peq(change)
 
 
 def _channel_attributes(channel: PeqChannel) -> dict[str, object]:

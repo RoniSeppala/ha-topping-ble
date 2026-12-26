@@ -180,6 +180,38 @@
                     "description": "Kor mykje forforsterkinga hevar eller senkar nivået."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Legg til PEQ-profil",
+            "description": "Skriv ein ny PEQ-profil til den neste ledige plassen. Eininga vel han med ein gong: Dersom PEQ er på, blir lyden endra umiddelbart og kan bli høgare. Krev at «Styring av eininga» er slått på, og ei volumgrense for den aktive utgangen. Alternativet «Maksimal PEQ-boost (dB)» avgrensar den nye profilen.",
+            "fields": {
+                "name": {
+                    "name": "Namn",
+                    "description": "1 til 14 teikn: latinske bokstavar, tal og vanlege symbol."
+                },
+                "text": {
+                    "name": "Tekst",
+                    "description": "Ein profil som tekst, i formatet til AutoEq eller Equalizer APO. Kvar linje blir kontrollert før noko blir sendt. Utan ein tekst er den nye profilen flat: Han verken hevar eller senkar nokon frekvens."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Gi PEQ-profil nytt namn",
+            "description": "Gir ein PEQ-profil eit anna namn. Den aktive plassen og filtra blir verande som dei er. Krev at «Styring av eininga» er slått på.",
+            "fields": {
+                "slot": {
+                    "name": "Plass",
+                    "description": "Plassen til profilen. Han treng ikkje å vere aktiv."
+                },
+                "name": {
+                    "name": "Nytt namn",
+                    "description": "1 til 14 teikn: latinske bokstavar, tal og vanlege symbol."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Eksporter PEQ-profil",
+            "description": "Returnerer den aktive PEQ-profilen som tekst, i formatet til AutoEq og Equalizer APO. Ingenting blir sendt til eininga."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Minst eitt val for {entity_id} må framleis vere aktivert"},
         "limit_exceeded": {"message": "Det ønskte volumet er over det innstilte maksimumet"},
         "loud_change": {"message": "Denne endringa kan gjenopprette eit høgare lydnivå: Set eininga på lydlaus først, eller endre når slike endringar er tillatne, i innstillingane for integrasjonen"},
+        "maybe_added": {"message": "PEQ-profilen kan ha blitt lagd til, så kontroller profilane før du prøver igjen: {error}"},
+        "maybe_renamed": {"message": "PEQ-profilen kan allereie ha det nye namnet, så kontroller han før du prøver igjen: {error}"},
         "maybe_still_muted": {"message": "Eininga kan framleis vere på lydlaus: {error}"},
         "missing_address": {"message": "Den konfigurerte einingsadressa manglar"},
         "missing_service": {"message": "Tenesta for styring manglar ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Denne endringa ville ha heva PEQ-boosten til {boost} dB. Alternativa for integrasjonen tillèt høgst {maximum} dB, så ingenting vart endra"},
         "peq_boost_unknown": {"message": "PEQ-boosten etter denne endringa ville vore ukjend, så ingenting vart endra"},
         "peq_channels_differ": {"message": "Venstre og høgre kanal er ulike, så endre berre éin av dei om gongen"},
+        "peq_export_unsupported": {"message": "Denne PEQ-profilen kan ikkje skrivast som tekst, fordi dei to kanalane er ulike, eller han har ein verdi som formatet ikkje støttar"},
         "peq_filter_gain": {"message": "Lågpass- og høgpassfilter har inga forsterking"},
+        "peq_import_empty": {"message": "Teksten har ikkje noko filter, så ingenting vart endra"},
+        "peq_import_line": {"message": "Linje {line} i teksten er ikkje støtta, så ingenting vart endra. Eit filter ser slik ut: {example}. Støtta typar: {types}"},
+        "peq_import_long": {"message": "Teksten har meir enn {maximum} teikn, så ingenting vart endra"},
+        "peq_import_range": {"message": "Linje {line} i teksten: {field} må vere frå {minimum} til {maximum}. Ingenting vart endra"},
+        "peq_import_repeated": {"message": "Linje {line} i teksten stiller inn det same filteret eller forforsterkinga på nytt, så ingenting vart endra"},
+        "peq_name": {"message": "Namnet på ein profil må ha 1 til {maximum} teikn: latinske bokstavar, tal og vanlege symbol, utan mellomrom i byrjinga eller slutten"},
         "peq_nothing": {"message": "Oppgje minst éin verdi som skal endrast"},
+        "peq_profile_capacity": {"message": "Denne Bluetooth-tilkoplinga kan ikkje sende ein heil PEQ-profil, så ingenting vart endra"},
+        "peq_profile_changed": {"message": "PEQ-profilane er ikkje dei som vart viste, så ingenting vart endra"},
+        "peq_profile_differs": {"message": "Eininga rapporterte ikkje det venta resultatet. Talet på PEQ-profilar: {slots}, aktiv: {slot}"},
         "peq_range": {"message": "Verdien for «{field}» må vere frå {minimum} til {maximum}"},
         "peq_slot_changed": {"message": "Ein annan PEQ-plass er aktiv, så ingenting vart endra"},
         "peq_slot_missing": {"message": "Eininga har ikkje denne PEQ-plassen"},
+        "peq_slots_full": {"message": "Eininga har allereie {maximum} PEQ-profilar. Slett ein i TOPPING-appen før du legg til ein ny"},
         "peq_unknown": {"message": "Dei noverande PEQ-filtra er ukjende, så ingenting vart endra"},
         "previous_cleanup_failed": {"message": "Den førre tilkoplinga vart ikkje lukka rett ({code})"},
         "reconciliation_pending": {"message": "Avstemming av tilstanden står att ({code})"},

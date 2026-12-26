@@ -180,6 +180,38 @@
                     "description": "Ön kazancın seviyeyi ne kadar yükselttiği veya düşürdüğü."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "PEQ profili ekle",
+            "description": "Sonraki boş yuvaya yeni bir PEQ profili yazar. Cihaz onu hemen seçer: PEQ açıksa ses anında değişir ve daha yüksek olabilir. Cihaz kontrolü ve etkin çıkış için bir ses seviyesi sınırı gerekir. “PEQ maksimum yükseltmesi (dB)” seçeneği yeni profili sınırlar.",
+            "fields": {
+                "name": {
+                    "name": "Ad",
+                    "description": "1 ila 14 karakter: Latin harfleri, rakamlar ve yaygın semboller."
+                },
+                "text": {
+                    "name": "Metin",
+                    "description": "AutoEq veya Equalizer APO biçiminde, metin olarak bir profil. Herhangi bir şey gönderilmeden önce her satır denetlenir. Metin verilmezse yeni profil düz olur: hiçbir frekansı yükseltmez veya düşürmez."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "PEQ profilini yeniden adlandır",
+            "description": "Bir PEQ profiline başka bir ad verir. Etkin yuva ve filtreler olduğu gibi kalır. Cihaz kontrolü gerekir.",
+            "fields": {
+                "slot": {
+                    "name": "Yuva",
+                    "description": "Profilin yuvası. Etkin olması gerekmez."
+                },
+                "name": {
+                    "name": "Yeni ad",
+                    "description": "1 ila 14 karakter: Latin harfleri, rakamlar ve yaygın semboller."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "PEQ profilini dışa aktar",
+            "description": "Etkin PEQ profilini AutoEq ve Equalizer APO biçiminde metin olarak döndürür. Cihaza hiçbir şey gönderilmez."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "{entity_id} varlığının en az bir seçeneği etkin kalmalıdır"},
         "limit_exceeded": {"message": "İstenen ses seviyesi, ayarlanan maksimumu aşıyor"},
         "loud_change": {"message": "Bu değişiklik daha yüksek bir ses seviyesini geri yükleyebilir: önce cihazı sessize alın veya entegrasyon seçeneklerinde bu tür değişikliklere ne zaman izin verileceğini değiştirin"},
+        "maybe_added": {"message": "PEQ profili eklenmiş olabilir, bu yüzden yeniden denemeden önce profilleri kontrol edin: {error}"},
+        "maybe_renamed": {"message": "PEQ profili yeni adı almış olabilir, bu yüzden yeniden denemeden önce kontrol edin: {error}"},
         "maybe_still_muted": {"message": "Cihaz hâlâ sessizde olabilir: {error}"},
         "missing_address": {"message": "Yapılandırılmış cihaz adresi eksik"},
         "missing_service": {"message": "Kontrol hizmeti eksik ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Bu değişiklik PEQ yükseltmesini {boost} dB’ye çıkaracaktı. Entegrasyon seçenekleri en fazla {maximum} dB’ye izin veriyor, bu yüzden hiçbir şey değiştirilmedi"},
         "peq_boost_unknown": {"message": "Bu değişiklikten sonraki PEQ yükseltmesi bilinmeyecekti, bu yüzden hiçbir şey değiştirilmedi"},
         "peq_channels_differ": {"message": "Sol ve sağ kanal farklı, bu yüzden her seferinde yalnızca birini değiştirin"},
+        "peq_export_unsupported": {"message": "Bu PEQ profili metin olarak yazılamıyor, çünkü iki kanalı farklı veya biçimin desteklemediği bir değer içeriyor"},
         "peq_filter_gain": {"message": "Alçak geçiren ve yüksek geçiren filtrelerin kazancı yoktur"},
+        "peq_import_empty": {"message": "Metinde hiç filtre yok, bu yüzden hiçbir şey değiştirilmedi"},
+        "peq_import_line": {"message": "Metnin {line}. satırı desteklenmiyor, bu yüzden hiçbir şey değiştirilmedi. Bir filtre şöyle görünür: {example}. Desteklenen türler: {types}"},
+        "peq_import_long": {"message": "Metin {maximum} karakterden uzun, bu yüzden hiçbir şey değiştirilmedi"},
+        "peq_import_range": {"message": "Metnin {line}. satırı: {field} değeri {minimum} ile {maximum} arasında olmalıdır. Hiçbir şey değiştirilmedi"},
+        "peq_import_repeated": {"message": "Metnin {line}. satırı aynı filtreyi veya ön kazancı yeniden ayarlıyor, bu yüzden hiçbir şey değiştirilmedi"},
+        "peq_name": {"message": "Bir profilin adı 1 ila {maximum} karakter olmalıdır: Latin harfleri, rakamlar ve yaygın semboller; başında veya sonunda boşluk olmamalıdır"},
         "peq_nothing": {"message": "Değiştirmek için en az bir değer verin"},
+        "peq_profile_capacity": {"message": "Bu Bluetooth bağlantısı bir PEQ profilinin tamamını gönderemiyor, bu yüzden hiçbir şey değiştirilmedi"},
+        "peq_profile_changed": {"message": "PEQ profilleri gösterilenler değil, bu yüzden hiçbir şey değiştirilmedi"},
+        "peq_profile_differs": {"message": "Cihaz beklenen sonucu bildirmedi. PEQ profili sayısı: {slots}, etkin olan: {slot}"},
         "peq_range": {"message": "{field} değeri {minimum} ile {maximum} arasında olmalıdır"},
         "peq_slot_changed": {"message": "Başka bir PEQ yuvası etkin, bu yüzden hiçbir şey değiştirilmedi"},
         "peq_slot_missing": {"message": "Cihazda bu PEQ yuvası yok"},
+        "peq_slots_full": {"message": "Cihazda zaten en fazla sayıda ({maximum}) PEQ profili var. Yeni bir tane eklemeden önce TOPPING uygulamasında birini silin"},
         "peq_unknown": {"message": "Mevcut PEQ filtreleri bilinmiyor, bu yüzden hiçbir şey değiştirilmedi"},
         "previous_cleanup_failed": {"message": "Önceki bağlantı düzgün kapatılamadı ({code})"},
         "reconciliation_pending": {"message": "Durum eşitlemesi bekleniyor ({code})"},

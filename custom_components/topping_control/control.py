@@ -25,6 +25,7 @@ from .protocol import (
     CMD_PEQ_ENABLE,
     CMD_PEQ_MEMORY,
     CMD_PEQ_RANGE,
+    CMD_PEQ_RENAME,
     CMD_PEQ_SLOT,
     CMD_POWER,
     CMD_STEP,
@@ -394,6 +395,12 @@ def validate_request(command: int, value: int) -> None:
         or value not in CONTROL_ARGUMENTS[command][1]
     ):
         raise ProtocolError("invalid_command", ErrorText("unsupported_request"))
+
+
+def validate_rename(status: DeviceStatus) -> None:
+    """Check what a new name needs, which cannot change how loud the device is."""
+    validate_control_status(status)
+    validate_setting_context(status, CMD_PEQ_RENAME)
 
 
 def validate_policy(

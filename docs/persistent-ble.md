@@ -84,6 +84,23 @@ Persistent monitoring is implemented as a connection mode next to fresh connecti
 
 The production decoder replays every recorded notification window. Simulated GATT and Home Assistant tests exercise persistent subscriptions, repeated reads, unsolicited events, connection recovery and cleanup. All application writes are audited against the independent 74-byte command `278` fixture. Physical testing is required to establish behaviour through Home Assistant with the actual local adapter or ESPHome proxy. Follow the [supervised acceptance test](hardware-testing.md#persistent-mode-acceptance-test) with the audio outputs and triggers isolated.
 
+### PEQ profiles
+
+Adding and renaming a PEQ profile works in the same way on the open connection and on a fresh one. All statements here are **verified (simulated)**. The commands themselves are [verified with hardware](control-protocol.md#peq-profiles-add-and-rename-pr-251).
+
+| Step | Adding (`332`) | Renaming (`340`) |
+| --- | --- | --- |
+| Before | `278` and then `334`, always, also if the filters were read a moment ago. If the `334` reply took more than a second, `278` once more | The same |
+| Refused without a write | Unknown number or doubtful names, ten profiles, boost, volume limit, a connection that carries less than 260 bytes | Unknown or different names, a slot that does not exist |
+| Write | Two frames with response, under the lock that every write needs | One frame without response |
+| After the reply | Waits up to 3 seconds for the `334` with which the device reports the new slot | Nothing follows |
+| Confirmation | `334` and `278`. If the content is still the old one, `334` once more | The same |
+
+- **A profile that something else adds is noticed if the device reports it before the first frame is handed over**, also while the write waits for another one or while the report is still arriving. Nothing is sent then. A change in the short time after that, or one that the device has not reported yet, cannot be noticed.
+- **Nothing goes between the two frames**, not even the answer that keeps the input level coming. It waits for the second frame.
+- **If the second frame fails, is cancelled or takes too long, the connection ends at once.** The device could still wait for the rest, so nothing else is written on that connection, not even the end of the subscription. The next connection reads everything again. What a real device does with half a message is **unknown**.
+- After the first frame was handed over, every error says that the profile may have been added. Nothing is repeated.
+
 ## Standby and wake investigation (PR 15)
 
 On 20 December 2026, the maintainer repeated the direct Windows BLE experiment on the same DX5 II using CPython 3.12.10, Bleak 3.0.2 and WinRT. The raw firmware fields remained 611, 611 and 260. All audio outputs and triggers were disconnected, relevant automations and Home Assistant monitoring were paused, and competing BLE applications were closed. The baseline was USB input, HPA BAL output, gain code 0, volume 143 and mute code 0. Only the maintainer operated the physical power controls. Every connection verified the previously recorded device identity, service, characteristic properties, MTU 263 and write capacity 260.

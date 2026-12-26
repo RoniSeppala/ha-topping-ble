@@ -180,6 +180,38 @@
                     "description": "Mennyire emeli vagy csökkenti az előerősítés a szintet."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "PEQ-profil hozzáadása",
+            "description": "Új PEQ-profilt ír a következő szabad tárhelyre. Az eszköz azonnal ki is választja: ha a PEQ be van kapcsolva, a hang rögtön megváltozik, és hangosabbá válhat. Eszközvezérlés és az aktív kimenethez hangerőkorlát szükséges hozzá. A „Legnagyobb PEQ-kiemelés (dB)” beállítás korlátozza az új profilt.",
+            "fields": {
+                "name": {
+                    "name": "Név",
+                    "description": "1–14 karakter: latin betűk, számok és gyakori jelek."
+                },
+                "text": {
+                    "name": "Szöveg",
+                    "description": "Egy profil szövegként, az AutoEq vagy az Equalizer APO formátumában. Minden sor ellenőrzésre kerül, mielőtt bármi elküldésre kerülne. Szöveg nélkül az új profil egyenes: egyetlen frekvenciát sem emel és nem csökkent."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "PEQ-profil átnevezése",
+            "description": "Más nevet ad egy PEQ-profilnak. Az aktív tárhely és a szűrők változatlanok maradnak. Eszközvezérlés szükséges hozzá.",
+            "fields": {
+                "slot": {
+                    "name": "Tárhely",
+                    "description": "A profil tárhelye. Nem kell aktívnak lennie."
+                },
+                "name": {
+                    "name": "Új név",
+                    "description": "1–14 karakter: latin betűk, számok és gyakori jelek."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "PEQ-profil exportálása",
+            "description": "Szövegként adja vissza az aktív PEQ-profilt, az AutoEq és az Equalizer APO formátumában. Az eszközre semmi sem kerül elküldésre."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Legalább egy lehetőségnek engedélyezve kell maradnia: {entity_id}"},
         "limit_exceeded": {"message": "A kért hangerő meghaladja a beállított maximumot"},
         "loud_change": {"message": "Ez a módosítás hangosabb szintet állíthat vissza: előbb némítsa el az eszközt, vagy módosítsa az integráció opcióiban, hogy mikor engedélyezettek a hangosabb szintet visszaállító módosítások"},
+        "maybe_added": {"message": "Lehet, hogy a PEQ-profil hozzá lett adva, ezért ellenőrizze a profilokat, mielőtt újra próbálkozik: {error}"},
+        "maybe_renamed": {"message": "Lehet, hogy a PEQ-profilnak már az új neve van, ezért ellenőrizze, mielőtt újra próbálkozik: {error}"},
         "maybe_still_muted": {"message": "Lehet, hogy az eszköz még némítva van: {error}"},
         "missing_address": {"message": "Hiányzik a konfigurált eszköz címe"},
         "missing_service": {"message": "Hiányzik a vezérlési szolgáltatás ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Ez a módosítás {boost} dB-re emelné a PEQ-kiemelést. Az integráció beállításai legfeljebb {maximum} dB-t engednek meg, ezért semmi sem változott"},
         "peq_boost_unknown": {"message": "A PEQ-kiemelés a módosítás után ismeretlen lenne, ezért semmi sem változott"},
         "peq_channels_differ": {"message": "A bal és a jobb csatorna eltér, ezért egyszerre csak az egyiket módosítsa"},
+        "peq_export_unsupported": {"message": "Ez a PEQ-profil nem írható le szövegként, mert a két csatornája eltér, vagy olyan értéket tartalmaz, amelyet a formátum nem támogat"},
         "peq_filter_gain": {"message": "Az aluláteresztő és felüláteresztő szűrőknek nincs erősítése"},
+        "peq_import_empty": {"message": "A szövegben nincs szűrő, ezért semmi sem változott"},
+        "peq_import_line": {"message": "A szöveg {line}. sora nem támogatott, ezért semmi sem változott. Egy szűrő így néz ki: {example}. Támogatott típusok: {types}"},
+        "peq_import_long": {"message": "A szöveg több mint {maximum} karakterből áll, ezért semmi sem változott"},
+        "peq_import_range": {"message": "A szöveg {line}. sora: a(z) {field} értékének {minimum} és {maximum} között kell lennie. Semmi sem változott"},
+        "peq_import_repeated": {"message": "A szöveg {line}. sora újra beállítja ugyanazt a szűrőt vagy az előerősítést, ezért semmi sem változott"},
+        "peq_name": {"message": "A profil nevének 1–{maximum} karakterből kell állnia: latin betűk, számok és gyakori jelek, szóköz nélkül az elején és a végén"},
         "peq_nothing": {"message": "Adjon meg legalább egy módosítandó értéket"},
+        "peq_profile_capacity": {"message": "Ez a Bluetooth-kapcsolat nem tud elküldeni egy teljes PEQ-profilt, ezért semmi sem változott"},
+        "peq_profile_changed": {"message": "A PEQ-profilok nem azok, amelyek megjelentek, ezért semmi sem változott"},
+        "peq_profile_differs": {"message": "Az eszköz nem a várt eredményt jelezte. PEQ-profilok száma: {slots}, aktív: {slot}"},
         "peq_range": {"message": "A(z) {field} értékének {minimum} és {maximum} között kell lennie"},
         "peq_slot_changed": {"message": "Másik PEQ-tárhely aktív, ezért semmi sem változott"},
         "peq_slot_missing": {"message": "Az eszközön nincs ilyen PEQ-tárhely"},
+        "peq_slots_full": {"message": "Az eszközön már {maximum} PEQ-profil van. Töröljön egyet a TOPPING alkalmazásban, mielőtt újabbat ad hozzá"},
         "peq_unknown": {"message": "A jelenlegi PEQ-szűrők ismeretlenek, ezért semmi sem változott"},
         "previous_cleanup_failed": {"message": "Az előző kapcsolat lezárása nem sikerült ({code})"},
         "reconciliation_pending": {"message": "Az állapot egyeztetése függőben van ({code})"},

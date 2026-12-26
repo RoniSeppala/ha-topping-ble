@@ -180,6 +180,38 @@
                     "description": "Kui palju eelvõimendus taset tõstab või langetab."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Lisa PEQ profiil",
+            "description": "Kirjutab uue PEQ profiili järgmisse vabasse pessa. Seade valib selle kohe: kui PEQ on sisse lülitatud, muutub heli kohe ja võib muutuda valjemaks. Vajab seadme juhtimist ja aktiivse väljundi helitugevuse piirangut. Valik „PEQ suurim tõste (dB)“ piirab uut profiili.",
+            "fields": {
+                "name": {
+                    "name": "Nimi",
+                    "description": "1 kuni 14 märki: ladina tähed, numbrid ja levinud sümbolid."
+                },
+                "text": {
+                    "name": "Tekst",
+                    "description": "Profiil tekstina, AutoEq või Equalizer APO vormingus. Iga rida kontrollitakse enne, kui midagi saadetakse. Ilma tekstita on uus profiil tasane: see ei tõsta ega langeta ühtegi sagedust."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Nimeta PEQ profiil ümber",
+            "description": "Annab PEQ profiilile teise nime. Aktiivne pesa ja filtrid jäävad samaks. Vajab seadme juhtimist.",
+            "fields": {
+                "slot": {
+                    "name": "Pesa",
+                    "description": "Profiili pesa. See ei pea olema aktiivne."
+                },
+                "name": {
+                    "name": "Uus nimi",
+                    "description": "1 kuni 14 märki: ladina tähed, numbrid ja levinud sümbolid."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Ekspordi PEQ profiil",
+            "description": "Tagastab aktiivse PEQ profiili tekstina, AutoEq ja Equalizer APO vormingus. Seadmele ei saadeta midagi."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Olemi {entity_id} valikutest peab vähemalt üks jääma lubatuks"},
         "limit_exceeded": {"message": "Soovitud helitugevus ületab määratud maksimumi"},
         "loud_change": {"message": "See muudatus võib taastada valjema taseme: vaigista esmalt seade või muuda sidumise seadetes, millal valjud muudatused on lubatud"},
+        "maybe_added": {"message": "PEQ profiil võis olla lisatud, seega kontrolli profiile enne, kui uuesti proovid: {error}"},
+        "maybe_renamed": {"message": "PEQ profiilil võib juba olla uus nimi, seega kontrolli seda enne, kui uuesti proovid: {error}"},
         "maybe_still_muted": {"message": "Seade võib olla endiselt vaigistatud: {error}"},
         "missing_address": {"message": "Häälestatud seadme aadress puudub"},
         "missing_service": {"message": "Juhtimisteenus puudub ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "See muudatus tõstaks PEQ tõste väärtuseni {boost} dB. Integratsiooni seaded lubavad kuni {maximum} dB, seega midagi ei muudetud"},
         "peq_boost_unknown": {"message": "PEQ tõste pärast seda muudatust oleks teadmata, seega midagi ei muudetud"},
         "peq_channels_differ": {"message": "Vasak ja parem kanal erinevad, seega muuda korraga ainult üht neist"},
+        "peq_export_unsupported": {"message": "Seda PEQ profiili ei saa tekstina kirja panna, sest selle kaks kanalit erinevad või on sellel väärtus, mida vorming ei toeta"},
         "peq_filter_gain": {"message": "Madalpääs- ja kõrgpääsfiltritel võimendust pole"},
+        "peq_import_empty": {"message": "Tekstis pole ühtegi filtrit, seega midagi ei muudetud"},
+        "peq_import_line": {"message": "Teksti rida {line} ei ole toetatud, seega midagi ei muudetud. Filter näeb välja selline: {example}. Toetatud tüübid: {types}"},
+        "peq_import_long": {"message": "Tekstis on üle {maximum} märgi, seega midagi ei muudetud"},
+        "peq_import_range": {"message": "Teksti rida {line}: välja {field} väärtus peab olema vahemikus {minimum} kuni {maximum}. Midagi ei muudetud"},
+        "peq_import_repeated": {"message": "Teksti rida {line} määrab sama filtri või eelvõimenduse uuesti, seega midagi ei muudetud"},
+        "peq_name": {"message": "Profiili nimes peab olema 1 kuni {maximum} märki: ladina tähed, numbrid ja levinud sümbolid, ilma tühikuta alguses ja lõpus"},
         "peq_nothing": {"message": "Anna vähemalt üks muudetav väärtus"},
+        "peq_profile_capacity": {"message": "See Bluetoothi ühendus ei saa saata tervet PEQ profiili, seega midagi ei muudetud"},
+        "peq_profile_changed": {"message": "PEQ profiilid ei ole need, mida näidati, seega midagi ei muudetud"},
+        "peq_profile_differs": {"message": "Seade ei teatanud oodatud tulemust. PEQ profiilide arv seadmes: {slots}. Aktiivne pesa: {slot}"},
         "peq_range": {"message": "Välja {field} väärtus peab olema vahemikus {minimum} kuni {maximum}"},
         "peq_slot_changed": {"message": "Aktiivne on teine PEQ pesa, seega midagi ei muudetud"},
         "peq_slot_missing": {"message": "Seadmel pole seda PEQ pesa"},
+        "peq_slots_full": {"message": "Seadmes on juba {maximum} PEQ profiili. Enne uue lisamist kustuta üks TOPPINGu rakenduses"},
         "peq_unknown": {"message": "Praegused PEQ filtrid on teadmata, seega midagi ei muudetud"},
         "previous_cleanup_failed": {"message": "Eelmise ühenduse puhastamine nurjus ({code})"},
         "reconciliation_pending": {"message": "Oleku ühtlustamine on ootel ({code})"},
