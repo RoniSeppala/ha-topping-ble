@@ -1,4 +1,4 @@
-/** The editor for the filters of the active PEQ slot, for the PEQ card and the expanded card. */
+/** The editor for the filters of the active PEQ slot, for the PEQ, large and wide cards. */
 
 import { type TemplateResult, html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
