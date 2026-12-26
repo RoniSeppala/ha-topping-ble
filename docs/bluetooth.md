@@ -4,7 +4,7 @@ Use this when: working on discovery, the config flow, polling, the connection li
 
 ## Device selection and validation
 
-Use Home Assistant 2026.12.2 with Bluetooth configured and at least one adapter capable of active BLE GATT connections. A compatible ESPHome Bluetooth proxy with active connections enabled provides this capability. A local adapter on Linux works as well, through [a separate client](#local-adapters-and-bluez). Passive-only scanners cannot retrieve status. Ensure the DX5 II is powered, Bluetooth is available and the device is within range.
+Use Home Assistant 2026.12.2 or newer with Bluetooth configured and at least one adapter capable of active BLE GATT connections. A compatible ESPHome Bluetooth proxy with active connections enabled provides this capability. A local adapter on Linux works as well, through [a separate client](#local-adapters-and-bluez). Passive-only scanners cannot retrieve status. Ensure the DX5 II is powered, Bluetooth is available and the device is within range.
 
 Home Assistant automatically offers connectable advertisements with the names `DX5 II`, `DX5 2`, `TOPPING DX5 II` or `TOPPING DX5 2`. Open **Settings → Devices & services** and confirm the discovered device. Discovery itself does not connect or send a status request. For manual discovery, select **Add integration → TOPPING Control** and choose the intended DX5 II from the displayed addresses. Manual selection recognises the same name forms case-insensitively after removing non-alphanumeric characters. Advertisements from multiple scanners for the same address are deduplicated. Compare the displayed address with the intended device before confirming.
 

@@ -4,7 +4,7 @@ Use this when: adding a platform, an option or a dependency, or checking whether
 
 Reviewed on 24 December 2026 for v0.9.0, against the [integration quality scale](https://contributors.home-assistant.io/core/quality-scale/) with its 54 rules and the [Marketplace requirements](https://contributors.home-assistant.io/marketplace/reference/repository-structure/). This is our own review. Home Assistant gives the levels of the scale only to integrations in its core, so do not claim a level.
 
-**Result:** 44 rules are done and 10 do not apply. The [settled decisions](roadmap.md#settled-decisions) were checked against these rules on the same day, and none of them breaks one.
+**Result:** 44 rules are done and 10 do not apply. The [settled decisions](roadmap.md#settled-decisions) were checked against these rules on the same day, and none of them breaks one. On 26 December 2026, for v1.0.0, the scale still had the same rules, and the changes since v0.9.0 were checked against the ones that they concern: actions, exceptions, icons, translations, test coverage and the documentation. The result is the same.
 
 A rule about documentation counts as done when the README or a document in this folder covers it, because this integration has no page on the website of Home Assistant.
 

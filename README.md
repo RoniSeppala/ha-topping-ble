@@ -32,7 +32,7 @@ Nine dashboard cards are included, and they follow your theme. **[See each card 
 [![Latest release](https://img.shields.io/github/v/release/RoniSeppala/ha-topping-control?label=release)](https://github.com/RoniSeppala/ha-topping-control/releases)
 
 > [!NOTE]
-> This is beta software. It has been tested with one DX5 II, with firmware **V2.63**. Entities and options can still change before version 1.0, and the release notes say when they do.
+> This has been tested with one DX5 II, with firmware **V2.63**. v1.0.0 is a pre-release for now. Until it becomes a regular release, names of entities, options and cards can still change, and the release notes say when they do.
 
 ## Features
 

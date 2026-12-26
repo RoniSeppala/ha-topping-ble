@@ -309,15 +309,15 @@ Compared with TOPPING Home 2.0.0 on 22 December 2026, on the settings pages show
 | Scene recall C1 and C2, custom buttons A and B | Buttons on the device page | App and direct, implemented. Saving a scene was not captured |
 | PEQ filters and slot gain | Separate page | App and direct ([PEQ edits](#peq-edits-pr-226)), implemented for the active slot |
 | Adding, renaming and importing PEQ profiles | Separate page | App and direct ([PEQ profiles](#peq-profiles-add-and-rename-pr-251)), implemented |
-| Deleting PEQ profiles | Separate page | App only ([PEQ edits](#peq-edits-pr-226)) |
+| Deleting PEQ profiles | Separate page | App only ([PEQ edits](#peq-edits-pr-226)), and [not planned](roadmap.md#settled-decisions) |
 | Cloud presets | Separate page | Not captured, and [not planned](roadmap.md#settled-decisions) |
-| Auto EQ | Separate page | Not captured |
+| Auto EQ | Separate page | Not captured, and [not planned](roadmap.md#settled-decisions) |
 | Clear Bluetooth pairings, factory reset, firmware update | Separate actions | [Excluded](#excluded-by-decision) |
 | Sampling rate, model, firmware | Read only | Status; see [sampling codes](protocol.md#sampling-codes) |
 | Live level and spectrum | Shown on the device page | [Meter stream](protocol.md#live-meter-stream), implemented as a WebSocket command |
 | Bit depth, Bluetooth codec | Not found on these pages | Unknown |
 
-What is still to be implemented is listed under [app parity](roadmap.md#app-parity) in the roadmap.
+Apart from saving a scene, which was not captured, every setting in this table that the app can change is implemented, or [decided against](roadmap.md#settled-decisions).
 
 ### Excluded by decision
 

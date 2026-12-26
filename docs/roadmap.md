@@ -26,42 +26,14 @@ Only two kinds of PRs edit this file: [release PRs](releases.md#prepare-the-rele
 
 ## Next steps
 
-The maintainer decided this order on 24 December 2026. The reviews were added on 25 December, and the new name was decided on 26 December.
+The maintainer decided this order on 24 December 2026, and changed it on 26 December: v1.0.0 comes before the test in everyday use, because each version contains the earlier ones.
 
-1. **Publish v0.8.1**, a regular release that only announces the new name to users of v0.8.0.
-2. **Publish v0.11.0** as a pre-release, the first version called TOPPING Control. The new banner comes first, in a pull request of its own.
-3. **Test the newest version in the maintainer's own Home Assistant**, starting with v0.8.1 and the [move to the new name](usage.md#move-from-topping-ble). Each version contains the earlier ones, so older pre-releases need no test of their own and stay pre-releases.
-4. **Make exactly that version the regular release**, as [releases.md](releases.md) describes.
-5. **Submit it to the [Marketplace catalogue](#marketplace-catalogue).** Not earlier: v0.9.0 changed the values that automations use, and v0.11.0 the name. New users should start with neither of the old ones.
-6. **Use it every day for a few weeks**, and [review the cards](#phase-1-v100) meanwhile.
-7. **Review the whole repository**, and publish [v1.0.0](#phase-1-v100).
+1. **Publish v1.0.0** as a pre-release.
+2. **Test it in the maintainer's own Home Assistant**, starting with v0.8.1 and the [move to the new name](usage.md#move-from-topping-ble), and **use it every day for a few weeks**. The [list of what was not tested](untested.md) says what to look at. The older pre-releases need no test of their own and stay pre-releases.
+3. **Make it the regular release**, as [releases.md](releases.md) describes. If a defect has to be fixed first, that is v1.0.1. From then on, names, options, entities, actions and card options change only with a new major version.
+4. **Submit it to the [Marketplace catalogue](#marketplace-catalogue).** Not earlier: v0.9.0 changed the values that automations use, v0.11.0 the name, and v1.0.0 the cards. New users should start with none of the old ones.
 
-## Phase 1: v1.0.0
-
-[Open and finished tasks](https://github.com/RoniSeppala/ha-topping-control/milestone/3). The integration is complete for the DX5 II, tested in everyday use, and does not change in a way that breaks automations.
-
-- **The cards as a whole** ([#231](https://github.com/RoniSeppala/ha-topping-control/issues/231)): consolidate, add and improve. There are eight, made one after another.
-- **A full review of the repository** ([#233](https://github.com/RoniSeppala/ha-topping-control/issues/233)), as the last task before the release. After v1.0.0, names, options, entities, actions and card options can no longer change freely.
-- **Everything tested:** the [list of what was not tested](untested.md) is empty, or the maintainer has accepted what remains.
-- **Working after a power cut without the TOPPING app** ([#158](https://github.com/RoniSeppala/ha-topping-control/issues/158)). The cause is known: the DAC waits for an authentication. The maintainer decides later whether the integration should do this. Until then, the [workaround](usage.md#after-the-dac-was-without-power) stays. This does not hold up v1.0.0.
-- **Other firmware versions of the DX5 II** ([#150](https://github.com/RoniSeppala/ha-topping-control/issues/150)): control is allowed only with V2.63, as a precaution, because nothing else was tested. Compare what users report, and decide how a version is added: after a supervised test, or with an option that states the risk. TOPPING offers a downgrade to V2.31, so the maintainer could also test an older version.
-- **The rest of the TOPPING app:** decide about the [functions that are still missing](#app-parity).
-- **Bluetooth adapters connected directly:** collect the [reports of users](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=direct-adapter.yml). Home Assistant OS, other adapters, and an adapter together with a proxy are untested. When Home Assistant uses the kernel client of its Bluetooth library itself, check whether [our own part](bluetooth.md#local-adapters-and-bluez) is still needed. Proposing the two missing pieces there would help (maintainer decision).
-- **Languages:** use the corrections of native speakers. No translation was checked by one.
-- **The README in other languages** ([#237](https://github.com/RoniSeppala/ha-topping-control/issues/237)): review whether it needs them. It is only in English, also the installation and the safety advice. Leaving it so is a possible result.
-- **First impression:** consistent names and wording, current pictures, an installation guide tried from scratch, no unused code and no outdated documentation.
-- **Guidelines:** check the [review](quality-scale.md) again, because the rules of Home Assistant and the Marketplace change.
-
-### App parity
-
-What the official app offers and the integration does not control yet. [Excluded functions](control-protocol.md#excluded-by-decision) and [cloud presets](#settled-decisions) are not listed.
-
-| Group | Evidence | Planned |
-| --- | --- | --- |
-| Adding, renaming, deleting, importing and exporting PEQ profiles | [Captured](control-protocol.md#peq-edits-pr-226) in the app, not sent by us. An export is a text that the app makes | [#238](https://github.com/RoniSeppala/ha-topping-control/issues/238), in v1.0.0 |
-| Auto EQ | Not captured. It may need TOPPING's online service | Decision before v1.0.0 |
-
-## Phase 2: v2.0.0
+## Phase 1: v2.0.0
 
 [Open and finished tasks](https://github.com/RoniSeppala/ha-topping-control/milestone/4). Control over USB is planned. The rest are ideas for much later that are not decided, and each needs answers before it becomes a task.
 
@@ -76,6 +48,11 @@ Find out first:
 - **Whether Home Assistant can reach** the control interface of the DAC in each type of installation.
 - **Whether the commands do the same.** From the source of toppingctl, the message format differs, and the setting values that were compared match. Compare USB with Bluetooth on the DX5 II before anything is shared, and check that control does not disturb music over the same cable. Each new model needs its own evidence and an owner who can test.
 
+### Open questions about the DX5 II
+
+- **Working after a power cut without the TOPPING app** ([#158](https://github.com/RoniSeppala/ha-topping-control/issues/158)). The cause is known: the DAC waits for an authentication. The maintainer decides later whether the integration should do this. Until then, the [workaround](usage.md#after-the-dac-was-without-power) stays.
+- **Other firmware versions** ([#150](https://github.com/RoniSeppala/ha-topping-control/issues/150)): control is allowed only with V2.63, as a precaution, because nothing else was tested. Compare what users report, and decide how a version is added: after a supervised test, or with an option that states the risk.
+
 ### More TOPPING models
 
 Ask users of other models with Bluetooth control for the advertised name and a sanitised status, and start with reading only. Control of a model needs its own evidence and supervised tests, as it did for the DX5 II. The first candidate is the E50 II, which the official app also controls over Bluetooth. Asking owners can start earlier ([#150](https://github.com/RoniSeppala/ha-topping-control/issues/150)). Do not claim support from a simulation, because it can only repeat what was recorded from a DX5 II.
@@ -89,6 +66,8 @@ Perhaps. The integration would then come with Home Assistant. It would need the 
 ## Independent of a release
 
 - **Marketplace catalogue:** see [below](#marketplace-catalogue). After the first tested regular release that follows v0.8.0.
+- **Bluetooth adapters connected directly:** collect the [reports of users](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=direct-adapter.yml). Home Assistant OS, other adapters, and an adapter together with a proxy are untested. When Home Assistant uses the kernel client of its Bluetooth library itself, check whether [our own part](bluetooth.md#local-adapters-and-bluez) is still needed. Proposing the two missing pieces there would help (maintainer decision).
+- **Languages:** use the corrections of native speakers. No translation was checked by one.
 - **orjson advisories** ([#22](https://github.com/RoniSeppala/ha-topping-control/issues/22), blocked: no fixed release): update in a PR of its own when a fixed release fits Home Assistant. Home Assistant already imports a patched fork instead. Its support ends on 31 May 2027, so check the issue again before then and with each Home Assistant update.
 - **Pillow advisory** ([#195](https://github.com/RoniSeppala/ha-topping-control/issues/195), blocked: no fixed release): update when Home Assistant uses a fixed version. Only the test environment contains Pillow.
 
@@ -102,7 +81,7 @@ Goal: people find the integration by searching in the Home Assistant Marketplace
 
 ## Settled decisions
 
-The maintainer decided these on 24 December 2026, the last but one on 25 December, and the last one on 26 December. Do not plan or propose them again without new evidence. None of them breaks a rule of the Marketplace or of the [quality scale](quality-scale.md).
+The maintainer decided these from 24 to 26 December 2026. Do not plan or propose them again without new evidence. None of them breaks a rule of the Marketplace or of the [quality scale](quality-scale.md).
 
 - **New installations keep the present default options.** This includes those that affect safety: control is off, and the volume limits start at −50 dB. Existing installations keep their settings.
 - **The power and mute sensors stay**, although the control switches show the same state. The sensors also work while control is off, and removing them would break automations.
@@ -110,12 +89,17 @@ The maintainer decided these on 24 December 2026, the last but one on 25 Decembe
 - **No entity overrides in the cards.** A card is set up by its device.
 - **The protocol and the cards are part of the integration**, so that one installation and one release cover everything. This rules out Home Assistant core, which is [perhaps a goal after v1.0.0](#home-assistant-core).
 - **No cloud presets for the PEQ.** They do not fit a local integration.
+- **No Auto EQ.** It was never captured, and it may need TOPPING's online service. Profiles of AutoEq can be imported as text instead.
+- **PEQ profiles are deleted only in the TOPPING app.** A deleted profile is lost, and the later ones move to other slots.
+- **The README stays in English** ([#237](https://github.com/RoniSeppala/ha-topping-control/issues/237)). An outdated translation of the safety advice is worse than none.
+- **Returning from DAC mode with Auto Detect on is not refused.** Whoever uses Auto Detect takes this risk, and the [documentation](usage.md#changes-that-can-recall-a-louder-level) names it.
 - **The name is TOPPING Control** (`topping_control`, [#232](https://github.com/RoniSeppala/ha-topping-control/issues/232)). It names neither a connection type nor a kind of device, so control over USB and other devices fit. There is no automatic transfer from TOPPING BLE.
 
 ## Done
 
 By release. The [release notes](https://github.com/RoniSeppala/ha-topping-control/releases) say what changed for users, and [verification.md](verification.md) has the test results. Up to v0.10.0 the integration was called TOPPING BLE.
 
+- **[v1.0.0](https://github.com/RoniSeppala/ha-topping-control/releases/tag/v1.0.0):** a consolidated set of nine cards ([#231](https://github.com/RoniSeppala/ha-topping-control/issues/231)), actions and forms to add, rename, import and export PEQ profiles ([#238](https://github.com/RoniSeppala/ha-topping-control/issues/238)), a review of the whole repository with fixes ([#233](https://github.com/RoniSeppala/ha-topping-control/issues/233)), the decision about the README in other languages ([#237](https://github.com/RoniSeppala/ha-topping-control/issues/237)), tests against Home Assistant 2026.12.3 ([#252](https://github.com/RoniSeppala/ha-topping-control/issues/252)), and a browser test that works with Podman ([#240](https://github.com/RoniSeppala/ha-topping-control/issues/240)).
 - **[v0.11.0](https://github.com/RoniSeppala/ha-topping-control/releases/tag/v0.11.0):** the new name, TOPPING Control ([#232](https://github.com/RoniSeppala/ha-topping-control/issues/232), [#242](https://github.com/RoniSeppala/ha-topping-control/issues/242)), and an answer for a status read that a reload interrupts ([#239](https://github.com/RoniSeppala/ha-topping-control/issues/239)).
 - **[v0.10.0](https://github.com/RoniSeppala/ha-topping-control/releases/tag/v0.10.0):** a supervised test of v0.9.0 ([#222](https://github.com/RoniSeppala/ha-topping-control/issues/222)), changes of the PEQ filters with an option that limits the boost ([#223](https://github.com/RoniSeppala/ha-topping-control/issues/223)), the input level ([#224](https://github.com/RoniSeppala/ha-topping-control/issues/224)), a PEQ card, sliders that let go and the number format of the user ([#225](https://github.com/RoniSeppala/ha-topping-control/issues/225)), and a card for the settings ([#227](https://github.com/RoniSeppala/ha-topping-control/issues/227)).
 - **[v0.9.0](https://github.com/RoniSeppala/ha-topping-control/releases/tag/v0.9.0):** all languages of Home Assistant for the integration and the cards ([#175](https://github.com/RoniSeppala/ha-topping-control/issues/175), [#183](https://github.com/RoniSeppala/ha-topping-control/issues/183)), fixed option values and translated error messages ([#174](https://github.com/RoniSeppala/ha-topping-control/issues/174), [#176](https://github.com/RoniSeppala/ha-topping-control/issues/176)), a dial and a remote card with the buttons A, B, C1 and C2 ([#152](https://github.com/RoniSeppala/ha-topping-control/issues/152)), one design for all cards ([PR 189](https://github.com/RoniSeppala/ha-topping-control/pull/189)), names of the PEQ profiles ([#154](https://github.com/RoniSeppala/ha-topping-control/issues/154), [#206](https://github.com/RoniSeppala/ha-topping-control/issues/206)), recovery from internal errors ([#170](https://github.com/RoniSeppala/ha-topping-control/issues/170)), a fix for the volume dial ([#205](https://github.com/RoniSeppala/ha-topping-control/issues/205)), messages under **Repairs** ([#213](https://github.com/RoniSeppala/ha-topping-control/issues/213)), a form for mistakes in a language ([#207](https://github.com/RoniSeppala/ha-topping-control/issues/207)), a review against the [quality scale](quality-scale.md) and the Marketplace requirements ([#211](https://github.com/RoniSeppala/ha-topping-control/issues/211)), tests of every language in a browser ([#215](https://github.com/RoniSeppala/ha-topping-control/issues/215)), and fewer CI runs with a milestone for each release ([#221](https://github.com/RoniSeppala/ha-topping-control/issues/221)).
