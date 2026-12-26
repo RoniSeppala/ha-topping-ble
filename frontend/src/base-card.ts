@@ -197,9 +197,14 @@ export abstract class BaseCard extends LitElement {
 
     protected _findEntities(): void {
         const deviceId = this._config?.device_id;
-        this._ids = this._hass && deviceId ? findEntities(this._hass.entities, deviceId, this.roles) : {};
+        const ids = this._hass && deviceId ? findEntities(this._hass.entities, deviceId, this.roles) : {};
         this._seen = [];
-        this._requested = {};
+        // Home Assistant also calls this when anything else in the home changed. What is on
+        // its way still belongs to the same entities then.
+        if (JSON.stringify(ids) !== JSON.stringify(this._ids)) {
+            this._ids = ids;
+            this._requested = {};
+        }
     }
 
     /**

@@ -788,3 +788,81 @@ describe.each([LARGE, WIDE])("the dialog of %s", (type) => {
         expect(textOf(card, ".editor-status")).not.toBe("");
     });
 });
+
+/** What the frontend passes on from the integration, whose own message is always English. */
+const REFUSED = {
+    code: "home_assistant_error",
+    message: "Not confirmed",
+    translation_domain: "topping_control",
+    translation_key: "verification_failed",
+    translation_placeholders: { code: "x1" },
+};
+
+describe.each([PEQ, LARGE, WIDE])("a review of the editor of %s", (type) => {
+    async function start(changes: Changes): Promise<[BaseCard, FakeHass]> {
+        const hass = createFullHass(changes);
+        const card = await open(hass, type);
+        if (has(card, ".open-editor")) {
+            await click(card, ".open-editor");
+        }
+        return [card, hass];
+    }
+
+    it.each([
+        ["another name", { names: { EQ2: "Other" }, profiles: 7 }],
+        ["another number", { names: { EQ2: "Desk" }, profiles: 6 }],
+    ])("sends no held value to another profile with equal filters: %s", async (_, other) => {
+        const desk = { names: { EQ2: "Desk" }, profiles: 7 };
+        const [card, hass] = await start(slot(BASE, BASE, desk));
+        await write(card, "gain", "1");
+        await update(card, slot(BASE, BASE, other));
+        await key(card, exact(card, "gain"), "keydown", "Enter");
+        await settle(card);
+        await update(card, slot(BASE, BASE, desk));
+        await press(card, "gain");
+        await move(card, "gain", 500);
+        await update(card, slot(BASE, BASE, other));
+        await release(card, "gain");
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+
+    it("accepts a number again after a wrong one for another slot", async () => {
+        const [card, hass] = await start(slot());
+        await write(card, "gain", "99");
+        exact(card, "gain").dispatchEvent(new Event("blur"));
+        await settle(card);
+        expect(exact(card, "gain").getAttribute("aria-invalid")).toBe("true");
+        await update(card, slot(BASE, BASE, { slot: "EQ1" }));
+        exact(card, "gain").dispatchEvent(new Event("focus"));
+        await confirm(card, "gain", "1");
+        expect(sent(hass)).toEqual([edit({ gain: 1 }, { slot: "EQ1" })]);
+    });
+
+    it("shows why a change failed in the language of the user", async () => {
+        const [card, hass] = await start(slot());
+        const localize = vi.fn((_key: string, values?: Record<string, unknown>) => `Fehler ${values?.["code"]}`);
+        hass.loadBackendTranslation = vi.fn(() => Promise.resolve(localize));
+        hass.callService.mockRejectedValue(REFUSED);
+        await confirm(card, "gain", "1");
+        expect(textOf(card, ".editor-status")).toBe("Fehler x1");
+        expect(localize.mock.calls[0]?.[0]).toBe(
+            "component.topping_control.exceptions.verification_failed.message",
+        );
+    });
+});
+
+describe.each([LARGE, WIDE])("a review of the dialog of %s", (type) => {
+    it("opens as a dialog again after Home Assistant moved the card", async () => {
+        const card = await open(createFullHass(slot()), type);
+        await click(card, ".open-editor");
+        // A view with columns does this when the window gets another width.
+        document.body.append(document.createElement("div"));
+        document.body.lastElementChild?.append(card);
+        await settle(card);
+        expect(find<HTMLDialogElement>(card, "dialog").open).toBe(false);
+        const show = vi.spyOn(find<HTMLDialogElement>(card, "dialog"), "showModal");
+        await click(card, ".open-editor");
+        expect(show).toHaveBeenCalledTimes(1);
+        expect(has(card, "dialog .editor")).toBe(true);
+    });
+});

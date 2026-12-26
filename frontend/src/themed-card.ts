@@ -2,6 +2,7 @@
 
 import { type TemplateResult, html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
+import { repeat } from "lit/directives/repeat.js";
 
 import { BaseCard, openWithKey, selectOptions, switchEntity } from "./base-card";
 import { CROSSFEED_PRESETS, type CrossfeedKind, OFF } from "./crossfeed";
@@ -67,8 +68,11 @@ export abstract class ThemedCard extends BaseCard {
     private _wantedChoices: Partial<Record<EnabledRole, string[]>> = {};
 
     protected override _findEntities(): void {
+        const old = this._ids;
         super._findEntities();
-        this._wantedChoices = {};
+        if (this._ids !== old) {
+            this._wantedChoices = {};
+        }
     }
 
     override setConfig(config: CardConfig): void {
@@ -343,7 +347,10 @@ export abstract class ThemedCard extends BaseCard {
         >
             ${choices.length === 0
                 ? html`<span class="empty">${text.unavailable}</span>`
-                : choices.map(
+                : repeat(
+                      choices,
+                      // A button that is held must not become one for another choice.
+                      ({ label: name }) => name,
                       (choice) =>
                           html`<button
                               type="button"

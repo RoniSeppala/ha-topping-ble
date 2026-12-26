@@ -5,7 +5,7 @@ import { repeat } from "lit/directives/repeat.js";
 
 import { switchEntity } from "./base-card";
 import { type EntityRole, isPending, translationKey, withValue } from "./entities";
-import { messageOf } from "./peq-editor";
+import { messageOf, translatedMessage } from "./peq-editor";
 import { type EnabledRole, THEMED_ROLES, ThemedCard, names, renderSwitch } from "./themed-card";
 import { formatDb, text } from "./text";
 import type { CardConfig, GridOptions } from "./types";
@@ -122,8 +122,15 @@ export class ToppingControlSettingsCard extends ThemedCard {
 
     protected override _onRefusal(error: unknown, role: EntityRole): void {
         // Home Assistant shows it too, but only for a moment.
-        this._refusal = { role, message: messageOf(error) ?? text.peqEditor.failed };
+        const refusal: Refusal = { role, message: messageOf(error) ?? text.peqEditor.failed };
+        this._refusal = refusal;
         this.requestUpdate();
+        void translatedMessage(this.hass, error).then((message) => {
+            if (message !== undefined) {
+                refusal.message = message;
+                this.requestUpdate();
+            }
+        });
     }
 
     protected override defaultName(): string {

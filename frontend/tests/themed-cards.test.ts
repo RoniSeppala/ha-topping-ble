@@ -1716,3 +1716,35 @@ describe("size", () => {
         expect(card.getGridOptions()).toEqual({ columns, min_columns: least });
     });
 });
+
+describe.each([MEDIUM, LARGE])("a review of the buttons of %s", (type) => {
+    it("never makes a held button one for another input", async () => {
+        const hass = createFullHass();
+        const card = await open(hass, type);
+        const held = button(card, ".input button", "OPT");
+        // Between the press and the release, OPT is disabled on the device.
+        await update(card, {
+            "select.input_control": { attributes: { options: ["USB", "COAX"] } },
+        });
+        held.click();
+        await settle(card);
+        expect(labels(card, ".input button")).toEqual(["USB", "COAX"]);
+        expect(hass.callService).not.toHaveBeenCalled();
+    });
+});
+
+describe("a review of the crossfeed", () => {
+    it("selects the preset also when something else in the home changes meanwhile", async () => {
+        const hass = createFullHass();
+        const held = holdCalls(hass);
+        const card = await open(hass, LARGE);
+        await choose(card, "crossfeed", "C1");
+        card.hass = { ...hass, entities: { ...hass.entities } };
+        held[0]?.resolve();
+        await settle(card);
+        expect(calls(hass)).toEqual([
+            selected("select.crossfeed_type_control", "C presets"),
+            selected("select.convolution_control", "C1: Small Room"),
+        ]);
+    });
+});

@@ -74,6 +74,8 @@ interface Aim {
     /** What the device reported at the start. Anything else ends it. */
     base: PeqSlot;
     limits: string;
+    /** What tells the profile in the slot from another one that moved there. */
+    profile: string;
     /** The edits of this card that the device can still show. They are no surprise. */
     own: Edit[];
     /** After it let go, ignore the rest of the gesture. */
@@ -284,7 +286,11 @@ export class PeqEditor {
     }
 
     private _isExpected(hold: Aim, reported: PeqSlot): boolean {
-        if (hold.base.slot !== reported.slot || hold.limits !== JSON.stringify(this._limits)) {
+        if (
+            hold.base.slot !== reported.slot ||
+            hold.limits !== JSON.stringify(this._limits) ||
+            hold.profile !== this._profileIn(reported.slot)
+        ) {
             return false;
         }
         const { channel } = hold;
@@ -307,6 +313,13 @@ export class PeqEditor {
             }
             expected = applyEdit(expected, next);
         }
+    }
+
+    /** The name in a slot and the number of profiles, as the integration compares them too. */
+    private _profileIn(slot: string): string {
+        const { names, profiles } = this._attributes ?? {};
+        const own = typeof names === "object" && names !== null && Object.hasOwn(names, slot);
+        return JSON.stringify([own ? (names as Record<string, unknown>)[slot] : null, profiles]);
     }
 
     private _isSame(one: Channel, other: Channel): boolean {
@@ -334,6 +347,7 @@ export class PeqEditor {
             channel: this._chosenChannel(base),
             base,
             limits: JSON.stringify(this._limits),
+            profile: this._profileIn(base.slot),
             own: [...this._pending],
             over: false,
         };
@@ -374,7 +388,15 @@ export class PeqEditor {
         } catch (error) {
             if (this._pending === pending) {
                 // Home Assistant shows it too, but maybe behind the dialog.
-                this._message = messageOf(error) ?? text.peqEditor.failed;
+                const message = messageOf(error) ?? text.peqEditor.failed;
+                this._message = message;
+                void translatedMessage(hass, error).then((translated) => {
+                    // Not over what was said since.
+                    if (translated !== undefined && this._message === message) {
+                        this._message = translated;
+                        this._host.requestUpdate();
+                    }
+                });
             }
             remove(this._hold?.own, edit);
             remove(this._aim?.own, edit);
@@ -563,6 +585,14 @@ export class PeqEditor {
     }
 
     // Numbers
+
+    /** Coming back to a field begins a new number, also if the last one was dropped. */
+    private _enterNumber(field: Field): void {
+        const hold = this._hold;
+        if (hold?.typing && hold.over && hold.field === field) {
+            this._forget(hold);
+        }
+    }
 
     private _type(field: Field, event: Event): void {
         this.check();
@@ -919,6 +949,7 @@ export class PeqEditor {
                         title=${pending === "true" ? text.unconfirmed : nothing}
                         .value=${live(typed)}
                         ?disabled=${off}
+                        @focus=${() => this._enterNumber(field)}
                         @input=${(event: Event) => this._type(field, event)}
                         @keydown=${(event: KeyboardEvent) => this._pressInNumber(field, event)}
                         @blur=${(event: Event) =>
@@ -1008,11 +1039,35 @@ function withValueOrUnknown(entity: HassEntity | undefined): HassEntity | undefi
     return entity?.state === "unknown" ? entity : withValue(entity);
 }
 
-/** The translated message of the integration. */
+/** The own message of an error, which is English if it comes from the integration. */
 export function messageOf(error: unknown): string | undefined {
     const message =
         typeof error === "object" && error !== null
             ? (error as { message?: unknown }).message
             : undefined;
     return typeof message === "string" && message.trim() ? message : undefined;
+}
+
+/** The error in the language of the user. Its own message is always English. */
+export async function translatedMessage(
+    hass: HomeAssistant | undefined,
+    error: unknown,
+): Promise<string | undefined> {
+    const { translation_domain: domain, translation_key: key, translation_placeholders: values } =
+        (typeof error === "object" && error !== null ? error : {}) as Record<string, unknown>;
+    if (typeof domain === "string" && typeof key === "string") {
+        try {
+            const localize = await hass?.loadBackendTranslation?.("exceptions", domain);
+            const message = localize?.(
+                `component.${domain}.exceptions.${key}.message`,
+                (values ?? {}) as Record<string, unknown>,
+            );
+            if (message) {
+                return message;
+            }
+        } catch {
+            // The English message is better than none.
+        }
+    }
+    return messageOf(error);
 }
