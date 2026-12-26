@@ -28,13 +28,19 @@ export interface LevelSource {
 }
 
 type Host = ReactiveControllerHost & HTMLElement;
-type Listener = (event: unknown) => void;
+
+interface Listener {
+    receive(event: unknown): void;
+    /** The connection was lost and is there again, but the subscription is not. */
+    restart(): void;
+}
 
 /** One subscription for all cards of a page that show the same input. */
 interface Line {
     listeners: Set<Listener>;
     last: unknown;
     opened: Promise<() => unknown>;
+    close(): void;
 }
 
 const lines = new WeakMap<object, Map<string, Line>>();
@@ -51,14 +57,12 @@ async function listen(
     const ofConnection = lines.get(connection) ?? new Map<string, Line>();
     lines.set(connection, ofConnection);
     const present = ofConnection.get(entityId);
-    const line = present ?? open(connection, entityId);
-    ofConnection.set(entityId, line);
+    const line = present ?? open(connection, entityId, ofConnection);
     line.listeners.add(listener);
     const leave = () => {
         line.listeners.delete(listener);
         if (line.listeners.size === 0 && ofConnection.get(entityId) === line) {
-            ofConnection.delete(entityId);
-            line.opened.then((close) => close()).catch(() => undefined);
+            line.close();
         }
     };
     try {
@@ -69,25 +73,42 @@ async function listen(
     }
     if (present && line.last !== undefined && line.listeners.has(listener)) {
         // The next event can take a while, for example if there is no level.
-        listener(line.last);
+        listener.receive(line.last);
     }
     return leave;
 }
 
-function open(connection: LevelSource["connection"], entityId: string): Line {
+function open(
+    connection: LevelSource["connection"],
+    entityId: string,
+    ofConnection: Map<string, Line>,
+): Line {
+    /** The connection object stays the same, so nobody may join this line any more. */
+    const lost = () => {
+        line.close();
+        [...line.listeners].forEach((listener) => listener.restart());
+    };
     const line: Line = {
         listeners: new Set(),
         last: undefined,
         opened: connection.subscribeMessage(
             (event) => {
                 line.last = event;
-                line.listeners.forEach((listener) => listener(event));
+                line.listeners.forEach((listener) => listener.receive(event));
             },
             { type: "topping_control/subscribe_input_level", entity_id: entityId },
             // It starts again by itself, when the states are current again.
             { resubscribe: false },
         ),
+        close: () => {
+            connection.removeEventListener("ready", lost);
+            ofConnection.delete(entityId);
+            // Also after a loss, because it can still have been opened on the new connection.
+            line.opened.then((close) => close()).catch(() => undefined);
+        },
     };
+    connection.addEventListener("ready", lost);
+    ofConnection.set(entityId, line);
     return line;
 }
 
@@ -161,10 +182,19 @@ export class InputLevel implements ReactiveController {
         const running = { connection, entityId };
         this._running = running;
         try {
-            const leave = await listen(connection, entityId, (event) => {
-                if (this._running === running) {
-                    this._receive(event);
-                }
+            const leave = await listen(connection, entityId, {
+                receive: (event) => {
+                    if (this._running === running) {
+                        this._receive(event);
+                    }
+                },
+                restart: () => {
+                    if (this._running === running) {
+                        this._stop();
+                        // It subscribes again once the states are current.
+                        this._host.requestUpdate();
+                    }
+                },
             });
             if (this._running === running) {
                 this._unsubscribe = leave;

@@ -42,6 +42,9 @@ export interface HomeAssistant {
             message: { type: string; entity_id: string },
             options?: { resubscribe?: boolean },
         ): Promise<() => unknown>;
+        /** It is told each time that the connection has returned. */
+        addEventListener(type: "ready", listener: () => void): void;
+        removeEventListener(type: "ready", listener: () => void): void;
     };
     callService(
         domain: string,

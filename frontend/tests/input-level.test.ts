@@ -32,8 +32,15 @@ function connect(hass: FakeHass) {
                 }),
             ),
     );
-    hass.connection = { subscribeMessage };
-    return { subscribeMessage, unsubscribe, open };
+    const ready = new Set<() => void>();
+    hass.connection = {
+        subscribeMessage,
+        addEventListener: (_type: "ready", listener: () => void) => void ready.add(listener),
+        removeEventListener: (_type: "ready", listener: () => void) => void ready.delete(listener),
+    };
+    /** Home Assistant is there again. It has forgotten every subscription. */
+    const reconnect = () => [...ready].forEach((tell) => tell());
+    return { subscribeMessage, unsubscribe, open, reconnect, ready };
 }
 
 const PEQ = "topping-control-peq-card";
@@ -377,6 +384,61 @@ describe("one subscription for all cards of a page", () => {
         await frame(third);
         expect(first(third)).toBe("−3 dB");
         expect(unsubscribe).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not join the old one after a lost connection that a card notices later", async () => {
+        const { card, hass, subscribeMessage, open, reconnect } = await start();
+        const other = await join(hass);
+        await show(card);
+        open[0]?.settle();
+        open[0]?.send(RUNNING);
+        await frame(card);
+        const again = { ...hass, connected: true, states: { ...hass.states } };
+        card.hass = { ...hass, connected: false };
+        await settle(card);
+        reconnect();
+        // The first card is back before the other one has seen that anything was lost.
+        card.hass = again;
+        await settle(card);
+        other.hass = { ...hass, connected: false };
+        await settle(other);
+        other.hass = again;
+        await settle(other);
+        expect(subscribeMessage).toHaveBeenCalledTimes(2);
+        open[1]?.settle();
+        open[1]?.send({ ...RUNNING, left: -9 });
+        await frame(card);
+        await frame(other);
+        expect([first(card), first(other)]).toEqual(["−9 dB", "−9 dB"]);
+    });
+
+    it("starts again for cards that did not notice the lost connection", async () => {
+        const { card, hass, subscribeMessage, unsubscribe, open, reconnect, ready } = await start();
+        const other = await join(hass);
+        await show(card);
+        // It can be lost before the subscription exists, and also after it.
+        reconnect();
+        await settle(card);
+        open[0]?.settle();
+        await settle(card);
+        // The old one can still have been sent over the new connection.
+        expect(unsubscribe).toHaveBeenCalledTimes(1);
+        open[1]?.settle();
+        await settle(card);
+        reconnect();
+        await settle(card);
+        await settle(other);
+        expect(subscribeMessage).toHaveBeenCalledTimes(3);
+        open[2]?.settle();
+        open[2]?.send({ ...RUNNING, left: -9 });
+        await frame(card);
+        await frame(other);
+        expect([first(card), first(other)]).toEqual(["−9 dB", "−9 dB"]);
+        card.remove();
+        other.remove();
+        await settle(card);
+        expect(unsubscribe).toHaveBeenCalledTimes(3);
+        expect(ready.size).toBe(0);
     });
 
     it("is refused for every card, and is not kept", async () => {
