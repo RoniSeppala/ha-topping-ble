@@ -13,8 +13,8 @@ dev = [
 ha-test = [
     "bleak==3.0.2; sys_platform == 'linux'",
     "coverage==7.18.0; sys_platform == 'linux'",
-    "homeassistant==2026.12.2; sys_platform == 'linux'",
-    "pytest-homeassistant[bluetooth]==2026.12.2; sys_platform == 'linux'",
+    "homeassistant==2026.12.3; sys_platform == 'linux'",
+    "pytest-homeassistant[bluetooth]==2026.12.3; sys_platform == 'linux'",
 ]
 
 [tool.uv]
