@@ -188,9 +188,9 @@ On 24 December 2026 TOPPING Home 2.0.0 edited one spare profile and one new test
 | 328 | `peq_index`, `l_or_r`, `enable`, `gain` | Writes the slot gain (Preamp) and its switch |
 | 342 | `channel` | How the app edits: 2 both channels together, 0 left, 1 right. The `334` reply has 2 for together, and 0 for both others |
 | 330 | `peq_index` 8 | Selects EQ8. The setter counts from 1, while every other PEQ command and `peq.index` count from 0 |
-| 332 | `index`, `name`, `channel`, `filter_num`, `left_gain`, `right_gain`, `left_filters`, `right_filters` | Writes a complete slot. The app uses it to add a profile, to import one, and to copy the left channel over the right one when it returns to both channels. Captured only, not sent by us |
+| 332 | `index`, `name`, `channel`, `filter_num`, `left_gain`, `right_gain`, `left_filters`, `right_filters` | Writes a complete slot. The app uses it to add a profile, to import one, and to copy the left channel over the right one when it returns to both channels. [Sent by us](#peq-profiles-add-and-rename-pr-251) to add a profile |
 | 338 | `index` | Deletes a profile. Captured only, not sent by us |
-| 340 | `index`, `name` | Renames a profile. Captured only, not sent by us |
+| 340 | `index`, `name` | Renames a profile. [Sent by us](#peq-profiles-add-and-rename-pr-251) |
 
 - **Values**: `l_or_r` is 0 left, 1 right, 2 both. `type` is 1 peaking, 2 low-pass, 3 high-pass, 4 low shelf, 5 high shelf. The app limits the filter gain and the slot gain to ±12 dB, the frequency to 20–20,000 Hz and Q to 0.1–15, and shortens a value outside to the limit. It rounds gain to 0.1 dB, and Q to 0.01. Each limit was sent directly and read back unchanged. Values outside were not sent.
 - **Nothing is saved separately.** Each confirmed value in the app sends one command at once. No message for saving was seen.
@@ -203,6 +203,18 @@ On 24 December 2026 TOPPING Home 2.0.0 edited one spare profile and one new test
 - **The integration** sends only the tested combinations: `l_or_r` 2 with `channel` 2, 0 with 0, and 1 with 1. It returns to `channel` 2 only with two equal channels. The `334` reply does not tell which single channel is selected, so `342` goes before every edit of one channel. The new slot is calculated before the first command and compared completely with a `334` query afterwards. If that query still shows the old slot, it is repeated once. No command is repeated (**verified (simulated)**).
 - The app calculates the slot gain with less precision: its numbers differ by up to 24 from round(2^25 · 10^(dB/20)). A slot gain or filter value that an edit does not name goes back exactly as it was read. If such a value is outside the tested ranges, the edit is refused.
 - The app exports a profile as text, with one line for the preamp and one for each filter, for example `Filter 1: ON PK Fc 632 Hz Gain 0.0 dB Q 0.707`.
+
+### PEQ profiles: add and rename (PR 251)
+
+On 26 December 2026 a direct Linux connection sent `332` and `340` for the first time, without the TOPPING app, with new test profiles only. Conditions were −90 dB, USB, HPA BAL, low gain, firmware 611/611/260, and no outputs connected. The [fixture](../tests/unit/fixtures/dx5_ii_peq_profile_evidence.json) holds the frames. All statements are **verified (hardware)** unless marked.
+
+- **`332` adds a profile.** Three were written to the next free `index`, so they became EQ8, EQ9 and EQ10. One was flat. The other two had filters of all five types, filters that were off, and a preamp of −6 dB. Each was read back with `334` exactly as sent. The seven other profiles and all status fields stayed the same.
+- **The device selects a new profile by itself.** 1.3 to 1.7 s after the first frame it sent `334` with the new profile as the active one, without a `330` from us. **Adding a profile therefore changes the sound at once**, if PEQ is on.
+- **A profile takes two frames.** It is longer than one frame can hold, so it is sent like the long replies of the device: sequence `0000` with 254 bytes of the body, then `FFFF` with the rest. The CRC32 covers the whole body. Both frames were written with response, as the app does it, while shorter messages are written without response. With invented values and names of up to 40 characters, a complete profile had at most 461 bytes, so three frames should never be needed (**calculated**).
+- **The first frame has 260 bytes, which needs an MTU of 263.** The app and the device agree on 263 (**recorded**), and so did the connection of this session. The integration's own Bluetooth client for a local adapter asks for 247, which is not enough. Whether an ESPHome proxy can carry these frames was not tested.
+- **`340` renames a profile, also one that is not active.** The reply is empty and no event follows, so only a `334` query confirms it. The active slot and the filters of the active profile did not change. Names of 8 to 10 characters were read back as sent, one of them with `Ü` and `ä`, and the app showed them.
+- **Limits in TOPPING Home 2.0.0:** a name has at most 14 characters ("Letters, numbers, and symbols only, max 14 characters"). With ten profiles the app no longer offers **Add**. What the device does with a longer name or an eleventh profile is **unknown**, and neither was sent.
+- `338` was not sent by us. The three profiles were deleted in the app, and the other seven were the same as before.
 
 ### Gain, volume step and balance (PR 83)
 
