@@ -128,7 +128,7 @@ jobs:
         permissions:
             contents: read
         env:
-            HASSFEST_IMAGE: ghcr.io/home-assistant/hassfest:2026.12.2@sha256:21979164a54e845adcc8e9683fa8c58c88e5ded5ea2d9ae47c64e92c8fa041f5
+            HASSFEST_IMAGE: ghcr.io/home-assistant/hassfest:2026.12.3@sha256:26397c976eabb4f614cb11359c84afab05eb17c53b633a0ef4a891e00c5fdc94
             LYCHEE_IMAGE: lycheeverse/lychee:0.23.0@sha256:fd798f8815ae442035aa8b84c71e894493507536cce7a55148a38cbe0f2ac42a
             ACTIONLINT_IMAGE: rhysd/actionlint:1.7.7@sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9
             ZIZMOR_IMAGE: ghcr.io/zizmorcore/zizmor:1.31.1@sha256:42d409dbb851d4c5d35a058cf042b828bea1e3f2884378c526eb0974780e18d9

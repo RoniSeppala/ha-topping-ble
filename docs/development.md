@@ -56,7 +56,7 @@ The repository is a non-packaged Python project. uv manages the development envi
 
 The direct tools match those used by the targeted Home Assistant release in its `requirements_test.txt` and `requirements_test_pre_commit.txt`. pytest runs the tests, Ruff lints, sorts imports and formats, and mypy checks types in strict mode. coverage measures the Home Assistant tests only.
 
-In the `ha-test` group, the Bleak pin matches the [manifest](https://github.com/home-assistant/core/blob/2026.12.2/homeassistant/components/bluetooth/manifest.json) of the targeted Core Bluetooth integration, which also declares `bleak-retry-connector`. The official test plugin supplies real Home Assistant Core instances, configuration entry helpers and Bluetooth test fixtures. Upgrade the two Home Assistant packages together and recheck the Bluetooth requirements.
+In the `ha-test` group, the Bleak pin matches the [manifest](https://github.com/home-assistant/core/blob/2026.12.3/homeassistant/components/bluetooth/manifest.json) of the targeted Core Bluetooth integration, which also declares `bleak-retry-connector`. The official test plugin supplies real Home Assistant Core instances, configuration entry helpers and Bluetooth test fixtures. Upgrade the two Home Assistant packages together and recheck the Bluetooth requirements. CI tests only this newest version, not the older minimum for users in `hacs.json`.
 
 Native mypy checks the modules which do not need Home Assistant. The per-module `follow_imports = "skip"` setting applies only when mypy encounters the integration initializer as an imported module. The Linux command names the initializer and checks the complete integration.
 

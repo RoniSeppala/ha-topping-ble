@@ -44,17 +44,23 @@ def test_installation_metadata() -> None:
         r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", manifest["version"]
     )
     assert hacs["name"] == manifest["name"]
-    assert (
-        f"homeassistant=={hacs['homeassistant']}; sys_platform == 'linux'"
-        in (project["dependency-groups"]["ha-test"])
-    )
-    # The browser test must use the same version, and its two Playwright parts match.
+    # The version for the tests can be newer than the minimum for users, but not older.
+    [tested] = [
+        match[1]
+        for requirement in project["dependency-groups"]["ha-test"]
+        if (match := re.match(r"homeassistant==([0-9.]+);", requirement))
+    ]
+    minimum = hacs["homeassistant"]
+    assert [int(part) for part in minimum.split(".")] <= [
+        int(part) for part in tested.split(".")
+    ]
+    # The browser test must use the tested version, and its two Playwright parts match.
     browser_test = (ROOT / "frontend/e2e/run.sh").read_text(encoding="utf-8")
     package_json = json.loads(
         (ROOT / "frontend/package.json").read_text(encoding="utf-8")
     )
     playwright = package_json["devDependencies"]["@playwright/test"]
-    assert f"home-assistant:{hacs['homeassistant']}@sha256:" in browser_test
+    assert f"home-assistant:{tested}@sha256:" in browser_test
     assert f"playwright:v{playwright}-" in browser_test
     for name, size in (("icon.png", 256), ("icon@2x.png", 512)):
         icon = (component / "brand" / name).read_bytes()

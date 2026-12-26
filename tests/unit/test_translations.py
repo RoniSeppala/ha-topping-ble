@@ -12,8 +12,8 @@ INTEGRATION = ROOT / "custom_components/topping_control/translations"
 CARDS = ROOT / "custom_components/topping_control/frontend/translations"
 GUIDE = ROOT / "docs/translations.md"
 
-# The languages that the interface of Home Assistant 2026.12.2 offers. They are listed
-# here because Home Assistant Core does not list Malay (ms) yet.
+# The languages that the interface of Home Assistant 2026.12.3 offers. They are listed
+# here because the unit tests run without Home Assistant.
 # fmt: off
 LANGUAGES = [
     "af", "ar", "bg", "bn", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "en-GB", "eo",
