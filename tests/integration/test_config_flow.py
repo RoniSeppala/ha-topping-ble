@@ -38,6 +38,7 @@ from .conftest import (
     advertise,
     reached,
     status_frame,
+    wait_until,
 )
 
 
@@ -536,3 +537,28 @@ async def test_validation_diagnostics(
         assert await transport.async_retry_cleanup(hass, ADDRESS)
     simulation.clients[0].assert_released(disconnected_early=fault == "disconnect")
     hass.config_entries.flow.async_abort(result["flow_id"])
+
+
+async def test_an_abandoned_validation_releases_the_connection(
+    hass: HomeAssistant, simulation: Simulation
+) -> None:
+    """Without an entry, no later attempt would end the connection of the DAC."""
+    advertise(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    simulation.configure = lambda gatt: setattr(
+        gatt.client.disconnect, "side_effect", BleakError("busy")
+    )
+    with patch.object(transport, "BACKOFF", (0.01, 0.01)):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_ADDRESS: ADDRESS}
+        )
+        assert result["errors"] == {"base": "cleanup_failed"}
+        hass.config_entries.flow.async_abort(result["flow_id"])
+        gatt = simulation.clients[0]
+        assert gatt.client.is_connected
+        gatt.client.disconnect.side_effect = gatt.disconnect
+        await wait_until(lambda: not hass.data[transport._TRANSACTIONS])
+    assert len(simulation.clients) == 1
+    gatt.assert_released()

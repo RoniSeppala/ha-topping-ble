@@ -12,17 +12,20 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry
 
 from custom_components.topping_control import persistent
-from custom_components.topping_control.const import DOMAIN
+from custom_components.topping_control.const import CONF_CONNECTION_MODE, DOMAIN
 from custom_components.topping_control.sensor import RAW_FIELDS
 
 from .conftest import (
     ADDRESS,
     FRAME,
+    UNSOLICITED,
     WIRE,
     SetupControl,
+    SimulatedGatt,
     Simulation,
     advertise,
     create_entry,
+    entity_ids,
     event_frame,
     response_frame,
     status_frame,
@@ -305,6 +308,50 @@ async def test_raw_sensors_missing_or_invalid_values_are_unknown(
     assert state(hass, entities["volume_step"]) == "unknown"
     assert state(hass, entities["volume_memory"]) == "follow_output"
     assert state(hass, entities["output_mode"]) == "pre"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("mode", ["fresh", "persistent"])
+async def test_a_status_without_the_line_out_mode_is_monitored(
+    hass: HomeAssistant, simulation: Simulation, mode: str
+) -> None:
+    advertise(hass)
+    message = json.loads(zlib.decompress(FRAME[6:-4], wbits=-15))
+    del message["data"]["mode"]
+
+    def configure(gatt: SimulatedGatt) -> None:
+        gatt.persistent = mode == "persistent"
+        gatt.pre_request = UNSOLICITED
+        gatt.response = response_frame(message)
+
+    simulation.configure = configure
+    entry = create_entry(hass, options={CONF_CONNECTION_MODE: mode})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    entities = sensor_entities(hass, entry)
+    assert state(hass, entities["volume"]) != "unavailable"
+    assert state(hass, entities["output_mode"]) == "unknown"
+    if mode == "persistent":
+        client = simulation.clients[-1]
+        client.emit(event_frame(262, input_type=1))
+        assert state(hass, entities["input"]) == "OPT"
+        assert client.client.is_connected
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize("balance", [0.0, 5.0, False, None, "0"])
+async def test_an_invalid_balance_keeps_the_maximum_volume_readable(
+    hass: HomeAssistant, simulation: Simulation, balance: object
+) -> None:
+    advertise(hass)
+    simulation.configure = lambda gatt: setattr(
+        gatt, "response", status_frame(balance=balance, output_type=6)
+    )
+    entry = create_entry(hass, options={"max_volume_lo_bal": 100})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    # The number is unavailable, but Home Assistant reads its range all the same.
+    number = hass.states.get(entity_ids(hass, entry)["volume_control"])
+    assert number is not None
+    assert (number.state, number.attributes["max"]) == ("unavailable", -50.0)
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 

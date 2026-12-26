@@ -11,7 +11,14 @@ from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.topping_control import coordinator
 
-from .conftest import SetupControl, Simulation, entity_ids, event_frame, settle
+from .conftest import (
+    SetupControl,
+    Simulation,
+    entity_ids,
+    event_frame,
+    reached,
+    settle,
+)
 from .test_control import old_status
 from .test_recall import RecallDevice
 from .test_requests import HIGH, LOW, MODES, hold, short_waits, shown
@@ -145,6 +152,26 @@ async def test_mute_goes_first_and_ends_what_would_unmute(
     assert results == [None, None, *[str(coordinator.MUTE_REQUESTED)] * 2, None]
     assert device.sent == [(274, HIGH), MUTED, (368, 1)]
     assert device.mute == 1 and device.settings["volume"] == 151
+
+
+@MODES
+async def test_mute_ends_a_button_that_would_unmute(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    device.mute = 1
+    device.settings["remote_a_key_function"] = 5
+    entry = await setup_control(device.configure, mode, **LIMITS)
+    runtime = entry.runtime_data
+    device.hold = asyncio.Event()
+    (button,) = await later(runtime.async_run_action(384))
+    await reached(device.entered)
+    (mute,) = await later(runtime.async_set_mute(1))
+    device.hold.set()
+    results = failures(await asyncio.gather(button, mute, return_exceptions=True))
+    assert results[0] is not None and results[1] is None
+    assert (384, 0) not in device.sent
+    assert device.mute == 1
 
 
 @MODES

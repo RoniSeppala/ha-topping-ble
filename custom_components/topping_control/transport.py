@@ -1626,6 +1626,9 @@ async def async_persistent_session(
             session.active = False
             if session.resolved:
                 _forget(hass.data[_TRANSACTIONS], address)
+            elif session.purpose == "validation":
+                # There is no entry yet whose next attempt or unload would retry it.
+                _schedule_cleanup_retry(hass, address, session)
 
 
 async def async_get_status(

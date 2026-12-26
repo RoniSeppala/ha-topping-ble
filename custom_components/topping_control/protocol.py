@@ -630,6 +630,14 @@ def _reject_constant(value: str) -> object:
     raise ValueError("Invalid JSON numeric constant")
 
 
+def _bounded_int(value: str) -> int:
+    number = int(value)
+    if not -(2**63) <= number < 2**63:
+        # Home Assistant cannot send a larger one to its frontend.
+        raise ValueError("JSON number exceeds supported range")
+    return number
+
+
 def _finite_float(value: str) -> float:
     number = float(value)
     if not math.isfinite(number):
@@ -643,6 +651,7 @@ def _decode_payload(payload: bytes) -> dict[str, object]:
             payload.decode("utf-8"),
             object_pairs_hook=_unique_object,
             parse_constant=_reject_constant,
+            parse_int=_bounded_int,
             parse_float=_finite_float,
         )
     except (ValueError, RecursionError) as error:
