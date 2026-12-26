@@ -11,41 +11,43 @@
     "muteUnknown": "Mute: Unknown",
     "input": "Input",
     "output": "Output",
-    "smallCard": {
-        "name": "TOPPING Control small",
-        "description": "Power, volume, input and output in little space."
-    },
-    "dialCard": {
-        "name": "TOPPING Control dial",
-        "description": "A large volume dial, with input and output."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control medium",
-        "description": "Volume, input and output, and the PEQ with its curve, high gain and crossfeed."
-    },
-    "largeCard": {
-        "name": "TOPPING Control large",
-        "description": "Everything for listening: a volume dial, inputs, outputs, sound and the buttons A, B, C1 and C2."
-    },
-    "wideCard": {
-        "name": "TOPPING Control wide",
-        "description": "A control panel for a wide section or a whole page, with the PEQ curve and the input level."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Add-on: shows and changes the filters of the active PEQ slot."
-    },
-    "visualiserCard": {
-        "name": "TOPPING Control visualiser",
-        "description": "Add-on: the level and the spectrum of the input signal in large."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control settings",
-        "description": "Add-on: the settings of the device in four tabs."
-    },
-    "buttonsCard": {
-        "name": "TOPPING Control buttons",
-        "description": "Add-on: the buttons A, B, C1 and C2 of the remote control."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control small",
+            "description": "Power, volume, input and output in little space."
+        },
+        "dial": {
+            "name": "TOPPING Control dial",
+            "description": "A large volume dial, with input and output."
+        },
+        "medium": {
+            "name": "TOPPING Control medium",
+            "description": "Volume, input and output, and the PEQ with its curve, high gain and crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control large",
+            "description": "Everything for listening: a volume dial, inputs, outputs, sound and the buttons A, B, C1 and C2."
+        },
+        "wide": {
+            "name": "TOPPING Control wide",
+            "description": "A control panel for a wide section or a whole page, with the PEQ curve and the input level."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Extra card: shows and changes the filters of the active PEQ slot."
+        },
+        "level": {
+            "name": "TOPPING Control input level",
+            "description": "Extra card: the level and the spectrum of the input signal, in large."
+        },
+        "settings": {
+            "name": "TOPPING Control settings",
+            "description": "Extra card: the settings of the device in four tabs."
+        },
+        "buttons": {
+            "name": "TOPPING Control buttons",
+            "description": "Extra card: the buttons A, B, C1 and C2 of the remote control."
+        }
     },
     "settings": "Settings",
     "advanced": "Advanced",
@@ -68,7 +70,6 @@
     "filter": "PCM filter",
     "display": "Display",
     "theme": "{name} theme",
-    "brightness": "Display brightness",
     "peqName": "{name} ({slot})",
     "peqNames": "Names of the PEQ slots",
     "actions": {
@@ -81,7 +82,7 @@
         "unknownFunction": "A button cannot be used while its function is unknown."
     },
     "choices": "Choices on the device",
-    "choicesHint": "Only the marked choices are offered on the other cards, and by the knob and the remote control.",
+    "offeredHint": "Only the marked choices are offered on the other cards, and by the knob and the remote control.",
     "choiceInUse": "This choice is in use, so it cannot be turned off",
     "choiceGroups": {
         "enabledInputs": "Inputs",

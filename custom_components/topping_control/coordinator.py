@@ -355,7 +355,7 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
 
     @property
     def control_state(self) -> tuple[str, str | None]:
-        """Why device control is unavailable, with the unsupported setting if any."""
+        """Why device control is unavailable, with the key of an unsupported setting."""
         if not self.control_enabled:
             return "disabled", None
         status = self.data_or_none
@@ -368,7 +368,9 @@ class ToppingCoordinator(DataUpdateCoordinator[DeviceStatus]):
         except ProtocolError as error:
             if not known_firmware(status):
                 return "unsupported_firmware", None
-            return "unsupported_setting", str(error)
+            # The message is a text, and this only names the setting.
+            field = error.message.values.get("field")
+            return "unsupported_setting", field or "volume"
         return "available" if status.raw["is_on"] == 1 else "standby", None
 
     @property

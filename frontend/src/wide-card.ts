@@ -33,7 +33,7 @@ export class ToppingControlWideCard extends EditorDialogCard {
     private readonly _level = new InputLevel(this, () => this._levelSource());
 
     static override getConfigForm(): ConfigForm {
-        return withInputLevel(withPeqNames(super.getConfigForm()));
+        return withInputLevel(withPeqNames(super.getConfigForm()), true);
     }
 
     protected override checkConfig(config: CardConfig): void {

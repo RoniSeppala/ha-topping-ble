@@ -570,12 +570,15 @@ export abstract class ThemedCard extends BaseCard {
         return renderCurve({ channels, off, tall, locale: this.hass?.locale });
     }
 
+    /** Whether the card shows the input level if its configuration does not say. */
+    protected readonly levelByDefault: boolean = true;
+
     /** Where the level at the input comes from, unless the card does not show it. */
     protected _levelSource(): LevelSource | undefined {
         const connection = this.hass?.connection;
         const entityId = this._ids.input;
         const input = this._entity("input")?.state;
-        return connection && entityId && this._isLive() && this._config?.["input_level"] !== false
+        return connection && entityId && this._isLive() && (this._config?.["input_level"] ?? this.levelByDefault)
             ? {
                   connection,
                   entityId,
@@ -938,9 +941,9 @@ export function checkInputLevel({ input_level: shown }: CardConfig): void {
 }
 
 /** The form with this option after the name. */
-export function withInputLevel(form: ConfigForm): ConfigForm {
+export function withInputLevel(form: ConfigForm, byDefault: boolean): ConfigForm {
     const [device, name, ...rest] = form.schema;
-    const level = { name: "input_level", default: true, selector: { boolean: {} } };
+    const level = { name: "input_level", default: byDefault, selector: { boolean: {} } };
     return {
         ...form,
         schema: [device, name, level, ...rest].filter((field) => field !== undefined),

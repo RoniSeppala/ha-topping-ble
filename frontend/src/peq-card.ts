@@ -14,7 +14,7 @@ import {
 import { text } from "./text";
 import type { CardConfig, ConfigForm, GridOptions } from "./types";
 
-/** Shows and edits the active PEQ slot, and shows the level at the input. An add-on. */
+/** Shows and edits the active PEQ slot. An add-on, with the input level as an option. */
 export class ToppingControlPeqCard extends ThemedCard {
     // Without the volume, mute and output, which would only bring their explanations along.
     protected override readonly roles: readonly EntityRole[] = [
@@ -25,11 +25,12 @@ export class ToppingControlPeqCard extends ThemedCard {
         "enabledPeqSlots",
     ];
 
+    protected override readonly levelByDefault: boolean = false;
     private readonly _editor: PeqEditor = this._createEditor();
     private readonly _level = new InputLevel(this, () => this._levelSource());
 
     static override getConfigForm(): ConfigForm {
-        return withInputLevel(withPeqNames(super.getConfigForm()));
+        return withInputLevel(withPeqNames(super.getConfigForm()), false);
     }
 
     protected override checkConfig(config: CardConfig): void {

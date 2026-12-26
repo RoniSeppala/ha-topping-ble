@@ -1015,7 +1015,7 @@ export const themedStyles = css`
         translate: calc(-100% * var(--at));
     }
 
-    /* The visualiser card */
+    /* The level card */
 
     .large.input-level .meters {
         gap: 8px;

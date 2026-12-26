@@ -7,7 +7,7 @@ import { text } from "./text";
 import type { GridOptions } from "./types";
 
 /** The level and the spectrum of the input signal in large. An add-on. */
-export class ToppingControlVisualiserCard extends ThemedCard {
+export class ToppingControlLevelCard extends ThemedCard {
     // It controls nothing, so the state of the controls does not matter here.
     protected override readonly roles: readonly EntityRole[] = ["input", "power"];
 

@@ -591,7 +591,7 @@ export abstract class BaseCard extends LitElement {
 
     /** Why something cannot be controlled, for the whole card. */
     protected _notice(): string | undefined {
-        return describeNotice((role) => this._entity(role));
+        return describeNotice((role) => this._entity(role), this.hass);
     }
 
     /** The slider. Its range is set before the value, which the browser fits into it. */

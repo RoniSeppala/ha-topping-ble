@@ -232,7 +232,7 @@ export class PeqEditor {
             ? entity("controlState")?.state === "available"
             : entity("power")?.state === "on";
         if (!ready) {
-            return describeNotice(entity) ?? text.notice.unavailable;
+            return describeNotice(entity, this._host.hass()) ?? text.notice.unavailable;
         }
         if (isValue(entity("outputMode")?.state, "dac")) {
             return text.peqEditor.dacMode;

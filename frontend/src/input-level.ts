@@ -28,6 +28,68 @@ export interface LevelSource {
 }
 
 type Host = ReactiveControllerHost & HTMLElement;
+type Listener = (event: unknown) => void;
+
+/** One subscription for all cards of a page that show the same input. */
+interface Line {
+    listeners: Set<Listener>;
+    last: unknown;
+    opened: Promise<() => unknown>;
+}
+
+const lines = new WeakMap<object, Map<string, Line>>();
+
+/**
+ * Listen to an input, and return how to stop that. Home Assistant would skip events for a
+ * browser that has too many of them waiting, for example with a subscription for each card.
+ */
+async function listen(
+    connection: LevelSource["connection"],
+    entityId: string,
+    listener: Listener,
+): Promise<() => void> {
+    const ofConnection = lines.get(connection) ?? new Map<string, Line>();
+    lines.set(connection, ofConnection);
+    const present = ofConnection.get(entityId);
+    const line = present ?? open(connection, entityId);
+    ofConnection.set(entityId, line);
+    line.listeners.add(listener);
+    const leave = () => {
+        line.listeners.delete(listener);
+        if (line.listeners.size === 0 && ofConnection.get(entityId) === line) {
+            ofConnection.delete(entityId);
+            line.opened.then((close) => close()).catch(() => undefined);
+        }
+    };
+    try {
+        await line.opened;
+    } catch (error) {
+        leave();
+        throw error;
+    }
+    if (present && line.last !== undefined && line.listeners.has(listener)) {
+        // The next event can take a while, for example if there is no level.
+        listener(line.last);
+    }
+    return leave;
+}
+
+function open(connection: LevelSource["connection"], entityId: string): Line {
+    const line: Line = {
+        listeners: new Set(),
+        last: undefined,
+        opened: connection.subscribeMessage(
+            (event) => {
+                line.last = event;
+                line.listeners.forEach((listener) => listener(event));
+            },
+            { type: "topping_control/subscribe_input_level", entity_id: entityId },
+            // It starts again by itself, when the states are current again.
+            { resubscribe: false },
+        ),
+    };
+    return line;
+}
 
 export class InputLevel implements ReactiveController {
     private readonly _host: Host;
@@ -99,22 +161,16 @@ export class InputLevel implements ReactiveController {
         const running = { connection, entityId };
         this._running = running;
         try {
-            const unsubscribe = await connection.subscribeMessage(
-                (event) => {
-                    if (this._running === running) {
-                        this._receive(event);
-                    }
-                },
-                { type: "topping_control/subscribe_input_level", entity_id: entityId },
-                // It starts again by itself, when the states are current again.
-                { resubscribe: false },
-            );
-            const stop = () => Promise.resolve(unsubscribe()).catch(() => undefined);
+            const leave = await listen(connection, entityId, (event) => {
+                if (this._running === running) {
+                    this._receive(event);
+                }
+            });
             if (this._running === running) {
-                this._unsubscribe = stop;
+                this._unsubscribe = leave;
             } else {
                 // It was no longer wanted before it existed.
-                void stop();
+                leave();
             }
         } catch {
             if (this._running === running) {

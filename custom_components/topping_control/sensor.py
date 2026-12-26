@@ -16,7 +16,7 @@ from .control import volume_in_half_db
 from .coordinator import ToppingConfigEntry, ToppingCoordinator
 from .entity import ToppingEntity
 from .errors import ErrorText, translated
-from .peq import FILTER_TYPES, MAX_NEW_NAME_LENGTH, SLOTS, PeqChannel
+from .peq import MAX_NEW_NAME_LENGTH, SLOTS, PeqChannel
 from .peq_edit import (
     CHANNELS,
     FLAT,
@@ -62,6 +62,7 @@ LABELLED_FIELDS: dict[str, tuple[str, dict[int, str]]] = {
 }
 
 PEQ_SLOTS = list(RANGE_OPTIONS[CMD_PEQ_RANGE][1].values())
+TYPE_NAMES = {code: name for name, code in TYPES.items()}
 # The choices that the knob and the remote switch between.
 ENABLED_CHOICES = {
     "enabled_inputs": CMD_INPUT_RANGE,
@@ -368,7 +369,7 @@ class ToppingPeqBoostSensor(ToppingEntity, SensorEntity):
             "channels": None
             if together is None
             else ("together" if together else "separate"),
-            "slot": None if state is None else state.slot,
+            "slot": None if state is None else PEQ_SLOTS[state.slot - 1],
             # Also counts the profiles without a readable name.
             "profiles": self.coordinator.peq.slots,
             "left": None if state is None else _channel_attributes(state.left),
@@ -457,20 +458,23 @@ class ToppingPeqBoostSensor(ToppingEntity, SensorEntity):
 
 
 def _channel_attributes(channel: PeqChannel) -> dict[str, object]:
+    """Describe a channel with the fields of the actions that change it."""
     gain = channel.gain_db
     return {
-        "gain_enabled": channel.enabled,
-        "gain_db": None if gain is None else round(gain, 1),
+        "preamp": {
+            "enabled": channel.enabled,
+            "gain": None if gain is None else round(gain, 1),
+        },
         "filters": [
             {
+                "filter": number,
                 "enabled": item.enabled,
-                "type": FILTER_TYPES.get(item.type),
-                "type_code": item.type,
-                "gain_db": item.gain_db,
-                "frequency_hz": item.frequency_hz,
+                "type": TYPE_NAMES.get(item.type),
+                "frequency": item.frequency_hz,
+                "gain": item.gain_db,
                 "q": item.q,
             }
-            for item in channel.filters
+            for number, item in enumerate(channel.filters, 1)
         ],
     }
 

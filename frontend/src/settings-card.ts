@@ -238,7 +238,7 @@ export class ToppingControlSettingsCard extends ThemedCard {
                         : this._renderSetting(role),
             )}
             ${roles.some(isEnabledRole)
-                ? html`<p class="subtitle">${text.choicesHint}</p>`
+                ? html`<p class="subtitle">${text.offeredHint}</p>`
                 : nothing}
             <div class="editor-status" role="status" aria-live="polite">
                 ${shown.map((item) => html`<p>${item}</p>`)}

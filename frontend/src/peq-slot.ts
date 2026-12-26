@@ -4,18 +4,9 @@
  * the same only to say it before something is sent.
  */
 
-import { type PeqResponse, isNumber, readResponse } from "./peq-curve";
+import { type FilterType, type PeqResponse, isFilterType, isNumber, readResponse } from "./peq-curve";
 
-/** The names of the filter types, for the actions and in the attributes. */
-export const TYPES = {
-    peaking: "Peaking",
-    low_pass: "Low-pass",
-    high_pass: "High-pass",
-    low_shelf: "Low shelf",
-    high_shelf: "High shelf",
-} as const;
-
-export type FilterType = keyof typeof TYPES;
+export type { FilterType };
 
 /** A value that can be set with a slider. */
 export type Field = "frequency" | "gain" | "q";
@@ -76,16 +67,17 @@ function readChannel(value: unknown): Channel | undefined {
     if (!channel || !Array.isArray(filters) || filters.length === 0 || filters.length > 10) {
         return undefined;
     }
-    const names = Object.keys(TYPES) as FilterType[];
+    const preamp = asObject(channel["preamp"]);
     return [
-        { enabled: booleanOf(channel["gain_enabled"]), gain: numberOf(channel["gain_db"]) },
+        { enabled: booleanOf(preamp?.["enabled"]), gain: numberOf(preamp?.["gain"]) },
         ...filters.map((item: unknown): Filter => {
             const filter = asObject(item);
+            const type = filter?.["type"];
             return {
                 enabled: booleanOf(filter?.["enabled"]),
-                type: names.find((name) => TYPES[name] === filter?.["type"]),
-                frequency: numberOf(filter?.["frequency_hz"]),
-                gain: numberOf(filter?.["gain_db"]),
+                type: isFilterType(type) ? type : undefined,
+                frequency: numberOf(filter?.["frequency"]),
+                gain: numberOf(filter?.["gain"]),
                 q: numberOf(filter?.["q"]),
             };
         }),
@@ -96,8 +88,8 @@ export function readSlot(attributes: Record<string, unknown> | undefined): PeqSl
     const slot = attributes?.["slot"];
     const left = readChannel(attributes?.["left"]);
     const right = readChannel(attributes?.["right"]);
-    return Number.isInteger(slot) && left && right && left.length === right.length
-        ? { slot: `EQ${slot as number}`, left, right }
+    return typeof slot === "string" && left && right && left.length === right.length
+        ? { slot, left, right }
         : undefined;
 }
 
@@ -122,10 +114,7 @@ export function readLimits(value: unknown): Limits | undefined {
     if (frequency.min <= 0 || q.min <= 0) {
         return undefined;
     }
-    const known = types.filter(
-        (type): type is FilterType => typeof type === "string" && Object.hasOwn(TYPES, type),
-    );
-    return { gain, frequency, q, types: known, maximumBoost };
+    return { gain, frequency, q, types: types.filter(isFilterType), maximumBoost };
 }
 
 /** A low-pass or high-pass has no gain. */
@@ -212,17 +201,7 @@ export function isPermitted(before: PeqSlot, after: PeqSlot, maximum: number): b
 
 /** The response of a channel, for the curve. */
 export function responseOf([preamp, ...filters]: Channel): PeqResponse | undefined {
-    return readResponse({
-        gain_enabled: preamp?.enabled,
-        gain_db: preamp?.gain,
-        filters: filters.map(({ enabled, type, gain, frequency, q }) => ({
-            enabled,
-            type: type && TYPES[type],
-            gain_db: gain,
-            frequency_hz: frequency,
-            q,
-        })),
-    });
+    return readResponse({ preamp, filters });
 }
 
 /** The nearest value that the device can have. */
