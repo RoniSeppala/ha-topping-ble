@@ -354,16 +354,22 @@ export function has(card: BaseCard, selector: string): boolean {
 /** Opens the editor of the PEQ filters. It changes nothing, and is there in every state. */
 export const OPENS_EDITOR = ".open-editor";
 
+/** Exports the PEQ profile. It only reads, so it also works without control. */
+const EXPORTS = ".profile-export";
+
 /** The controls that a person can change something with, by their name for a screen reader. */
 export function usable(card: BaseCard): (string | null)[] {
     return controlsOf(card)
-        .filter((control) => !control.disabled && !control.matches(OPENS_EDITOR))
+        .filter((control) => !control.disabled && !control.matches(`${OPENS_EDITOR}, ${EXPORTS}`))
         .map((control) => control.getAttribute("aria-label"));
 }
 
-/** Use every control, also the disabled ones, as an event could still reach them. */
+/** Use every control that changes something, also a disabled one, as an event could still reach it. */
 export async function useAll(card: BaseCard): Promise<void> {
     for (const control of controlsOf(card)) {
+        if (control.matches(EXPORTS)) {
+            continue;
+        }
         if (control instanceof HTMLButtonElement) {
             control.dispatchEvent(new Event("click", { bubbles: true, composed: true }));
         } else {

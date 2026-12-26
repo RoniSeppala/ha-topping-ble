@@ -8,6 +8,7 @@ import {
     SETTINGS,
     SOUND,
     fakeEditor,
+    findPeqEntity,
     listLanguages,
     saveDashboard,
     setStates,
@@ -29,8 +30,8 @@ const MUTED: typeof AWAKE = {
     "select.headphone_gain_control": ["high", { options: ["low", "high"] }],
     "select.crossfeed_type_control": ["off", { options: ["off", "c_presets", "s_presets"] }],
     "switch.peq_control": ["off"],
-    // Both channels differ, and one more text explains it.
-    "sensor.peq_boost": [BOOST, { ...ATTRIBUTES, right: QUIETER }],
+    // Both channels differ, and there is no room for another profile. Two more texts explain it.
+    "sensor.peq_boost": [BOOST, { ...ATTRIBUTES, right: QUIETER, profiles: 10 }],
 };
 const STANDBY: typeof AWAKE = {
     ...Object.fromEntries(
@@ -317,6 +318,66 @@ test("shows the settings in every language", async ({ page, browserName }) => {
                 }
             }
         }
+    }
+    expect(problems).toEqual([]);
+});
+
+test("shows the forms of the PEQ profiles in every language", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "The texts are the same in every browser");
+    test.setTimeout(600_000);
+    const fake = await fakeEditor(page);
+    await page.goto("/profile");
+    await waitForHass(page);
+    await setStates(page, { ...AWAKE, ...SOUND });
+    // The second card tells when the texts of a language have arrived.
+    const types = ["topping-control-peq-card", "topping-control-small-card"];
+    await saveDashboard(page, types.map((type) => ({ type: `custom:${type}` })));
+    await page.goto("/card-test/0");
+    await waitForHass(page);
+    await expect(page.locator("#ha-launch-screen")).toHaveCount(0);
+    const languages = await listLanguages(page);
+    const card = page.locator(types[0] as string);
+    const id = await findPeqEntity(card);
+    fake.response = { [id]: { slot: "EQ2", name: "Bright", text: "Preamp: -4.0 dB" } };
+    const problems: string[] = [];
+    for (const kind of ["new", "load", "rename", "export"]) {
+        await setStates(page, SOUND);
+        await card.locator(`.profile-${kind}`).click();
+        if (kind === "export") {
+            await card.locator(".profile-copy").click();
+            await expect(card.locator(".profile-status p")).toBeVisible();
+        } else {
+            await card.locator(".profile-name").fill("Studio");
+        }
+        if (kind === "load") {
+            // Without a known error, the card says itself that the profile may have been added.
+            fake.error = { code: "unknown_error", message: "" };
+            await card.locator(".profile-text").fill("Preamp: -4.0 dB");
+            await card.locator(".profile-confirm").click();
+            await expect(card.locator(".profile-dismiss")).toBeVisible();
+            fake.error = undefined;
+        }
+        if (kind === "rename") {
+            // Another profile has moved into the slot, which one more text explains.
+            await setStates(page, {
+                "sensor.peq_boost": [BOOST, { ...ATTRIBUTES, names: { EQ2: "Other" } }],
+            });
+            await expect(card.locator(".profile-reason")).toBeVisible();
+        }
+        for (const language of languages) {
+            await showLanguage(page, language);
+            for (const width of [1280, 320]) {
+                await page.setViewportSize({ width, height: 2000 });
+                const found = await findProblems(page, [types[0] as string]);
+                problems.push(...found.map((text) => `${language}, ${kind}, ${width}: ${text}`));
+                await page.screenshot({
+                    path: `screenshots/languages/${language}-${width}-profile-${kind}.png`,
+                    scale: "css",
+                });
+            }
+        }
+        await card.locator(".profile-close").click();
+        await expect(card.locator(".profile-form")).toHaveCount(0);
     }
     expect(problems).toEqual([]);
 });

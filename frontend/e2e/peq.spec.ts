@@ -7,6 +7,7 @@ import {
     QUIETER,
     SOUND,
     fakeEditor,
+    findPeqEntity,
     openCard,
     saveDashboard,
     setStates,
@@ -92,6 +93,12 @@ for (const colorScheme of ["light", "dark"] as const) {
         });
         await expect(card.locator(".curve .second")).toHaveCount(1);
         await picture(page, card, `peq-channels-${colorScheme}`);
+        for (const kind of ["new", "load"]) {
+            await card.locator(`.profile-${kind}`).click();
+            await picture(page, card, `peq-profile-${kind}-${colorScheme}`);
+            expect(await widerThan(card.locator(".content"))).toBeLessThanOrEqual(0);
+            await card.locator(".profile-close").click();
+        }
         await setStates(page, { "sensor.control_state": ["standby"] });
         await expect(card.locator(".notice")).toContainText("standby");
         await picture(page, card, `peq-standby-${colorScheme}`);
@@ -363,3 +370,115 @@ for (const [type, part] of [
         expect(fake.calls.length + seen.calls.length).toBe(1);
     });
 }
+
+test("adds, imports, renames and exports PEQ profiles", async ({ page, browserName }) => {
+    const fake = await fakeEditor(page);
+    const seen = watch(page);
+    const card = await openCard(page, PEQ);
+    const part = (name: string) => card.locator(`.profile-${name}`);
+    /** The device reports its profiles again, with another one active. */
+    const report = (slot: string, profiles: number, names: Record<string, string>) =>
+        setStates(page, {
+            "sensor.peq_boost": [BOOST, { ...ATTRIBUTES, slot, profiles, names }],
+            "select.peq_index_control": [
+                slot,
+                { options: Array.from({ length: profiles }, (_, i) => `EQ${i + 1}`) },
+            ],
+        });
+    const focused = () =>
+        card.evaluate((element) => element.shadowRoot?.activeElement?.className ?? "");
+
+    await part("new").click();
+    await expect(part("name")).toBeFocused();
+    await expect(part("warning")).toContainText("can become louder");
+    await page.keyboard.type("A name that is too long");
+    await expect(part("name")).toHaveValue("A name that is");
+    await part("name").fill("Studio");
+    await page.keyboard.press("Enter");
+    // An update of the state keeps the text and the focus.
+    await report("EQ2", 7, { EQ2: "Brighter" });
+    await expect(card.locator("#peqSlotControl")).toContainText("Brighter");
+    await expect(part("name")).toHaveValue("Studio");
+    await expect(part("name")).toBeFocused();
+    expect(fake.calls).toEqual([]);
+    await part("confirm").click();
+    await expect(part("form")).toHaveCount(0);
+    expect(fake.calls).toEqual([{ service: "add_peq_profile", data: { name: "Studio" } }]);
+    expect(await focused()).toBe("profile-new");
+    await report("EQ8", 8, { EQ8: "Studio" });
+
+    // A file with a wrong line: the error names it, and everything stays for a correction.
+    const wrong = "Preamp: -6.0 dB\nFilter 1: ON XX Fc 105 Hz";
+    await part("load").click();
+    await part("name").fill("Import");
+    await part("file").evaluate((input: HTMLInputElement, content) => {
+        const chosen = new DataTransfer();
+        chosen.items.add(new File([content], "ParametricEQ.txt", { type: "text/plain" }));
+        input.files = chosen.files;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+    }, wrong.replace("\n", "\r\n"));
+    await expect(part("text")).toHaveValue(wrong);
+    fake.error = {
+        code: "service_validation_error",
+        message: "Line 2 of the text is not supported, so nothing was changed.",
+        translation_key: "peq_import_line",
+    };
+    await part("confirm").click();
+    await expect(part("status")).toContainText("Line 2 of the text");
+    await expect(part("name")).toHaveValue("Import");
+    await expect(part("text")).toHaveValue(wrong);
+    fake.error = undefined;
+    const right = "Preamp: -6.0 dB\nFilter 1: ON PK Fc 105 Hz Gain 5.5 dB Q 0.7";
+    await part("text").fill(right);
+    await part("confirm").click();
+    await expect(part("form")).toHaveCount(0);
+    expect(fake.calls.slice(1)).toEqual([
+        { service: "add_peq_profile", data: { name: "Import", text: wrong } },
+        { service: "add_peq_profile", data: { name: "Import", text: right } },
+    ]);
+    await report("EQ9", 9, { EQ9: "Import" });
+
+    await part("rename").click();
+    await expect(part("name")).toHaveValue("Import");
+    await part("name").fill("Living room");
+    await page.keyboard.press("Enter");
+    await expect(part("form")).toHaveCount(0);
+    expect(fake.calls[3]).toEqual({
+        service: "rename_peq_profile",
+        data: { slot: "EQ9", name: "Living room" },
+    });
+    await report("EQ9", 9, { EQ9: "Living room" });
+    await expect(card.locator("#peqSlotControl")).toContainText("Living room");
+
+    const id = await findPeqEntity(card);
+    fake.response = { [id]: { slot: "EQ9", name: "Living room", text: right } };
+    await part("export").click();
+    await expect(part("text")).toHaveValue(right);
+    await part("copy").click();
+    await expect(part("status")).toHaveText("The text was copied.");
+    const [download] = await Promise.all([page.waitForEvent("download"), part("download").click()]);
+    expect(download.suggestedFilename()).toBe("PEQ-Living-room.txt");
+    // Copied without the clipboard of a secure context too, as with plain http.
+    await page.evaluate(() =>
+        Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true }),
+    );
+    await part("copy").click();
+    await expect(part("status")).toHaveText("The text was copied.");
+    await part("close").click();
+    expect(await focused()).toBe("profile-export");
+    if (browserName === "chromium") {
+        // What was copied last is really in the clipboard.
+        await part("load").click();
+        await part("text").focus();
+        await page.keyboard.press("ControlOrMeta+v");
+        await expect(part("text")).toHaveValue(right);
+        await part("close").click();
+    }
+
+    await report("EQ10", 10, { EQ10: "Last" });
+    await expect(part("new")).toBeDisabled();
+    await expect(part("load")).toBeDisabled();
+    await expect(part("reason")).toContainText("TOPPING app");
+    expect(fake.calls).toHaveLength(5);
+    expect(seen.errors).toEqual([]);
+});

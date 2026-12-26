@@ -9,7 +9,7 @@ import { renderCurve } from "./curve-view";
 import { BASIC_ROLES, type EntityRole, isPending, withValue } from "./entities";
 import type { LevelSource } from "./input-level";
 import { type PeqResponse, readResponse, sameResponse } from "./peq-curve";
-import { PeqEditor } from "./peq-editor";
+import { type EditorHost, PeqEditor } from "./peq-editor";
 import { fill, formatNumber, text } from "./text";
 import { themedStyles } from "./themed-styles";
 import type { CardConfig, ConfigForm, HassEntity } from "./types";
@@ -590,14 +590,22 @@ export abstract class ThemedCard extends BaseCard {
 
     /** The editor of the filters, which works in every card in the same way. */
     protected _createEditor(): PeqEditor {
-        return new PeqEditor({
+        return new PeqEditor(this._editorHost());
+    }
+
+    /** What the parts for the PEQ need from the card. */
+    protected _editorHost(): EditorHost {
+        return {
             hass: () => this.hass,
             isLive: () => this._isLive(),
             entity: (role) => this._entity(role),
             has: (role) => this._has(role),
-            requestUpdate: () => this.requestUpdate(),
+            requestUpdate: () => {
+                this.requestUpdate();
+                return this.updateComplete;
+            },
             renderList: (...options) => this._renderList(...options),
-        });
+        };
     }
 
     protected _renderFilterList(): TemplateResult {

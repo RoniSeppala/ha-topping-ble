@@ -51,7 +51,15 @@ export interface HomeAssistant {
         service: string,
         data: Record<string, unknown>,
         target: { entity_id: string },
+        notifyOnError?: boolean,
+        /** Whether the action answers with data, which is then in `response`. */
+        returnResponse?: boolean,
     ): Promise<unknown>;
+    /** Load texts of an integration in the language of the user. Missing only in tests. */
+    loadBackendTranslation?(
+        category: "exceptions",
+        integration: string,
+    ): Promise<(key: string, values?: Record<string, unknown>) => string>;
 }
 
 export interface CardConfig {

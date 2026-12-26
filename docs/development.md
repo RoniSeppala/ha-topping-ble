@@ -134,12 +134,13 @@ One TypeScript and Lit source and one committed bundle, served by the integratio
 
 These apply to every change of a card, because a card must never make the sound louder by itself:
 
-- The card calls only the standard services of the existing entities (switch, number, select, button) and three actions of the integration: `set_enabled_choices` for the [enabled choices](usage.md#enabled-choices), and `set_peq_filter` and `set_peq_preamp` for the [filters](usage.md#edit-the-peq-filters). It relies only on the [documented keys and attributes](usage.md#what-dashboards-can-rely-on). Checks of firmware, limits, volume step and outdated values stay in the integration.
+- The card calls only the standard services of the existing entities (switch, number, select, button) and these actions of the integration: `set_enabled_choices` for the [enabled choices](usage.md#enabled-choices), `set_peq_filter` and `set_peq_preamp` for the [filters](usage.md#edit-the-peq-filters), and `add_peq_profile`, `rename_peq_profile` and `export_peq_profile` for the [profiles](usage.md#manage-the-peq-profiles). It relies only on the [documented keys and attributes](usage.md#what-dashboards-can-rely-on). Checks of firmware, limits, volume step and outdated values stay in the integration.
 - Controls follow the state of their entity, and show a requested value as unconfirmed while the attribute `pending` is true. An unavailable or unknown entity is shown as such and offers no action, with the reason from **Control state**.
 - The volume range, step and maximum come from `min`, `max`, `step` and `effective_maximum_db` of the entity, never from the settings of the card.
 - Volume is sent on release or an explicit step press, not while dragging. The same applies to the values of a filter, and a typed number is sent only when it is confirmed with Enter or by leaving the field.
 - A held slider or dial lets go without sending as soon as its value changes elsewhere. The rest of the gesture is ignored.
 - The ranges, steps, types and permitted boost of the filters come from the attribute `limits`. The card calculates the boost only to explain a refusal before sending. The integration decides.
+- A new PEQ profile can be louder, so it is added only with a button that names the action, below the warning, and never with Enter. The card sends an action for a profile once. The integration checks the name and the text, and the card shows its error.
 - The card subscribes to the input level only while it is visible, and draws it without rendering the card for each event. All cards of a page share one subscription per device.
 - A handle that is dragged, such as that of the dial, is an HTML element with `touch-action: none`. Chromium ignores `touch-action` on shapes inside an SVG, and then scrolls the page instead. Everything else on a card lets the page scroll.
 - Five cards have the volume, and four extra cards have one purpose each. An extra card does not repeat the volume, the routes or the power button.
@@ -150,7 +151,7 @@ These apply to every change of a card, because a card must never make the sound 
 
 `frontend/e2e/run.sh` starts the Home Assistant container of the targeted version with the integration, an invented device address and paused monitoring, so it needs no Bluetooth. Playwright then adds and operates the committed card in Chromium, Firefox and WebKit. Build the card first.
 
-In Chromium, it also shows every card, the editor of the filters, the setup and the options in all languages. For this editor, the tests answer the two actions and the subscription to the input level themselves. The test fails if a text is missing, or if a text on a card is cut off or covers something else. It cannot tell whether a translation is good.
+In Chromium, it also shows every card, the editor of the filters, the forms of the PEQ profiles, the setup and the options in all languages. For the editor and these forms, the tests answer the actions and the subscription to the input level themselves. The test fails if a text is missing, or if a text on a card is cut off or covers something else. It cannot tell whether a translation is good.
 
 ```shell
 frontend/e2e/run.sh

@@ -569,6 +569,22 @@ The PEQ card has the editor. On the large and wide cards, **Edit filters** opens
 - **When nothing can be changed,** for example in standby or DAC mode, the card says why and still shows the curve if it is known.
 - **The curve** is calculated. For the low-pass and high-pass filters, the usual formula is used, and it was not compared with the device.
 
+### Manage the PEQ profiles
+
+Below the list of the PEQ slots, the PEQ card has four buttons. They use the [actions for profiles](#add-rename-import-and-export-peq-profiles), so the same rules and limits apply.
+
+> [!WARNING]
+> **The device selects a new profile at once,** with **New** and with **Import**. If PEQ is on, the sound changes immediately and can become louder. Lower the volume first.
+
+- **New** adds a flat profile. The card asks for a name, and adds the profile only with the button **Add profile**.
+- **Import** adds a profile from a text, which you paste or read from a `.txt` file. The browser reads the file into the text field, where you can still change it. If a line is not supported, the error names it, and your name and text stay for a correction.
+- **Rename** changes the name of the active profile. It needs a name that Home Assistant can read.
+- **Export** shows the active profile as text, to copy or to download. It changes nothing on the device, and also works without **Device control**.
+- **A change of a filter comes first.** A number that you typed is sent for the present profile when you leave its field, also when you leave it to press one of these buttons. Until the device has confirmed the change, the card accepts no new profile or name, and you press the button again afterwards. A number outside the range is dropped. While a profile is added or renamed, the filters are locked, so a change for the old profile never reaches the new one.
+- **If it is uncertain whether the action worked,** for example because the connection was lost, the message stays until you close it. Look at the list of the slots before you try again. The card repeats nothing by itself.
+- **A name that you gave a slot in the settings of the card** (`peq_names`) is shown instead of the name on the device, also after you rename the profile.
+- The device has room for ten profiles. Deleting one is possible only in the TOPPING app.
+
 ### Input level
 
 The input level card shows the level of the signal at the input, for the left and right channel and for 30 frequencies. The wide card shows it too, and the PEQ card with `input_level: true`. It is the signal before PEQ, mute and volume, so it does not say how loud the output is. The lowest value is −60 dB, which also stands for everything below.

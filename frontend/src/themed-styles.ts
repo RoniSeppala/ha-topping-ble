@@ -858,6 +858,125 @@ export const themedStyles = css`
         line-height: 18px;
     }
 
+    /* The PEQ profiles */
+
+    .profiles {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+        margin-top: -6px;
+    }
+
+    .profiles p {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .profiles:focus,
+    .profile-form:focus {
+        outline: none;
+    }
+
+    :is(.profiles, .profile-form):focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 4px;
+    }
+
+    .profiles .pills {
+        flex: none;
+    }
+
+    .profiles .pills button[aria-expanded="true"] {
+        background: var(--tint);
+        opacity: 1;
+    }
+
+    .panel.profile-form {
+        gap: 12px;
+        padding: 12px;
+    }
+
+    .profile-form > .filter-name {
+        overflow-wrap: anywhere;
+    }
+
+    .profile-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+
+    .entry {
+        box-sizing: border-box;
+        width: 100%;
+        min-width: 0;
+        min-height: 38px;
+        margin: 0;
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--card-background-color, #fff);
+        color: var(--text);
+        font: inherit;
+        /* Safari on a phone zooms into a field with smaller letters. */
+        font-size: 16px;
+        cursor: text;
+        touch-action: auto;
+    }
+
+    textarea.entry {
+        resize: vertical;
+        font-family: var(--ha-font-family-code, monospace);
+        font-size: 13px;
+        white-space: pre;
+    }
+
+    .entry:read-only {
+        color: var(--text-secondary);
+    }
+
+    .entry:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    .profile-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .profile-button {
+        min-height: 38px;
+        padding: 6px 16px;
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--text) 9%, transparent);
+        font-weight: 500;
+    }
+
+    .profile-button.main {
+        background: var(--accent);
+        color: var(--on-accent);
+    }
+
+    .profile-status:not(:has(p)) {
+        margin-top: -10px;
+    }
+
+    .profile-status p {
+        padding: 8px 12px;
+        border-inline-start: 4px solid var(--accent);
+        font-size: 13px;
+        line-height: 18px;
+    }
+
+    .profile-status .uncertain {
+        margin-bottom: 8px;
+        border-color: var(--warning);
+    }
+
     .open-editor {
         width: 100%;
         min-height: 32px;

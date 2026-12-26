@@ -130,7 +130,7 @@ The cards come with the integration, so there is nothing else to install. They u
 
 These extra cards have one purpose each, and go next to one of the cards above:
 
-- **TOPPING Control PEQ**: shows and changes the PEQ filters.
+- **TOPPING Control PEQ**: shows and changes the PEQ filters, and adds, imports, renames and exports PEQ profiles.
 - **TOPPING Control input level**: the level and the spectrum of the signal at the input.
 - **TOPPING Control settings**: the other settings of the device in four tabs, for example the display, the balance and the remote control.
 - **TOPPING Control buttons**: the buttons A, B, C1 and C2.
@@ -150,6 +150,7 @@ If a card shows "Custom element doesn't exist" after an update to v1.0.0, it has
 - **While the DAC is muted**, the card shows "Muted" in large text and the volume in small text. Unmute it to change the volume.
 - **Volume** changes when you let go of the slider, not while you drag it. A tap on the slider goes straight to that level, but never above your limit. The dial of the dial, large and wide cards turns only by its handle.
 - **A PEQ change** is not sent if it could make the sound louder than your option **Maximum PEQ boost** permits.
+- **A new or imported PEQ profile** is selected by the device at once, and can be louder. Lower the volume first.
 - **A pulsing value** means that the device has not confirmed the change yet.
 - **If something cannot be controlled**, the card says why, for example because the DAC is in standby.
 
