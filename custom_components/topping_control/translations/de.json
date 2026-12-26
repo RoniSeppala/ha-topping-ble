@@ -928,7 +928,7 @@
         "peq_profile_capacity": {"message": "Diese Bluetooth-Verbindung kann kein ganzes PEQ-Profil senden, daher wurde nichts geändert"},
         "peq_profile_changed": {"message": "Die PEQ-Profile sind nicht die, die angezeigt wurden, daher wurde nichts geändert"},
         "peq_profile_differs": {"message": "Das Gerät hat nicht das erwartete Ergebnis gemeldet. Anzahl der PEQ-Profile auf dem Gerät: {slots}. Aktiver Slot: {slot}"},
-        "peq_range": {"message": "Der Wert für „{field}“ muss von {minimum} bis {maximum} reichen"},
+        "peq_range": {"message": "Der Wert für „{field}“ muss zwischen {minimum} und {maximum} liegen"},
         "peq_slot_changed": {"message": "Ein anderer PEQ-Slot ist aktiv, daher wurde nichts geändert"},
         "peq_slot_missing": {"message": "Das Gerät hat diesen PEQ-Slot nicht"},
         "peq_slots_full": {"message": "Das Gerät hat bereits {maximum} PEQ-Profile. Lösche eines in der TOPPING-App, bevor du ein weiteres hinzufügst"},
