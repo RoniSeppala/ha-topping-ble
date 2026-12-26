@@ -497,3 +497,39 @@ describe("the settings card", () => {
         expect(find(card, "#usbModeControl").getAttribute("aria-label")).toBe("USB-tila");
     });
 });
+
+describe("a review of the settings card", () => {
+    it("shows a refusal in the language of the user", async () => {
+        const hass = createSettingsHass();
+        hass.loadBackendTranslation = vi.fn(() => Promise.resolve(() => "Abgelehnt"));
+        hass.callService.mockRejectedValue({
+            code: "home_assistant_error",
+            message: "Refused",
+            translation_domain: "topping_control",
+            translation_key: "setting_under_mute",
+        });
+        const card = await open(hass);
+        await choose(card, "usbModeControl", "UAC 1.0");
+        await settle(card);
+        expect(textOf(card, ".editor-status")).toMatch(/: Abgelehnt$/);
+    });
+
+    it("keeps a choice that is on its way when something else in the home changes", async () => {
+        const hass = createSettingsHass();
+        holdCalls(hass);
+        const card = await open(hass);
+        const press = async (name: string) => {
+            const buttons = card.shadowRoot?.querySelectorAll<HTMLButtonElement>(".enabledInputs button");
+            [...(buttons ?? [])].find((button) => button.textContent?.trim() === name)?.click();
+            await card.updateComplete;
+        };
+        await press("OPT");
+        card.hass = { ...hass, entities: { ...hass.entities } };
+        await card.updateComplete;
+        await press("COAX");
+        expect(hass.callService.mock.calls.map((call) => call[2])).toEqual([
+            { choices: ["USB", "COAX"] },
+            { choices: ["USB"] },
+        ]);
+    });
+});

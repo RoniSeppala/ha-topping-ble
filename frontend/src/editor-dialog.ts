@@ -23,6 +23,9 @@ export abstract class EditorDialogCard extends DialCard {
 
     override disconnectedCallback(): void {
         super.disconnectedCallback();
+        // Home Assistant can move the card, for example to another column. The browser then
+        // leaves the dialog open, but no longer above the page.
+        this._dialog?.close();
         this._closed();
     }
 

@@ -3,9 +3,8 @@
 import { type TemplateResult, html, nothing } from "lit";
 import { live } from "lit/directives/live.js";
 
-import { type EditorHost, type PeqEditor, messageOf } from "./peq-editor";
+import { type EditorHost, type PeqEditor, translatedMessage } from "./peq-editor";
 import { fill, formatNumber, text } from "./text";
-import type { HomeAssistant } from "./types";
 
 type Kind = "new" | "load" | "rename" | "export";
 
@@ -592,27 +591,6 @@ function asObject(value: unknown): Record<string, unknown> {
 
 function countOf(value: unknown): number | undefined {
     return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : undefined;
-}
-
-/** The error in the language of the user. Its own message is always English. */
-async function translatedMessage(hass: HomeAssistant, error: unknown): Promise<string | undefined> {
-    const { translation_domain: domain, translation_key: key, translation_placeholders: values } =
-        asObject(error);
-    if (typeof domain === "string" && typeof key === "string") {
-        try {
-            const localize = await hass.loadBackendTranslation?.("exceptions", domain);
-            const message = localize?.(
-                `component.${domain}.exceptions.${key}.message`,
-                asObject(values),
-            );
-            if (message) {
-                return message;
-            }
-        } catch {
-            // The English message is better than none.
-        }
-    }
-    return messageOf(error);
 }
 
 /** Whether the integration itself says what happened. */
