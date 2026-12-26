@@ -4,6 +4,8 @@ Monitor and control TOPPING audio devices from Home Assistant, locally over Blue
 
 The first supported device is the **DX5 II** DAC and headphone amplifier. The goal is an integration for TOPPING devices in general, so other models can follow.
 
+The integration and its cards speak every language of Home Assistant. This page is only in English, but your browser can translate it.
+
 Eight dashboard cards are included, and they follow your theme. **[See each card in a light and a dark theme](docs/cards.md).**
 
 <table>
@@ -59,7 +61,9 @@ Eight dashboard cards are included, and they follow your theme. **[See each card
 
 [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=RoniSeppala&repository=ha-topping-control&category=integration)
 
-1. Select the button above. Or open **Settings > Marketplace** in Home Assistant, select **Add from link** and enter `https://github.com/RoniSeppala/ha-topping-control`. Home Assistant asks you to connect a GitHub account if you have not done so yet.
+1. Select the button above. Or open **Settings > Marketplace** in Home Assistant, select **Add from link** and enter `https://github.com/RoniSeppala/ha-topping-control`.
+    - On your first visit, the Marketplace shows a warning about community software that you have to accept.
+    - If Home Assistant asks you to connect a GitHub account, do that first and then repeat this step.
 2. Install TOPPING Control and restart Home Assistant when it asks you to.
 
 The Marketplace is part of Home Assistant since version 2026.11 and replaces HACS.

@@ -66,7 +66,9 @@ Persistent mode occupies an active Bluetooth connection slot throughout monitori
 
 Validated power, volume, mute, known input and known gain events update monitoring entities immediately. Duplicate values do not produce another publication.
 
-Power changes also schedule full status reconciliation, since associated settings can change without separate notifications. The [standby and wake investigation](persistent-ble.md#standby-and-wake-investigation-pr-15) confirmed power events and successful status retrieval on retained connections throughout standby. Output changes schedule a full status refresh because the output selection can also change volume without a separate notification. While output reconciliation is pending, the previous coherent output/volume pair is retained, including when a volume notification arrives.
+Power changes also schedule full status reconciliation, since associated settings can change without separate notifications. The [standby and wake investigation](persistent-ble.md#standby-and-wake-investigation-pr-15) confirmed power events and successful status retrieval on retained connections throughout standby. After a wake at the device, this status is read 1.5 seconds after the event, because the device ends mute without an event and can still report the old value before that.
+
+An input change schedules a full status refresh if it can recall a volume: with input-based or unknown volume memory, after DAC mode, or at high gain unless volume memory is disabled. Output changes schedule a full status refresh because the output selection can also change volume without a separate notification. While output reconciliation is pending, the previous coherent output/volume pair is retained, including when a volume notification arrives.
 
 PEQ-index events and unrecognised input or gain codes also cause reconciliation. Independent events arriving during a request are retained when a response could otherwise overwrite them, with a follow-up refresh for ambiguous ordering. The full response remains the source for unreported changes.
 
@@ -109,7 +111,7 @@ The integration communicates only with the selected address. It uses a status qu
 
 The full status does not hold the PEQ, so the integration reads it with a second query after connecting and with every regular status read, only while the device is awake and has the [verified firmware](usage.md#control-state). The query changes nothing on the device. The reply does not say whether PEQ is on. The only known way to read that is to send a setting again, and the integration never sends settings by itself.
 
-- The only change that needs the PEQ is a PEQ range, because the slot in use must stay enabled. Every other change waits at most two seconds for a query that is not answered. If mute or standby overtakes the query of a PEQ range, that change is rejected.
+- Three kinds of changes need the PEQ: a PEQ range, because the slot in use must stay enabled, a change of a filter or the preamp, and the selection of EQ8 to EQ10, because an added profile can have been deleted. Every other change waits at most two seconds for a query that is not answered. If mute or standby overtakes the query that one of these three needs, that change is rejected.
 
 ## Control checks
 
@@ -122,7 +124,7 @@ The [usage reference](usage.md#device-control) lists the rules that users see. T
 - A volume step change takes about two seconds longer than other changes, because the device then sends an extra status that must arrive first. At a half-decibel level the device would report the next louder whole decibel after a change to 1 dB steps, so that change is rejected.
 - A PEQ slot change also takes about two seconds longer, because the device then sends the filters of the new slot, which must arrive before the next command. Because the reported PEQ state is not reliable, a PEQ command is always sent, even when the value looks unchanged.
 - After an aptX change the device accepts the command and then stops answering. The change is never sent again. If the status does not confirm it, control stays closed for up to 30 seconds after the change, and the switch then shows the reported state.
-- EQ8 to EQ10 cannot be selected. The selection of EQ8 has been captured since then ([PEQ edits](control-protocol.md#peq-edits-pr-226)), but it is not implemented. A range is stored as a whole, so a request is rejected if the range changed on the device since the last status.
+- Only PEQ slots that exist on the device can be selected, at most EQ1 to EQ10. A range is stored as a whole, so a request is rejected if the range changed on the device since the last status.
 - With balance off centre, waking while muted and routing while muted are rejected because they have not been tested.
 - Mute was observed to hold for every input and output with low gain, 0.5 dB steps, centred balance and PRE mode, with each volume memory setting. Waking the device from muted standby also unmutes it (see [control protocol](control-protocol.md#home-assistant-acceptance-observations-pr-53)); a wake while muted completes only when full status reports the device awake and unmuted.
 - Fixed DAC line-level operation is supported for the measured USB/OPT and LO BAL/LO ALL configuration. It requires disabled memory, low gain and the 0.5 dB setting as measured, and explicit 0 dB limits for all affected physical line outputs.
