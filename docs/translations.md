@@ -170,7 +170,7 @@ Write *Bluetooth* as Home Assistant does in your language: 蓝牙 in simplified 
 
 ## Languages
 
-These are the 65 languages that the interface of Home Assistant 2026.12.2 offers, including English.
+These are the 65 languages that the interface of Home Assistant 2026.12.3 offers, including English.
 
 | Code | Language | Code | Language | Code | Language |
 | --- | --- | --- | --- | --- | --- |
