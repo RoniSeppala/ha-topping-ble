@@ -13,7 +13,14 @@ from homeassistant.setup import async_setup_component
 
 from custom_components.topping_ble import transport
 
-from .conftest import SetupControl, Simulation, entity_ids, reached, settle
+from .conftest import (
+    SetupControl,
+    SimulatedGatt,
+    Simulation,
+    entity_ids,
+    reached,
+    settle,
+)
 from .test_peq_edit import EditDevice, pause, set_filter, setup
 from .test_queue import LIMITS, failures, later
 from .test_recall import RecallDevice
@@ -343,3 +350,126 @@ async def test_a_time_limit_of_the_caller_keeps_its_meaning(
     with pytest.raises(TimeoutError if expired else HomeAssistantError):
         await call
     await ending
+
+
+async def hold_read(
+    simulation: Simulation, device: RecallDevice, start: Callable[[], Any]
+) -> Any:
+    """Start a read of the status, and stop the device before it answers."""
+    held = asyncio.Event()
+
+    def configure(gatt: SimulatedGatt) -> None:
+        # A connection of the new entry, after a reload, is answered as usual.
+        simulation.configure = device.configure
+
+        async def wait(*_: object, **__: object) -> None:
+            held.set()
+            await asyncio.Event().wait()
+
+        gatt.client.write_gatt_char.side_effect = wait
+
+    simulation.configure = configure
+    result = await start()
+    await reached(held)
+    return result
+
+
+@pytest.mark.parametrize("how", ["reload", "unload"])
+@pytest.mark.parametrize("action", ["update_entity", "press"])
+async def test_an_interrupted_read_is_answered(
+    hass: HomeAssistant,
+    client: Client,
+    simulation: Simulation,
+    how: str,
+    action: str,
+    setup_control: SetupControl,
+) -> None:
+    """Home Assistant itself logs an error of update_entity, and answers a success."""
+    assert await async_setup_component(hass, "homeassistant", {})
+    device = RecallDevice()
+    entry = await setup_control(device.configure, "fresh", **LIMITS)
+    entity = entity_ids(hass, entry)["retrieve_status"]
+    domain = "homeassistant" if action == "update_entity" else "button"
+    connections = len(simulation.clients)
+    await hold_read(
+        simulation,
+        device,
+        lambda: request(client, domain, action, entity_id=entity),
+    )
+    await end(hass, entry, how)
+    if action == "press":
+        error = await refusal(client)
+        assert error["message"] == STOPPING
+        assert error["translation_key"] == "entry_stopping"
+    else:
+        async with asyncio.timeout(3):
+            assert (await client.receive_json())["success"] is True
+    await settle()
+    assert device.sent == []
+    assert len(simulation.clients) == connections + (2 if how == "reload" else 1)
+    simulation.clients[connections].assert_released()
+
+
+@pytest.mark.parametrize("first", ["caller", "shutdown", None])
+async def test_a_cancelled_read_stays_cancelled_only_for_its_caller(
+    hass: HomeAssistant,
+    simulation: Simulation,
+    first: str | None,
+    setup_control: SetupControl,
+) -> None:
+    """A script goes on after the error, so no cancellation may be left behind."""
+    device = RecallDevice()
+    entry = await setup_control(device.configure, "fresh", **LIMITS)
+    runtime = entry.runtime_data
+    left: list[int] = []
+
+    async def script() -> None:
+        task = asyncio.current_task()
+        assert task is not None
+        with pytest.raises(HomeAssistantError, match=STOPPING):
+            await runtime.async_request_refresh()
+        left.append(task.cancelling())
+
+    async def start() -> asyncio.Task[None]:
+        return asyncio.create_task(script())
+
+    call = await hold_read(simulation, device, start)
+    if first == "caller":
+        call.cancel()
+    ending = asyncio.create_task(end(hass, entry, "unload"))
+    if first == "shutdown":
+        await asyncio.sleep(0)
+        assert runtime.stopping and not call.done()
+        call.cancel()
+    if first is None:
+        await call
+        assert left == [0]
+    else:
+        with pytest.raises(asyncio.CancelledError):
+            await call
+        assert call.cancelled()
+    await ending
+
+
+async def test_a_repeated_shutdown_does_not_cancel_a_read_again(
+    hass: HomeAssistant, simulation: Simulation, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    entry = await setup_control(device.configure, "fresh", **LIMITS)
+    runtime = entry.runtime_data
+
+    async def start() -> asyncio.Task[None]:
+        return asyncio.create_task(runtime.async_request_refresh())
+
+    call = await hold_read(simulation, device, start)
+    first = asyncio.create_task(runtime.async_shutdown())
+    await asyncio.sleep(0)
+    assert not call.done()
+    first.cancel()
+    second = asyncio.create_task(runtime.async_shutdown())
+    with pytest.raises(asyncio.CancelledError):
+        await first
+    async with asyncio.timeout(3):
+        await second
+        with pytest.raises(HomeAssistantError, match=STOPPING):
+            await call
