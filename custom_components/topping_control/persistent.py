@@ -20,6 +20,7 @@ from .protocol import (
     CONTROL_ARGUMENTS,
     PEQ_COMMANDS,
     PEQ_FIELDS,
+    PROFILE_COMMANDS,
     ROUTING_FIELDS,
     DeviceStatus,
     ProtocolError,
@@ -415,8 +416,10 @@ class PersistentMonitor:
                 if reconciled or reuse_clean or reuse_previous
                 else None
             )
-            if edit is not None and not session.peq_recent:
-                # The filters are read first, and the status must be newer.
+            if edit is not None and (
+                command in PROFILE_COMMANDS or not session.peq_recent
+            ):
+                # The filters are read too, and the status must be as new.
                 baseline = None
             counts_slots = (
                 command == CMD_PEQ_SLOT

@@ -394,6 +394,15 @@
         },
         "set_peq_preamp": {
             "service": "mdi:equalizer-outline"
+        },
+        "add_peq_profile": {
+            "service": "mdi:playlist-plus"
+        },
+        "rename_peq_profile": {
+            "service": "mdi:playlist-edit"
+        },
+        "export_peq_profile": {
+            "service": "mdi:export"
         }
     }
 }

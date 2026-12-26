@@ -180,6 +180,38 @@
                     "description": "Kiek pirminis stiprinimas padidina arba sumažina lygį."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Pridėti PEQ profilį",
+            "description": "Įrašo naują PEQ profilį į kitą laisvą vietą. Prietaisas jį iš karto pasirenka: jei PEQ įjungtas, garsas nedelsiant pasikeičia ir gali tapti garsesnis. Turi būti įjungtas prietaiso valdymas ir nustatytas aktyvios išvesties garsumo apribojimas. Parinktis „Didžiausias PEQ pakėlimas (dB)“ riboja naują profilį.",
+            "fields": {
+                "name": {
+                    "name": "Pavadinimas",
+                    "description": "Nuo 1 iki 14 simbolių: lotyniškos raidės, skaičiai ir įprasti simboliai."
+                },
+                "text": {
+                    "name": "Tekstas",
+                    "description": "Profilis kaip tekstas AutoEq arba Equalizer APO formatu. Kiekviena eilutė patikrinama prieš ką nors siunčiant. Be teksto naujas profilis yra plokščias: jis nei pakelia, nei nuleidžia jokio dažnio."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Pervadinti PEQ profilį",
+            "description": "Suteikia PEQ profiliui kitą pavadinimą. Aktyvi vieta ir filtrai lieka tokie patys. Turi būti įjungtas prietaiso valdymas.",
+            "fields": {
+                "slot": {
+                    "name": "Vieta",
+                    "description": "Profilio vieta. Ji neprivalo būti aktyvi."
+                },
+                "name": {
+                    "name": "Naujas pavadinimas",
+                    "description": "Nuo 1 iki 14 simbolių: lotyniškos raidės, skaičiai ir įprasti simboliai."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Eksportuoti PEQ profilį",
+            "description": "Grąžina aktyvų PEQ profilį kaip tekstą AutoEq ir Equalizer APO formatu. Į prietaisą niekas nesiunčiama."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Turi likti įjungtas bent vienas {entity_id} pasirinkimas"},
         "limit_exceeded": {"message": "Prašomas garsumas viršija nustatytą maksimalų garsumą"},
         "loud_change": {"message": "Šis pakeitimas gali atkurti didesnį garso lygį: pirmiausia nutildykite prietaisą arba integracijos parinktyse pakeiskite, kada tokie pakeitimai leidžiami"},
+        "maybe_added": {"message": "PEQ profilis galėjo būti pridėtas, todėl prieš bandydami dar kartą patikrinkite profilius: {error}"},
+        "maybe_renamed": {"message": "PEQ profilis jau gali turėti naują pavadinimą, todėl prieš bandydami dar kartą jį patikrinkite: {error}"},
         "maybe_still_muted": {"message": "Prietaisas gali vis dar būti nutildytas: {error}"},
         "missing_address": {"message": "Trūksta sukonfigūruoto prietaiso adreso"},
         "missing_service": {"message": "Trūksta valdymo paslaugos ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Šis pakeitimas padidintų PEQ pakėlimą iki {boost} dB. Integracijos parinktys leidžia daugiausia {maximum} dB, todėl niekas nebuvo pakeista"},
         "peq_boost_unknown": {"message": "PEQ pakėlimas po šio pakeitimo būtų nežinomas, todėl niekas nebuvo pakeista"},
         "peq_channels_differ": {"message": "Kairysis ir dešinysis kanalai skiriasi, todėl vienu metu keiskite tik vieną iš jų"},
+        "peq_export_unsupported": {"message": "Šio PEQ profilio negalima užrašyti kaip teksto, nes du jo kanalai skiriasi arba jame yra reikšmė, kurios formatas nepalaiko"},
         "peq_filter_gain": {"message": "Žemųjų ir aukštųjų dažnių praleidimo filtrai neturi stiprinimo"},
+        "peq_import_empty": {"message": "Tekste nėra filtro, todėl niekas nebuvo pakeista"},
+        "peq_import_line": {"message": "Teksto eilutė {line} nepalaikoma, todėl niekas nebuvo pakeista. Filtras atrodo taip: {example}. Palaikomi tipai: {types}"},
+        "peq_import_long": {"message": "Tekste yra daugiau simbolių, nei leidžiama (daugiausia {maximum}), todėl niekas nebuvo pakeista"},
+        "peq_import_range": {"message": "Teksto eilutė {line}: {field} reikšmė turi būti nuo {minimum} iki {maximum}. Niekas nebuvo pakeista"},
+        "peq_import_repeated": {"message": "Teksto eilutė {line} dar kartą nustato tą patį filtrą arba pirminį stiprinimą, todėl niekas nebuvo pakeista"},
+        "peq_name": {"message": "Profilio pavadinimą turi sudaryti nuo 1 iki {maximum} simbolių: lotyniškos raidės, skaičiai ir įprasti simboliai, be tarpo pradžioje ar pabaigoje"},
         "peq_nothing": {"message": "Nurodykite bent vieną keičiamą reikšmę"},
+        "peq_profile_capacity": {"message": "Šiuo Bluetooth ryšiu negalima išsiųsti viso PEQ profilio, todėl niekas nebuvo pakeista"},
+        "peq_profile_changed": {"message": "PEQ profiliai nėra tie, kurie buvo parodyti, todėl niekas nebuvo pakeista"},
+        "peq_profile_differs": {"message": "Prietaisas nepranešė laukiamo rezultato. PEQ profilių skaičius: {slots}, aktyvus: {slot}"},
         "peq_range": {"message": "Lauko {field} reikšmė turi būti nuo {minimum} iki {maximum}"},
         "peq_slot_changed": {"message": "Aktyvi kita PEQ vieta, todėl niekas nebuvo pakeista"},
         "peq_slot_missing": {"message": "Prietaisas neturi šios PEQ vietos"},
+        "peq_slots_full": {"message": "Prietaise jau yra didžiausias PEQ profilių skaičius ({maximum}). Prieš pridėdami kitą, ištrinkite vieną TOPPING programėlėje"},
         "peq_unknown": {"message": "Dabartiniai PEQ filtrai nežinomi, todėl niekas nebuvo pakeista"},
         "previous_cleanup_failed": {"message": "Nepavyko tinkamai uždaryti ankstesnio ryšio ({code})"},
         "reconciliation_pending": {"message": "Laukiama būsenos suderinimo ({code})"},

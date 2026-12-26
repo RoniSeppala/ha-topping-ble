@@ -2,7 +2,7 @@
 
 import json
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from typing import Any
 
@@ -405,7 +405,7 @@ def test_static_refusals() -> None:
         assert filter_edit(1, BOTH, 1, kind=kind, gain=0).gain == 0
 
 
-def data_of(state: PeqState, edit: PeqEdit) -> dict[str, int]:
+def data_of(state: PeqState, edit: PeqEdit) -> Mapping[str, object]:
     return edit_requests(state, project_edit(state, edit), edit)[-1][1]
 
 

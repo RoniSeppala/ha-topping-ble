@@ -180,6 +180,38 @@
                     "description": "Cu cât preamplificarea ridică sau coboară nivelul."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Adaugă profil PEQ",
+            "description": "Scrie un profil PEQ nou în următorul slot liber. Dispozitivul îl selectează imediat: dacă PEQ este activat, sunetul se schimbă imediat și poate deveni mai puternic. Necesită controlul dispozitivului și o limită de volum pentru ieșirea activă. Opțiunea „Accentuare maximă PEQ (dB)” limitează noul profil.",
+            "fields": {
+                "name": {
+                    "name": "Nume",
+                    "description": "De la 1 la 14 caractere: litere latine, cifre și simboluri uzuale."
+                },
+                "text": {
+                    "name": "Text",
+                    "description": "Un profil ca text, în formatul AutoEq sau Equalizer APO. Fiecare rând este verificat înainte de a se trimite ceva. Fără text, noul profil este plat: nu ridică și nu coboară nicio frecvență."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Redenumește profilul PEQ",
+            "description": "Dă un alt nume unui profil PEQ. Slotul activ și filtrele rămân neschimbate. Necesită controlul dispozitivului.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "Slotul profilului. Nu trebuie să fie activ."
+                },
+                "name": {
+                    "name": "Nume nou",
+                    "description": "De la 1 la 14 caractere: litere latine, cifre și simboluri uzuale."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Exportă profilul PEQ",
+            "description": "Returnează profilul PEQ activ ca text, în formatul AutoEq și Equalizer APO. Nu se trimite nimic către dispozitiv."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Cel puțin o variantă pentru {entity_id} trebuie să rămână activată"},
         "limit_exceeded": {"message": "Volumul solicitat depășește maximul configurat"},
         "loud_change": {"message": "Această modificare poate readuce un nivel sonor mai mare: dezactivați mai întâi sunetul dispozitivului sau schimbați în opțiunile integrării când sunt permise modificările care pot readuce un nivel sonor mai mare"},
+        "maybe_added": {"message": "Este posibil ca profilul PEQ să fi fost adăugat, așa că verificați profilurile înainte de a încerca din nou: {error}"},
+        "maybe_renamed": {"message": "Este posibil ca profilul PEQ să aibă deja noul nume, așa că verificați-l înainte de a încerca din nou: {error}"},
         "maybe_still_muted": {"message": "Este posibil ca sunetul dispozitivului să fie încă dezactivat: {error}"},
         "missing_address": {"message": "Lipsește adresa dispozitivului configurat"},
         "missing_service": {"message": "Lipsește serviciul de control ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Această modificare ar ridica accentuarea PEQ la {boost} dB. Opțiunile integrării permit cel mult {maximum} dB, așa că nu s-a modificat nimic"},
         "peq_boost_unknown": {"message": "Accentuarea PEQ după această modificare ar fi necunoscută, așa că nu s-a modificat nimic"},
         "peq_channels_differ": {"message": "Canalul stâng și cel drept diferă, așa că modificați doar unul dintre ele o dată"},
+        "peq_export_unsupported": {"message": "Acest profil PEQ nu poate fi scris ca text, deoarece cele două canale ale sale diferă sau are o valoare pe care formatul nu o acceptă"},
         "peq_filter_gain": {"message": "Filtrele trece-jos și trece-sus nu au amplificare"},
+        "peq_import_empty": {"message": "Textul nu are niciun filtru, așa că nu s-a modificat nimic"},
+        "peq_import_line": {"message": "Rândul {line} din text nu este acceptat, așa că nu s-a modificat nimic. Un filtru arată astfel: {example}. Tipuri acceptate: {types}"},
+        "peq_import_long": {"message": "Textul are mai multe caractere decât este permis (maximum {maximum}), așa că nu s-a modificat nimic"},
+        "peq_import_range": {"message": "Rândul {line} din text: valoarea pentru „{field}” trebuie să fie între {minimum} și {maximum}. Nu s-a modificat nimic"},
+        "peq_import_repeated": {"message": "Rândul {line} din text setează din nou același filtru sau preamplificarea, așa că nu s-a modificat nimic"},
+        "peq_name": {"message": "Numele unui profil trebuie să aibă între 1 și {maximum} caractere: litere latine, cifre și simboluri uzuale, fără spațiu la început sau la sfârșit"},
         "peq_nothing": {"message": "Indicați cel puțin o valoare de modificat"},
+        "peq_profile_capacity": {"message": "Această conexiune Bluetooth nu poate trimite un profil PEQ întreg, așa că nu s-a modificat nimic"},
+        "peq_profile_changed": {"message": "Profilurile PEQ nu sunt cele care au fost afișate, așa că nu s-a modificat nimic"},
+        "peq_profile_differs": {"message": "Dispozitivul nu a raportat rezultatul așteptat. Număr de profiluri PEQ: {slots}, activ: {slot}"},
         "peq_range": {"message": "Valoarea pentru „{field}” trebuie să fie între {minimum} și {maximum}"},
         "peq_slot_changed": {"message": "Este activ alt slot PEQ, așa că nu s-a modificat nimic"},
         "peq_slot_missing": {"message": "Dispozitivul nu are acest slot PEQ"},
+        "peq_slots_full": {"message": "Dispozitivul are deja numărul maxim de profiluri PEQ ({maximum}). Ștergeți unul în aplicația TOPPING înainte de a adăuga altul"},
         "peq_unknown": {"message": "Filtrele PEQ actuale sunt necunoscute, așa că nu s-a modificat nimic"},
         "previous_cleanup_failed": {"message": "Închiderea conexiunii anterioare nu a reușit ({code})"},
         "reconciliation_pending": {"message": "Reconcilierea stării este în așteptare ({code})"},

@@ -180,6 +180,38 @@
                     "description": "Kiom la antaŭplifortigo altigas aŭ malaltigas la nivelon."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Aldoni PEQ-profilon",
+            "description": "Skribas novan PEQ-profilon en la sekvan liberan lokon. La aparato tuj elektas ĝin: se PEQ estas ŝaltita, la sono ŝanĝiĝas tuj kaj povas fariĝi pli laŭta. Bezonas la regadon de la aparato kaj laŭtecan limon por la aktiva eligo. La opcio “Maksimuma pliigo de PEQ (dB)” limigas la novan profilon.",
+            "fields": {
+                "name": {
+                    "name": "Nomo",
+                    "description": "1 ĝis 14 signoj: latinaj literoj, ciferoj kaj kutimaj simboloj."
+                },
+                "text": {
+                    "name": "Teksto",
+                    "description": "Profilo kiel teksto, en la formato de AutoEq aŭ Equalizer APO. Ĉiu linio estas kontrolata antaŭ ol io ajn estas sendata. Sen teksto, la nova profilo estas plata: ĝi nek altigas nek malaltigas iun ajn frekvencon."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Alinomi PEQ-profilon",
+            "description": "Donas alian nomon al PEQ-profilo. La aktiva loko kaj la filtriloj restas senŝanĝaj. Bezonas la regadon de la aparato.",
+            "fields": {
+                "slot": {
+                    "name": "Loko",
+                    "description": "La loko de la profilo. Ĝi ne devas esti aktiva."
+                },
+                "name": {
+                    "name": "Nova nomo",
+                    "description": "1 ĝis 14 signoj: latinaj literoj, ciferoj kaj kutimaj simboloj."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Elporti PEQ-profilon",
+            "description": "Redonas la aktivan PEQ-profilon kiel tekston, en la formato de AutoEq kaj Equalizer APO. Nenio estas sendata al la aparato."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Almenaŭ unu elekto de {entity_id} devas resti ebligita"},
         "limit_exceeded": {"message": "La petita laŭteco superas la agorditan maksimumon"},
         "loud_change": {"message": "Ĉi tiu ŝanĝo povas revoki pli laŭtan nivelon: unue silentigu la aparaton, aŭ ŝanĝu en la opcioj de la integriĝo, kiam tiaj ŝanĝoj estas permesataj"},
+        "maybe_added": {"message": "La PEQ-profilo eble estas aldonita, do kontrolu la profilojn antaŭ ol reprovi: {error}"},
+        "maybe_renamed": {"message": "La PEQ-profilo eble jam havas la novan nomon, do kontrolu ĝin antaŭ ol reprovi: {error}"},
         "maybe_still_muted": {"message": "La aparato eble ankoraŭ estas silentigita: {error}"},
         "missing_address": {"message": "Mankas la adreso de la agordita aparato"},
         "missing_service": {"message": "Mankas la rega servo ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Ĉi tiu ŝanĝo altigus la pliigon de PEQ al {boost} dB. La opcioj de la integraĵo permesas maksimume {maximum} dB, do nenio estis ŝanĝita"},
         "peq_boost_unknown": {"message": "La pliigo de PEQ post ĉi tiu ŝanĝo estus nekonata, do nenio estis ŝanĝita"},
         "peq_channels_differ": {"message": "La maldekstra kaj la dekstra kanaloj malsamas, do ŝanĝu nur unu el ili samtempe"},
+        "peq_export_unsupported": {"message": "Ĉi tiu PEQ-profilo ne povas esti skribita kiel teksto, ĉar ĝiaj du kanaloj malsamas aŭ ĝi havas valoron, kiun la formato ne subtenas"},
         "peq_filter_gain": {"message": "Malaltpasaj kaj altpasaj filtriloj ne havas plifortigon"},
+        "peq_import_empty": {"message": "La teksto havas neniun filtrilon, do nenio estis ŝanĝita"},
+        "peq_import_line": {"message": "La linio {line} de la teksto ne estas subtenata, do nenio estis ŝanĝita. Filtrilo aspektas jene: {example}. Subtenataj tipoj: {types}"},
+        "peq_import_long": {"message": "La teksto havas pli ol {maximum} signojn, do nenio estis ŝanĝita"},
+        "peq_import_range": {"message": "Linio {line} de la teksto: {field} devas esti de {minimum} ĝis {maximum}. Nenio estis ŝanĝita"},
+        "peq_import_repeated": {"message": "La linio {line} de la teksto denove agordas la saman filtrilon aŭ la antaŭplifortigon, do nenio estis ŝanĝita"},
+        "peq_name": {"message": "La nomo de profilo devas havi 1 ĝis {maximum} signojn: latinajn literojn, ciferojn kaj kutimajn simbolojn, sen spaco komence aŭ fine"},
         "peq_nothing": {"message": "Donu almenaŭ unu ŝanĝotan valoron"},
+        "peq_profile_capacity": {"message": "Ĉi tiu Bluetooth-konekto ne povas sendi tutan PEQ-profilon, do nenio estis ŝanĝita"},
+        "peq_profile_changed": {"message": "La PEQ-profiloj ne estas tiuj, kiuj estis montritaj, do nenio estis ŝanĝita"},
+        "peq_profile_differs": {"message": "La aparato ne raportis la atenditan rezulton. Nombro de PEQ-profiloj en la aparato: {slots}. Aktiva loko: {slot}"},
         "peq_range": {"message": "La valoro de {field} devas esti de {minimum} ĝis {maximum}"},
         "peq_slot_changed": {"message": "Alia PEQ-loko estas aktiva, do nenio estis ŝanĝita"},
         "peq_slot_missing": {"message": "La aparato ne havas ĉi tiun PEQ-lokon"},
+        "peq_slots_full": {"message": "La aparato jam havas {maximum} PEQ-profilojn. Forigu unu en la aplikaĵo TOPPING antaŭ ol aldoni alian"},
         "peq_unknown": {"message": "La nunaj PEQ-filtriloj estas nekonataj, do nenio estis ŝanĝita"},
         "previous_cleanup_failed": {"message": "Ne eblis ĝuste fermi la antaŭan konekton ({code})"},
         "reconciliation_pending": {"message": "La stato de la aparato ankoraŭ estas kontrolata ({code})"},

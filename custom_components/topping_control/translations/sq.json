@@ -180,6 +180,38 @@
                     "description": "Sa e ngre ose e ul parapërforcimi nivelin."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Shto profil PEQ",
+            "description": "Shkruan një profil të ri PEQ në slotin e radhës të lirë. Pajisja e zgjedh menjëherë: nëse PEQ është i aktivizuar, tingulli ndryshon menjëherë dhe mund të bëhet më i lartë. Kërkon kontrollin e pajisjes dhe një kufi volumi për daljen aktive. Opsioni “Theksimi maksimal i PEQ (dB)” e kufizon profilin e ri.",
+            "fields": {
+                "name": {
+                    "name": "Emri",
+                    "description": "Nga 1 deri në 14 karaktere: shkronja latine, numra dhe simbole të zakonshme."
+                },
+                "text": {
+                    "name": "Teksti",
+                    "description": "Një profil si tekst, në formatin e AutoEq ose Equalizer APO. Çdo rresht kontrollohet para se të dërgohet diçka. Pa tekst, profili i ri është i sheshtë: nuk ngre dhe nuk ul asnjë frekuencë."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Riemërto profilin PEQ",
+            "description": "I jep një profili PEQ një emër tjetër. Sloti aktiv dhe filtrat mbeten siç janë. Kërkon kontrollin e pajisjes.",
+            "fields": {
+                "slot": {
+                    "name": "Sloti",
+                    "description": "Sloti i profilit. Nuk është e nevojshme të jetë aktiv."
+                },
+                "name": {
+                    "name": "Emri i ri",
+                    "description": "Nga 1 deri në 14 karaktere: shkronja latine, numra dhe simbole të zakonshme."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Eksporto profilin PEQ",
+            "description": "Kthen profilin aktiv PEQ si tekst, në formatin e AutoEq dhe Equalizer APO. Asgjë nuk dërgohet te pajisja."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Të paktën një zgjedhje e {entity_id} duhet të mbetet e aktivizuar"},
         "limit_exceeded": {"message": "Volumi i kërkuar tejkalon maksimumin e konfiguruar"},
         "loud_change": {"message": "Ky ndryshim mund të rikthejë një nivel më të lartë zëri: kaloni më parë pajisjen në heshtje, ose ndryshoni te opsionet e integrimit se kur lejohen ndryshimet që mund të rikthejnë një nivel më të lartë zëri"},
+        "maybe_added": {"message": "Profili PEQ mund të jetë shtuar, prandaj kontrolloni profilet para se të provoni përsëri: {error}"},
+        "maybe_renamed": {"message": "Profili PEQ mund ta ketë tashmë emrin e ri, prandaj kontrollojeni para se të provoni përsëri: {error}"},
         "maybe_still_muted": {"message": "Pajisja mund të jetë ende në heshtje: {error}"},
         "missing_address": {"message": "Mungon adresa e pajisjes së konfiguruar"},
         "missing_service": {"message": "Mungon shërbimi i kontrollit ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Ky ndryshim do ta ngrinte theksimin e PEQ në {boost} dB. Opsionet e integrimit lejojnë më së shumti {maximum} dB, prandaj asgjë nuk u ndryshua"},
         "peq_boost_unknown": {"message": "Theksimi i PEQ pas këtij ndryshimi do të ishte i panjohur, prandaj asgjë nuk u ndryshua"},
         "peq_channels_differ": {"message": "Kanali i majtë dhe i djathtë ndryshojnë nga njëri-tjetri, prandaj ndryshoni vetëm njërin prej tyre çdo herë"},
+        "peq_export_unsupported": {"message": "Ky profil PEQ nuk mund të shkruhet si tekst, sepse dy kanalet e tij ndryshojnë ose ka një vlerë që formati nuk e mbështet"},
         "peq_filter_gain": {"message": "Filtrat me kalim të ulët dhe me kalim të lartë nuk kanë përforcim"},
+        "peq_import_empty": {"message": "Teksti nuk ka asnjë filtër, prandaj asgjë nuk u ndryshua"},
+        "peq_import_line": {"message": "Rreshti {line} i tekstit nuk mbështetet, prandaj asgjë nuk u ndryshua. Një filtër duket kështu: {example}. Llojet e mbështetura: {types}"},
+        "peq_import_long": {"message": "Teksti ka më shumë se {maximum} karaktere, prandaj asgjë nuk u ndryshua"},
+        "peq_import_range": {"message": "Rreshti {line} i tekstit: vlera {field} duhet të jetë nga {minimum} deri në {maximum}. Asgjë nuk u ndryshua"},
+        "peq_import_repeated": {"message": "Rreshti {line} i tekstit cakton përsëri të njëjtin filtër ose parapërforcimin, prandaj asgjë nuk u ndryshua"},
+        "peq_name": {"message": "Emri i një profili duhet të ketë nga 1 deri në {maximum} karaktere: shkronja latine, numra dhe simbole të zakonshme, pa hapësirë në fillim ose në fund"},
         "peq_nothing": {"message": "Jepni të paktën një vlerë për të ndryshuar"},
+        "peq_profile_capacity": {"message": "Kjo lidhje Bluetooth nuk mund të dërgojë një profil të tërë PEQ, prandaj asgjë nuk u ndryshua"},
+        "peq_profile_changed": {"message": "Profilet PEQ nuk janë ato që u shfaqën, prandaj asgjë nuk u ndryshua"},
+        "peq_profile_differs": {"message": "Pajisja nuk raportoi rezultatin e pritur. Numri i profileve PEQ: {slots}, aktiv është {slot}"},
         "peq_range": {"message": "Vlera {field} duhet të jetë nga {minimum} deri në {maximum}"},
         "peq_slot_changed": {"message": "Është aktiv një slot tjetër PEQ, prandaj asgjë nuk u ndryshua"},
         "peq_slot_missing": {"message": "Pajisja nuk e ka këtë slot PEQ"},
+        "peq_slots_full": {"message": "Pajisja ka tashmë numrin maksimal të profileve PEQ ({maximum}). Fshini një në aplikacionin TOPPING para se të shtoni një tjetër"},
         "peq_unknown": {"message": "Filtrat aktualë PEQ janë të panjohur, prandaj asgjë nuk u ndryshua"},
         "previous_cleanup_failed": {"message": "Mbyllja e lidhjes së mëparshme dështoi ({code})"},
         "reconciliation_pending": {"message": "Përputhja e gjendjes është në pritje ({code})"},

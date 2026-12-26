@@ -180,6 +180,38 @@
                     "description": "Kuinka paljon esivahvistus nostaa tai laskee tasoa."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Lisää PEQ-profiili",
+            "description": "Kirjoittaa uuden PEQ-profiilin seuraavaan vapaaseen paikkaan. Laite valitsee sen heti: jos PEQ on päällä, ääni muuttuu välittömästi ja voi voimistua. Vaatii laitteen ohjauksen ja aktiivisen lähdön äänenvoimakkuusrajan. Asetus ”PEQ:n suurin korostus (dB)” rajoittaa uutta profiilia.",
+            "fields": {
+                "name": {
+                    "name": "Nimi",
+                    "description": "1–14 merkkiä: latinalaisia kirjaimia, numeroita ja yleisiä symboleja."
+                },
+                "text": {
+                    "name": "Teksti",
+                    "description": "Profiili tekstinä AutoEq- tai Equalizer APO -muodossa. Jokainen rivi tarkistetaan ennen kuin mitään lähetetään. Ilman tekstiä uusi profiili on suora: se ei nosta eikä laske mitään taajuutta."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Nimeä PEQ-profiili uudelleen",
+            "description": "Antaa PEQ-profiilille uuden nimen. Aktiivinen paikka ja suodattimet pysyvät ennallaan. Vaatii laitteen ohjauksen.",
+            "fields": {
+                "slot": {
+                    "name": "Paikka",
+                    "description": "Profiilin paikka. Sen ei tarvitse olla aktiivinen."
+                },
+                "name": {
+                    "name": "Uusi nimi",
+                    "description": "1–14 merkkiä: latinalaisia kirjaimia, numeroita ja yleisiä symboleja."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Vie PEQ-profiili",
+            "description": "Palauttaa aktiivisen PEQ-profiilin tekstinä AutoEq- ja Equalizer APO -muodossa. Laitteelle ei lähetetä mitään."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Kohteen {entity_id} vaihtoehdoista vähintään yhden on pysyttävä käytössä"},
         "limit_exceeded": {"message": "Pyydetty äänenvoimakkuus ylittää määritetyn enimmäisarvon"},
         "loud_change": {"message": "Tämä muutos voi palauttaa kovemman tason: mykistä laite ensin, tai muuta integraation asetuksissa sitä, milloin kovat muutokset sallitaan"},
+        "maybe_added": {"message": "PEQ-profiili on voitu lisätä, joten tarkista profiilit ennen kuin yrität uudelleen: {error}"},
+        "maybe_renamed": {"message": "PEQ-profiililla voi jo olla uusi nimi, joten tarkista se ennen kuin yrität uudelleen: {error}"},
         "maybe_still_muted": {"message": "Laite voi olla yhä mykistetty: {error}"},
         "missing_address": {"message": "Määritetyn laitteen osoite puuttuu"},
         "missing_service": {"message": "Ohjauspalvelu puuttuu ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Tämä muutos nostaisi PEQ:n korostuksen arvoon {boost} dB. Integraation asetukset sallivat enintään {maximum} dB, joten mitään ei muutettu"},
         "peq_boost_unknown": {"message": "PEQ:n korostus tämän muutoksen jälkeen ei olisi tiedossa, joten mitään ei muutettu"},
         "peq_channels_differ": {"message": "Vasen ja oikea kanava eroavat toisistaan, joten muuta vain toista kerrallaan"},
+        "peq_export_unsupported": {"message": "Tätä PEQ-profiilia ei voi kirjoittaa tekstinä, koska sen kaksi kanavaa eroavat toisistaan tai siinä on arvo, jota muoto ei tue"},
         "peq_filter_gain": {"message": "Alipäästö- ja ylipäästösuodattimilla ei ole vahvistusta"},
+        "peq_import_empty": {"message": "Tekstissä ei ole suodatinta, joten mitään ei muutettu"},
+        "peq_import_line": {"message": "Tekstin riviä {line} ei tueta, joten mitään ei muutettu. Suodatin näyttää tältä: {example}. Tuetut tyypit: {types}"},
+        "peq_import_long": {"message": "Tekstissä on yli {maximum} merkkiä, joten mitään ei muutettu"},
+        "peq_import_range": {"message": "Tekstin rivi {line}: kentän {field} arvon on oltava välillä {minimum}–{maximum}. Mitään ei muutettu"},
+        "peq_import_repeated": {"message": "Tekstin rivi {line} asettaa saman suodattimen tai esivahvistuksen uudelleen, joten mitään ei muutettu"},
+        "peq_name": {"message": "Profiilin nimessä on oltava 1–{maximum} merkkiä: latinalaisia kirjaimia, numeroita ja yleisiä symboleja, ilman välilyöntiä alussa tai lopussa"},
         "peq_nothing": {"message": "Anna vähintään yksi muutettava arvo"},
+        "peq_profile_capacity": {"message": "Tämä Bluetooth-yhteys ei pysty lähettämään kokonaista PEQ-profiilia, joten mitään ei muutettu"},
+        "peq_profile_changed": {"message": "PEQ-profiilit eivät ole samat kuin ne, jotka näytettiin, joten mitään ei muutettu"},
+        "peq_profile_differs": {"message": "Laite ei ilmoittanut odotettua tulosta. PEQ-profiileja on {slots}, ja aktiivinen on {slot}"},
         "peq_range": {"message": "Kentän {field} arvon on oltava välillä {minimum}–{maximum}"},
         "peq_slot_changed": {"message": "Toinen PEQ-paikka on aktiivinen, joten mitään ei muutettu"},
         "peq_slot_missing": {"message": "Laitteessa ei ole tätä PEQ-paikkaa"},
+        "peq_slots_full": {"message": "Laitteessa on jo {maximum} PEQ-profiilia. Poista yksi TOPPING-sovelluksessa ennen kuin lisäät uuden"},
         "peq_unknown": {"message": "Nykyiset PEQ-suodattimet eivät ole tiedossa, joten mitään ei muutettu"},
         "previous_cleanup_failed": {"message": "Edellisen yhteyden siivous epäonnistui ({code})"},
         "reconciliation_pending": {"message": "Tilan täsmäytys on kesken ({code})"},

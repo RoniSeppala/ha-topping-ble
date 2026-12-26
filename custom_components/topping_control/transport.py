@@ -7,6 +7,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from itertools import count
+from types import MappingProxyType
 from typing import Any, Literal
 
 import bleak
@@ -33,8 +34,8 @@ from .protocol import (
     CMD_MUTE,
     CMD_OUTPUT,
     CMD_PEQ_ENABLE,
-    CMD_PEQ_FILTER,
     CMD_PEQ_MEMORY,
+    CMD_PEQ_PROFILE,
     CMD_PEQ_SLOT,
     CMD_PEQ_STATE,
     CMD_POWER,
@@ -43,6 +44,7 @@ from .protocol import (
     CONTROL_ARGUMENTS,
     PEQ_COMMANDS,
     PEQ_FIELDS,
+    PROFILE_COMMANDS,
     ROUTING_COMMANDS,
     ROUTING_FIELDS,
     SCENE_COMMANDS,
@@ -60,6 +62,7 @@ from .protocol import (
     build_keepalive_answer,
     build_request,
     project_control,
+    split_frames,
     verify_control,
     verify_recall,
 )
@@ -95,7 +98,11 @@ RECALLED_FIELDS = (
 )
 # These setters are followed by an unsolicited message 1.3-1.8 s later: the full
 # status, and the PEQ state. The contents are not used.
-FOLLOW_UP_EVENTS = {CMD_STEP: CMD_STATUS, CMD_PEQ_SLOT: CMD_PEQ_STATE}
+FOLLOW_UP_EVENTS = {
+    CMD_STEP: CMD_STATUS,
+    CMD_PEQ_SLOT: CMD_PEQ_STATE,
+    CMD_PEQ_PROFILE: CMD_PEQ_STATE,
+}
 FOLLOW_UP_TIMEOUT = 3
 # A scene is applied in steps, and was reported for up to 3.7 s after the reply.
 # Every other recall was recorded with this pause, and reported within 0.9 s.
@@ -181,8 +188,9 @@ class Recall:
 
 @dataclass(frozen=True)
 class EditPlan:
-    """Change a part of the active PEQ slot, which only a query can confirm."""
+    """Change the active PEQ slot or the profiles, which only a query can confirm."""
 
+    command: int
     # Shown at the time of the request. Decides whether the PEQ can be queried.
     context: DeviceStatus
     # Checks the present state, and returns the result and the commands.
@@ -1250,21 +1258,35 @@ class PersistentSession(_Transaction):
         *,
         baseline: DeviceStatus | None = None,
     ) -> DeviceStatus:
-        """Change a part of the active PEQ slot, and compare the whole slot with it."""
+        """Make one change of the PEQ, and compare the whole result with the plan."""
         peq = self.peq
         assert peq is not None
-        async with self._controlling(CMD_PEQ_FILTER):
-            if not self.peq_recent:
+        profiles = plan.command in PROFILE_COMMANDS
+
+        def compared(state: PeqState) -> tuple[object, ...]:
+            return state.contents if profiles else state.settings
+
+        async with self._controlling(plan.command):
+            reads_peq = profiles or not self.peq_recent
+            if reads_peq:
                 if not queries_peq(peq, plan.context):
                     raise ControlRejected(
                         ErrorText("peq_unknown"), "control", "not_ready"
                     )
+                baseline = None
+            if reads_peq and not profiles:
                 # Before the status, which must be recent when the command is written.
                 await self.read_peq_for_control()
-                baseline = None
             before = await self.read_status() if baseline is None else baseline
-            fresh_status = before if baseline is None else None
             prepared_at = self._loop.time()
+            if profiles:
+                # Last, because the next free slot must not be taken in between.
+                await self.read_peq_for_control()
+                if self._loop.time() - prepared_at > CONTROL_STATUS_MAX_AGE / 2:
+                    # A slow answer must not use up the time the status is valid.
+                    before = await self.read_status()
+                    prepared_at = self._loop.time()
+            fresh_status = before if baseline is None else None
             self._check_control_events(before)
             present = peq.shown
             planned: tuple[PeqState, list[Request]] | None = None
@@ -1282,7 +1304,7 @@ class PersistentSession(_Transaction):
 
             def check_before_write() -> None:
                 self._check_before_write(
-                    CMD_PEQ_FILTER,
+                    plan.command,
                     before,
                     prepared_at,
                     authorised,
@@ -1304,6 +1326,9 @@ class PersistentSession(_Transaction):
                 await self._exchange(
                     command, arguments, check_before_write, mark_submitted
                 )
+            if plan.command in FOLLOW_UP_EVENTS:
+                # The device selects a new profile only then, and reports it.
+                await self._await_follow_up(FOLLOW_UP_EVENTS[plan.command])
             for _ in range(2):
                 if not await self.read_peq(required=True):
                     # Mute goes first, and the filters are read again after it.
@@ -1315,16 +1340,28 @@ class PersistentSession(_Transaction):
                         status=fresh_status,
                     )
                 result = peq.shown
-                if result is None or result.settings != present.settings:
+                if result is None or compared(result) != compared(present):
                     break
                 # The reply may stem from the time before the change.
             after = await self.read_status()
             verify_control(before, after, CMD_PEQ_ENABLE, 1)
-            self._check_control_events(after)
-            if result is None or result.settings != expected.settings:
+            if plan.command == CMD_PEQ_PROFILE:
+                raw = {**after.raw, "peq_index": expected.slot}
+                self._check_control_events(
+                    DeviceStatus(MappingProxyType(raw)), command=plan.command
+                )
+            else:
+                self._check_control_events(after)
+            if result is None or compared(result) != compared(expected):
+                message: str | ErrorText = "verification_failed"
+                if profiles and result is not None and result.slots is not None:
+                    message = ErrorText(
+                        "peq_profile_differs",
+                        {"slots": str(result.slots), "slot": f"EQ{result.slot}"},
+                    )
                 # The connection works, so what was read is shown.
                 raise ControlRejected(
-                    "verification_failed", "control", "state_mismatch", status=after
+                    message, "control", "state_mismatch", status=after
                 )
             return after
 
@@ -1425,7 +1462,11 @@ class PersistentSession(_Transaction):
         self, status: DeviceStatus, *, command: int | None = None
     ) -> None:
         assert self._control_events is not None
-        changed = None if command is None else CONTROL_ARGUMENTS[command][0]
+        if command == CMD_PEQ_PROFILE:
+            # The device may also report the slot that it selects by itself.
+            changed: str | None = "peq_index"
+        else:
+            changed = None if command is None else CONTROL_ARGUMENTS[command][0]
         # The filters of a recalled slot may follow, and are read again anyway.
         recalls = command is not None and recalls_peq(status, command)
         for event in self._control_events:
@@ -1517,7 +1558,8 @@ class PersistentSession(_Transaction):
         client, write = self.client, self._write
         response: asyncio.Future[_Result] = self._loop.create_future()
 
-        async def transmit() -> None:
+        async def transmit() -> bool:
+            """Write the request, or return False if it has to wait once more."""
             while self._partial_done is not None:
                 await asyncio.wait(
                     (self._partial_done, self.lost), return_when=asyncio.FIRST_COMPLETED
@@ -1532,11 +1574,28 @@ class PersistentSession(_Transaction):
                 self.invalidate("session_ids_exhausted")
                 self.check_live()
             request = build_request(command, session_id, arguments)
-            if write.max_write_without_response_size < len(request):
+            frames = split_frames(request)
+            # The MTU less 3 bytes, whichever kind of write. BlueZ and ESPHome would
+            # split a longer write with a response, which the device has never seen.
+            capacity = write.max_write_without_response_size
+            if len(frames) == 1 and capacity < len(request):
                 self.invalidate("insufficient_capacity")
                 self.check_live()
             async with self._write_lock:
                 self.check_live()
+                if self._partial_done is not None:
+                    # A message began to arrive while the lock was taken. It may
+                    # change what the checks before the write rely on.
+                    return False
+                if len(frames) > 1 and (
+                    "write" not in write.properties
+                    or capacity < max(len(frame) for frame in frames)
+                ):
+                    raise ControlRejected(
+                        ErrorText("peq_profile_capacity"),
+                        "control",
+                        "insufficient_capacity",
+                    )
                 if before_write is not None:
                     before_write()
                 self._session_id = session_id
@@ -1547,14 +1606,32 @@ class PersistentSession(_Transaction):
                 self._request_generation = self._decoder.assembly_generation
                 if on_submit is not None:
                     on_submit()
-                await client.write_gatt_char(write, request, response=False)
+                if len(frames) == 1:
+                    await client.write_gatt_char(write, request, response=False)
+                    return True
+                try:
+                    for frame in frames:
+                        self.check_live()
+                        await client.write_gatt_char(write, frame, response=True)
+                except BaseException:
+                    # The device may wait for the rest. End the session before the
+                    # lock opens, so that nothing else can take its place, not even
+                    # the end of the subscription.
+                    self.unsubscribe = False
+                    self.invalidate("incomplete_write")
+                    raise
+            return True
+
+        async def transmit_when_quiet() -> None:
+            while not await transmit():
+                pass
 
         try:
             await self._step(
                 "write_status"
                 if command in (CMD_STATUS, CMD_PEQ_STATE)
                 else "write_control",
-                transmit(),
+                transmit_when_quiet(),
                 WRITE_TIMEOUT,
                 self.lost,
             )

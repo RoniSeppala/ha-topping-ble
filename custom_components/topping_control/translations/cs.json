@@ -180,6 +180,38 @@
                     "description": "O kolik předzesílení zvyšuje nebo snižuje úroveň."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Přidat profil PEQ",
+            "description": "Zapíše nový profil PEQ do dalšího volného slotu. Zařízení ho ihned vybere: pokud je PEQ zapnutý, zvuk se okamžitě změní a může být hlasitější. Vyžaduje ovládání zařízení a limit hlasitosti pro aktivní výstup. Volba „Maximální zdůraznění PEQ (dB)“ omezuje nový profil.",
+            "fields": {
+                "name": {
+                    "name": "Název",
+                    "description": "1 až 14 znaků: písmena latinky, číslice a běžné symboly."
+                },
+                "text": {
+                    "name": "Text",
+                    "description": "Profil jako text ve formátu AutoEq nebo Equalizer APO. Před odesláním čehokoli se zkontroluje každý řádek. Bez textu je nový profil plochý: žádnou frekvenci nezvyšuje ani nesnižuje."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Přejmenovat profil PEQ",
+            "description": "Dá profilu PEQ jiný název. Aktivní slot a filtry zůstanou beze změny. Vyžaduje ovládání zařízení.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "Slot profilu. Nemusí být aktivní."
+                },
+                "name": {
+                    "name": "Nový název",
+                    "description": "1 až 14 znaků: písmena latinky, číslice a běžné symboly."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Exportovat profil PEQ",
+            "description": "Vrátí aktivní profil PEQ jako text ve formátu AutoEq a Equalizer APO. Do zařízení se nic neodesílá."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Alespoň jedna položka entity {entity_id} musí zůstat povolená"},
         "limit_exceeded": {"message": "Požadovaná hlasitost překračuje nastavené maximum"},
         "loud_change": {"message": "Tato změna může obnovit hlasitější úroveň: nejprve zařízení ztlumte, nebo ve volbách integrace změňte, kdy jsou hlasité změny povolené"},
+        "maybe_added": {"message": "Profil PEQ mohl být přidán, proto před dalším pokusem zkontrolujte profily: {error}"},
+        "maybe_renamed": {"message": "Profil PEQ už může mít nový název, proto ho před dalším pokusem zkontrolujte: {error}"},
         "maybe_still_muted": {"message": "Zařízení může být stále ztlumené: {error}"},
         "missing_address": {"message": "Chybí nastavená adresa zařízení"},
         "missing_service": {"message": "Chybí služba ovládání ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Tato změna by zvýšila zdůraznění PEQ na {boost} dB. Volby integrace povolují nejvýše {maximum} dB, takže se nic nezměnilo"},
         "peq_boost_unknown": {"message": "Zdůraznění PEQ po této změně by bylo neznámé, takže se nic nezměnilo"},
         "peq_channels_differ": {"message": "Levý a pravý kanál se liší, proto měňte vždy jen jeden z nich"},
+        "peq_export_unsupported": {"message": "Tento profil PEQ nelze zapsat jako text, protože se jeho dva kanály liší nebo má hodnotu, kterou formát nepodporuje"},
         "peq_filter_gain": {"message": "Filtry typu dolní a horní propust nemají zesílení"},
+        "peq_import_empty": {"message": "Text neobsahuje žádný filtr, takže se nic nezměnilo"},
+        "peq_import_line": {"message": "Řádek {line} textu není podporován, takže se nic nezměnilo. Filtr vypadá takto: {example}. Podporované typy: {types}"},
+        "peq_import_long": {"message": "Text má více než {maximum} znaků, takže se nic nezměnilo"},
+        "peq_import_range": {"message": "Řádek {line} textu: hodnota „{field}“ musí být od {minimum} do {maximum}. Nic se nezměnilo"},
+        "peq_import_repeated": {"message": "Řádek {line} textu znovu nastavuje stejný filtr nebo předzesílení, takže se nic nezměnilo"},
+        "peq_name": {"message": "Název profilu musí mít 1 až {maximum} znaků: písmena latinky, číslice a běžné symboly, bez mezery na začátku nebo na konci"},
         "peq_nothing": {"message": "Zadejte alespoň jednu hodnotu ke změně"},
+        "peq_profile_capacity": {"message": "Toto připojení Bluetooth nedokáže odeslat celý profil PEQ, takže se nic nezměnilo"},
+        "peq_profile_changed": {"message": "Profily PEQ nejsou ty, které byly zobrazeny, takže se nic nezměnilo"},
+        "peq_profile_differs": {"message": "Zařízení nenahlásilo očekávaný výsledek. Počet profilů PEQ v zařízení: {slots}. Aktivní slot: {slot}"},
         "peq_range": {"message": "Hodnota „{field}“ musí být od {minimum} do {maximum}"},
         "peq_slot_changed": {"message": "Aktivní je jiný slot PEQ, takže se nic nezměnilo"},
         "peq_slot_missing": {"message": "Zařízení tento slot PEQ nemá"},
+        "peq_slots_full": {"message": "Zařízení už má {maximum} profilů PEQ. Než přidáte další, jeden smažte v aplikaci TOPPING"},
         "peq_unknown": {"message": "Současné filtry PEQ jsou neznámé, takže se nic nezměnilo"},
         "previous_cleanup_failed": {"message": "Ukončení předchozího připojení se nezdařilo ({code})"},
         "reconciliation_pending": {"message": "Čeká se na sladění stavu ({code})"},

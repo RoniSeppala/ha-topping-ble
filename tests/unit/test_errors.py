@@ -86,7 +86,7 @@ def test_english_translation_equals_the_code() -> None:
 def test_every_error_is_defined_and_used() -> None:
     used = used_messages()
     # Also chosen at run time, as the prefix of another error.
-    prefixes = {"maybe_still_muted", "stays_muted"}
+    prefixes = {*("maybe_added", "maybe_renamed", "maybe_still_muted", "stays_muted")}
     coordinator = (COMPONENT / "coordinator.py").read_text(encoding="utf-8")
     for prefix in prefixes:
         assert f'"{prefix}"' in coordinator

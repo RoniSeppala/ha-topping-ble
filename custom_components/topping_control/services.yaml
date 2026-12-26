@@ -163,3 +163,54 @@ set_peq_preamp:
                     step: 0.1
                     mode: box
                     unit_of_measurement: "dB"
+
+add_peq_profile:
+    target:
+        entity:
+            integration: topping_control
+            domain: sensor
+    fields:
+        name:
+            required: true
+            example: "Flat"
+            selector:
+                text:
+        text:
+            example: "Preamp: -6.0 dB\nFilter 1: ON PK Fc 632 Hz Gain 6.0 dB Q 0.71"
+            selector:
+                text:
+                    multiline: true
+
+rename_peq_profile:
+    target:
+        entity:
+            integration: topping_control
+            domain: sensor
+    fields:
+        slot:
+            required: true
+            example: "EQ1"
+            selector:
+                select:
+                    options:
+                        - "EQ1"
+                        - "EQ2"
+                        - "EQ3"
+                        - "EQ4"
+                        - "EQ5"
+                        - "EQ6"
+                        - "EQ7"
+                        - "EQ8"
+                        - "EQ9"
+                        - "EQ10"
+        name:
+            required: true
+            example: "Studio"
+            selector:
+                text:
+
+export_peq_profile:
+    target:
+        entity:
+            integration: topping_control
+            domain: sensor

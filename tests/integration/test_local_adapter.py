@@ -80,7 +80,7 @@ class Kernel:
     SERVICES = ((0x0001, 0x0003, 0x1801), (0x0010, 0x0015, 0x90FB))
     CHARACTERISTICS = (
         (0x0002, 0x0A, FEATURES, 0x2B29),
-        (0x0011, 0x04, WRITE, 0x8EFA),
+        (0x0011, 0x0C, WRITE, 0x8EFA),
         (0x0013, 0x10, NOTIFY, 0x9CF1),
     )
 
@@ -90,6 +90,8 @@ class Kernel:
         self.connect_errors: list[Exception] = []
         self.usable = True
         self.answers = True
+        # The largest packet that the device agrees to.
+        self.mtu = 263
         self.closed = 0
         self.ended: AsyncMock
         self.scanner: LocalScanner
@@ -110,7 +112,7 @@ class Kernel:
             raise self.connect_errors.pop(0)
         self.on_data, self.on_close = kwargs["on_data"], kwargs["on_close"]
         # The device asks for the MTU before it answers our request.
-        self.receive("02 f700")
+        self.receive(b"\x02" + self.mtu.to_bytes(2, "little"))
         return self
 
     def receive(self, data: str | bytes) -> None:
@@ -126,7 +128,7 @@ class Kernel:
             return
         match data[0]:
             case 0x02:
-                self.receive("03 f700")
+                self.receive(b"\x03" + self.mtu.to_bytes(2, "little"))
                 # Discovery by the device overlaps ours.
                 self.receive("10 0100 ffff 0028")
             case 0x04:
@@ -227,7 +229,8 @@ async def test_status_through_a_local_adapter(
     control: Any = get_manager().get_bluez_mgmt_ctl()
     control.load_conn_params.assert_not_called()
     # The device's own requests are answered and not taken for responses.
-    assert bytes.fromhex("03 f700") in kernel.sent
+    assert bytes.fromhex("03 0701") in kernel.sent
+    assert bytes.fromhex("02 0701") in kernel.sent
     assert bytes.fromhex("01 10 0000 06") in kernel.sent
     # The write by BlueZ which silences the device is absent.
     assert kernel.written == [SUBSCRIPTION, WRITE, SUBSCRIPTION]
@@ -238,6 +241,28 @@ async def test_status_through_a_local_adapter(
     # Only the characteristics of the control service were read.
     ranges = {kernel.range(data)[0] for data in kernel.sent if data[0] == 0x08}
     assert min(ranges) == 0x0010
+
+
+@pytest.mark.parametrize("mtu", [100, 247, 263, 517])
+async def test_the_smaller_packet_size_applies(
+    hass: HomeAssistant, kernel: Kernel, mtu: int
+) -> None:
+    """A device that offers less still works, but a whole PEQ profile needs 260 bytes."""
+    kernel.mtu = mtu
+    session = transport.PersistentSession(lambda _: None, lambda: None)
+    async with transport.async_persistent_session(hass, ADDRESS, session):
+        status = await session.read_status()
+        assert status.raw["volume"] == RECORDED_VOLUME
+        assert session._write is not None
+        capacity = session._write.max_write_without_response_size
+        assert capacity == min(mtu, 263) - 3
+        assert {"write", "write-without-response"} <= set(session._write.properties)
+        assert session.client is not None
+        # The longest write that needs no preparation, which BlueZ would add.
+        await session.client.write_gatt_char(
+            session._write, bytes(capacity), response=True
+        )
+        assert kernel.sent[-1] == b"\x12\x12\x00" + bytes(capacity)
 
 
 async def test_first_advertisement(hass: HomeAssistant, kernel: Kernel) -> None:

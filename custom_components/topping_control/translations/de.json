@@ -180,6 +180,38 @@
                     "description": "Wie stark die Vorverstärkung den Pegel anhebt oder absenkt."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "PEQ-Profil hinzufügen",
+            "description": "Schreibt ein neues PEQ-Profil in den nächsten freien Slot. Das Gerät wählt es sofort aus: Wenn PEQ eingeschaltet ist, ändert sich der Klang sofort und kann lauter werden. Benötigt die Gerätesteuerung und eine Lautstärkegrenze für den aktiven Ausgang. Die Option „Maximale PEQ-Anhebung (dB)“ begrenzt das neue Profil.",
+            "fields": {
+                "name": {
+                    "name": "Name",
+                    "description": "1 bis 14 Zeichen: lateinische Buchstaben, Ziffern und gängige Symbole."
+                },
+                "text": {
+                    "name": "Text",
+                    "description": "Ein Profil als Text, im Format von AutoEq oder Equalizer APO. Jede Zeile wird geprüft, bevor etwas gesendet wird. Ohne Text ist das neue Profil flach: Es hebt keine Frequenz an und senkt keine ab."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "PEQ-Profil umbenennen",
+            "description": "Gibt einem PEQ-Profil einen anderen Namen. Der aktive Slot und die Filter bleiben unverändert. Benötigt die Gerätesteuerung.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "Der Slot des Profils. Er muss nicht aktiv sein."
+                },
+                "name": {
+                    "name": "Neuer Name",
+                    "description": "1 bis 14 Zeichen: lateinische Buchstaben, Ziffern und gängige Symbole."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "PEQ-Profil exportieren",
+            "description": "Gibt das aktive PEQ-Profil als Text zurück, im Format von AutoEq und Equalizer APO. Es wird nichts an das Gerät gesendet."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Mindestens eine Auswahlmöglichkeit von {entity_id} muss aktiviert bleiben"},
         "limit_exceeded": {"message": "Die angeforderte Lautstärke überschreitet das festgelegte Maximum"},
         "loud_change": {"message": "Diese Änderung kann einen lauteren Pegel abrufen: Schalte zuerst das Gerät stumm, oder ändere in den Optionen der Integration, wann laute Änderungen erlaubt sind"},
+        "maybe_added": {"message": "Das PEQ-Profil wurde möglicherweise hinzugefügt. Prüfe daher die Profile, bevor du es erneut versuchst: {error}"},
+        "maybe_renamed": {"message": "Das PEQ-Profil hat möglicherweise schon den neuen Namen. Prüfe es daher, bevor du es erneut versuchst: {error}"},
         "maybe_still_muted": {"message": "Das Gerät ist möglicherweise noch stummgeschaltet: {error}"},
         "missing_address": {"message": "Die Adresse des konfigurierten Geräts fehlt"},
         "missing_service": {"message": "Der Dienst für die Steuerung fehlt ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Diese Änderung würde die PEQ-Anhebung auf {boost} dB erhöhen. Die Optionen der Integration erlauben höchstens {maximum} dB, daher wurde nichts geändert"},
         "peq_boost_unknown": {"message": "Die PEQ-Anhebung nach dieser Änderung wäre unbekannt, daher wurde nichts geändert"},
         "peq_channels_differ": {"message": "Der linke und der rechte Kanal unterscheiden sich, ändere daher immer nur einen davon"},
+        "peq_export_unsupported": {"message": "Dieses PEQ-Profil kann nicht als Text geschrieben werden, weil sich seine beiden Kanäle unterscheiden oder es einen Wert hat, den das Format nicht unterstützt"},
         "peq_filter_gain": {"message": "Tiefpass- und Hochpassfilter haben keine Verstärkung"},
+        "peq_import_empty": {"message": "Der Text enthält keinen Filter, daher wurde nichts geändert"},
+        "peq_import_line": {"message": "Zeile {line} des Textes wird nicht unterstützt, daher wurde nichts geändert. Ein Filter sieht so aus: {example}. Unterstützte Typen: {types}"},
+        "peq_import_long": {"message": "Der Text hat mehr als {maximum} Zeichen, daher wurde nichts geändert"},
+        "peq_import_range": {"message": "Zeile {line} des Textes: Der Wert für „{field}“ muss zwischen {minimum} und {maximum} liegen. Es wurde nichts geändert"},
+        "peq_import_repeated": {"message": "Zeile {line} des Textes legt denselben Filter oder die Vorverstärkung erneut fest, daher wurde nichts geändert"},
+        "peq_name": {"message": "Der Name eines Profils muss 1 bis {maximum} Zeichen haben: lateinische Buchstaben, Ziffern und gängige Symbole, ohne Leerzeichen am Anfang oder am Ende"},
         "peq_nothing": {"message": "Gib mindestens einen Wert an, der geändert werden soll"},
-        "peq_range": {"message": "Der Wert für „{field}“ muss von {minimum} bis {maximum} reichen"},
+        "peq_profile_capacity": {"message": "Diese Bluetooth-Verbindung kann kein ganzes PEQ-Profil senden, daher wurde nichts geändert"},
+        "peq_profile_changed": {"message": "Die PEQ-Profile sind nicht die, die angezeigt wurden, daher wurde nichts geändert"},
+        "peq_profile_differs": {"message": "Das Gerät hat nicht das erwartete Ergebnis gemeldet. Anzahl der PEQ-Profile auf dem Gerät: {slots}. Aktiver Slot: {slot}"},
+        "peq_range": {"message": "Der Wert für „{field}“ muss zwischen {minimum} und {maximum} liegen"},
         "peq_slot_changed": {"message": "Ein anderer PEQ-Slot ist aktiv, daher wurde nichts geändert"},
         "peq_slot_missing": {"message": "Das Gerät hat diesen PEQ-Slot nicht"},
+        "peq_slots_full": {"message": "Das Gerät hat bereits {maximum} PEQ-Profile. Lösche eines in der TOPPING-App, bevor du ein weiteres hinzufügst"},
         "peq_unknown": {"message": "Die aktuellen PEQ-Filter sind unbekannt, daher wurde nichts geändert"},
         "previous_cleanup_failed": {"message": "Vorheriger Verbindungsabbau fehlgeschlagen ({code})"},
         "reconciliation_pending": {"message": "Zustandsabgleich steht noch aus ({code})"},

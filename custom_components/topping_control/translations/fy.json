@@ -180,6 +180,38 @@
                     "description": "Hoefolle de foarfersterking it nivo ferheget of ferleget."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "PEQ-profyl tafoegje",
+            "description": "Skriuwt in nij PEQ-profyl yn it earstfolgjende frije slot. It apparaat kiest it daliks: as PEQ oan stiet, feroaret it lûd daliks en kin it lûder wurde. Dêr is apparaatbetsjinning en in folumelimyt foar de aktive útgong foar nedich. De opsje “Maksimale PEQ-boost (dB)” beheint it nije profyl.",
+            "fields": {
+                "name": {
+                    "name": "Namme",
+                    "description": "1 oant en mei 14 tekens: Latynske letters, sifers en gewoane symboalen."
+                },
+                "text": {
+                    "name": "Tekst",
+                    "description": "In profyl as tekst, yn it formaat fan AutoEq of Equalizer APO. Elke rigel wurdt kontrolearre foardat der eat stjoerd wurdt. Sûnder tekst is it nije profyl flak: it ferheget en ferleget gjin inkelde frekwinsje."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "PEQ-profyl omneame",
+            "description": "Jout in PEQ-profyl in oare namme. It aktive slot en de filters bliuwe sa’t se binne. Dêr is apparaatbetsjinning foar nedich.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "It slot fan it profyl. It hoecht net aktyf te wêzen."
+                },
+                "name": {
+                    "name": "Nije namme",
+                    "description": "1 oant en mei 14 tekens: Latynske letters, sifers en gewoane symboalen."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "PEQ-profyl eksportearje",
+            "description": "Jout it aktive PEQ-profyl werom as tekst, yn it formaat fan AutoEq en Equalizer APO. Der wurdt neat nei it apparaat stjoerd."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Op syn minst ien kar fan {entity_id} moat ynskeakele bliuwe"},
         "limit_exceeded": {"message": "It frege folume is heger as it ynstelde maksimum"},
         "loud_change": {"message": "Dizze feroaring kin in lûder nivo oproppe: dôvje earst it apparaat, of feroarje yn de opsjes fan de yntegraasje wannear’t sokke feroarings tastien binne"},
+        "maybe_added": {"message": "It PEQ-profyl is mooglik tafoege, kontrolearje dus de profilen foardat jo it opnij besykje: {error}"},
+        "maybe_renamed": {"message": "It PEQ-profyl hat mooglik de nije namme al, kontrolearje it dus foardat jo it opnij besykje: {error}"},
         "maybe_still_muted": {"message": "It lûd fan it apparaat is mooglik noch dôve: {error}"},
         "missing_address": {"message": "Adres fan konfigurearre apparaat ûntbrekt"},
         "missing_service": {"message": "Tsjinst foar betsjinning ûntbrekt ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Dizze feroaring soe de PEQ-boost ferheegje nei {boost} dB. De opsjes fan de yntegraasje steane op syn heechst {maximum} dB ta, dus der is neat feroare"},
         "peq_boost_unknown": {"message": "De PEQ-boost nei dizze feroaring soe ûnbekend wêze, dus der is neat feroare"},
         "peq_channels_differ": {"message": "It lofter- en rjochterkanaal ferskille, feroarje dus mar ien dêrfan tagelyk"},
+        "peq_export_unsupported": {"message": "Dit PEQ-profyl kin net as tekst skreaun wurde, om’t de twa kanalen ferskille of it in wearde hat dy’t it formaat net stipet"},
         "peq_filter_gain": {"message": "Low-pass- en high-pass-filters hawwe gjin fersterking"},
+        "peq_import_empty": {"message": "De tekst hat gjin filter, dus der is neat feroare"},
+        "peq_import_line": {"message": "Rigel {line} fan de tekst wurdt net stipe, dus der is neat feroare. In filter sjocht der sa út: {example}. Stipe typen: {types}"},
+        "peq_import_long": {"message": "De tekst hat mear as {maximum} tekens, dus der is neat feroare"},
+        "peq_import_range": {"message": "Rigel {line} fan de tekst: de wearde foar “{field}” moat fan {minimum} oant en mei {maximum} wêze. Der is neat feroare"},
+        "peq_import_repeated": {"message": "Rigel {line} fan de tekst stelt itselde filter of de foarfersterking nochris yn, dus der is neat feroare"},
+        "peq_name": {"message": "De namme fan in profyl moat 1 oant en mei {maximum} tekens hawwe: Latynske letters, sifers en gewoane symboalen, sûnder spaasje oan it begjin of de ein"},
         "peq_nothing": {"message": "Jou op syn minst ien wearde op om te feroarjen"},
+        "peq_profile_capacity": {"message": "Dizze Bluetooth-ferbining kin gjin folslein PEQ-profyl stjoere, dus der is neat feroare"},
+        "peq_profile_changed": {"message": "De PEQ-profilen binne net dy’t toand waarden, dus der is neat feroare"},
+        "peq_profile_differs": {"message": "It apparaat hat it ferwachte resultaat net meld. Oantal PEQ-profilen: {slots}, aktyf: {slot}"},
         "peq_range": {"message": "De wearde foar “{field}” moat fan {minimum} oant en mei {maximum} wêze"},
         "peq_slot_changed": {"message": "In oar PEQ-slot is aktyf, dus der is neat feroare"},
         "peq_slot_missing": {"message": "It apparaat hat dit PEQ-slot net"},
+        "peq_slots_full": {"message": "It apparaat hat al {maximum} PEQ-profilen. Wiskje der ien yn de TOPPING-app foardat jo in oarenien tafoegje"},
         "peq_unknown": {"message": "De aktuele PEQ-filters binne ûnbekend, dus der is neat feroare"},
         "previous_cleanup_failed": {"message": "Foarige ferbining slute mislearre ({code})"},
         "reconciliation_pending": {"message": "Ôfstimming fan de status rint noch ({code})"},

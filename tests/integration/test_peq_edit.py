@@ -1406,6 +1406,8 @@ async def test_the_option_is_shown_stored_and_used(
         "q": {"min": 0.1, "max": 15, "step": 0.01},
         "types": ["peaking", "low_pass", "high_pass", "low_shelf", "high_shelf"],
         "maximum_boost": 0.0,
+        "profiles": 10,
+        "name_length": 14,
     }
     flow = await hass.config_entries.options.async_init(entry.entry_id)
     schema: Any = flow["data_schema"]

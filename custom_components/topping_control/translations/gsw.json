@@ -180,6 +180,38 @@
                     "description": "Wie starch d Vorverstärkig der Pegu aahebt oder absänkt."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "PEQ-Profil hinzuefüege",
+            "description": "Schrybt es nöis PEQ-Profil i der nächscht frei Slot. Ds Grät wäut’s sofort us: we PEQ ygschaltet isch, änderet sech der Ton sofort und cha lüter wärde. Bruucht d Grätstüürig und e Lutsterchigränze für der aktiv Usgang. D Option «Maximali PEQ-Aahebig (dB)» begränzt ds nöie Profil.",
+            "fields": {
+                "name": {
+                    "name": "Name",
+                    "description": "1 bis 14 Zeiche: latinischi Buechstabe, Zahle und gängigi Symbol."
+                },
+                "text": {
+                    "name": "Text",
+                    "description": "Es Profil aus Text, im Format vo AutoEq oder Equalizer APO. Jedi Zyle wird prüeft, bevor öppis gschickt wird. Ohni Text isch ds nöie Profil flach: es hebt kei Frequänz aa und sänkt kei ab."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "PEQ-Profil umbenenne",
+            "description": "Git emne PEQ-Profil en andere Name. Der aktiv Slot und d Fiuter blybe wie si si. Bruucht d Grätstüürig.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "Der Slot vom Profil. Er mues nid aktiv sy."
+                },
+                "name": {
+                    "name": "Nöie Name",
+                    "description": "1 bis 14 Zeiche: latinischi Buechstabe, Zahle und gängigi Symbol."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "PEQ-Profil exportiere",
+            "description": "Git ds aktive PEQ-Profil aus Text zrügg, im Format vo AutoEq und Equalizer APO. Es wird nüt a ds Grät gschickt."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Mindischtens ei Uswaumüglechkeit vo {entity_id} mues aktiviert blybe"},
         "limit_exceeded": {"message": "D aagforderet Lutsterchi isch höcher aus ds feschtgleite Maximum"},
         "loud_change": {"message": "Die Änderig cha ne lütere Pegu abrüefe: Schalt zersch ds Grät stumm, oder änder i de Optione vor Integration, wenn luti Änderige erloubt sy"},
+        "maybe_added": {"message": "Ds PEQ-Profil isch villech hinzuegfüegt worde, drum prüef d Profil, bevor du’s nomau probiersch: {error}"},
+        "maybe_renamed": {"message": "Ds PEQ-Profil het villech scho der nöi Name, drum prüef’s, bevor du’s nomau probiersch: {error}"},
         "maybe_still_muted": {"message": "Ds Grät isch villech no stumm gschaltet: {error}"},
         "missing_address": {"message": "D Adrässe vom konfigurierte Grät fählt"},
         "missing_service": {"message": "Der Dienst für d Stüürig fählt ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Die Änderig würd d PEQ-Aahebig uf {boost} dB erhöche. D Optione vo der Integration erloube höchschtens {maximum} dB, drum isch nüt gänderet worde"},
         "peq_boost_unknown": {"message": "D PEQ-Aahebig nach dere Änderig wär unbekannt, drum isch nüt gänderet worde"},
         "peq_channels_differ": {"message": "Der linggi und der rächti Kanau ungerscheide sech, drum änder immer nume eine dervo"},
+        "peq_export_unsupported": {"message": "Das PEQ-Profil cha nid aus Text gschribe wärde, wiu sech syni zwee Kanäu ungerscheide oder es e Wärt het, wo ds Format nid ungerstützt"},
         "peq_filter_gain": {"message": "Töifpass- und Höchpassfiuter hei kei Verstärkig"},
+        "peq_import_empty": {"message": "Der Text het kei Fiuter, drum isch nüt gänderet worde"},
+        "peq_import_line": {"message": "D Zyle {line} vom Text wird nid ungerstützt, drum isch nüt gänderet worde. E Fiuter gseht so us: {example}. Ungerstützti Type: {types}"},
+        "peq_import_long": {"message": "Der Text het meh aus {maximum} Zeiche, drum isch nüt gänderet worde"},
+        "peq_import_range": {"message": "Zyle {line} vom Text: der Wärt für «{field}» mues vo {minimum} bis {maximum} sy. Es isch nüt gänderet worde"},
+        "peq_import_repeated": {"message": "D Zyle {line} vom Text stellt der glych Fiuter oder d Vorverstärkig nomau y, drum isch nüt gänderet worde"},
+        "peq_name": {"message": "Der Name vomene Profil mues 1 bis {maximum} Zeiche ha: latinischi Buechstabe, Zahle und gängigi Symbol, ohni Leerzeiche am Aafang oder am Schluss"},
         "peq_nothing": {"message": "Gib mindischtens ei Wärt aa, wo söu gänderet wärde"},
+        "peq_profile_capacity": {"message": "Die Bluetooth-Verbindig cha kei ganzes PEQ-Profil schicke, drum isch nüt gänderet worde"},
+        "peq_profile_changed": {"message": "D PEQ-Profil si nid die, wo aazeigt worde si, drum isch nüt gänderet worde"},
+        "peq_profile_differs": {"message": "Ds Grät het nid ds erwartete Resultat gmäudet. Es het {slots} PEQ-Profil, und {slot} isch aktiv"},
         "peq_range": {"message": "Der Wärt für «{field}» mues vo {minimum} bis {maximum} sy"},
         "peq_slot_changed": {"message": "E andere PEQ-Slot isch aktiv, drum isch nüt gänderet worde"},
         "peq_slot_missing": {"message": "Ds Grät het dä PEQ-Slot nid"},
+        "peq_slots_full": {"message": "Ds Grät het scho {maximum} PEQ-Profil. Lösch eis i der TOPPING-App, bevor du es anders hinzuefüegsch"},
         "peq_unknown": {"message": "Di aktuelle PEQ-Fiuter si unbekannt, drum isch nüt gänderet worde"},
         "previous_cleanup_failed": {"message": "Vorhärige Verbindigsabbou gschytteret ({code})"},
         "reconciliation_pending": {"message": "Zuestandsabglych steit no us ({code})"},

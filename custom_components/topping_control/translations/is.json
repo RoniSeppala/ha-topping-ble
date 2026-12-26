@@ -180,6 +180,38 @@
                     "description": "Hversu mikið formögnunin hækkar eða lækkar styrkinn."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Bæta við PEQ-sniði",
+            "description": "Skrifar nýtt PEQ-snið í næsta lausa hólf. Tækið velur það strax: ef kveikt er á PEQ breytist hljóðið samstundis og getur orðið hærra. Krefst stýringar tækis og hámarkshljóðstyrks fyrir virka úttakið. Valkosturinn „Mesta PEQ-hækkun (dB)“ takmarkar nýja sniðið.",
+            "fields": {
+                "name": {
+                    "name": "Heiti",
+                    "description": "1 til 14 stafir: latneskir bókstafir, tölustafir og algeng tákn."
+                },
+                "text": {
+                    "name": "Texti",
+                    "description": "Snið sem texti, á sniði AutoEq eða Equalizer APO. Allar línur eru yfirfarnar áður en nokkuð er sent. Án texta er nýja sniðið flatt: það hvorki hækkar né lækkar neina tíðni."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Endurnefna PEQ-snið",
+            "description": "Gefur PEQ-sniði annað heiti. Virka hólfið og síurnar haldast óbreytt. Krefst stýringar tækis.",
+            "fields": {
+                "slot": {
+                    "name": "Hólf",
+                    "description": "Hólf sniðsins. Það þarf ekki að vera virkt."
+                },
+                "name": {
+                    "name": "Nýtt heiti",
+                    "description": "1 til 14 stafir: latneskir bókstafir, tölustafir og algeng tákn."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Flytja út PEQ-snið",
+            "description": "Skilar virka PEQ-sniðinu sem texta, á sniði AutoEq og Equalizer APO. Ekkert er sent í tækið."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Minnst einn kostur verður að vera áfram virkur: {entity_id}"},
         "limit_exceeded": {"message": "Umbeðinn hljóðstyrkur er yfir stilltum hámarkshljóðstyrk"},
         "loud_change": {"message": "Þessi breyting getur kallað fram hærri hljóðstyrk: þaggaðu tækið fyrst, eða stilltu í valkostum samþættingarinnar hvenær slíkar breytingar eru leyfðar"},
+        "maybe_added": {"message": "Verið getur að PEQ-sniðinu hafi verið bætt við, svo athugaðu sniðin áður en þú reynir aftur: {error}"},
+        "maybe_renamed": {"message": "Verið getur að PEQ-sniðið hafi þegar fengið nýja heitið, svo athugaðu það áður en þú reynir aftur: {error}"},
         "maybe_still_muted": {"message": "Tækið gæti enn verið þaggað: {error}"},
         "missing_address": {"message": "Vistfang uppsetta tækisins vantar"},
         "missing_service": {"message": "Stýriþjónustu vantar ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Þessi breyting myndi auka PEQ-hækkunina í {boost} dB. Valkostir samþættingarinnar leyfa mest {maximum} dB, svo engu var breytt"},
         "peq_boost_unknown": {"message": "PEQ-hækkunin eftir þessa breytingu yrði óþekkt, svo engu var breytt"},
         "peq_channels_differ": {"message": "Vinstri og hægri rásin eru ólíkar, svo breyttu aðeins annarri þeirra í einu"},
+        "peq_export_unsupported": {"message": "Ekki er hægt að skrifa þetta PEQ-snið sem texta, því rásirnar tvær eru ólíkar eða það hefur gildi sem textaformið styður ekki"},
         "peq_filter_gain": {"message": "Lághleypi- og háhleypisíur hafa enga mögnun"},
+        "peq_import_empty": {"message": "Í textanum er engin sía, svo engu var breytt"},
+        "peq_import_line": {"message": "Lína {line} í textanum er ekki studd, svo engu var breytt. Sía lítur svona út: {example}. Studdar tegundir: {types}"},
+        "peq_import_long": {"message": "Í textanum eru fleiri en {maximum} stafir, svo engu var breytt"},
+        "peq_import_range": {"message": "Lína {line} í textanum: {field} verður að vera frá {minimum} til {maximum}. Engu var breytt"},
+        "peq_import_repeated": {"message": "Lína {line} í textanum stillir sömu síu eða formögnunina aftur, svo engu var breytt"},
+        "peq_name": {"message": "Heiti sniðs verður að vera 1 til {maximum} stafir: latneskir bókstafir, tölustafir og algeng tákn, án bils í upphafi eða enda"},
         "peq_nothing": {"message": "Gefðu að minnsta kosti eitt gildi til að breyta"},
+        "peq_profile_capacity": {"message": "Þessi Bluetooth-tenging getur ekki sent heilt PEQ-snið, svo engu var breytt"},
+        "peq_profile_changed": {"message": "PEQ-sniðin eru ekki þau sem voru sýnd, svo engu var breytt"},
+        "peq_profile_differs": {"message": "Tækið tilkynnti ekki þá niðurstöðu sem búist var við. Fjöldi PEQ-sniða: {slots}, virkt: {slot}"},
         "peq_range": {"message": "{field} verður að vera frá {minimum} til {maximum}"},
         "peq_slot_changed": {"message": "Annað PEQ-hólf er virkt, svo engu var breytt"},
         "peq_slot_missing": {"message": "Tækið er ekki með þetta PEQ-hólf"},
+        "peq_slots_full": {"message": "Tækið er þegar með {maximum} PEQ-snið. Eyddu einu í TOPPING-forritinu áður en þú bætir öðru við"},
         "peq_unknown": {"message": "Núverandi PEQ-síur eru óþekktar, svo engu var breytt"},
         "previous_cleanup_failed": {"message": "Ekki tókst að loka fyrri tengingu rétt ({code})"},
         "reconciliation_pending": {"message": "Samræming á stöðu tækisins er eftir ({code})"},

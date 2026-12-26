@@ -180,6 +180,38 @@
                     "description": "Aurreanplifikazioak maila zenbat igotzen edo jaisten duen."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Gehitu PEQ profila",
+            "description": "PEQ profil berri bat idazten du hurrengo zirrikitu librean. Gailuak berehala hautatzen du: PEQ piztuta badago, soinua berehala aldatzen da eta ozenagoa bihur daiteke. Gailuaren kontrola eta irteera aktiboaren bolumen-muga behar ditu. «PEQaren gehieneko anplifikazioa (dB)» aukerak profil berria mugatzen du.",
+            "fields": {
+                "name": {
+                    "name": "Izena",
+                    "description": "1 eta 14 karaktere artean: latindar letrak, zenbakiak eta ohiko ikurrak."
+                },
+                "text": {
+                    "name": "Testua",
+                    "description": "Profil bat testu gisa, AutoEq edo Equalizer APO formatuan. Lerro bakoitza egiaztatzen da ezer bidali aurretik. Testurik gabe, profil berria laua da: ez du maiztasunik igotzen ez jaisten."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Aldatu PEQ profilaren izena",
+            "description": "PEQ profil bati beste izen bat ematen dio. Zirrikitu aktiboa eta iragazkiak bere horretan geratzen dira. Gailuaren kontrola behar du.",
+            "fields": {
+                "slot": {
+                    "name": "Zirrikitua",
+                    "description": "Profilaren zirrikitua. Ez du aktibo egon beharrik."
+                },
+                "name": {
+                    "name": "Izen berria",
+                    "description": "1 eta 14 karaktere artean: latindar letrak, zenbakiak eta ohiko ikurrak."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Esportatu PEQ profila",
+            "description": "PEQ profil aktiboa testu gisa itzultzen du, AutoEq eta Equalizer APO formatuan. Ez da ezer bidaltzen gailura."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "{entity_id} entitatearen aukera batek gutxienez gaituta jarraitu behar du"},
         "limit_exceeded": {"message": "Eskatutako bolumenak konfiguratutako gehienekoa gainditzen du"},
         "loud_change": {"message": "Aldaketa honek maila ozenagoa berreskura dezake: mututu lehenik gailua, edo aldatu integrazioaren aukeretan noiz dauden baimenduta horrelako aldaketak"},
+        "maybe_added": {"message": "Baliteke PEQ profila gehitu izana, beraz egiaztatu profilak berriro saiatu aurretik: {error}"},
+        "maybe_renamed": {"message": "Baliteke PEQ profilak dagoeneko izen berria izatea, beraz egiaztatu berriro saiatu aurretik: {error}"},
         "maybe_still_muted": {"message": "Baliteke gailua oraindik mutututa egotea: {error}"},
         "missing_address": {"message": "Konfiguratutako gailuaren helbidea falta da"},
         "missing_service": {"message": "Kontrol-zerbitzua falta da ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Aldaketa honek PEQaren anplifikazioa {boost} dB-ra igoko luke. Integrazioaren aukerek gehienez {maximum} dB onartzen dituzte, beraz ez da ezer aldatu"},
         "peq_boost_unknown": {"message": "Aldaketa honen ondorengo PEQaren anplifikazioa ezezaguna litzateke, beraz ez da ezer aldatu"},
         "peq_channels_differ": {"message": "Ezkerreko eta eskuineko kanalak desberdinak dira, beraz aldatu aldi bakoitzean haietako bat bakarrik"},
+        "peq_export_unsupported": {"message": "PEQ profil hau ezin da testu gisa idatzi, bere bi kanalak desberdinak direlako edo formatuak onartzen ez duen balio bat duelako"},
         "peq_filter_gain": {"message": "Behe-paseko eta goi-paseko iragazkiek ez dute irabazirik"},
+        "peq_import_empty": {"message": "Testuak ez du iragazkirik, beraz ez da ezer aldatu"},
+        "peq_import_line": {"message": "Testuaren {line}. lerroa ez da onartzen, beraz ez da ezer aldatu. Iragazki batek itxura hau du: {example}. Onartutako motak: {types}"},
+        "peq_import_long": {"message": "Testuak {maximum} karaktere baino gehiago ditu, beraz ez da ezer aldatu"},
+        "peq_import_range": {"message": "Testuaren {line}. lerroa: {field} eremuaren balioak {minimum} eta {maximum} artean egon behar du. Ez da ezer aldatu"},
+        "peq_import_repeated": {"message": "Testuaren {line}. lerroak iragazki bera edo aurreanplifikazioa berriro ezartzen du, beraz ez da ezer aldatu"},
+        "peq_name": {"message": "Profil baten izenak 1 eta {maximum} karaktere artean izan behar ditu: latindar letrak, zenbakiak eta ohiko ikurrak, hasieran edo amaieran zuriunerik gabe"},
         "peq_nothing": {"message": "Eman aldatu beharreko balio bat gutxienez"},
+        "peq_profile_capacity": {"message": "Bluetooth konexio honek ezin du PEQ profil oso bat bidali, beraz ez da ezer aldatu"},
+        "peq_profile_changed": {"message": "PEQ profilak ez dira erakutsi zirenak, beraz ez da ezer aldatu"},
+        "peq_profile_differs": {"message": "Gailuak ez du espero zen emaitza jakinarazi. Gailuko PEQ profilen kopurua: {slots}. Zirrikitu aktiboa: {slot}"},
         "peq_range": {"message": "{field} eremuaren balioak {minimum} eta {maximum} artean egon behar du"},
         "peq_slot_changed": {"message": "Beste PEQ zirrikitu bat dago aktibo, beraz ez da ezer aldatu"},
         "peq_slot_missing": {"message": "Gailuak ez du PEQ zirrikitu hau"},
+        "peq_slots_full": {"message": "Gailuak baditu jada {maximum} PEQ profil. Ezabatu bat TOPPING aplikazioan beste bat gehitu aurretik"},
         "peq_unknown": {"message": "Uneko PEQ iragazkiak ezezagunak dira, beraz ez da ezer aldatu"},
         "previous_cleanup_failed": {"message": "Ezin izan da aurreko konexioa behar bezala itxi ({code})"},
         "reconciliation_pending": {"message": "Gailuaren egoera egiaztatzen ari da oraindik ({code})"},

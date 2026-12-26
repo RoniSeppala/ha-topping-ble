@@ -180,6 +180,38 @@
                     "description": "Koliko predpojačanje povećava ili smanjuje nivo."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Dodaj PEQ profil",
+            "description": "Upisuje novi PEQ profil u sljedeće slobodno mjesto. Uređaj ga odmah odabire: ako je PEQ uključen, zvuk se odmah mijenja i može postati glasniji. Potrebni su upravljanje uređajem i ograničenje jačine zvuka za aktivni izlaz. Opcija „Najveće PEQ pojačanje (dB)“ ograničava novi profil.",
+            "fields": {
+                "name": {
+                    "name": "Ime",
+                    "description": "Od 1 do 14 znakova: latinična slova, brojevi i uobičajeni simboli."
+                },
+                "text": {
+                    "name": "Tekst",
+                    "description": "Profil kao tekst, u formatu programa AutoEq ili Equalizer APO. Svaki red se provjerava prije nego što se išta pošalje. Bez teksta, novi profil je ravan: ne povećava niti smanjuje nijednu frekvenciju."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Preimenuj PEQ profil",
+            "description": "Daje PEQ profilu drugo ime. Aktivno mjesto i filteri ostaju kakvi jesu. Potrebno je upravljanje uređajem.",
+            "fields": {
+                "slot": {
+                    "name": "Mjesto",
+                    "description": "Mjesto profila. Ne mora biti aktivno."
+                },
+                "name": {
+                    "name": "Novo ime",
+                    "description": "Od 1 do 14 znakova: latinična slova, brojevi i uobičajeni simboli."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Izvezi PEQ profil",
+            "description": "Vraća aktivni PEQ profil kao tekst, u formatu programa AutoEq i Equalizer APO. Ništa se ne šalje uređaju."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Najmanje jedan izbor za {entity_id} mora ostati omogućen"},
         "limit_exceeded": {"message": "Zatražena jačina zvuka je iznad postavljene najveće vrijednosti"},
         "loud_change": {"message": "Ova promjena može učitati glasniji nivo: prvo isključite zvuk uređaja ili u opcijama integracije promijenite kada su glasne promjene dozvoljene"},
+        "maybe_added": {"message": "PEQ profil je možda dodan, zato provjerite profile prije nego što pokušate ponovo: {error}"},
+        "maybe_renamed": {"message": "PEQ profil možda već ima novo ime, zato ga provjerite prije nego što pokušate ponovo: {error}"},
         "maybe_still_muted": {"message": "Zvuk uređaja je možda još isključen: {error}"},
         "missing_address": {"message": "Nedostaje adresa konfigurisanog uređaja"},
         "missing_service": {"message": "Nedostaje usluga za upravljanje ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Ova promjena povećala bi PEQ pojačanje na {boost} dB. Opcije integracije dozvoljavaju najviše {maximum} dB, tako da ništa nije promijenjeno"},
         "peq_boost_unknown": {"message": "PEQ pojačanje nakon ove promjene bilo bi nepoznato, tako da ništa nije promijenjeno"},
         "peq_channels_differ": {"message": "Lijevi i desni kanal se razlikuju, zato mijenjajte samo jedan po jedan"},
+        "peq_export_unsupported": {"message": "Ovaj PEQ profil se ne može zapisati kao tekst, jer mu se dva kanala razlikuju ili ima vrijednost koju format ne podržava"},
         "peq_filter_gain": {"message": "Za niskopropusne i visokopropusne filtere ne može se postaviti pojačanje"},
+        "peq_import_empty": {"message": "Tekst ne sadrži nijedan filter, tako da ništa nije promijenjeno"},
+        "peq_import_line": {"message": "Red {line} teksta nije podržan, tako da ništa nije promijenjeno. Filter izgleda ovako: {example}. Podržani tipovi: {types}"},
+        "peq_import_long": {"message": "Tekst ima više od {maximum} znakova, tako da ništa nije promijenjeno"},
+        "peq_import_range": {"message": "Red {line} teksta: vrijednost „{field}“ mora biti od {minimum} do {maximum}. Ništa nije promijenjeno"},
+        "peq_import_repeated": {"message": "Red {line} teksta ponovo postavlja isti filter ili predpojačanje, tako da ništa nije promijenjeno"},
+        "peq_name": {"message": "Ime profila mora imati od 1 do {maximum} znakova: latinična slova, brojevi i uobičajeni simboli, bez razmaka na početku ili na kraju"},
         "peq_nothing": {"message": "Navedite barem jednu vrijednost za promjenu"},
+        "peq_profile_capacity": {"message": "Ova Bluetooth veza ne može poslati cijeli PEQ profil, tako da ništa nije promijenjeno"},
+        "peq_profile_changed": {"message": "PEQ profili nisu oni koji su bili prikazani, tako da ništa nije promijenjeno"},
+        "peq_profile_differs": {"message": "Uređaj nije prijavio očekivani rezultat. Broj PEQ profila na uređaju: {slots}. Aktivno mjesto: {slot}"},
         "peq_range": {"message": "Vrijednost „{field}“ mora biti od {minimum} do {maximum}"},
         "peq_slot_changed": {"message": "Aktivno je drugo PEQ mjesto, tako da ništa nije promijenjeno"},
         "peq_slot_missing": {"message": "Uređaj nema ovo PEQ mjesto"},
+        "peq_slots_full": {"message": "Uređaj već ima {maximum} PEQ profila. Izbrišite jedan u aplikaciji TOPPING prije nego što dodate drugi"},
         "peq_unknown": {"message": "Trenutni PEQ filteri su nepoznati, tako da ništa nije promijenjeno"},
         "previous_cleanup_failed": {"message": "Zatvaranje prethodne konekcije nije uspjelo ({code})"},
         "reconciliation_pending": {"message": "Usklađivanje stanja je na čekanju ({code})"},

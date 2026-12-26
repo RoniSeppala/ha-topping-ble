@@ -180,6 +180,38 @@
                     "description": "Hur mycket förförstärkningen höjer eller sänker nivån."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Lägg till PEQ-profil",
+            "description": "Skriver en ny PEQ-profil till nästa lediga plats. Enheten väljer den direkt: om PEQ är på ändras ljudet omedelbart och kan bli högre. Kräver enhetsstyrning och en maxvolym för den aktiva utgången. Alternativet ”Högsta PEQ-höjning (dB)” begränsar den nya profilen.",
+            "fields": {
+                "name": {
+                    "name": "Namn",
+                    "description": "1 till 14 tecken: latinska bokstäver, siffror och vanliga symboler."
+                },
+                "text": {
+                    "name": "Text",
+                    "description": "En profil som text, i formatet för AutoEq eller Equalizer APO. Varje rad kontrolleras innan något skickas. Utan text blir den nya profilen rak: den varken höjer eller sänker någon frekvens."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Byt namn på PEQ-profil",
+            "description": "Ger en PEQ-profil ett annat namn. Den aktiva platsen och filtren förblir oförändrade. Kräver enhetsstyrning.",
+            "fields": {
+                "slot": {
+                    "name": "Plats",
+                    "description": "Profilens plats. Den behöver inte vara aktiv."
+                },
+                "name": {
+                    "name": "Nytt namn",
+                    "description": "1 till 14 tecken: latinska bokstäver, siffror och vanliga symboler."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Exportera PEQ-profil",
+            "description": "Returnerar den aktiva PEQ-profilen som text, i formatet för AutoEq och Equalizer APO. Ingenting skickas till enheten."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Minst ett val för {entity_id} måste förbli aktiverat"},
         "limit_exceeded": {"message": "Den begärda volymen är högre än den inställda maxvolymen"},
         "loud_change": {"message": "Den här ändringen kan hämta en högre ljudnivå: tysta enheten först, eller ställ in i integrationens alternativ när sådana ändringar är tillåtna"},
+        "maybe_added": {"message": "PEQ-profilen kan ha lagts till, så kontrollera profilerna innan du försöker igen: {error}"},
+        "maybe_renamed": {"message": "PEQ-profilen kanske redan har det nya namnet, så kontrollera den innan du försöker igen: {error}"},
         "maybe_still_muted": {"message": "Enheten kan fortfarande vara tystad: {error}"},
         "missing_address": {"message": "Den konfigurerade enhetsadressen saknas"},
         "missing_service": {"message": "Tjänsten för styrning saknas ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Den här ändringen skulle öka PEQ-höjningen till {boost} dB. Integrationens alternativ tillåter högst {maximum} dB, så ingenting ändrades"},
         "peq_boost_unknown": {"message": "PEQ-höjningen efter den här ändringen skulle vara okänd, så ingenting ändrades"},
         "peq_channels_differ": {"message": "Vänster och höger kanal skiljer sig åt, så ändra bara en av dem åt gången"},
+        "peq_export_unsupported": {"message": "Den här PEQ-profilen kan inte skrivas som text, eftersom dess två kanaler skiljer sig åt eller den har ett värde som formatet inte stöder"},
         "peq_filter_gain": {"message": "Lågpass- och högpassfilter har ingen förstärkning"},
+        "peq_import_empty": {"message": "Texten har inget filter, så ingenting ändrades"},
+        "peq_import_line": {"message": "Rad {line} i texten stöds inte, så ingenting ändrades. Ett filter ser ut så här: {example}. Typer som stöds: {types}"},
+        "peq_import_long": {"message": "Texten har fler än {maximum} tecken, så ingenting ändrades"},
+        "peq_import_range": {"message": "Rad {line} i texten: {field} måste vara från {minimum} till {maximum}. Ingenting ändrades"},
+        "peq_import_repeated": {"message": "Rad {line} i texten ställer in samma filter eller förförstärkningen en gång till, så ingenting ändrades"},
+        "peq_name": {"message": "Namnet på en profil måste ha 1 till {maximum} tecken: latinska bokstäver, siffror och vanliga symboler, utan mellanslag i början eller slutet"},
         "peq_nothing": {"message": "Ange minst ett värde att ändra"},
+        "peq_profile_capacity": {"message": "Den här Bluetooth-anslutningen kan inte skicka en hel PEQ-profil, så ingenting ändrades"},
+        "peq_profile_changed": {"message": "PEQ-profilerna är inte de som visades, så ingenting ändrades"},
+        "peq_profile_differs": {"message": "Enheten rapporterade inte det förväntade resultatet. Antal PEQ-profiler: {slots}, aktiv är {slot}"},
         "peq_range": {"message": "{field} måste vara från {minimum} till {maximum}"},
         "peq_slot_changed": {"message": "En annan PEQ-plats är aktiv, så ingenting ändrades"},
         "peq_slot_missing": {"message": "Enheten har inte den här PEQ-platsen"},
+        "peq_slots_full": {"message": "Enheten har redan det högsta antalet PEQ-profiler ({maximum}). Ta bort en i TOPPING-appen innan du lägger till en till"},
         "peq_unknown": {"message": "De nuvarande PEQ-filtren är okända, så ingenting ändrades"},
         "previous_cleanup_failed": {"message": "Den föregående anslutningen kunde inte stängas korrekt ({code})"},
         "reconciliation_pending": {"message": "Avstämning av enhetens tillstånd återstår ({code})"},

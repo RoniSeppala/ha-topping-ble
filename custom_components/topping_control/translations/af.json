@@ -180,6 +180,38 @@
                     "description": "Hoeveel die voorversterking die klankvlak lig of verlaag."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Voeg PEQ-profiel by",
+            "description": "Skryf ’n nuwe PEQ-profiel na die volgende vrye gleuf. Die toestel kies dit dadelik: as PEQ aan is, verander die klank onmiddellik en dit kan harder word. Toestelbeheer en ’n volumeperk vir die aktiewe uitset is nodig. Die opsie “Maksimum PEQ-verhoging (dB)” beperk die nuwe profiel.",
+            "fields": {
+                "name": {
+                    "name": "Naam",
+                    "description": "1 tot 14 karakters: Latynse letters, syfers en algemene simbole."
+                },
+                "text": {
+                    "name": "Teks",
+                    "description": "’n Profiel as teks, in die formaat van AutoEq of Equalizer APO. Elke reël word nagegaan voordat enigiets gestuur word. Sonder ’n teks is die nuwe profiel plat: dit lig of verlaag geen frekwensie nie."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Hernoem PEQ-profiel",
+            "description": "Gee ’n PEQ-profiel ’n ander naam. Die aktiewe gleuf en die filters bly soos hulle is. Toestelbeheer is nodig.",
+            "fields": {
+                "slot": {
+                    "name": "Gleuf",
+                    "description": "Die gleuf van die profiel. Dit hoef nie aktief te wees nie."
+                },
+                "name": {
+                    "name": "Nuwe naam",
+                    "description": "1 tot 14 karakters: Latynse letters, syfers en algemene simbole."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Voer PEQ-profiel uit",
+            "description": "Gee die aktiewe PEQ-profiel terug as teks, in die formaat van AutoEq en Equalizer APO. Niks word na die toestel gestuur nie."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Minstens een keuse van {entity_id} moet geaktiveer bly"},
         "limit_exceeded": {"message": "Die versoekte volume is hoër as die ingestelde maksimum"},
         "loud_change": {"message": "Hierdie verandering kan ’n harder klankvlak oproep: demp eers die toestel, of verander in die integrasie se opsies wanneer sulke veranderinge toegelaat word"},
+        "maybe_added": {"message": "Die PEQ-profiel is dalk bygevoeg, gaan dus die profiele na voordat jy weer probeer: {error}"},
+        "maybe_renamed": {"message": "Die PEQ-profiel het dalk reeds die nuwe naam, gaan dit dus na voordat jy weer probeer: {error}"},
         "maybe_still_muted": {"message": "Die toestel is dalk nog gedemp: {error}"},
         "missing_address": {"message": "Adres van opgestelde toestel ontbreek"},
         "missing_service": {"message": "Beheerdiens ontbreek ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Hierdie verandering sou die PEQ-verhoging tot {boost} dB lig. Die opsies van die integrasie laat hoogstens {maximum} dB toe, dus is niks verander nie"},
         "peq_boost_unknown": {"message": "Die PEQ-verhoging ná hierdie verandering sou onbekend wees, dus is niks verander nie"},
         "peq_channels_differ": {"message": "Die linker- en die regterkanaal verskil, verander dus net een van hulle op ’n slag"},
+        "peq_export_unsupported": {"message": "Hierdie PEQ-profiel kan nie as teks geskryf word nie, omdat sy twee kanale verskil of dit ’n waarde het wat die formaat nie ondersteun nie"},
         "peq_filter_gain": {"message": "Laagdeurlaat- en hoogdeurlaatfilters het geen versterking nie"},
+        "peq_import_empty": {"message": "Die teks het geen filter nie, dus is niks verander nie"},
+        "peq_import_line": {"message": "Reël {line} van die teks word nie ondersteun nie, dus is niks verander nie. ’n Filter lyk so: {example}. Ondersteunde tipes: {types}"},
+        "peq_import_long": {"message": "Die teks het meer as {maximum} karakters, dus is niks verander nie"},
+        "peq_import_range": {"message": "Reël {line} van die teks: {field} moet van {minimum} tot {maximum} wees. Niks is verander nie"},
+        "peq_import_repeated": {"message": "Reël {line} van die teks stel dieselfde filter of die voorversterking weer, dus is niks verander nie"},
+        "peq_name": {"message": "Die naam van ’n profiel moet 1 tot {maximum} karakters hê: Latynse letters, syfers en algemene simbole, sonder ’n spasie aan die begin of die einde"},
         "peq_nothing": {"message": "Gee ten minste een waarde om te verander"},
+        "peq_profile_capacity": {"message": "Hierdie Bluetooth-verbinding kan nie ’n hele PEQ-profiel stuur nie, dus is niks verander nie"},
+        "peq_profile_changed": {"message": "Die PEQ-profiele is nie dié wat gewys is nie, dus is niks verander nie"},
+        "peq_profile_differs": {"message": "Die toestel het nie die verwagte resultaat gerapporteer nie. Aantal PEQ-profiele op die toestel: {slots}. Aktiewe gleuf: {slot}"},
         "peq_range": {"message": "Die waarde vir “{field}” moet van {minimum} tot {maximum} wees"},
         "peq_slot_changed": {"message": "’n Ander PEQ-gleuf is aktief, dus is niks verander nie"},
         "peq_slot_missing": {"message": "Die toestel het nie hierdie PEQ-gleuf nie"},
+        "peq_slots_full": {"message": "Die toestel het reeds {maximum} PEQ-profiele. Vee een in die TOPPING-toep uit voordat jy nog een byvoeg"},
         "peq_unknown": {"message": "Die huidige PEQ-filters is onbekend, dus is niks verander nie"},
         "previous_cleanup_failed": {"message": "Kon nie die vorige verbinding afsluit nie ({code})"},
         "reconciliation_pending": {"message": "Status word nog versoen ({code})"},

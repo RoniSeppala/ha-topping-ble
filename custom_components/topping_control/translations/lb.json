@@ -180,6 +180,38 @@
                     "description": "Wéi staark d’Virverstäerkung de Pegel hieft oder senkt."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "PEQ-Profil derbäisetzen",
+            "description": "Schreift en neie PEQ-Profil an den nächste fräie Slot. Den Apparat wielt en direkt aus: wann de PEQ un ass, ännert sech den Toun direkt a ka méi haart ginn. Brauch d’Apparatsteierung an eng Lautstäerktlimitt fir déi aktiv Sortie. D’Optioun „Maximale PEQ-Boost (dB)“ limitéiert den neie Profil.",
+            "fields": {
+                "name": {
+                    "name": "Numm",
+                    "description": "1 bis 14 Zeechen: laténgesch Buschtawen, Zuelen an üblech Symboler."
+                },
+                "text": {
+                    "name": "Text",
+                    "description": "E Profil als Text, am Format vun AutoEq oder Equalizer APO. All Zeil gëtt gepréift, ier eppes geschéckt gëtt. Ouni Text ass den neie Profil flaach: en hieft a senkt keng Frequenz."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "PEQ-Profil ëmbenennen",
+            "description": "Gëtt engem PEQ-Profil en aneren Numm. Den aktive Slot an d’Filtere bleiwe wéi se sinn. Brauch d’Apparatsteierung.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "De Slot vum Profil. E muss net aktiv sinn."
+                },
+                "name": {
+                    "name": "Neien Numm",
+                    "description": "1 bis 14 Zeechen: laténgesch Buschtawen, Zuelen an üblech Symboler."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "PEQ-Profil exportéieren",
+            "description": "Gëtt den aktive PEQ-Profil als Text zréck, am Format vun AutoEq an Equalizer APO. Näischt gëtt un den Apparat geschéckt."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "{entity_id}: Op d’mannst ee Choix muss aktivéiert bleiwen"},
         "limit_exceeded": {"message": "Déi ugefrot Lautstäerkt iwwerschreit de festgeluechte Maximum"},
         "loud_change": {"message": "Dës Ännerung kann e méi haarde Pegel opruffen: Schalt den Apparat fir d’éischt stomm, oder änner an den Optioune vun der Integratioun, wéini haart Ännerungen erlaabt sinn"},
+        "maybe_added": {"message": "De PEQ-Profil ass vläicht derbäigesat ginn, iwwerpréif dofir d’Profiler, ier s du et nach eng Kéier probéiers: {error}"},
+        "maybe_renamed": {"message": "De PEQ-Profil huet vläicht schonn den neien Numm, iwwerpréif en dofir, ier s du et nach eng Kéier probéiers: {error}"},
         "maybe_still_muted": {"message": "Den Apparat ass vläicht nach stommgeschalt: {error}"},
         "missing_address": {"message": "D’Adress vum konfiguréierten Apparat feelt"},
         "missing_service": {"message": "De Service fir d’Steierung feelt ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Dës Ännerung géif de PEQ-Boost op {boost} dB erhéijen. D’Optioune vun der Integratioun erlaben héchstens {maximum} dB, dofir gouf näischt geännert"},
         "peq_boost_unknown": {"message": "De PEQ-Boost no dëser Ännerung wier onbekannt, dofir gouf näischt geännert"},
         "peq_channels_differ": {"message": "De lénksen an de rietse Kanal ënnerscheede sech, änner dofir ëmmer nëmmen ee vun hinnen"},
+        "peq_export_unsupported": {"message": "Dëse PEQ-Profil kann net als Text geschriwwe ginn, well seng zwee Kanäl sech ënnerscheeden oder en e Wäert huet, deen d’Format net ënnerstëtzt"},
         "peq_filter_gain": {"message": "Déifpass- an Héichpassfilteren hu keng Verstäerkung"},
+        "peq_import_empty": {"message": "Den Text huet kee Filter, dofir gouf näischt geännert"},
+        "peq_import_line": {"message": "D’Zeil {line} vum Text gëtt net ënnerstëtzt, dofir gouf näischt geännert. E Filter gesäit sou aus: {example}. Ënnerstëtzt Typen: {types}"},
+        "peq_import_long": {"message": "Den Text huet méi wéi {maximum} Zeechen, dofir gouf näischt geännert"},
+        "peq_import_range": {"message": "Zeil {line} vum Text: {field} muss vu {minimum} bis {maximum} sinn. Näischt gouf geännert"},
+        "peq_import_repeated": {"message": "D’Zeil {line} vum Text setzt dee selwechte Filter oder d’Virverstäerkung nach eng Kéier, dofir gouf näischt geännert"},
+        "peq_name": {"message": "Den Numm vun engem Profil muss 1 bis {maximum} Zeechen hunn: laténgesch Buschtawen, Zuelen an üblech Symboler, ouni Espace um Ufank oder um Enn"},
         "peq_nothing": {"message": "Gëff op d’mannst ee Wäert un, dee geännert soll ginn"},
+        "peq_profile_capacity": {"message": "Iwwer dës Bluetooth-Verbindung kann net e ganze PEQ-Profil geschéckt ginn, dofir gouf näischt geännert"},
+        "peq_profile_changed": {"message": "D’PEQ-Profiler sinn net déi, déi ugewise goufen, dofir gouf näischt geännert"},
+        "peq_profile_differs": {"message": "Den Apparat huet net dat erwaart Resultat gemellt. Unzuel vu PEQ-Profiler: {slots}, aktiv: {slot}"},
         "peq_range": {"message": "De Wäert fir „{field}“ muss vu {minimum} bis {maximum} sinn"},
         "peq_slot_changed": {"message": "En anere PEQ-Slot ass aktiv, dofir gouf näischt geännert"},
         "peq_slot_missing": {"message": "Den Apparat huet dëse PEQ-Slot net"},
+        "peq_slots_full": {"message": "Den Apparat huet schonn {maximum} PEQ-Profiler. Läsch een an der TOPPING-App, ier s du en aneren derbäisetz"},
         "peq_unknown": {"message": "Déi aktuell PEQ-Filtere sinn onbekannt, dofir gouf näischt geännert"},
         "previous_cleanup_failed": {"message": "Ofbau vun der viregter Verbindung feelgeschloen ({code})"},
         "reconciliation_pending": {"message": "Ofgläich vum Zoustand steet nach aus ({code})"},

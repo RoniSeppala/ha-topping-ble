@@ -180,6 +180,38 @@
                     "description": "De combien la préamplification augmente ou baisse le niveau."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Ajouter un profil PEQ",
+            "description": "Écrit un nouveau profil PEQ dans le prochain emplacement libre. L’appareil le sélectionne aussitôt : si le PEQ est activé, le son change immédiatement et peut devenir plus fort. Nécessite la commande de l’appareil et une limite de volume pour la sortie active. L’option « Amplification maximale du PEQ (dB) » limite le nouveau profil.",
+            "fields": {
+                "name": {
+                    "name": "Nom",
+                    "description": "1 à 14 caractères : lettres latines, chiffres et symboles courants."
+                },
+                "text": {
+                    "name": "Texte",
+                    "description": "Un profil sous forme de texte, au format d’AutoEq ou d’Equalizer APO. Chaque ligne est vérifiée avant tout envoi. Sans texte, le nouveau profil est plat : il n’augmente et ne baisse aucune fréquence."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Renommer un profil PEQ",
+            "description": "Donne un autre nom à un profil PEQ. L’emplacement actif et les filtres restent inchangés. Nécessite la commande de l’appareil.",
+            "fields": {
+                "slot": {
+                    "name": "Emplacement",
+                    "description": "L’emplacement du profil. Il n’a pas besoin d’être actif."
+                },
+                "name": {
+                    "name": "Nouveau nom",
+                    "description": "1 à 14 caractères : lettres latines, chiffres et symboles courants."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Exporter le profil PEQ",
+            "description": "Renvoie le profil PEQ actif sous forme de texte, au format d’AutoEq et d’Equalizer APO. Rien n’est envoyé à l’appareil."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Au moins un choix de {entity_id} doit rester activé"},
         "limit_exceeded": {"message": "Le volume demandé dépasse le maximum configuré"},
         "loud_change": {"message": "Ce changement peut rappeler un volume plus fort : mettez d’abord l’appareil en sourdine, ou modifiez dans les options de l’intégration quand ces changements sont autorisés"},
+        "maybe_added": {"message": "Le profil PEQ a peut-être été ajouté, vérifiez donc les profils avant de réessayer : {error}"},
+        "maybe_renamed": {"message": "Le profil PEQ porte peut-être déjà le nouveau nom, vérifiez-le donc avant de réessayer : {error}"},
         "maybe_still_muted": {"message": "L’appareil est peut-être encore en sourdine : {error}"},
         "missing_address": {"message": "L’adresse de l’appareil configuré est manquante"},
         "missing_service": {"message": "Service de commande manquant ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Cette modification ferait monter l’amplification du PEQ à {boost} dB. Les options de l’intégration autorisent au maximum {maximum} dB, donc rien n’a été modifié"},
         "peq_boost_unknown": {"message": "L’amplification du PEQ après cette modification serait inconnue, donc rien n’a été modifié"},
         "peq_channels_differ": {"message": "Le canal gauche et le canal droit sont différents, modifiez donc un seul canal à la fois"},
+        "peq_export_unsupported": {"message": "Ce profil PEQ ne peut pas être écrit sous forme de texte, car ses deux canaux sont différents ou il contient une valeur que le format ne prend pas en charge"},
         "peq_filter_gain": {"message": "Les filtres passe-bas et passe-haut n’ont pas de gain"},
+        "peq_import_empty": {"message": "Le texte ne contient aucun filtre, donc rien n’a été modifié"},
+        "peq_import_line": {"message": "La ligne {line} du texte n’est pas prise en charge, donc rien n’a été modifié. Un filtre se présente ainsi : {example}. Types pris en charge : {types}"},
+        "peq_import_long": {"message": "Le texte contient plus de {maximum} caractères, donc rien n’a été modifié"},
+        "peq_import_range": {"message": "Ligne {line} du texte : la valeur de « {field} » doit être comprise entre {minimum} et {maximum}. Rien n’a été modifié"},
+        "peq_import_repeated": {"message": "La ligne {line} du texte définit à nouveau le même filtre ou la préamplification, donc rien n’a été modifié"},
+        "peq_name": {"message": "Le nom d’un profil doit comporter de 1 à {maximum} caractères : lettres latines, chiffres et symboles courants, sans espace au début ni à la fin"},
         "peq_nothing": {"message": "Indiquez au moins une valeur à modifier"},
+        "peq_profile_capacity": {"message": "Cette connexion Bluetooth ne peut pas envoyer un profil PEQ entier, donc rien n’a été modifié"},
+        "peq_profile_changed": {"message": "Les profils PEQ ne sont pas ceux qui ont été affichés, donc rien n’a été modifié"},
+        "peq_profile_differs": {"message": "L’appareil n’a pas signalé le résultat attendu. Nombre de profils PEQ : {slots}, profil actif : {slot}"},
         "peq_range": {"message": "La valeur de « {field} » doit être comprise entre {minimum} et {maximum}"},
         "peq_slot_changed": {"message": "Un autre emplacement PEQ est actif, donc rien n’a été modifié"},
         "peq_slot_missing": {"message": "L’appareil n’a pas cet emplacement PEQ"},
+        "peq_slots_full": {"message": "L’appareil a déjà {maximum} profils PEQ. Supprimez-en un dans l’application TOPPING avant d’en ajouter un autre"},
         "peq_unknown": {"message": "Les filtres PEQ actuels sont inconnus, donc rien n’a été modifié"},
         "previous_cleanup_failed": {"message": "La connexion précédente n’a pas pu être fermée correctement ({code})"},
         "reconciliation_pending": {"message": "Vérification de l’état de l’appareil encore en cours ({code})"},

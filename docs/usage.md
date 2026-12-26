@@ -280,6 +280,79 @@ data:
 - Several changes of the same filter that wait behind another change are sent as one. If one of the values is refused, all of them are. If one of the calls is cancelled before the first command is sent, none of them is sent. After that, the change is completed.
 - The same [rules](#rules-for-single-controls) apply as for the other PEQ controls.
 
+### Add, rename, import and export PEQ profiles
+
+Three actions work with whole profiles. Their target is also the sensor **PEQ maximum boost**. They were tested with simulated devices only. The commands that they send were tested with a real DX5 II, but not from Home Assistant yet. Deleting a profile is possible only in the TOPPING app.
+
+**`topping_control.add_peq_profile`** writes a new profile to the next free slot. Without `text` it is flat: the preamp is 0 dB, and all ten filters are off.
+
+> [!WARNING]
+> **The device selects the new profile at once.** If PEQ is on, the sound changes immediately and can become louder, for example because the profile before had a low preamp. Lower the volume first.
+
+```yaml
+action: topping_control.add_peq_profile
+target:
+    entity_id: sensor.topping_dx5_ii_peq_maximum_boost
+data:
+    name: Studio
+    text: |
+        Preamp: -6.0 dB
+        Filter 1: ON LSC Fc 105 Hz Gain 5.5 dB Q 0.7
+        Filter 2: ON PK Fc 2500 Hz Gain -3.5 dB Q 1.41
+```
+
+**`topping_control.rename_peq_profile`** gives a profile another name. The slot does not have to be active, and the sound does not change.
+
+```yaml
+action: topping_control.rename_peq_profile
+target:
+    entity_id: sensor.topping_dx5_ii_peq_maximum_boost
+data:
+    slot: EQ2
+    name: Living room
+```
+
+**`topping_control.export_peq_profile`** returns the active profile as text. It sends nothing to the device, and also works without **Device control**.
+
+```yaml
+action: topping_control.export_peq_profile
+target:
+    entity_id: sensor.topping_dx5_ii_peq_maximum_boost
+response_variable: profile
+```
+
+The response has `slot`, `name` and `text` for each entity, for example `profile["sensor.topping_dx5_ii_peq_maximum_boost"].text`.
+
+**The text** has the format of [AutoEq](https://github.com/jaakkopasanen/AutoEq) and [Equalizer APO](https://sourceforge.net/p/equalizerapo/wiki/Configuration%20reference/). Use the file *ParametricEQ.txt* of AutoEq.
+
+| Line | Meaning |
+| --- | --- |
+| `Preamp: -6.0 dB` | −12 to 12 dB. Without it, the preamp is 0 dB |
+| `Filter 1: ON PK Fc 632 Hz Gain -2.5 dB Q 0.71` | The number (1 to 10), `ON` or `OFF`, the type, the frequency (20 to 20,000 Hz), the gain (−12 to 12 dB) and Q (0.1 to 15). Missing filters are off |
+| Empty, or beginning with `#` | Ignored |
+
+| Type | Meaning |
+| --- | --- |
+| `PK` | Peaking |
+| `LSC` or `LS`, `HSC` or `HS` | Low shelf, high shelf. Only with Q |
+| `LPQ` or `LP`, `HPQ` or `HP` | Low-pass, high-pass. Only with Q, and without a gain |
+
+- **A text is accepted completely or not at all.** A line that is not clear, an eleventh filter, a repeated number, a second preamp or a value out of range refuses it before anything is sent, and the error names the line. No value is changed to fit. Numbers need a decimal point. Gains are rounded to 0.1 dB, frequencies to 1 Hz and Q to 0.0001.
+- Shelves without Q, bandwidths and other types are refused, because they would sound different or because their meaning on the device is not known. Equalizer APO takes the frequency of `LSC` and `HSC` as the centre of the slope. That the DX5 II does the same has not been measured.
+- The export of the TOPPING app writes peaking filters in the same way. **What the app writes for the other types is not known**, so a text of the app with such filters may be refused.
+- The export refuses a profile whose two channels differ, or with a value that the text cannot hold exactly. A preamp that is off is written as 0.0 dB.
+- A text has at most 5000 characters.
+
+**Rules and limits**
+
+- **The option Maximum PEQ boost (dB) applies to a new profile**, also while PEQ is off. The boost counts as described [above](#peq-slot-and-filters), which adds up all filters that boost. **Many AutoEq profiles are therefore refused with the default of 0 dB**, although their preamp prevents clipping. Raise the option if you want them.
+- Adding also needs a volume limit for the active output, and a volume within it, like turning PEQ on. Renaming needs only **Device control**.
+- A name has 1 to 14 characters: Latin letters, also with accents, numbers and common symbols, without a space at the beginning or the end. Other scripts and emoji are refused, because nobody has tried what the device does with them.
+- The device has space for ten profiles. An existing profile is never overwritten: the profiles are read directly before the new one is written. If their number or names are in doubt, nothing is sent.
+- Renaming is refused if the profiles are not the ones that Home Assistant showed when you called the action.
+- Everything is read back and compared, which takes a few seconds. If the connection ends in between, or the result is different, you get an error that says what is known, and nothing is repeated. **Look at the profiles before you try again.** Otherwise you could get the same profile twice.
+- **The connection must carry long messages** (an MTU of 263). If it cannot, adding is refused before anything is sent, and everything else still works. The Bluetooth adapter of the computer should be able to do it. Neither that nor an ESPHome proxy has been tested with a real device.
+
 ### Control state
 
 **Control state** says why the controls are unavailable. It keeps a value while the device cannot be reached, and is unavailable only while monitoring is turned off.
@@ -568,7 +641,8 @@ A dashboard card finds an entity by device, integration (`topping_control`) and 
 | Range switches, and diagnostic sensors with texts | `code` | The number that the device uses |
 | **PEQ maximum boost** | `slot`, `left`, `right`, `names` | See [PEQ slot and filters](#peq-slot-and-filters). `names` is missing if no names are known |
 | **PEQ maximum boost** | `channels` | `together`, `separate`, or none if unknown |
-| **PEQ maximum boost** | `limits` | The range and step of `gain`, `frequency` and `q`, the `types`, and `maximum_boost` from the options. For [the actions](#change-the-peq). Always present while the entity is available |
+| **PEQ maximum boost** | `profiles` | How many profiles the device has, also those without a readable name, or none if unknown. They are in `EQ1` up to this number, and `names` has their names. Another one fits if this is less than `limits.profiles` |
+| **PEQ maximum boost** | `limits` | The range and step of `gain`, `frequency` and `q`, the `types`, and `maximum_boost` from the options. `profiles` is the highest number of profiles, and `name_length` the length of a new name. For the actions that [change the PEQ](#change-the-peq) and [its profiles](#add-rename-import-and-export-peq-profiles). Always present while the entity is available |
 | **Enabled inputs**, **Enabled outputs**, **Enabled PCM filters**, **Enabled PEQ slots**, **Enabled crossfeed presets** | `enabled`, `choices` | Lists of the enabled choices and of all choices. `enabled` is none while it is unknown |
 | **Control state** | `detail` | The unsupported setting, or none |
 

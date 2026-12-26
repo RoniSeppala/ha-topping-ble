@@ -180,6 +180,38 @@
                     "description": "Faint mae’r rhagfwyhad yn codi neu’n gostwng y lefel."
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "Ychwanegu proffil PEQ",
+            "description": "Yn ysgrifennu proffil PEQ newydd i’r slot rhydd nesaf. Mae’r ddyfais yn ei ddewis ar unwaith: os yw PEQ ymlaen, mae’r sain yn newid yn syth a gall fynd yn uwch. Rhaid i “Rheoli’r ddyfais” fod ymlaen, ac mae angen terfyn uchder sain ar gyfer yr allbwn gweithredol. Mae’r dewis “Hwb mwyaf y PEQ (dB)” yn cyfyngu ar y proffil newydd.",
+            "fields": {
+                "name": {
+                    "name": "Enw",
+                    "description": "1 i 14 nod: llythrennau Lladin, rhifau a symbolau cyffredin."
+                },
+                "text": {
+                    "name": "Testun",
+                    "description": "Proffil fel testun, yn fformat AutoEq neu Equalizer APO. Gwirir pob llinell cyn anfon dim. Heb destun, mae’r proffil newydd yn wastad: nid yw’n codi nac yn gostwng unrhyw amledd."
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "Ailenwi proffil PEQ",
+            "description": "Yn rhoi enw arall i broffil PEQ. Mae’r slot gweithredol a’r hidlyddion yn aros fel y maent. Rhaid i “Rheoli’r ddyfais” fod ymlaen.",
+            "fields": {
+                "slot": {
+                    "name": "Slot",
+                    "description": "Slot y proffil. Nid oes rhaid iddo fod yn weithredol."
+                },
+                "name": {
+                    "name": "Enw newydd",
+                    "description": "1 i 14 nod: llythrennau Lladin, rhifau a symbolau cyffredin."
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "Allforio proffil PEQ",
+            "description": "Yn dychwelyd y proffil PEQ gweithredol fel testun, yn fformat AutoEq ac Equalizer APO. Ni anfonir dim i’r ddyfais."
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "Rhaid i un dewis o leiaf o {entity_id} aros wedi’i alluogi"},
         "limit_exceeded": {"message": "Mae’r uchder sain y gofynnwyd amdano yn uwch na’r uchder sain mwyaf a ffurfweddwyd"},
         "loud_change": {"message": "Gall y newid hwn adalw lefel uwch: rhaid tewi’r ddyfais yn gyntaf, neu newid pryd y caniateir newidiadau o’r fath yn newisiadau’r integreiddiad"},
+        "maybe_added": {"message": "Efallai fod y proffil PEQ wedi’i ychwanegu, felly gwiriwch y proffiliau cyn rhoi cynnig arall arni: {error}"},
+        "maybe_renamed": {"message": "Efallai fod gan y proffil PEQ yr enw newydd eisoes, felly gwiriwch ef cyn rhoi cynnig arall arni: {error}"},
         "maybe_still_muted": {"message": "Efallai fod y ddyfais yn dal wedi’i thewi: {error}"},
         "missing_address": {"message": "Mae cyfeiriad y ddyfais a ffurfweddwyd ar goll"},
         "missing_service": {"message": "Gwasanaeth rheoli ar goll ({code})"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "Byddai’r newid hwn yn codi hwb y PEQ i {boost} dB. Mae dewisiadau’r integreiddiad yn caniatáu {maximum} dB ar y mwyaf, felly ni newidiwyd dim"},
         "peq_boost_unknown": {"message": "Byddai hwb y PEQ ar ôl y newid hwn yn anhysbys, felly ni newidiwyd dim"},
         "peq_channels_differ": {"message": "Mae’r sianel chwith a’r sianel dde yn wahanol, felly newidiwch un ohonynt yn unig ar y tro"},
+        "peq_export_unsupported": {"message": "Ni ellir ysgrifennu’r proffil PEQ hwn fel testun, oherwydd bod ei ddwy sianel yn wahanol neu fod ganddo werth nad yw’r fformat yn ei gynnal"},
         "peq_filter_gain": {"message": "Nid oes cynnydd gan hidlyddion pasio isel a phasio uchel"},
+        "peq_import_empty": {"message": "Nid oes hidlydd yn y testun, felly ni newidiwyd dim"},
+        "peq_import_line": {"message": "Ni chynhelir llinell {line} o’r testun, felly ni newidiwyd dim. Mae hidlydd yn edrych fel hyn: {example}. Mathau a gynhelir: {types}"},
+        "peq_import_long": {"message": "Mae mwy na {maximum} o nodau yn y testun, felly ni newidiwyd dim"},
+        "peq_import_range": {"message": "Llinell {line} o’r testun: rhaid i {field} fod o {minimum} i {maximum}. Ni newidiwyd dim"},
+        "peq_import_repeated": {"message": "Mae llinell {line} o’r testun yn gosod yr un hidlydd neu’r rhagfwyhad eto, felly ni newidiwyd dim"},
+        "peq_name": {"message": "Rhaid i enw proffil gynnwys 1 i {maximum} o nodau: llythrennau Lladin, rhifau a symbolau cyffredin, heb fwlch ar y dechrau na’r diwedd"},
         "peq_nothing": {"message": "Rhowch o leiaf un gwerth i’w newid"},
+        "peq_profile_capacity": {"message": "Ni all y cysylltiad Bluetooth hwn anfon proffil PEQ cyfan, felly ni newidiwyd dim"},
+        "peq_profile_changed": {"message": "Nid y proffiliau PEQ a ddangoswyd yw’r rhain, felly ni newidiwyd dim"},
+        "peq_profile_differs": {"message": "Ni adroddodd y ddyfais y canlyniad disgwyliedig. Nifer y proffiliau PEQ ar y ddyfais: {slots}. Slot gweithredol: {slot}"},
         "peq_range": {"message": "Rhaid i {field} fod o {minimum} i {maximum}"},
         "peq_slot_changed": {"message": "Mae slot PEQ arall yn weithredol, felly ni newidiwyd dim"},
         "peq_slot_missing": {"message": "Nid oes gan y ddyfais y slot PEQ hwn"},
+        "peq_slots_full": {"message": "Mae gan y ddyfais {maximum} o broffiliau PEQ eisoes. Dilëwch un yn ap TOPPING cyn ychwanegu un arall"},
         "peq_unknown": {"message": "Nid yw’r hidlyddion PEQ presennol yn hysbys, felly ni newidiwyd dim"},
         "previous_cleanup_failed": {"message": "Methwyd â glanhau’r cysylltiad blaenorol ({code})"},
         "reconciliation_pending": {"message": "Yn aros i gysoni’r cyflwr ({code})"},

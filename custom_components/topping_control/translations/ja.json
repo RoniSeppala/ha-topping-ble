@@ -180,6 +180,38 @@
                     "description": "プリアンプがレベルを上げる、または下げる量。"
                 }
             }
+        },
+        "add_peq_profile": {
+            "name": "PEQプロファイルを追加",
+            "description": "次の空きスロットに新しいPEQプロファイルを書き込みます。デバイスはすぐにそのプロファイルを選択します。PEQがオンの場合、音は直ちに変わり、大きくなる可能性があります。デバイス制御と、使用中の出力の音量制限が必要です。新しいプロファイルはオプション「PEQの最大ブースト（dB）」によって制限されます。",
+            "fields": {
+                "name": {
+                    "name": "名前",
+                    "description": "1～14文字：ラテン文字、数字、一般的な記号。"
+                },
+                "text": {
+                    "name": "テキスト",
+                    "description": "AutoEqまたはEqualizer APOの形式の、テキストのプロファイルです。何かを送信する前に、すべての行が確認されます。テキストがない場合、新しいプロファイルはフラットになり、どの周波数も上げ下げしません。"
+                }
+            }
+        },
+        "rename_peq_profile": {
+            "name": "PEQプロファイルの名前を変更",
+            "description": "PEQプロファイルに別の名前を付けます。使用中のスロットとフィルターは変わりません。デバイス制御が必要です。",
+            "fields": {
+                "slot": {
+                    "name": "スロット",
+                    "description": "プロファイルのスロット。使用中でなくてもかまいません。"
+                },
+                "name": {
+                    "name": "新しい名前",
+                    "description": "1～14文字：ラテン文字、数字、一般的な記号。"
+                }
+            }
+        },
+        "export_peq_profile": {
+            "name": "PEQプロファイルをエクスポート",
+            "description": "使用中のPEQプロファイルを、AutoEqとEqualizer APOの形式のテキストとして返します。デバイスには何も送信されません。"
         }
     },
     "entity": {
@@ -866,6 +898,8 @@
         "last_choice": {"message": "{entity_id}の選択肢は、少なくとも1つ有効のままにする必要があります"},
         "limit_exceeded": {"message": "リクエストされた音量が、設定された最大音量を超えています"},
         "loud_change": {"message": "この変更により、より大きい音量レベルが呼び出される可能性があります。先にデバイスをミュートするか、統合のオプションで、音量が大きくなる変更をいつ許可するかを変更してください"},
+        "maybe_added": {"message": "PEQプロファイルが追加された可能性があるため、再試行する前にプロファイルを確認してください: {error}"},
+        "maybe_renamed": {"message": "PEQプロファイルはすでに新しい名前になっている可能性があるため、再試行する前に確認してください: {error}"},
         "maybe_still_muted": {"message": "デバイスはまだミュートされている可能性があります: {error}"},
         "missing_address": {"message": "設定されたデバイスのアドレスがありません"},
         "missing_service": {"message": "制御用のサービスがありません（{code}）"},
@@ -882,11 +916,22 @@
         "peq_boost_exceeded": {"message": "この変更を行うと、PEQのブーストが{boost} dBに上がります。統合のオプションで許可されているのは最大{maximum} dBのため、何も変更されていません"},
         "peq_boost_unknown": {"message": "この変更後のPEQのブーストが不明になるため、何も変更されていません"},
         "peq_channels_differ": {"message": "左右のチャンネルが異なるため、一度に片方だけを変更してください"},
+        "peq_export_unsupported": {"message": "このPEQプロファイルは、2つのチャンネルが異なるか、この形式が対応していない値があるため、テキストにできません"},
         "peq_filter_gain": {"message": "ローパスフィルターとハイパスフィルターにはゲインがありません"},
+        "peq_import_empty": {"message": "テキストにフィルターがないため、何も変更されていません"},
+        "peq_import_line": {"message": "テキストの{line}行目は対応していないため、何も変更されていません。フィルターは次のように書きます: {example}。対応している種類: {types}"},
+        "peq_import_long": {"message": "テキストが{maximum}文字を超えているため、何も変更されていません"},
+        "peq_import_range": {"message": "テキストの{line}行目: {field}は{minimum}から{maximum}の範囲で指定してください。何も変更されていません"},
+        "peq_import_repeated": {"message": "テキストの{line}行目が同じフィルターまたはプリアンプをもう一度設定しているため、何も変更されていません"},
+        "peq_name": {"message": "プロファイルの名前は1～{maximum}文字にしてください。使えるのはラテン文字、数字、一般的な記号で、先頭と末尾に空白は使えません"},
         "peq_nothing": {"message": "変更する値を少なくとも1つ指定してください"},
+        "peq_profile_capacity": {"message": "このBluetooth接続ではPEQプロファイル全体を送信できないため、何も変更されていません"},
+        "peq_profile_changed": {"message": "PEQプロファイルが表示されていたものと異なるため、何も変更されていません"},
+        "peq_profile_differs": {"message": "デバイスから期待した結果が報告されませんでした。PEQプロファイルの数は{slots}で、{slot}が使用中です"},
         "peq_range": {"message": "{field}は{minimum}から{maximum}の範囲で指定してください"},
         "peq_slot_changed": {"message": "別のPEQスロットが使用中のため、何も変更されていません"},
         "peq_slot_missing": {"message": "デバイスにこのPEQスロットはありません"},
+        "peq_slots_full": {"message": "デバイスにはすでに{maximum}個のPEQプロファイルがあります。別のプロファイルを追加する前に、TOPPINGアプリで1つ削除してください"},
         "peq_unknown": {"message": "現在のPEQフィルターが不明なため、何も変更されていません"},
         "previous_cleanup_failed": {"message": "前回の接続の終了処理に失敗しました（{code}）"},
         "reconciliation_pending": {"message": "状態の照合が完了していません（{code}）"},

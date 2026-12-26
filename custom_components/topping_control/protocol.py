@@ -9,11 +9,13 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 from .errors import ErrorText
-from .peq import SLOTS, UNITY_GAIN, PeqState, parse_peq
+from .peq import FILTERS, SLOTS, UNITY_GAIN, PeqState, parse_peq, valid_new_name
 
 _MAGIC = b"\x5e\xc7"
 _SINGLE_FRAME = 0xFFFE
 _FINAL_FRAGMENT = 0xFFFF
+# The body of every frame but the last one, as recorded from the official app.
+_FRAGMENT_BODY = 254
 # Sequence marker and body length of the binary live level frames.
 _METER_HEADER = (0xFFFD, 50)
 _HEADER = struct.Struct(">2sHH")
@@ -55,8 +57,10 @@ CMD_SCENE_2 = 304
 CMD_PEQ_FILTER = 326
 CMD_PEQ_PREAMP = 328
 CMD_PEQ_SLOT = 330
+CMD_PEQ_PROFILE = 332
 CMD_PEQ_STATE = 334
 CMD_PEQ_ENABLE = 336
+CMD_PEQ_RENAME = 340
 CMD_PEQ_CHANNEL = 342
 CMD_BALANCE = 350
 CMD_GAIN = 354
@@ -245,9 +249,11 @@ EFFECT_COMMANDS = (*EFFECT_OPTIONS, *MEMORY_OPTIONS, CMD_PEQ_ENABLE)
 PEQ_COMMANDS = (CMD_PEQ_SLOT, CMD_PEQ_ENABLE)
 PEQ_FIELDS = ("peq_index", "enable")
 
-# Edits of the active slot, with every field in the order of the official app. The
-# reply does not repeat a filter or preamp, so only a query confirms it.
-PEQ_EDIT_COMMANDS = (CMD_PEQ_FILTER, CMD_PEQ_PREAMP)
+# These write a new profile, or the name of one.
+PROFILE_COMMANDS = (CMD_PEQ_PROFILE, CMD_PEQ_RENAME)
+# Their reply does not repeat what was written, so only a query confirms it.
+PEQ_EDIT_COMMANDS = (CMD_PEQ_FILTER, CMD_PEQ_PREAMP, *PROFILE_COMMANDS)
+# Edits of the active slot, with every field in the order of the official app.
 _EDITED_CHANNEL = ("l_or_r", range(3))
 # -12 to 12 dB. The app calculates with less precision, and its values must go back
 # as they are: they differed from the exact ones by up to 24.
@@ -352,19 +358,102 @@ def _is_edit(cmd: int, data: Mapping[str, object]) -> bool:
     )
 
 
-def _encode(message: Mapping[str, object]) -> bytes:
-    """Return a message as a single frame."""
+def _is_channel(gain: object, filters: object, index: object, side: int) -> bool:
+    """Whether this is one complete channel of a profile in the order of the app."""
+    return (
+        isinstance(gain, dict)
+        and _is_edit(CMD_PEQ_PREAMP, gain)
+        and (gain["peq_index"], gain["l_or_r"]) == (index, side)
+        and isinstance(filters, list)
+        and len(filters) == FILTERS
+        and all(
+            isinstance(item, dict)
+            and _is_edit(CMD_PEQ_FILTER, item)
+            and (item["peq_index"], item["fir_index"], item["l_or_r"])
+            == (index, number, side)
+            for number, item in enumerate(filters)
+        )
+    )
+
+
+def _is_profile(data: Mapping[str, object]) -> bool:
+    """Whether this is a complete profile, for both channels together."""
+    return (
+        list(data)
+        == [
+            *("index", "name", "channel", "filter_num"),
+            *("left_gain", "right_gain", "left_filters", "right_filters"),
+        ]
+        and type(data["index"]) is int
+        and data["index"] in range(SLOTS)
+        and valid_new_name(data["name"])
+        and all(type(data[field]) is int for field in ("channel", "filter_num"))
+        and (data["channel"], data["filter_num"]) == (2, FILTERS)
+        and all(
+            _is_channel(
+                data[f"{name}_gain"], data[f"{name}_filters"], data["index"], side
+            )
+            for side, name in enumerate(("left", "right"))
+        )
+    )
+
+
+def _is_rename(data: Mapping[str, object]) -> bool:
+    """Whether this is a slot with a valid new name."""
+    return (
+        list(data) == ["index", "name"]
+        and type(data["index"]) is int
+        and data["index"] in range(SLOTS)
+        and valid_new_name(data["name"])
+    )
+
+
+def _body(message: Mapping[str, object]) -> bytes:
+    """Return the compressed message with its checksum."""
     compressed = zlib.compress(
         json.dumps(message, separators=(",", ":")).encode(), level=9, wbits=-15
     )
-    body = compressed + zlib.crc32(compressed).to_bytes(4, "big")
+    return compressed + zlib.crc32(compressed).to_bytes(4, "big")
+
+
+def _encode(message: Mapping[str, object]) -> bytes:
+    """Return a message as a single frame."""
+    body = _body(message)
     if len(body) > 255:
         raise ProtocolError("invalid_length", "Unsupported outgoing frame length")
     return _HEADER.pack(_MAGIC, _SINGLE_FRAME, len(body)) + body
 
 
+def _encode_profile(message: Mapping[str, object]) -> bytes:
+    """Return a whole profile as two frames, the only number that was ever sent."""
+    body = _body(message)
+    parts = [
+        body[start : start + _FRAGMENT_BODY]
+        for start in range(0, len(body), _FRAGMENT_BODY)
+    ]
+    if len(parts) != 2:
+        raise ProtocolError("invalid_length", "Unsupported outgoing message length")
+    return b"".join(
+        _HEADER.pack(_MAGIC, sequence, len(part)) + part
+        for sequence, part in zip((0, _FINAL_FRAGMENT), parts, strict=True)
+    )
+
+
+def split_frames(request: bytes) -> list[bytes]:
+    """Return the frames of a request, each of which is written on its own."""
+    frames = []
+    while request:
+        size = _frame_size(*_frame_header(request))
+        frames.append(request[:size])
+        request = request[size:]
+    return frames
+
+
 def build_request(cmd: int, session_id: int, data: Mapping[str, object]) -> bytes:
-    """Encode only established requests, given by the reported field name."""
+    """Encode only established requests, given by the reported field name.
+
+    Only a whole profile has more than one frame; see split_frames().
+    """
     if type(session_id) is not int or not 1 <= session_id <= 65535:
         raise ProtocolError("invalid_session", "Invalid request session identifier")
     if (
@@ -379,19 +468,20 @@ def build_request(cmd: int, session_id: int, data: Mapping[str, object]) -> byte
                 and data[CONTROL_ARGUMENTS[cmd][0]] in CONTROL_ARGUMENTS[cmd][1]
             )
             or _is_edit(cmd, data)
+            or (cmd == CMD_PEQ_PROFILE and _is_profile(data))
+            or (cmd == CMD_PEQ_RENAME and _is_rename(data))
         )
     ):
         raise ProtocolError("invalid_command", "Unsupported command or arguments")
-    return _encode(
-        {
-            "cmd": cmd,
-            "type": 0,
-            "session_id": session_id,
-            "errcode": 0,
-            "errmsg": "",
-            "data": {_REQUEST_KEYS.get(cmd, field): data[field] for field in data},
-        }
-    )
+    message = {
+        "cmd": cmd,
+        "type": 0,
+        "session_id": session_id,
+        "errcode": 0,
+        "errmsg": "",
+        "data": {_REQUEST_KEYS.get(cmd, field): data[field] for field in data},
+    }
+    return _encode_profile(message) if cmd == CMD_PEQ_PROFILE else _encode(message)
 
 
 # Control is restricted to the firmware and setting codes established during
