@@ -17,7 +17,7 @@ Run from the repository root (your worktree) before submitting changes.
 | Dependency audit (advisory) | `uv audit --locked` |
 | Whitespace check | `git diff --check` for local edits, `git diff --check origin/main HEAD` for commits |
 | Card set up, checks and bundle (in `frontend/`) | `npm ci --ignore-scripts`, `npm run typecheck`, `npm test`, `npm run build`; see [Dashboard card](#dashboard-card) |
-| Card in a real Home Assistant (Linux or WSL with Docker) | `frontend/e2e/run.sh`; see [Browser test](#browser-test) |
+| Card in a real Home Assistant (Linux or WSL with Docker or Podman) | `frontend/e2e/run.sh`; see [Browser test](#browser-test) |
 | Card dependency audit (advisory, in `frontend/`) | `npm audit` |
 | Home Assistant tests (Linux only) | see [Home Assistant integration tests](#home-assistant-integration-tests-linux) |
 
@@ -148,7 +148,7 @@ frontend/e2e/run.sh <directory>
 E2E_BROWSER=firefox frontend/e2e/run.sh
 ```
 
-With a directory, the script also saves screenshots for a review: the cards, the add-card menu, the editor, and the cards, setup and options in every language. The device states in them are invented. `E2E_BROWSER` runs only the tests of `chromium`, `firefox` or `webkit`. CI runs the three at the same time, each in its own Home Assistant. The pictures in the README and in [cards.md](cards.md) are from a test installation with a simulated device. The script needs Docker, publishes no port and removes its containers. The images are pinned by digest. Update the Home Assistant image together with the `ha-test` group, which a repository test checks, and the Playwright image together with `@playwright/test`.
+With a directory, the script also saves screenshots for a review: the cards, the add-card menu, the editor, and the cards, setup and options in every language. The device states in them are invented. `E2E_BROWSER` runs only the tests of `chromium`, `firefox` or `webkit`. CI runs the three at the same time, each in its own Home Assistant. The pictures in the README and in [cards.md](cards.md) are from a test installation with a simulated device. The script uses Docker, or Podman if there is no `docker` command. It publishes no port, and removes its containers also when a test fails or you stop it with Ctrl+C. CI tests it only with Docker. The images are pinned by digest. Update the Home Assistant image together with the `ha-test` group, which a repository test checks, and the Playwright image together with `@playwright/test`.
 
 ## Continuous integration
 
