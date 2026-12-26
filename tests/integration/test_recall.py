@@ -930,3 +930,72 @@ async def test_every_wake_at_the_device_is_waited_for(
         await runtime.async_set_mute(1)
     assert device.sent == [MUTE]
     assert device.mute == 1
+
+
+@MODES
+async def test_a_scene_with_automatic_inputs_after_dac_mode_stays_muted(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    """The next automatic input change could recall a louder level."""
+    device = RecallDevice()
+    device.settings |= {"output_type": 6, "mode": 1, "volume": 0, "input_option": 1}
+    device.recalled[302] = {"input_option": 0}
+    entry = await setup_control(device.configure, mode, loud_changes="limits", **LIMITS)
+    device.settings |= {"mode": 0, "volume": 151}
+    await entry.runtime_data.async_request_refresh()
+    await wait_until(lambda: entry.runtime_data.data.raw["mode"] == 0)
+    with pytest.raises(HomeAssistantError, match="stays muted: After DAC mode"):
+        await press(hass, entity_ids(hass, entry)["scene_c1"])
+    assert device.sent == [MUTE, (302, 0)]
+    assert device.mute == 1
+
+
+@MODES
+async def test_automatic_inputs_are_refused_after_dac_mode(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    device.settings |= {"output_type": 6, "mode": 1, "volume": 0, "input_option": 1}
+    entry = await setup_control(device.configure, mode, **LIMITS)
+    device.settings |= {"mode": 0, "volume": 151}
+    await entry.runtime_data.async_request_refresh()
+    await wait_until(lambda: entry.runtime_data.data.raw["mode"] == 0)
+    with pytest.raises(HomeAssistantError, match="After DAC mode"):
+        await entry.runtime_data.async_set_setting(362, 0)
+    assert device.sent == []
+
+
+@MODES
+async def test_an_event_that_contradicts_the_result_prevents_the_unmute(
+    hass: HomeAssistant, mode: str, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+
+    def apply(gatt: SimulatedGatt, command: int, data: dict[str, object]) -> None:
+        device.settings.update(data)
+        gatt.emit(event_frame(258, volume=LOUD))
+
+    entry = await setup_control(device.configure, mode, loud_changes="limits", **LIMITS)
+    with (
+        patch.object(device, "apply", apply),
+        pytest.raises(HomeAssistantError),
+    ):
+        await select(
+            hass, entity_ids(hass, entry)["volume_memory_mode_control"], "follow_output"
+        )
+    assert device.sent == [MUTE, (376, 1)]
+    assert device.mute == 1
+
+
+@MODES
+async def test_nothing_is_sent_with_a_status_that_became_too_old(
+    mode: str, setup_control: SetupControl
+) -> None:
+    device = RecallDevice()
+    entry = await setup_control(device.configure, mode, **LIMITS)
+    with (
+        patch.object(transport, "CONTROL_STATUS_MAX_AGE", -1),
+        pytest.raises(HomeAssistantError),
+    ):
+        await entry.runtime_data.async_set_route(262, 1)
+    assert device.sent == []
