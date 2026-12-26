@@ -1,5 +1,8 @@
 <h1><img src="docs/images/banner.svg" alt="TOPPING BLE for Home Assistant" width="830"></h1>
 
+> [!IMPORTANT]
+> **TOPPING BLE is now called TOPPING Control**, and has moved to [ha-topping-control](https://github.com/RoniSeppala/ha-topping-control). Version 0.8.1 is the last regular release with the old name. It works like 0.8.0, and you do not have to do anything now. New features come only under the new name, which needs a new setup once: [how to move](https://github.com/RoniSeppala/ha-topping-control/blob/main/docs/usage.md#move-from-topping-ble).
+
 Monitor and control TOPPING audio devices from Home Assistant, locally over Bluetooth Low Energy. No cloud and no TOPPING account.
 
 The first supported device is the **DX5 II** DAC and headphone amplifier. The goal is an integration for TOPPING devices in general, so other models can follow.
