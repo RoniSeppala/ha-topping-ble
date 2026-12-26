@@ -21,7 +21,7 @@ A full CI run takes several minutes and the maintainer waits for it, so plan the
 
 ### Milestones
 
-Each release has a [milestone](https://github.com/RoniSeppala/ha-topping-ble/milestones) with the issues that belong to it. It is the one place that shows how far a release is, and it updates itself: a merged PR closes its issues.
+Each release has a [milestone](https://github.com/RoniSeppala/ha-topping-control/milestones) with the issues that belong to it. It is the one place that shows how far a release is, and it updates itself: a merged PR closes its issues.
 
 | State of a task | How you see it |
 | --- | --- |
@@ -41,8 +41,8 @@ Each release has a [milestone](https://github.com/RoniSeppala/ha-topping-ble/mil
 
 ```shell
 git fetch origin --prune
-gh issue list --repo RoniSeppala/ha-topping-ble --state open --limit 100 --json number,title,milestone,labels,body
-gh pr list --repo RoniSeppala/ha-topping-ble --state open --limit 100 --json number,title,isDraft,headRefName,labels,files,body
+gh issue list --repo RoniSeppala/ha-topping-control --state open --limit 100 --json number,title,milestone,labels,body
+gh pr list --repo RoniSeppala/ha-topping-control --state open --limit 100 --json number,title,isDraft,headRefName,labels,files,body
 git ls-remote --heads origin
 ```
 
@@ -57,10 +57,10 @@ If a command still fails after one retry, stop and report the error.
 Add `--label hardware` to both the issue and the PR if and only if the task is `Hardware: yes`. GitHub rejects a PR with no commits, so start with an empty one. `[skip ci]` keeps it from starting a CI run. Use `--milestone` only for a task that is [assigned for that release](#milestones).
 
 ```shell
-gh issue create --repo RoniSeppala/ha-topping-ble --milestone "<vX.Y.Z>" --title "<title>" --body "<problem, context and acceptance scope>"
+gh issue create --repo RoniSeppala/ha-topping-control --milestone "<vX.Y.Z>" --title "<title>" --body "<problem, context and acceptance scope>"
 git commit --allow-empty -m "chore: start work on #<N> [skip ci]"
 git push -u origin <branch>
-gh pr create --repo RoniSeppala/ha-topping-ble --draft --base main --title "<title>" --body-file <pr-body-file>
+gh pr create --repo RoniSeppala/ha-topping-control --draft --base main --title "<title>" --body-file <pr-body-file>
 ```
 
 The PR description starts with these six lines, in this order, from the first draft until merge:
@@ -88,8 +88,8 @@ Use one isolated worktree per PR, from fresh `origin/main`. A worktree provision
 
 ```shell
 git fetch origin
-git worktree add ../ha-topping-ble.worktrees/<branch-with-dashes> -b <type>/issue-<N>-<description> origin/main
-cd ../ha-topping-ble.worktrees/<branch-with-dashes>
+git worktree add ../ha-topping-control.worktrees/<branch-with-dashes> -b <type>/issue-<N>-<description> origin/main
+cd ../ha-topping-control.worktrees/<branch-with-dashes>
 uv sync --locked
 ```
 
@@ -123,12 +123,12 @@ Edit only paths within your issue's scope. The first matching row (`fnmatch`) de
 | `.github/workflows/*` | `reserved` | `no` | CI changes |
 | `.python-version`, `pyproject.toml`, `uv.lock` | `reserved` | `no` | Dependency, tooling or release changes |
 | `frontend/package.json`, `frontend/package-lock.json`, `frontend/tsconfig.json`, `frontend/.node-version` | `reserved` | `no` | Card dependency and tooling changes |
-| `custom_components/topping_ble/manifest.json`, `custom_components/topping_ble/brand/*`, `hacs.json`, `LICENSE` | `reserved` | `no` | Release or metadata changes |
-| `custom_components/topping_ble/protocol.py`, `custom_components/topping_ble/control.py`, `custom_components/topping_ble/transport.py`, `custom_components/topping_ble/persistent.py`, `custom_components/topping_ble/coordinator.py` | `shared` | `conditional` | Protocol, control policy and connection handling |
+| `custom_components/topping_control/manifest.json`, `custom_components/topping_control/brand/*`, `hacs.json`, `LICENSE` | `reserved` | `no` | Release or metadata changes |
+| `custom_components/topping_control/protocol.py`, `custom_components/topping_control/control.py`, `custom_components/topping_control/transport.py`, `custom_components/topping_control/persistent.py`, `custom_components/topping_control/coordinator.py` | `shared` | `conditional` | Protocol, control policy and connection handling |
 | `tests/unit/fixtures/*`, `docs/protocol.md`, `docs/control-protocol.md`, `docs/persistent-ble.md` | `shared` | `conditional` | Protocol evidence |
-| `custom_components/topping_ble/entity.py`, `custom_components/topping_ble/const.py`, `custom_components/topping_ble/__init__.py`, `custom_components/topping_ble/translations/*`, `tests/integration/conftest.py`, `tests/integration/__init__.py` | `shared` | `no` | Shared wiring and the simulated Home Assistant harness |
-| `custom_components/topping_ble/*.py`, `custom_components/topping_ble/services.yaml`, `custom_components/topping_ble/icons.json` | `open` | `conditional` | `config_flow.py`, `diagnostics.py` and the entity platforms, including `number.py` and `select.py` |
-| `frontend/src/*`, `frontend/tests/*`, `frontend/e2e/*`, `custom_components/topping_ble/frontend/*` | `open` | `no` | Card source and its generated bundle: one card PR at a time |
+| `custom_components/topping_control/entity.py`, `custom_components/topping_control/const.py`, `custom_components/topping_control/__init__.py`, `custom_components/topping_control/translations/*`, `tests/integration/conftest.py`, `tests/integration/__init__.py` | `shared` | `no` | Shared wiring and the simulated Home Assistant harness |
+| `custom_components/topping_control/*.py`, `custom_components/topping_control/services.yaml`, `custom_components/topping_control/icons.json` | `open` | `conditional` | `config_flow.py`, `diagnostics.py` and the entity platforms, including `number.py` and `select.py` |
+| `frontend/src/*`, `frontend/tests/*`, `frontend/e2e/*`, `custom_components/topping_control/frontend/*` | `open` | `no` | Card source and its generated bundle: one card PR at a time |
 | `docs/roadmap.md` | `reserved` | `no` | Only release PRs and tasks about the roadmap itself ([why](#6-handoff)) |
 | `README.md`, `CONTRIBUTING.md`, `docs/*`, `.gitignore`, `.gitattributes`, `.editorconfig` | `open` | `conditional` | |
 | `tests/*` | `open` | `no` | |

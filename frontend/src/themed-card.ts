@@ -739,7 +739,7 @@ export abstract class ThemedCard extends BaseCard {
         this.requestUpdate();
         try {
             await this.hass?.callService(
-                "topping_ble",
+                "topping_control",
                 "set_enabled_choices",
                 { choices: list },
                 { entity_id: id },

@@ -1,0 +1,149 @@
+{
+    "unknown": "Unbekannt",
+    "unconfirmed": "Warten auf Bestätigung",
+    "power": "Ein/Aus",
+    "powerOff": "Standby",
+    "volume": "Lautstärke",
+    "volumeUp": "Lautstärke erhöhen",
+    "volumeDown": "Lautstärke verringern",
+    "mute": "Stummschalten",
+    "muted": "Stummgeschaltet",
+    "muteUnknown": "Stummschaltung: Unbekannt",
+    "input": "Eingang",
+    "output": "Ausgang",
+    "card": {
+        "name": "TOPPING Control",
+        "description": "Steuert einen TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING Control kompakt",
+        "description": "Ein/Aus, Lautstärke, Eingang und Ausgang auf wenig Platz."
+    },
+    "mediumCard": {
+        "name": "TOPPING Control mittel",
+        "description": "Ergänzt den PEQ mit seiner Kurve, hohe Verstärkung und Crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING Control erweitert",
+        "description": "Ein vollständiges Bedienfeld mit Drehregler für die Lautstärke sowie Klang- und Displayeinstellungen."
+    },
+    "dialCard": {
+        "name": "TOPPING Control Drehregler",
+        "description": "Ein großer Drehregler für die Lautstärke mit Ein/Aus und Stummschaltung."
+    },
+    "remoteCard": {
+        "name": "TOPPING Control Fernbedienung",
+        "description": "Funktioniert wie eine Fernbedienung, mit den Tasten A, B, C1 und C2."
+    },
+    "peqCard": {
+        "name": "TOPPING Control PEQ",
+        "description": "Zeigt und ändert die Filter des aktiven PEQ-Slots und zeigt den Eingangspegel."
+    },
+    "settingsCard": {
+        "name": "TOPPING Control Einstellungen",
+        "description": "Die Einstellungen des Geräts in vier Tabs."
+    },
+    "advanced": "Erweitert",
+    "offline": "Nicht verbunden",
+    "unavailable": "Nicht verfügbar",
+    "tuning": "Klanganpassung",
+    "sound": "Klang & DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ-Profil",
+    "preset": "Voreinstellung",
+    "on": "Ein",
+    "off": "Aus",
+    "curve": "Berechnete PEQ-Kurve",
+    "curveOf": "Berechnete PEQ-Kurve, zwischen {lowest} und {highest}",
+    "left": "Links",
+    "right": "Rechts",
+    "gain": "Verstärkung",
+    "highGain": "Hohe Verstärkung",
+    "crossfeed": "Crossfeed",
+    "filter": "PCM-Filter",
+    "display": "Display",
+    "theme": "Design: {name}",
+    "brightness": "Displayhelligkeit",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Namen der PEQ-Slots",
+    "actions": {
+        "title": "Tasten der Fernbedienung",
+        "scene": "Szene",
+        "hint": "Eine Szene dauert etwa fünf Sekunden. Ein Tastendruck kann abgelehnt werden, weil er einen lauteren Pegel abrufen kann.",
+        "pressing": "Warten, bis das Gerät die Funktion der Taste ausführt.",
+        "recalling": "Das Gerät ruft die Szene ab. Das dauert fünf Sekunden oder länger. Bis dahin funktioniert nur das Stummschalten.",
+        "dacMode": "Diese Tasten können nicht verwendet werden, solange der Line-Out-Modus DAC ist.",
+        "unknownFunction": "Eine Taste kann nicht verwendet werden, solange ihre Funktion unbekannt ist."
+    },
+    "choices": "Auswahlmöglichkeiten am Gerät",
+    "choicesHint": "Nur die markierten Auswahlmöglichkeiten werden auf dieser Karte sowie vom Drehknopf und von der Fernbedienung angeboten.",
+    "choiceInUse": "Diese Auswahlmöglichkeit wird verwendet und kann daher nicht ausgeschaltet werden",
+    "choiceGroups": {
+        "enabledInputs": "Eingänge",
+        "enabledOutputs": "Ausgänge",
+        "enabledPeqSlots": "PEQ-Slots",
+        "enabledFilters": "PCM-Filter",
+        "enabledCrossfeed": "Crossfeed-Voreinstellungen"
+    },
+    "close": "Schließen",
+    "peqEditor": {
+        "open": "Filter bearbeiten",
+        "channel": "Kanal",
+        "both": "Links und rechts",
+        "differ": "Der linke und der rechte Kanal unterscheiden sich, daher kannst du nur jeweils einen von beiden ändern.",
+        "filters": "Filter",
+        "preamp": "Preamp",
+        "filterName": "Filter {number}",
+        "type": "Typ",
+        "types": {
+            "peaking": "Peak",
+            "low_pass": "Tiefpass",
+            "high_pass": "Hochpass",
+            "low_shelf": "Low-Shelf",
+            "high_shelf": "High-Shelf"
+        },
+        "frequency": "Frequenz",
+        "gain": "Verstärkung",
+        "boost": "Mögliche Anhebung: {boost}. Erlaubt: {maximum}.",
+        "refused": "Diese Änderung wird nicht gesendet, weil ihre mögliche Anhebung über den erlaubten {maximum} läge oder nicht bekannt ist.",
+        "invalid": "Gib eine Zahl von {lowest} bis {highest} ein.",
+        "unknown": "Die Filter des aktiven PEQ-Slots sind nicht bekannt.",
+        "outdated": "Um die Filter zu ändern, aktualisiere TOPPING Control. Falls du das schon getan hast, starte Home Assistant neu.",
+        "dacMode": "Der PEQ kann nicht geändert werden, solange der Line-Out-Modus DAC ist.",
+        "failed": "Die Änderung wurde nicht bestätigt. Die Karte zeigt die Werte, die das Gerät zuletzt gemeldet hat."
+    },
+    "inputLevel": {
+        "title": "Eingangspegel",
+        "hint": "Das Signal vor PEQ, Stummschaltung und Lautstärke.",
+        "waiting": "Warten auf das Gerät",
+        "freshConnection": "Für den Eingangspegel ist die Option „Dauerhafte Verbindung“ nötig. Du kannst sie in den Optionen von TOPPING Control wählen.",
+        "noData": "Das Gerät sendet im Moment keinen Eingangspegel."
+    },
+    "form": {
+        "device_id": "Gerät",
+        "name": "Name",
+        "level": "Eingangspegel anzeigen"
+    },
+    "hint": {
+        "noDevice": "Wähle in den Einstellungen dieser Karte ein TOPPING-Gerät aus.",
+        "notFound": "Das ausgewählte Gerät wurde nicht gefunden, oder es hat keine Entitäten von TOPPING Control."
+    },
+    "notice": {
+        "disconnected": "Es besteht keine Verbindung zu Home Assistant. Die Werte können veraltet sein.",
+        "unreachable": "Die Überwachung ist ausgeschaltet, oder das Gerät ist nicht erreichbar.",
+        "muted": "Die Lautstärke kann nicht geändert werden, solange das Gerät stummgeschaltet ist.",
+        "fixedVolume": "Die Lautstärke ist fest, weil der Line-Out-Modus DAC ist.",
+        "noLimit": "Die Lautstärke kann nur verringert werden, solange du in den Optionen von TOPPING Control keine maximale Lautstärke festgelegt hast.",
+        "unavailable": "Einige Bedienelemente sind im Moment nicht verfügbar.",
+        "unknownState": "Das Gerät kann im Moment nicht gesteuert werden."
+    },
+    "controlState": {
+        "disabled": "Um das Gerät zu steuern, schalte „Gerätesteuerung“ in den Optionen von TOPPING Control ein.",
+        "no_connection": "Es besteht keine Verbindung zum Gerät.",
+        "confirming": "Warten, bis das Gerät eine Änderung bestätigt.",
+        "standby": "Das Gerät ist im Standby. Schalte es ein, um die anderen Bedienelemente zu verwenden.",
+        "unsupported_firmware": "Die Steuerung wurde mit der Firmware dieses Geräts nicht getestet und bleibt daher ausgeschaltet.",
+        "unsupported_setting": "Die Steuerung wird mit den aktuellen Einstellungen des Geräts nicht unterstützt."
+    },
+    "unsupportedSetting": "Die Steuerung wird mit den aktuellen Einstellungen des Geräts nicht unterstützt: {detail}"
+}

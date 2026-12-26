@@ -25,9 +25,9 @@ from pytest_homeassistant.common import (  # type: ignore[import-untyped]
     async_fire_time_changed,
 )
 
-from custom_components.topping_ble import PLATFORMS, async_unload_entry, transport
-from custom_components.topping_ble.button import ToppingMonitoringButton
-from custom_components.topping_ble.const import (
+from custom_components.topping_control import PLATFORMS, async_unload_entry, transport
+from custom_components.topping_control.button import ToppingMonitoringButton
+from custom_components.topping_control.const import (
     CONF_CONNECTION_MODE,
     CONF_CONTROL_ENABLED,
     CONF_MONITORING_ENABLED,
@@ -35,7 +35,7 @@ from custom_components.topping_ble.const import (
     CONNECTION_FRESH,
     DOMAIN,
 )
-from custom_components.topping_ble.coordinator import ToppingCoordinator
+from custom_components.topping_control.coordinator import ToppingCoordinator
 
 from .conftest import (
     ADDRESS,
@@ -382,7 +382,7 @@ def assert_entry_state(entry: ConfigEntry, expected: ConfigEntryState) -> None:
 @pytest.mark.parametrize("platform", PLATFORMS)
 def test_home_assistant_sets_no_limit_for_requests(platform: str) -> None:
     """Anything but 0 would make Home Assistant itself queue changes."""
-    module = import_module(f"custom_components.topping_ble.{platform}")
+    module = import_module(f"custom_components.topping_control.{platform}")
     assert module.PARALLEL_UPDATES == 0
 
 
@@ -578,7 +578,7 @@ async def test_polling_backoff_and_stale_status(
     caplog: pytest.LogCaptureFixture,
     seconds: int,
 ) -> None:
-    caplog.set_level(logging.DEBUG, logger="custom_components.topping_ble")
+    caplog.set_level(logging.DEBUG, logger="custom_components.topping_control")
     advertise(hass)
     entry = create_entry(hass, options={CONF_POLLING_MODE: f"{seconds}_seconds"})
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -617,18 +617,18 @@ async def test_polling_backoff_and_stale_status(
     coordinator_records = [
         record
         for record in caplog.records
-        if record.name == "custom_components.topping_ble.coordinator"
+        if record.name == "custom_components.topping_control.coordinator"
     ]
     assert (
         sum(
-            "Error fetching TOPPING BLE data:" in record.getMessage()
+            "Error fetching TOPPING Control data:" in record.getMessage()
             for record in coordinator_records
         )
         == 1
     )
     assert (
         sum(
-            "Fetching TOPPING BLE data recovered" in record.getMessage()
+            "Fetching TOPPING Control data recovered" in record.getMessage()
             for record in coordinator_records
         )
         == 1

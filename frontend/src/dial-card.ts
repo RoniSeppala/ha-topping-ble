@@ -4,7 +4,7 @@ import { DialCard } from "./dial";
 import type { GridOptions } from "./types";
 
 /** The volume dial, and little else. */
-export class ToppingBleDialCard extends DialCard {
+export class ToppingControlDialCard extends DialCard {
     getCardSize(): number {
         return 7;
     }

@@ -26,21 +26,21 @@ test("adds the card with the visual editor", async ({ page }) => {
     await page.locator("hui-dialog-create-card").getByText("By card").click();
     const picker = page.locator("hui-card-picker");
     await typeInto(picker.locator("ha-input-search input"), "topping");
-    await expect(picker.locator("topping-ble-card .level")).toHaveText("−40.0 dB");
+    await expect(picker.locator("topping-control-card .level")).toHaveText("−40.0 dB");
     await page.screenshot({ path: "screenshots/picker.png" });
-    await picker.getByRole("button", { name: "TOPPING BLE", exact: true }).click();
+    await picker.getByRole("button", { name: "TOPPING Control", exact: true }).click();
 
     // The only device is selected already, so the preview shows it.
     const dialog = page.locator("hui-dialog-edit-card");
-    const preview = dialog.locator("topping-ble-card");
+    const preview = dialog.locator("topping-control-card");
     await expect(preview.locator(".level")).toHaveText("−40.0 dB");
     await expect(dialog.locator("ha-device-picker")).toContainText("TOPPING DX5 II");
     await page.screenshot({ path: "screenshots/editor.png" });
     await typeInto(dialog.locator("ha-selector-text input"), "Desk");
     await expect(preview.locator(".name")).toHaveText("Desk");
     await dialog.getByRole("button", { name: "Save" }).click();
-    await expect(dialog.locator("topping-ble-card")).toHaveCount(0);
-    await expect(page.locator("hui-section topping-ble-card .name")).toHaveText("Desk");
+    await expect(dialog.locator("topping-control-card")).toHaveCount(0);
+    await expect(page.locator("hui-section topping-control-card .name")).toHaveText("Desk");
     expect(seen).toEqual({ errors: [], calls: [] });
 });
 

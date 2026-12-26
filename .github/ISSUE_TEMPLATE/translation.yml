@@ -6,7 +6,7 @@ body:
           value: |
               Thank you for helping. Every language except English is machine translated, and you know your language better than a machine does.
 
-              You can also correct the text yourself: the [translation guide](https://github.com/RoniSeppala/ha-topping-ble/blob/main/docs/translations.md#correct-a-text) shows how.
+              You can also correct the text yourself: the [translation guide](https://github.com/RoniSeppala/ha-topping-control/blob/main/docs/translations.md#correct-a-text) shows how.
 
               This issue is public. Remove Bluetooth addresses, device names and network details from everything you attach.
     - type: input

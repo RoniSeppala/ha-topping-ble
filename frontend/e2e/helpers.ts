@@ -197,7 +197,7 @@ export async function setStates(page: Page, states: typeof AWAKE): Promise<void>
         const { hass } = document.querySelector("home-assistant") as unknown as { hass: Hass };
         const ids = new Map(
             Object.values(hass.entities)
-                .filter((entity) => entity.platform === "topping_ble")
+                .filter((entity) => entity.platform === "topping_control")
                 .map((e) => [`${e.entity_id.split(".")[0]}.${e.translation_key}`, e.entity_id]),
         );
         for (const [key, [state, attributes]] of Object.entries(wanted)) {
@@ -248,12 +248,12 @@ export async function fakeEditor(page: Page): Promise<FakeEditor> {
             const messages = [JSON.parse(String(data))].flat();
             const others = messages.filter((message) => {
                 const { id, type, service, service_data, subscription } = message;
-                if (type === "topping_ble/subscribe_input_level" && fake.isOld) {
+                if (type === "topping_control/subscribe_input_level" && fake.isOld) {
                     const error = { code: "unknown_command", message: "Unknown command." };
                     reply({ id, type: "result", success: false, error });
                     return false;
                 }
-                if (type === "topping_ble/subscribe_input_level") {
+                if (type === "topping_control/subscribe_input_level") {
                     fake.open.add(id);
                     reply({ id, type: "result", success: true, result: null });
                     reply({ id, type: "event", event: { state: "waiting", reason: null } });
@@ -292,15 +292,15 @@ export async function setVolume(page: Page, level: string): Promise<void> {
 /** Open a dashboard with the card, for the only device there is. */
 export async function openCard(
     page: Page,
-    type = "topping-ble-card",
+    type = "topping-control-card",
     options: object = {},
 ): Promise<Locator> {
     await page.goto("/profile");
     await waitForHass(page);
     await setStates(page, {
         ...AWAKE,
-        ...(type !== "topping-ble-card" && SOUND),
-        ...(type === "topping-ble-settings-card" && SETTINGS),
+        ...(type !== "topping-control-card" && SOUND),
+        ...(type === "topping-control-settings-card" && SETTINGS),
     });
     await saveDashboard(page, [{ type: `custom:${type}`, ...options }]);
     await page.goto("/card-test/0");
@@ -355,10 +355,10 @@ export async function showLanguage(page: Page, language: string): Promise<void> 
             type: "frontend/get_translations",
             language,
             category: "entity",
-            integration: ["topping_ble"],
+            integration: ["topping_control"],
         });
-        const key = "component.topping_ble.entity.select.filter_control.state.f_3";
-        const file = await (await fetch(`/topping_ble/translations/${language}.json`)).json();
+        const key = "component.topping_control.entity.select.filter_control.state.f_3";
+        const file = await (await fetch(`/topping_control/translations/${language}.json`)).json();
         const card = findCard(document);
         const until = Date.now() + 10_000;
         const ready = () =>
@@ -384,7 +384,7 @@ export async function showLanguage(page: Page, language: string): Promise<void> 
         function findCard(root: ParentNode): Element | undefined {
             for (const element of root.querySelectorAll("*")) {
                 const found =
-                    element.localName === "topping-ble-card"
+                    element.localName === "topping-control-card"
                         ? element
                         : element.shadowRoot && findCard(element.shadowRoot);
                 if (found) {
@@ -406,7 +406,7 @@ export async function waitForHass(page: Page): Promise<void> {
 export async function saveDashboard(page: Page, wanted: object[]): Promise<void> {
     await page.evaluate(async (wanted) => {
         const { hass } = document.querySelector("home-assistant") as unknown as { hass: Hass };
-        const device = Object.values(hass.entities).find((e) => e.platform === "topping_ble");
+        const device = Object.values(hass.entities).find((e) => e.platform === "topping_control");
         const cards = wanted.map((card) => ({ device_id: device?.device_id, ...card }));
         await hass.callWS({
             type: "lovelace/config/save",

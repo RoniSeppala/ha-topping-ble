@@ -14,8 +14,8 @@ import {
     watch,
 } from "./helpers";
 
-const PEQ = "topping-ble-peq-card";
-const EXPANDED = "topping-ble-expanded-card";
+const PEQ = "topping-control-peq-card";
+const EXPANDED = "topping-control-expanded-card";
 const [BOOST, ATTRIBUTES] = SOUND["sensor.peq_boost"] as [string, Record<string, unknown>];
 
 async function picture(page: Page, card: Locator, name: string): Promise<void> {
@@ -46,9 +46,9 @@ test("adds the PEQ card with the visual editor", async ({ page }) => {
     await page.locator("hui-section .add").click();
     await page.locator("hui-dialog-create-card").getByText("By card").click();
     const picker = page.locator("hui-card-picker");
-    await typeInto(picker.locator("ha-input-search input"), "topping ble peq");
+    await typeInto(picker.locator("ha-input-search input"), "topping control peq");
     await expect(picker.locator(`${PEQ} .curve.large`)).toBeVisible();
-    await picker.getByRole("button", { name: "TOPPING BLE PEQ" }).click();
+    await picker.getByRole("button", { name: "TOPPING Control PEQ" }).click();
     const dialog = page.locator("hui-dialog-edit-card");
     const preview = dialog.locator(PEQ);
     await expect(preview.locator(".input-level")).toBeVisible();
@@ -252,7 +252,7 @@ test("works with an older integration", async ({ page }) => {
     const card = await openCard(page, PEQ);
     const { limits: _limits, channels: _channels, ...old } = ATTRIBUTES;
     await setStates(page, { "sensor.peq_boost": [BOOST, old] });
-    await expect(card.locator(".editor-status")).toContainText("update TOPPING BLE");
+    await expect(card.locator(".editor-status")).toContainText("update TOPPING Control");
     await expect(card.locator(".curve.large")).toBeVisible();
     await expect(card.locator(".panel.filter")).toHaveCount(0);
     await expect(card.locator(".input-level")).toHaveCount(0);
@@ -277,7 +277,7 @@ test("mirrors the page from right to left, but not the axes", async ({ page }) =
     expect(((mark?.x ?? 0) + 14 - (plot?.x ?? 0)) / (plot?.width ?? 1)).toBeLessThan(0.5);
 });
 
-for (const type of ["topping-ble-medium-card", PEQ]) {
+for (const type of ["topping-control-medium-card", PEQ]) {
     test(`draws a line for each channel: ${type}`, async ({ page }) => {
         const card = await openCard(page, type);
         const right = { ...CHANNEL, gain_db: -7 };
@@ -311,7 +311,7 @@ for (const type of [PEQ, EXPANDED]) {
 
 for (const [type, part] of [
     [PEQ, ".gain .track"],
-    ["topping-ble-medium-card", "input"],
+    ["topping-control-medium-card", "input"],
 ] as const) {
     test(`sends nothing when a held slider loses the focus: ${type}`, async ({ page }) => {
         const fake = await fakeEditor(page);

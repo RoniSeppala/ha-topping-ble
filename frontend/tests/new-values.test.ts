@@ -14,7 +14,7 @@ afterEach(() => document.body.replaceChildren());
 describe("new values", () => {
     it("are sent for gain and crossfeed, and shown with their text", async () => {
         const hass = createFullHass();
-        const card = await mount(hass, { device_id: DEVICE }, "topping-ble-medium-card");
+        const card = await mount(hass, { device_id: DEVICE }, "topping-control-medium-card");
         find(card, ".chip.gain").click();
         find(card, ".chip.crossfeed").click();
         await settle(card);
@@ -22,7 +22,7 @@ describe("new values", () => {
             { option: "high" },
             { option: "off" },
         ]);
-        const expanded = await mount(hass, { device_id: DEVICE }, "topping-ble-expanded-card");
+        const expanded = await mount(hass, { device_id: DEVICE }, "topping-control-expanded-card");
         const filter = find<HTMLOptionElement>(expanded, "#filterControl option");
         expect([filter.value, filter.textContent?.trim()]).toEqual([
             "f_1",

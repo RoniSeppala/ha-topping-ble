@@ -9,7 +9,7 @@ import type { CardConfig, ConfigForm, GridOptions } from "./types";
 import { isValue } from "./values";
 
 /** Adds the PEQ, high gain and crossfeed. */
-export class ToppingBleMediumCard extends ThemedCard {
+export class ToppingControlMediumCard extends ThemedCard {
     protected override readonly roles: readonly EntityRole[] = [
         ...THEMED_ROLES,
         "peqControl",

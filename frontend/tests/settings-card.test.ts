@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import "../src/topping-ble-card";
+import "../src/topping-control-card";
 import type { BaseCard } from "../src/base-card";
 import type { CardConfig } from "../src/types";
 import {
@@ -25,7 +25,7 @@ import {
     useAll,
 } from "./helpers";
 
-const TYPE = "topping-ble-settings-card";
+const TYPE = "topping-control-settings-card";
 const TABS = ["input", "output", "display", "advanced"];
 const STANDBY: Changes = {
     ...unavailable(
@@ -234,7 +234,7 @@ describe("the settings card", () => {
         await settle(card);
         expect(calls(hass)).toEqual([
             [
-                "topping_ble",
+                "topping_control",
                 "set_enabled_choices",
                 { choices: ["USB", "COAX"] },
                 { entity_id: entityId("sensor.enabled_inputs") },
@@ -494,7 +494,7 @@ describe("the settings card", () => {
         hass.entities[id] = { ...hass.entities[id]!, name: "My USB" };
         hass.config = { language: "en-GB" };
         hass.localize = (key) =>
-            key === "component.topping_ble.entity.select.usb_mode_control.name" ? "USB-tila" : "";
+            key === "component.topping_control.entity.select.usb_mode_control.name" ? "USB-tila" : "";
         const card = await open(hass);
         expect(label()).toBe("My USB");
         card.hass = { ...hass, config: { language: "en" }, entities: { ...hass.entities } };

@@ -1,0 +1,149 @@
+{
+    "unknown": "לא ידוע",
+    "unconfirmed": "ממתין לאישור",
+    "power": "הפעלה",
+    "powerOff": "בהמתנה",
+    "volume": "עוצמת הקול",
+    "volumeUp": "הגברת עוצמת הקול",
+    "volumeDown": "הנמכת עוצמת הקול",
+    "mute": "השתקה",
+    "muted": "מושתק",
+    "muteUnknown": "השתקה: לא ידוע",
+    "input": "כניסה",
+    "output": "יציאה",
+    "card": {
+        "name": "TOPPING Control",
+        "description": "שולט ב-TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING Control קומפקטי",
+        "description": "הפעלה, עוצמת הקול, כניסה ויציאה במעט מקום."
+    },
+    "mediumCard": {
+        "name": "TOPPING Control בינוני",
+        "description": "מוסיף את ה-PEQ עם העקומה שלו, הגברה גבוהה ו-Crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING Control מורחב",
+        "description": "לוח שליטה מלא עם חוגת עוצמת קול והגדרות צליל ותצוגה."
+    },
+    "dialCard": {
+        "name": "TOPPING Control חוגה",
+        "description": "חוגת עוצמת קול גדולה עם הפעלה והשתקה."
+    },
+    "remoteCard": {
+        "name": "TOPPING Control שלט רחוק",
+        "description": "פועל כמו שלט רחוק, עם הלחצנים A, B, C1 ו-C2."
+    },
+    "peqCard": {
+        "name": "TOPPING Control PEQ",
+        "description": "מציג ומשנה את המסננים של משבצת ה-PEQ הפעילה, ומציג את רמת הכניסה."
+    },
+    "settingsCard": {
+        "name": "הגדרות TOPPING Control",
+        "description": "ההגדרות של המכשיר בארבע לשוניות."
+    },
+    "advanced": "מתקדם",
+    "offline": "לא מחובר",
+    "unavailable": "לא זמין",
+    "tuning": "כוונון שמע",
+    "sound": "צליל ו-DSP",
+    "peq": "PEQ",
+    "peqProfile": "פרופיל PEQ",
+    "preset": "פריסט",
+    "on": "מופעל",
+    "off": "כבוי",
+    "curve": "עקומת PEQ מחושבת",
+    "curveOf": "עקומת PEQ מחושבת, בין {lowest} לבין {highest}",
+    "left": "שמאל",
+    "right": "ימין",
+    "gain": "הגברה",
+    "highGain": "הגברה גבוהה",
+    "crossfeed": "Crossfeed",
+    "filter": "מסנן PCM",
+    "display": "תצוגה",
+    "theme": "ערכת נושא: {name}",
+    "brightness": "בהירות התצוגה",
+    "peqName": "{name} ({slot})",
+    "peqNames": "שמות משבצות ה-PEQ",
+    "actions": {
+        "title": "לחצני השלט הרחוק",
+        "scene": "סצנה",
+        "hint": "סצנה נמשכת כחמש שניות. ייתכן שלחיצה תידחה, כי היא עלולה לטעון עוצמה גבוהה יותר.",
+        "pressing": "ממתינים שהמכשיר יבצע את פעולת הלחצן.",
+        "recalling": "המכשיר טוען את הסצנה. זה נמשך חמש שניות או יותר. עד אז רק ההשתקה פועלת.",
+        "dacMode": "לא ניתן להשתמש בלחצנים האלה כל עוד מצב יציאת הקו הוא DAC.",
+        "unknownFunction": "לא ניתן להשתמש בלחצן כל עוד הפעולה שלו לא ידועה."
+    },
+    "choices": "בחירות במכשיר",
+    "choicesHint": "רק הבחירות המסומנות מוצעות בכרטיס הזה, בכפתור הסיבובי ובשלט הרחוק.",
+    "choiceInUse": "הבחירה הזו בשימוש, ולכן לא ניתן לכבות אותה",
+    "choiceGroups": {
+        "enabledInputs": "כניסות",
+        "enabledOutputs": "יציאות",
+        "enabledPeqSlots": "משבצות PEQ",
+        "enabledFilters": "מסנני PCM",
+        "enabledCrossfeed": "פריסטים של Crossfeed"
+    },
+    "close": "סגירה",
+    "peqEditor": {
+        "open": "עריכת מסננים",
+        "channel": "ערוץ",
+        "both": "שמאל וימין",
+        "differ": "הערוץ השמאלי והערוץ הימני שונים זה מזה, ולכן אפשר לשנות רק אחד מהם בכל פעם.",
+        "filters": "מסננים",
+        "preamp": "קדם-הגבר",
+        "filterName": "מסנן {number}",
+        "type": "סוג",
+        "types": {
+            "peaking": "פעמון",
+            "low_pass": "מעביר נמוכים",
+            "high_pass": "מעביר גבוהים",
+            "low_shelf": "מדף נמוכים",
+            "high_shelf": "מדף גבוהים"
+        },
+        "frequency": "תדר",
+        "gain": "הגברה",
+        "boost": "חיזוק אפשרי: {boost}. מותר: {maximum}.",
+        "refused": "השינוי הזה לא נשלח, כי החיזוק האפשרי שלו יהיה מעל {maximum} המותרים, או שאינו ידוע.",
+        "invalid": "יש להזין מספר מ-{lowest} עד {highest}.",
+        "unknown": "המסננים של משבצת ה-PEQ הפעילה אינם ידועים.",
+        "outdated": "כדי לשנות את המסננים, יש לעדכן את TOPPING Control. אם כבר עשית זאת, יש להפעיל מחדש את Home Assistant.",
+        "dacMode": "לא ניתן לשנות את ה-PEQ כל עוד מצב יציאת הקו הוא DAC.",
+        "failed": "השינוי לא אושר. הכרטיס מציג את הערכים שהמכשיר דיווח לאחרונה."
+    },
+    "inputLevel": {
+        "title": "רמת כניסה",
+        "hint": "האות לפני PEQ, השתקה ועוצמת הקול.",
+        "waiting": "ממתינים למכשיר",
+        "freshConnection": "רמת הכניסה דורשת חיבור קבוע. אפשר לבחור בו באפשרויות של TOPPING Control.",
+        "noData": "המכשיר לא שולח כרגע רמת כניסה."
+    },
+    "form": {
+        "device_id": "מכשיר",
+        "name": "שם",
+        "level": "הצגת רמת הכניסה"
+    },
+    "hint": {
+        "noDevice": "יש לבחור מכשיר TOPPING בהגדרות הכרטיס הזה.",
+        "notFound": "המכשיר שנבחר לא נמצא, או שאין לו ישויות של TOPPING Control."
+    },
+    "notice": {
+        "disconnected": "אין חיבור ל-Home Assistant. ייתכן שהערכים לא מעודכנים.",
+        "unreachable": "הניטור כבוי, או שלא ניתן להגיע למכשיר.",
+        "muted": "לא ניתן לשנות את עוצמת הקול כל עוד המכשיר מושתק.",
+        "fixedVolume": "עוצמת הקול קבועה, כי מצב יציאת הקו הוא DAC.",
+        "noLimit": "ניתן רק להנמיך את עוצמת הקול, עד להגדרת עוצמת קול מרבית באפשרויות של TOPPING Control.",
+        "unavailable": "חלק מהפקדים לא זמינים כרגע.",
+        "unknownState": "לא ניתן לשלוט במכשיר כרגע."
+    },
+    "controlState": {
+        "disabled": "כדי לשלוט במכשיר, יש להפעיל את ״שליטה במכשיר״ באפשרויות של TOPPING Control.",
+        "no_connection": "אין חיבור למכשיר.",
+        "confirming": "ממתינים שהמכשיר יאשר שינוי.",
+        "standby": "המכשיר בהמתנה. יש להפעיל אותו כדי להשתמש בפקדים האחרים.",
+        "unsupported_firmware": "השליטה לא נבדקה עם הקושחה של המכשיר הזה, ולכן היא נשארת כבויה.",
+        "unsupported_setting": "השליטה לא נתמכת עם ההגדרות הנוכחיות של המכשיר."
+    },
+    "unsupportedSetting": "השליטה לא נתמכת עם ההגדרות הנוכחיות של המכשיר: {detail}"
+}

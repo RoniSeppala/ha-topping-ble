@@ -45,7 +45,7 @@ The direct Windows Bleak experiments retrieved three identical complete status r
 
 ## Physical Home Assistant verification
 
-The maintainer reported successful physical testing of [PR 11](https://github.com/RoniSeppala/ha-topping-ble/pull/11) in the following environment.
+The maintainer reported successful physical testing of [PR 11](https://github.com/RoniSeppala/ha-topping-control/pull/11) in the following environment.
 
 | Component | Tested version |
 | --- | --- |
@@ -89,7 +89,7 @@ No unrequested change to volume, mute, gain, input or output was observed; level
 
 A Developer tools action on the unavailable Volume entity showed no error because Home Assistant drops unavailable entities from entity actions.
 
-The defects fail safely. PR 55 (v0.3.1) fixes clearing a limit in the options form (the previous value was restored), adds −50 dB default limits for new entries, shows the pending volume target, caps the slider at the active limit and removes the error popups for superseded volume requests. The [Windows bridge session](#windows-bridge-session-pr-75) retested these fixes, except the default limits of new entries, and resolved the wake defect, the fresh-mode unavailability and wake while muted ([issue 56](https://github.com/RoniSeppala/ha-topping-ble/issues/56)).
+The defects fail safely. PR 55 (v0.3.1) fixes clearing a limit in the options form (the previous value was restored), adds −50 dB default limits for new entries, shows the pending volume target, caps the slider at the active limit and removes the error popups for superseded volume requests. The [Windows bridge session](#windows-bridge-session-pr-75) retested these fixes, except the default limits of new entries, and resolved the wake defect, the fresh-mode unavailability and wake while muted ([issue 56](https://github.com/RoniSeppala/ha-topping-control/issues/56)).
 
 ### Windows bridge session (PR 75)
 
@@ -267,7 +267,7 @@ v0.7.0 stays a pre-release. v0.7.1 has the same code apart from the version numb
 
 ### Native adapter session (v0.7.0)
 
-On 23 December 2026, from 19:18 to 20:08, the maintainer supervised a test without a proxy ([#155](https://github.com/RoniSeppala/ha-topping-ble/issues/155)). All outputs and triggers were disconnected, and the device started at the usual baseline. The MediaTek RZ616 adapter of a Windows PC was passed to Linux in WSL (kernel 6.18.58.1), with BlueZ 5.85 and the Home Assistant 2026.12.2 container. Every connection was recorded with `btmon`. "Changed BlueZ" is the same version without its write to Client Supported Features.
+On 23 December 2026, from 19:18 to 20:08, the maintainer supervised a test without a proxy ([#155](https://github.com/RoniSeppala/ha-topping-control/issues/155)). All outputs and triggers were disconnected, and the device started at the usual baseline. The MediaTek RZ616 adapter of a Windows PC was passed to Linux in WSL (kernel 6.18.58.1), with BlueZ 5.85 and the Home Assistant 2026.12.2 container. Every connection was recorded with `btmon`. "Changed BlueZ" is the same version without its write to Client Supported Features.
 
 | Area | BlueZ 5.85 | Changed BlueZ |
 | --- | --- | --- |
@@ -280,7 +280,7 @@ On 23 December 2026, from 19:18 to 20:08, the maintainer supervised a test witho
 
 The maintainer confirmed that the display followed the changes and that nothing unexpected happened. At the end all status values were the same as at the start. The causes are described under [local adapters and BlueZ](bluetooth.md#local-adapters-and-bluez).
 
-Between the two columns the device was turned off and on. It then answered neither the changed BlueZ nor the maintainer's own Home Assistant with its ESPHome proxy, until the TOPPING app had connected once. That is not related to the adapter, and was [explained later](control-protocol.md#authentication-after-a-power-cut-pr-226) for [#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158).
+Between the two columns the device was turned off and on. It then answered neither the changed BlueZ nor the maintainer's own Home Assistant with its ESPHome proxy, until the TOPPING app had connected once. That is not related to the adapter, and was [explained later](control-protocol.md#authentication-after-a-power-cut-pr-226) for [#158](https://github.com/RoniSeppala/ha-topping-control/issues/158).
 
 #### Repeated test with the unchanged BlueZ
 
@@ -298,7 +298,7 @@ Both status reads matched the baseline, apart from the sampling rate, which is n
 
 ### Local adapter session (v0.8.0)
 
-On 23 December 2026, from 21:15 to 21:49, the maintainer supervised a test of the [new connection](bluetooth.md#local-adapters-and-bluez) through a local adapter ([#164](https://github.com/RoniSeppala/ha-topping-ble/issues/164)). The adapter, Linux, the Home Assistant container and the isolated outputs were the same as in the [session with v0.7.0](#native-adapter-session-v070). BlueZ 5.85 was unchanged. The container had the permissions `NET_ADMIN` and `NET_RAW`. The results are for commit `00b3d0f`.
+On 23 December 2026, from 21:15 to 21:49, the maintainer supervised a test of the [new connection](bluetooth.md#local-adapters-and-bluez) through a local adapter ([#164](https://github.com/RoniSeppala/ha-topping-control/issues/164)). The adapter, Linux, the Home Assistant container and the isolated outputs were the same as in the [session with v0.7.0](#native-adapter-session-v070). BlueZ 5.85 was unchanged. The container had the permissions `NET_ADMIN` and `NET_RAW`. The results are for commit `00b3d0f`.
 
 | Area | Result |
 | --- | --- |
@@ -318,7 +318,7 @@ Two earlier runs on the same day led to this version. A read-only script proved 
 
 ### Native Linux session (v0.9.0)
 
-On 24 December 2026, in the evening, the maintainer supervised a test of v0.9.0 ([#222](https://github.com/RoniSeppala/ha-topping-ble/issues/222)) in a test Home Assistant that existed only for this session. It ran in the Home Assistant 2026.12.2 container on Fedora 45 with BlueZ 5.88 and an Intel AX211 adapter, with the permissions `NET_ADMIN` and `NET_RAW`. Only power and USB were connected to the DX5 II (firmware V2.63). It was at −90 dB, USB and HPA BAL, and the limits were −82 dB. The cards ran in a real browser.
+On 24 December 2026, in the evening, the maintainer supervised a test of v0.9.0 ([#222](https://github.com/RoniSeppala/ha-topping-control/issues/222)) in a test Home Assistant that existed only for this session. It ran in the Home Assistant 2026.12.2 container on Fedora 45 with BlueZ 5.88 and an Intel AX211 adapter, with the permissions `NET_ADMIN` and `NET_RAW`. Only power and USB were connected to the DX5 II (firmware V2.63). It was at −90 dB, USB and HPA BAL, and the limits were −82 dB. The cards ran in a real browser.
 
 | Area | Result |
 | --- | --- |
@@ -333,7 +333,7 @@ On 24 December 2026, in the evening, the maintainer supervised a test of v0.9.0 
 | Names of the PEQ profiles | Pass with seven profiles: the names were in the order EQ1 to EQ7. **Fail** with eight: no names were shown |
 | PEQ slot EQ8 chosen on the device | **Fail**: the filters of EQ8 were read, but **PEQ slot** was unknown |
 
-The two failures change no setting, and are to be fixed for v0.10.0 ([#223](https://github.com/RoniSeppala/ha-topping-ble/issues/223)). The maintainer compared the display with Home Assistant during the test, and nothing unexpected happened. At the end the status and the filters of EQ1 to EQ7 were the same as in a backup from the start.
+The two failures change no setting, and are to be fixed for v0.10.0 ([#223](https://github.com/RoniSeppala/ha-topping-control/issues/223)). The maintainer compared the display with Home Assistant during the test, and nothing unexpected happened. At the end the status and the filters of EQ1 to EQ7 were the same as in a backup from the start.
 
 The same session recorded the [PEQ edits](control-protocol.md#peq-edits-pr-226), the [live meter stream](protocol.md#live-meter-stream) and the [authentication after a power cut](control-protocol.md#authentication-after-a-power-cut-pr-226) without Home Assistant, over a direct connection and an ESPHome proxy.
 
@@ -343,7 +343,7 @@ The same session recorded the [PEQ edits](control-protocol.md#peq-edits-pr-226),
 
 In the night from 24 to 25 December 2026 the maintainer supervised a test of the features for v0.10.0 before they were merged. The test Home Assistant, computer, adapter and device were the same as in the [session before](#native-linux-session-v090), and an ESP32 with ESPHome served as a Bluetooth proxy for a part of it. Only power and USB were connected, at −90 dB, USB and HPA BAL. All edits went to PEQ profiles that were made for the test. The cards ran in Chromium.
 
-The code was a local combination of the three pull requests: [PR 228](https://github.com/RoniSeppala/ha-topping-ble/pull/228) at `e3fee52`, [PR 229](https://github.com/RoniSeppala/ha-topping-ble/pull/229) at `ec78ee5` and the settings card of [PR 230](https://github.com/RoniSeppala/ha-topping-ble/pull/230) at `80a4e99`. Two defects were found, fixed in `99c7a89` and `c7ccc19`, and tested again in the same session. The merged code of the integration and the cards is the same as what was tested at the end. After the fixes, the cards were not used with the device again.
+The code was a local combination of the three pull requests: [PR 228](https://github.com/RoniSeppala/ha-topping-control/pull/228) at `e3fee52`, [PR 229](https://github.com/RoniSeppala/ha-topping-control/pull/229) at `ec78ee5` and the settings card of [PR 230](https://github.com/RoniSeppala/ha-topping-control/pull/230) at `80a4e99`. Two defects were found, fixed in `99c7a89` and `c7ccc19`, and tested again in the same session. The merged code of the integration and the cards is the same as what was tested at the end. After the fixes, the cards were not used with the device again.
 
 | Area | Result |
 | --- | --- |

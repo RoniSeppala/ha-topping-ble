@@ -1,4 +1,4 @@
-<h1><img src="docs/images/banner.svg" alt="TOPPING BLE for Home Assistant" width="830"></h1>
+<h1><img src="docs/images/banner.svg" alt="TOPPING Control for Home Assistant" width="830"></h1>
 
 Monitor and control TOPPING audio devices from Home Assistant, locally over Bluetooth Low Energy. No cloud and no TOPPING account.
 
@@ -9,7 +9,7 @@ Eight dashboard cards are included, and they follow your theme. **[See each card
 <table>
 <tr>
 <td valign="top">
-<img src="docs/images/card-dark.png" alt="The TOPPING BLE card with power, volume, mute, input and output" width="265"><br><br>
+<img src="docs/images/card-dark.png" alt="The TOPPING Control card with power, volume, mute, input and output" width="265"><br><br>
 <img src="docs/images/card-dark-compact.png" alt="The compact card with a button for each input and output" width="265"><br><br>
 <img src="docs/images/card-dark-dial.png" alt="The dial card with a large volume dial, power and mute" width="265"><br><br>
 <img src="docs/images/card-dark-settings.png" alt="The settings card with the tabs Input, Output, Display and Advanced" width="265">
@@ -25,7 +25,7 @@ Eight dashboard cards are included, and they follow your theme. **[See each card
 </tr>
 </table>
 
-[![Latest release](https://img.shields.io/github/v/release/RoniSeppala/ha-topping-ble?label=release)](https://github.com/RoniSeppala/ha-topping-ble/releases)
+[![Latest release](https://img.shields.io/github/v/release/RoniSeppala/ha-topping-control?label=release)](https://github.com/RoniSeppala/ha-topping-control/releases)
 
 > [!NOTE]
 > This is beta software. It has been tested with one DX5 II, with firmware **V2.63**. Entities and options can still change before version 1.0, and the release notes say when they do.
@@ -37,13 +37,13 @@ Eight dashboard cards are included, and they follow your theme. **[See each card
 - **Dashboard cards**: eight to choose from, from a compact card to a full control panel, set up without YAML.
 - **Volume limits**: a maximum for each output, and for the boost of a PEQ change, when the change is made from Home Assistant.
 - **Follows the device**: changes made with the knob or the remote appear in Home Assistant, in the persistent connection mode usually at once.
-- **In your language**: the integration and the cards have texts in all 65 languages of Home Assistant. They are machine translated, so please [tell us about mistakes](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=translation.yml).
+- **In your language**: the integration and the cards have texts in all 65 languages of Home Assistant. They are machine translated, so please [tell us about mistakes](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=translation.yml).
 - **Safe by default**: control is off until you turn it on, and starting or reconnecting never changes a setting.
 
 ## What you need
 
-- A **TOPPING DX5 II**. Supporting other TOPPING models is the goal, but we have no other model to test with, so none is supported yet. If you own one that connects to the TOPPING Home app over Bluetooth, please [tell us](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=device.yml).
-- **Firmware V2.63** to control the device, because this is the only version we could test. With other versions the integration should still show the state of the device, but it keeps control turned off as a precaution. Whether control would work with them is not known. If you have another version, please [tell us](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=device.yml).
+- A **TOPPING DX5 II**. Supporting other TOPPING models is the goal, but we have no other model to test with, so none is supported yet. If you own one that connects to the TOPPING Home app over Bluetooth, please [tell us](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=device.yml).
+- **Firmware V2.63** to control the device, because this is the only version we could test. With other versions the integration should still show the state of the device, but it keeps control turned off as a precaution. Whether control would work with them is not known. If you have another version, please [tell us](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=device.yml).
 - **Home Assistant 2026.12.2** or newer.
 - One of these Bluetooth connections, close to the DAC. See [what has been tested](docs/verification.md).
     - An **[ESPHome Bluetooth proxy](https://esphome.io/components/bluetooth_proxy/)** with active connections. This is the recommended connection, because it has been tested the most.
@@ -53,20 +53,22 @@ Eight dashboard cards are included, and they follow your theme. **[See each card
 
 ## Installation
 
+**Do you use TOPPING BLE?** That is the old name of this integration. [Move to the new one](docs/usage.md#move-from-topping-ble) before you set it up here.
+
 ### With the Marketplace
 
-[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=RoniSeppala&repository=ha-topping-ble&category=integration)
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=RoniSeppala&repository=ha-topping-control&category=integration)
 
-1. Select the button above. Or open **Settings > Marketplace** in Home Assistant, select **Add from link** and enter `https://github.com/RoniSeppala/ha-topping-ble`. Home Assistant asks you to connect a GitHub account if you have not done so yet.
-2. Install TOPPING BLE and restart Home Assistant when it asks you to.
+1. Select the button above. Or open **Settings > Marketplace** in Home Assistant, select **Add from link** and enter `https://github.com/RoniSeppala/ha-topping-control`. Home Assistant asks you to connect a GitHub account if you have not done so yet.
+2. Install TOPPING Control and restart Home Assistant when it asks you to.
 
 The Marketplace is part of Home Assistant since version 2026.11 and replaces HACS.
 
 <details>
 <summary><strong>Without the Marketplace</strong></summary>
 
-1. Download the source code (zip) of the newest version from [Releases](https://github.com/RoniSeppala/ha-topping-ble/releases).
-2. Copy the folder `custom_components/topping_ble` from it into the `custom_components` folder of your Home Assistant configuration. Create that folder if it does not exist.
+1. Download the source code (zip) of the newest version from [Releases](https://github.com/RoniSeppala/ha-topping-control/releases).
+2. Copy the folder `custom_components/topping_control` from it into the `custom_components` folder of your Home Assistant configuration. Create that folder if it does not exist.
 3. Restart Home Assistant.
 
 You then have to repeat these steps for every update.
@@ -78,13 +80,13 @@ You then have to repeat these steps for every update.
 ## Setup
 
 1. Turn the DX5 II on and **close the TOPPING app** on your phone. The app and Home Assistant can block each other's connection.
-2. Open **Settings > Devices & services**. The DX5 II should appear as discovered. If it does not, select **Add integration** and search for **TOPPING BLE**, or use this button:
+2. Open **Settings > Devices & services**. The DX5 II should appear as discovered. If it does not, select **Add integration** and search for **TOPPING Control**, or use this button:
 
-    [![Open your Home Assistant instance and start setting up TOPPING BLE.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=topping_ble)
+    [![Open your Home Assistant instance and start setting up TOPPING Control.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=topping_control)
 
 3. Confirm the device. Home Assistant now shows its state, and cannot change anything yet. It stays connected, so the TOPPING app may not be able to connect. The connection mode in step 6 changes that.
 
-To control the device, open the options of the TOPPING BLE entry:
+To control the device, open the options of the TOPPING Control entry:
 
 4. **Set the maximum volume** of the outputs you use. The limits start at −50 dB. Read [Before you turn the volume up](#before-you-turn-the-volume-up) first.
 5. Turn on **Device control**.
@@ -99,7 +101,7 @@ All options are described in the [reference](docs/usage.md#options).
 The steps are the same with a Bluetooth adapter in or on the computer that runs Home Assistant. If Home Assistant runs in a container, first give the container the permissions `NET_ADMIN` and `NET_RAW`, as in the [instructions for Bluetooth](https://www.home-assistant.io/integrations/bluetooth/).
 
 > [!NOTE]
-> **Tried a direct adapter? Please [fill in this short form](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=direct-adapter.yml), whether it worked or not.** We could test only one adapter, for a short time and not with Home Assistant OS, so your report shows others what works.
+> **Tried a direct adapter? Please [fill in this short form](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=direct-adapter.yml), whether it worked or not.** We could test only one adapter, for a short time and not with Home Assistant OS, so your report shows others what works.
 
 If it does not work for you, use an ESPHome Bluetooth proxy. [More about direct adapters](docs/usage.md#direct-bluetooth-adapter).
 
@@ -114,14 +116,14 @@ If it does not work for you, use an ESPHome Bluetooth proxy. [More about direct 
 
 The cards come with the integration, so there is nothing else to install. They use the colours of your Home Assistant theme. Choose the one that fits your dashboard ([pictures of each card](docs/cards.md)):
 
-- **TOPPING BLE**: power, volume, mute, input and output.
-- **TOPPING BLE compact**: the same in less space.
-- **TOPPING BLE medium**: also the PEQ with its curve, high gain and crossfeed.
-- **TOPPING BLE expanded**: a full control panel with a volume dial, sound and display settings, and the buttons A, B, C1 and C2 of the remote control.
-- **TOPPING BLE dial**: a large volume dial with power and mute.
-- **TOPPING BLE remote**: works like a remote control, with large volume buttons, power, mute, input and output, and the buttons A, B, C1 and C2.
-- **TOPPING BLE PEQ**: shows and changes the PEQ filters, and shows the level at the input.
-- **TOPPING BLE settings**: the other settings of the device in four tabs, for example the display, the balance and the remote control.
+- **TOPPING Control**: power, volume, mute, input and output.
+- **TOPPING Control compact**: the same in less space.
+- **TOPPING Control medium**: also the PEQ with its curve, high gain and crossfeed.
+- **TOPPING Control expanded**: a full control panel with a volume dial, sound and display settings, and the buttons A, B, C1 and C2 of the remote control.
+- **TOPPING Control dial**: a large volume dial with power and mute.
+- **TOPPING Control remote**: works like a remote control, with large volume buttons, power, mute, input and output, and the buttons A, B, C1 and C2.
+- **TOPPING Control PEQ**: shows and changes the PEQ filters, and shows the level at the input.
+- **TOPPING Control settings**: the other settings of the device in four tabs, for example the display, the balance and the remote control.
 
 **Add a card to a dashboard:**
 
@@ -203,12 +205,12 @@ Your entity IDs can differ. Nothing happens if a control is unavailable, for exa
 - PEQ filters can be changed only in the active slot. Adding, renaming, deleting and importing PEQ profiles needs the TOPPING app.
 - Scenes can be recalled, but not saved. Use the TOPPING app or the device for that.
 - In fresh connection mode, a slow connection can make a change fail. Nothing is sent then, and you can try again.
-- The integration and the cards support all languages of Home Assistant, but the texts are machine translated and were not checked by native speakers. If you find a mistake, please [fill in this short form](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=translation.yml) or [correct it yourself](docs/translations.md#correct-a-text).
+- The integration and the cards support all languages of Home Assistant, but the texts are machine translated and were not checked by native speakers. If you find a mistake, please [fill in this short form](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=translation.yml) or [correct it yourself](docs/translations.md#correct-a-text).
 
 ## Troubleshooting
 
 - **The device is not found, or setup fails:** close the TOPPING app, check that the DX5 II is on, and check that your proxy is online, close to the DAC and allows active connections.
-- **It does not work with a direct Bluetooth adapter:** check the [permissions](#with-a-direct-bluetooth-adapter) if Home Assistant runs in a container. Then please [send a report](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=direct-adapter.yml). An ESPHome proxy is the alternative.
+- **It does not work with a direct Bluetooth adapter:** check the [permissions](#with-a-direct-bluetooth-adapter) if Home Assistant runs in a container. Then please [send a report](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=direct-adapter.yml). An ESPHome proxy is the alternative.
 - **The DAC does not answer after it was without power:** connect to it once with the TOPPING app, close the app and try again. [More about this](docs/usage.md#after-the-dac-was-without-power).
 - **Controls are unavailable:** look at **Control state**. Often **Device control** is off, or the DAC is in standby.
 - **The volume does not go as high as you want:** check the limit of the active output, and whether the balance is off centre.
@@ -218,16 +220,16 @@ More help is in the [troubleshooting reference](docs/usage.md#troubleshooting).
 
 ## Updating and removing
 
-The Marketplace shows updates like any other Home Assistant update. Read the release notes, install the update and restart Home Assistant when it asks you to. Your settings and entities stay. To go back, choose **Install another version** in the menu of TOPPING BLE.
+The Marketplace shows updates like any other Home Assistant update. Read the release notes, install the update and restart Home Assistant when it asks you to. Your settings and entities stay. To go back, choose **Install another version** in the menu of TOPPING Control.
 
-To remove the integration, delete the TOPPING BLE entry in **Settings > Devices & services**. Then uninstall it in the Marketplace and restart Home Assistant.
+To remove the integration, delete the TOPPING Control entry in **Settings > Devices & services**. Then uninstall it in the Marketplace and restart Home Assistant.
 
 ## Getting help and contributing
 
-- [Report a bug or request a feature](https://github.com/RoniSeppala/ha-topping-ble/issues/new/choose). Please attach the [diagnostics download](docs/usage.md#diagnostics-download).
-- [Tell us how a direct Bluetooth adapter works for you](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=direct-adapter.yml), also if everything is fine.
-- [Report a mistake in a language](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=translation.yml), also in English.
-- See [what comes next](https://github.com/RoniSeppala/ha-topping-ble/milestones) and the [plan behind it](docs/roadmap.md).
+- [Report a bug or request a feature](https://github.com/RoniSeppala/ha-topping-control/issues/new/choose). Please attach the [diagnostics download](docs/usage.md#diagnostics-download).
+- [Tell us how a direct Bluetooth adapter works for you](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=direct-adapter.yml), also if everything is fine.
+- [Report a mistake in a language](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=translation.yml), also in English.
+- See [what comes next](https://github.com/RoniSeppala/ha-topping-control/milestones) and the [plan behind it](docs/roadmap.md).
 - To help with code, tests or documentation, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 This is an independent community project. It is not affiliated with or endorsed by TOPPING, Home Assistant or ESPHome. Available under the [MIT License](LICENSE).

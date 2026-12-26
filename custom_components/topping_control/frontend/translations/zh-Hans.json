@@ -1,0 +1,149 @@
+{
+    "unknown": "未知",
+    "unconfirmed": "正在等待确认",
+    "power": "电源",
+    "powerOff": "待机",
+    "volume": "音量",
+    "volumeUp": "提高音量",
+    "volumeDown": "降低音量",
+    "mute": "静音",
+    "muted": "已静音",
+    "muteUnknown": "静音：未知",
+    "input": "输入",
+    "output": "输出",
+    "card": {
+        "name": "TOPPING Control",
+        "description": "控制 TOPPING DX5 II。"
+    },
+    "compactCard": {
+        "name": "TOPPING Control 紧凑型",
+        "description": "以很小的空间提供电源、音量、输入和输出。"
+    },
+    "mediumCard": {
+        "name": "TOPPING Control 中型",
+        "description": "增加 PEQ 及其曲线、高增益和交叉馈送。"
+    },
+    "expandedCard": {
+        "name": "TOPPING Control 扩展型",
+        "description": "完整的控制面板，包含音量转盘、声音和屏幕设置。"
+    },
+    "dialCard": {
+        "name": "TOPPING Control 转盘",
+        "description": "大型音量转盘，带有电源和静音。"
+    },
+    "remoteCard": {
+        "name": "TOPPING Control 遥控器",
+        "description": "像遥控器一样使用，带有按钮 A、B、C1 和 C2。"
+    },
+    "peqCard": {
+        "name": "TOPPING Control PEQ",
+        "description": "显示并更改当前 PEQ 槽位的滤波器，并显示输入电平。"
+    },
+    "settingsCard": {
+        "name": "TOPPING Control 设置",
+        "description": "分四个标签页显示设备的设置。"
+    },
+    "advanced": "高级",
+    "offline": "未连接",
+    "unavailable": "不可用",
+    "tuning": "音频调校",
+    "sound": "声音与 DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ 配置",
+    "preset": "预设",
+    "on": "开启",
+    "off": "关闭",
+    "curve": "计算得出的 PEQ 曲线",
+    "curveOf": "计算得出的 PEQ 曲线，介于 {lowest} 和 {highest} 之间",
+    "left": "左",
+    "right": "右",
+    "gain": "增益",
+    "highGain": "高增益",
+    "crossfeed": "交叉馈送",
+    "filter": "PCM 滤波器",
+    "display": "屏幕",
+    "theme": "主题：{name}",
+    "brightness": "屏幕亮度",
+    "peqName": "{name}（{slot}）",
+    "peqNames": "PEQ 槽位名称",
+    "actions": {
+        "title": "遥控器按钮",
+        "scene": "场景",
+        "hint": "场景大约需要五秒。按钮操作可能会被拒绝，因为它可能恢复更大的音量。",
+        "pressing": "正在等待设备执行按钮的功能。",
+        "recalling": "设备正在调用场景。这需要五秒或更长时间。在此之前，只有静音可用。",
+        "dacMode": "线路输出模式为 DAC 时，无法使用这些按钮。",
+        "unknownFunction": "按钮功能未知时，无法使用该按钮。"
+    },
+    "choices": "设备上的可选项",
+    "choicesHint": "此卡片、旋钮和遥控器仅提供已标记的可选项。",
+    "choiceInUse": "此可选项正在使用，因此无法关闭",
+    "choiceGroups": {
+        "enabledInputs": "输入",
+        "enabledOutputs": "输出",
+        "enabledPeqSlots": "PEQ 槽位",
+        "enabledFilters": "PCM 滤波器",
+        "enabledCrossfeed": "交叉馈送预设"
+    },
+    "close": "关闭",
+    "peqEditor": {
+        "open": "编辑滤波器",
+        "channel": "声道",
+        "both": "左和右",
+        "differ": "左右声道不一致，因此一次只能更改其中一个。",
+        "filters": "滤波器",
+        "preamp": "前级增益",
+        "filterName": "滤波器 {number}",
+        "type": "类型",
+        "types": {
+            "peaking": "峰值",
+            "low_pass": "低通",
+            "high_pass": "高通",
+            "low_shelf": "低频搁架",
+            "high_shelf": "高频搁架"
+        },
+        "frequency": "频率",
+        "gain": "增益",
+        "boost": "可能的提升：{boost}。允许：{maximum}。",
+        "refused": "此更改不会发送，因为它可能的提升会高于允许的 {maximum}，或者无法得知。",
+        "invalid": "请输入 {lowest} 到 {highest} 之间的数字。",
+        "unknown": "当前 PEQ 槽位的滤波器未知。",
+        "outdated": "要更改滤波器，请更新 TOPPING Control。如果已经更新，请重启 Home Assistant。",
+        "dacMode": "线路输出模式为 DAC 时，无法更改 PEQ。",
+        "failed": "更改未得到确认。卡片显示的是设备最后报告的值。"
+    },
+    "inputLevel": {
+        "title": "输入电平",
+        "hint": "经过 PEQ、静音和音量之前的信号。",
+        "waiting": "正在等待设备",
+        "freshConnection": "输入电平需要持久连接。您可以在 TOPPING Control 的选项中选择它。",
+        "noData": "设备目前没有发送输入电平。"
+    },
+    "form": {
+        "device_id": "设备",
+        "name": "名称",
+        "level": "显示输入电平"
+    },
+    "hint": {
+        "noDevice": "请在此卡片的设置中选择一台 TOPPING 设备。",
+        "notFound": "未找到所选设备，或者该设备没有 TOPPING Control 实体。"
+    },
+    "notice": {
+        "disconnected": "未连接到 Home Assistant。这些值可能已过时。",
+        "unreachable": "监测已关闭，或者无法访问设备。",
+        "muted": "设备静音时无法更改音量。",
+        "fixedVolume": "音量固定，因为线路输出模式为 DAC。",
+        "noLimit": "在 TOPPING Control 的选项中设置最大音量之前，音量只能调低。",
+        "unavailable": "部分控制功能目前不可用。",
+        "unknownState": "目前无法控制设备。"
+    },
+    "controlState": {
+        "disabled": "要控制设备，请在 TOPPING Control 的选项中开启“设备控制”。",
+        "no_connection": "未连接到设备。",
+        "confirming": "正在等待设备确认更改。",
+        "standby": "设备处于待机状态。请开启设备以使用其他控制功能。",
+        "unsupported_firmware": "控制功能尚未在此设备的固件上经过测试，因此保持关闭。",
+        "unsupported_setting": "设备的当前设置不支持控制。"
+    },
+    "unsupportedSetting": "设备的当前设置不支持控制：{detail}"
+}

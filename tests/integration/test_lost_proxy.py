@@ -14,8 +14,8 @@ import pytest
 from bleak.exc import BleakError
 from homeassistant.core import HomeAssistant
 
-from custom_components.topping_ble import persistent, transport
-from custom_components.topping_ble.const import (
+from custom_components.topping_control import persistent, transport
+from custom_components.topping_control.const import (
     CONF_CONNECTION_MODE,
     CONNECTION_PERSISTENT,
 )

@@ -16,15 +16,15 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry
 from homeassistant.helpers.issue_registry import IssueEntry, IssueSeverity
 
-from custom_components.topping_ble import local_adapter, persistent, transport
-from custom_components.topping_ble.const import (
+from custom_components.topping_control import local_adapter, persistent, transport
+from custom_components.topping_control.const import (
     CONF_CONNECTION_MODE,
     CONNECTION_FRESH,
     CONNECTION_PERSISTENT,
     DOMAIN,
 )
-from custom_components.topping_ble.issues import _UNANSWERED, async_note_adapter
-from custom_components.topping_ble.transport import SERVICE_UUID
+from custom_components.topping_control.issues import _UNANSWERED, async_note_adapter
+from custom_components.topping_control.transport import SERVICE_UUID
 
 from .conftest import (
     ADDRESS,

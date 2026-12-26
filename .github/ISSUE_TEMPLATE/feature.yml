@@ -5,7 +5,7 @@ body:
     - type: markdown
       attributes:
           value: |
-              The [milestones](https://github.com/RoniSeppala/ha-topping-ble/milestones) and the [roadmap](https://github.com/RoniSeppala/ha-topping-ble/blob/main/docs/roadmap.md) show what is already planned. This issue is public, so remove identifiers from everything you attach.
+              The [milestones](https://github.com/RoniSeppala/ha-topping-control/milestones) and the [roadmap](https://github.com/RoniSeppala/ha-topping-control/blob/main/docs/roadmap.md) show what is already planned. This issue is public, so remove identifiers from everything you attach.
     - type: textarea
       id: use-case
       attributes:

@@ -18,7 +18,7 @@ import { isValue } from "./values";
 const GROUPS = Object.keys(text.choiceGroups) as EnabledRole[];
 
 /** A full control panel with a volume dial. */
-export class ToppingBleExpandedCard extends DialCard {
+export class ToppingControlExpandedCard extends DialCard {
     protected override readonly roles: readonly EntityRole[] = [
         ...THEMED_ROLES,
         ...ACTION_ROLES,

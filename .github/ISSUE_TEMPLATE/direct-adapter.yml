@@ -68,7 +68,7 @@ body:
       id: details
       attributes:
           label: What did you notice?
-          description: For example, whether setup and control work and how long it has stayed connected. If something does not work, attach the [diagnostics download](https://github.com/RoniSeppala/ha-topping-ble/blob/main/docs/usage.md#diagnostics-download) and any relevant [debug log](https://github.com/RoniSeppala/ha-topping-ble/blob/main/docs/usage.md#diagnostic-logging) lines. Read both before you attach them.
+          description: For example, whether setup and control work and how long it has stayed connected. If something does not work, attach the [diagnostics download](https://github.com/RoniSeppala/ha-topping-control/blob/main/docs/usage.md#diagnostics-download) and any relevant [debug log](https://github.com/RoniSeppala/ha-topping-control/blob/main/docs/usage.md#diagnostic-logging) lines. Read both before you attach them.
     - type: checkboxes
       id: privacy
       attributes:

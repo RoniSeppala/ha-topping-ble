@@ -7,7 +7,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-COMPONENT = "custom_components/topping_ble/"
+COMPONENT = "custom_components/topping_control/"
 
 
 def git(*arguments: str) -> bytes:
@@ -24,13 +24,13 @@ def test_source_archive() -> None:
         # An export-ignore attribute must not remove part of the integration.
         assert {"hacs.json", *(n for n in tracked if n.startswith(COMPONENT))} <= names
         assert {
-            COMPONENT + "frontend/topping-ble-card.js",
+            COMPONENT + "frontend/topping-control-card.js",
             COMPONENT + "frontend/LICENSE-lit.txt",
         } <= names
         manifest = json.loads(archive.read(COMPONENT + "manifest.json"))
         hacs = json.loads(archive.read("hacs.json"))
         translations = json.loads(archive.read(COMPONENT + "translations/en.json"))
-        assert manifest["domain"] == "topping_ble"
+        assert manifest["domain"] == "topping_control"
         assert manifest["name"] == hacs["name"]
         assert (
             translations["entity"]["switch"]["mute_control"]["name"] == "Mute control"

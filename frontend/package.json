@@ -1,5 +1,5 @@
 {
-    "name": "topping-ble-card",
+    "name": "topping-control-card",
     "private": true,
     "type": "module",
     "engines": {
@@ -8,7 +8,7 @@
     "scripts": {
         "typecheck": "tsc --noEmit",
         "test": "vitest run tests",
-        "build": "esbuild src/topping-ble-card.ts --bundle --minify --format=esm --target=es2022 --charset=utf8 --legal-comments=eof \"--banner:js=/* Generated from frontend/ by npm run build. Do not edit. */\" --outfile=../custom_components/topping_ble/frontend/topping-ble-card.js"
+        "build": "esbuild src/topping-control-card.ts --bundle --minify --format=esm --target=es2022 --charset=utf8 --legal-comments=eof \"--banner:js=/* Generated from frontend/ by npm run build. Do not edit. */\" --outfile=../custom_components/topping_control/frontend/topping-control-card.js"
     },
     "devDependencies": {
         "@playwright/test": "1.66.1",

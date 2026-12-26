@@ -56,7 +56,7 @@ body:
       id: integration
       attributes:
           label: What happens with this integration?
-          description: If you have tried it, tell us whether the device was found, whether setup worked, and which values are missing or wrong. If setup worked, attach the [diagnostics download](https://github.com/RoniSeppala/ha-topping-ble/blob/main/docs/usage.md#diagnostics-download). It shows which values your firmware reports.
+          description: If you have tried it, tell us whether the device was found, whether setup worked, and which values are missing or wrong. If setup worked, attach the [diagnostics download](https://github.com/RoniSeppala/ha-topping-control/blob/main/docs/usage.md#diagnostics-download). It shows which values your firmware reports.
     - type: dropdown
       id: help
       attributes:

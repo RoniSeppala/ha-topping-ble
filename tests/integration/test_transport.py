@@ -14,7 +14,7 @@ from pytest_homeassistant.components.bluetooth import (  # type: ignore[import-u
     generate_ble_device,
 )
 
-from custom_components.topping_ble import transport
+from custom_components.topping_control import transport
 
 from .conftest import (
     ADDRESS,

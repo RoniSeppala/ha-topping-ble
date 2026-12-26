@@ -11,13 +11,13 @@ from unittest.mock import patch
 
 import pytest
 
-from custom_components.topping_ble import input_level
-from custom_components.topping_ble.input_level import (
+from custom_components.topping_control import input_level
+from custom_components.topping_control.input_level import (
     BAND_HZ,
     InputLevelHub,
     LevelEvent,
 )
-from custom_components.topping_ble.protocol import (
+from custom_components.topping_control.protocol import (
     InputLevel,
     KeepAlive,
     PersistentDecoder,

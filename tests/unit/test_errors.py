@@ -7,14 +7,14 @@ from string import Formatter
 
 import pytest
 
-from custom_components.topping_ble.errors import MESSAGES, ErrorText, translated
-from custom_components.topping_ble.protocol import (
+from custom_components.topping_control.errors import MESSAGES, ErrorText, translated
+from custom_components.topping_control.protocol import (
     DeviceStatus,
     ProtocolError,
     validate_control_status,
 )
 
-COMPONENT = Path(__file__).parents[2] / "custom_components/topping_ble"
+COMPONENT = Path(__file__).parents[2] / "custom_components/topping_control"
 CONNECTION_ERRORS = {
     "CommunicationError",
     "ControlRejected",
@@ -166,7 +166,7 @@ def test_translated_error() -> None:
     text, options = translated(create, message, retry_after=5)
     assert text.startswith("sensor.example has no choices to enable; select one")
     assert options == {
-        "translation_domain": "topping_ble",
+        "translation_domain": "topping_control",
         "translation_key": "no_choices",
         "translation_placeholders": {"entity_id": "sensor.example"},
         "retry_after": 5,

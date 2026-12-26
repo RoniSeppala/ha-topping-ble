@@ -8,9 +8,14 @@ from typing import Any
 
 import pytest
 
-from custom_components.topping_ble.control import depends_on_peq, validate_policy
-from custom_components.topping_ble.peq import PeqChannel, PeqState, Profile, parse_peq
-from custom_components.topping_ble.peq_edit import (
+from custom_components.topping_control.control import depends_on_peq, validate_policy
+from custom_components.topping_control.peq import (
+    PeqChannel,
+    PeqState,
+    Profile,
+    parse_peq,
+)
+from custom_components.topping_control.peq_edit import (
     CHANNELS,
     TYPES,
     PeqEdit,
@@ -21,7 +26,7 @@ from custom_components.topping_ble.peq_edit import (
     project_edit,
     validate_edit,
 )
-from custom_components.topping_ble.protocol import (
+from custom_components.topping_control.protocol import (
     CommandAcknowledgement,
     PersistentDecoder,
     ProtocolError,

@@ -1,0 +1,149 @@
+{
+    "unknown": "Ûnbekend",
+    "unconfirmed": "Wachtsje op befêstiging",
+    "power": "Oan/út",
+    "powerOff": "Stand-by",
+    "volume": "Folume",
+    "volumeUp": "Folume ferheegje",
+    "volumeDown": "Folume ferleegje",
+    "mute": "Dôvje",
+    "muted": "Dôve",
+    "muteUnknown": "Dôvje: ûnbekend",
+    "input": "Yngong",
+    "output": "Útgong",
+    "card": {
+        "name": "TOPPING Control",
+        "description": "Betsjinnet in TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING Control kompakt",
+        "description": "Oan/út, folume, yngong en útgong yn in bytsje romte."
+    },
+    "mediumCard": {
+        "name": "TOPPING Control middelgrut",
+        "description": "Foeget de PEQ mei syn kromme, hege fersterking en crossfeed ta."
+    },
+    "expandedCard": {
+        "name": "TOPPING Control wiidweidich",
+        "description": "In folslein betsjinningspaniel mei in draairegeler foar it folume en ynstellingen foar lûd en skerm."
+    },
+    "dialCard": {
+        "name": "TOPPING Control draairegeler",
+        "description": "In grutte draairegeler foar it folume, mei oan/út en dôvje."
+    },
+    "remoteCard": {
+        "name": "TOPPING Control ôfstânsbetsjinning",
+        "description": "Wurket as in ôfstânsbetsjinning, mei de knoppen A, B, C1 en C2."
+    },
+    "peqCard": {
+        "name": "TOPPING Control PEQ",
+        "description": "Toant en feroaret de filters fan it aktive PEQ-slot, en toant it yngongsnivo."
+    },
+    "settingsCard": {
+        "name": "TOPPING Control ynstellingen",
+        "description": "De ynstellingen fan it apparaat yn fjouwer ljepblêden."
+    },
+    "advanced": "Avansearre",
+    "offline": "Net ferbûn",
+    "unavailable": "Net beskikber",
+    "tuning": "Lûdsôfstelling",
+    "sound": "Lûd en DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ-profyl",
+    "preset": "Foarynstelling",
+    "on": "Oan",
+    "off": "Út",
+    "curve": "Berekkene PEQ-kromme",
+    "curveOf": "Berekkene PEQ-kromme, tusken {lowest} en {highest}",
+    "left": "Links",
+    "right": "Rjochts",
+    "gain": "Fersterking",
+    "highGain": "Hege fersterking",
+    "crossfeed": "Crossfeed",
+    "filter": "PCM-filter",
+    "display": "Skerm",
+    "theme": "Tema: {name}",
+    "brightness": "Skermhelderheid",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Nammen fan de PEQ-slots",
+    "actions": {
+        "title": "Knoppen fan de ôfstânsbetsjinning",
+        "scene": "Sêne",
+        "hint": "In sêne duorret sawat fiif sekonden. In druk op in knop kin wegere wurde, om’t dy in lûder nivo oproppe kin.",
+        "pressing": "Wachtsje oant it apparaat de funksje fan de knop útfiert.",
+        "recalling": "It apparaat ropt de sêne op. Dit duorret fiif sekonden of langer. Oant dan wurket allinnich dôvje.",
+        "dacMode": "Dizze knoppen kinne net brûkt wurde salang’t de modus fan de line-útgong DAC is.",
+        "unknownFunction": "In knop kin net brûkt wurde salang’t syn funksje ûnbekend is."
+    },
+    "choices": "Karren op it apparaat",
+    "choicesHint": "Allinnich de markearre karren wurde oanbean op dizze kaart en troch de draaiknop en de ôfstânsbetsjinning.",
+    "choiceInUse": "Dizze kar is yn gebrûk en kin dus net útskeakele wurde",
+    "choiceGroups": {
+        "enabledInputs": "Yngongen",
+        "enabledOutputs": "Útgongen",
+        "enabledPeqSlots": "PEQ-slots",
+        "enabledFilters": "PCM-filters",
+        "enabledCrossfeed": "Crossfeed-foarynstellingen"
+    },
+    "close": "Slute",
+    "peqEditor": {
+        "open": "Filters bewurkje",
+        "channel": "Kanaal",
+        "both": "Links en rjochts",
+        "differ": "It linker en it rjochter kanaal ferskille, dus jo kinne mar ien tagelyk feroarje.",
+        "filters": "Filters",
+        "preamp": "Preamp",
+        "filterName": "Filter {number}",
+        "type": "Type",
+        "types": {
+            "peaking": "Piek",
+            "low_pass": "Leechtrochlit",
+            "high_pass": "Heechtrochlit",
+            "low_shelf": "Leech shelf",
+            "high_shelf": "Heech shelf"
+        },
+        "frequency": "Frekwinsje",
+        "gain": "Fersterking",
+        "boost": "Mooglike boost: {boost}. Tastien: {maximum}.",
+        "refused": "Dizze feroaring wurdt net ferstjoerd, om’t de mooglike boost boppe de tastiene {maximum} komme soe, of net bekend is.",
+        "invalid": "Fier in getal yn fan {lowest} oant {highest}.",
+        "unknown": "De filters fan it aktive PEQ-slot binne net bekend.",
+        "outdated": "Wurkje TOPPING Control by om de filters te feroarjen. As jo dat al dien hawwe, start Home Assistant dan opnij.",
+        "dacMode": "De PEQ kin net feroare wurde salang’t de modus fan de line-útgong DAC is.",
+        "failed": "De feroaring is net befêstige. De kaart toant de wearden dy’t it apparaat it lêst trochjûn hat."
+    },
+    "inputLevel": {
+        "title": "Yngongsnivo",
+        "hint": "It sinjaal foar PEQ, dôvjen en folume.",
+        "waiting": "Wachtsje op it apparaat",
+        "freshConnection": "Foar it yngongsnivo is de fêste ferbining nedich. Jo kinne dy kieze yn de opsjes fan TOPPING Control.",
+        "noData": "It apparaat stjoert op it stuit gjin yngongsnivo."
+    },
+    "form": {
+        "device_id": "Apparaat",
+        "name": "Namme",
+        "level": "Yngongsnivo toane"
+    },
+    "hint": {
+        "noDevice": "Kies in TOPPING-apparaat yn de ynstellingen fan dizze kaart.",
+        "notFound": "It keazen apparaat is net fûn, of it hat gjin entiteiten fan TOPPING Control."
+    },
+    "notice": {
+        "disconnected": "Der is gjin ferbining mei Home Assistant. De wearden kinne ferâldere wêze.",
+        "unreachable": "Monitoring is útskeakele, of it apparaat is net te berikken.",
+        "muted": "It folume kin net feroare wurde salang’t it lûd dôve is.",
+        "fixedVolume": "It folume stiet fêst, om’t de modus fan de line-útgong DAC is.",
+        "noLimit": "It folume kin allinnich ferlege wurde, oantst in maksimumfolume ynstelst yn de opsjes fan TOPPING Control.",
+        "unavailable": "Guon betsjinningseleminten binne op it stuit net beskikber.",
+        "unknownState": "It apparaat kin op it stuit net betsjinne wurde."
+    },
+    "controlState": {
+        "disabled": "Skeakelje “Apparaatbetsjinning” yn by de opsjes fan TOPPING Control om it apparaat te betsjinjen.",
+        "no_connection": "Der is gjin ferbining mei it apparaat.",
+        "confirming": "Wachtsje oant it apparaat in feroaring befêstiget.",
+        "standby": "It apparaat stiet yn stand-by. Set it oan om de oare betsjinningseleminten te brûken.",
+        "unsupported_firmware": "Betsjinning is net test mei de firmware fan dit apparaat en bliuwt dêrom útskeakele.",
+        "unsupported_setting": "Betsjinning wurdt net stipe mei de aktuele ynstellingen fan it apparaat."
+    },
+    "unsupportedSetting": "Betsjinning wurdt net stipe mei de aktuele ynstellingen fan it apparaat: {detail}"
+}

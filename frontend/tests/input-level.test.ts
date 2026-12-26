@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import "../src/topping-ble-card";
+import "../src/topping-control-card";
 import type { BaseCard } from "../src/base-card";
 import { DEVICE, type FakeHass, createFullHass, entityId, find, has, mount, settle, textOf, unavailable, update } from "./helpers";
 
@@ -38,7 +38,7 @@ function connect(hass: FakeHass) {
 async function start(config = {}) {
     const hass = createFullHass();
     const line = connect(hass);
-    const card = await mount(hass, { device_id: DEVICE, ...config }, "topping-ble-peq-card");
+    const card = await mount(hass, { device_id: DEVICE, ...config }, "topping-control-peq-card");
     return { card, hass, ...line };
 }
 
@@ -89,7 +89,7 @@ describe("the input level", () => {
         expect(subscribeMessage).not.toHaveBeenCalled();
         await show(card);
         expect(subscribeMessage.mock.calls[0]?.slice(1)).toEqual([
-            { type: "topping_ble/subscribe_input_level", entity_id: entityId("sensor.input") },
+            { type: "topping_control/subscribe_input_level", entity_id: entityId("sensor.input") },
             { resubscribe: false },
         ]);
         open[0]?.settle();

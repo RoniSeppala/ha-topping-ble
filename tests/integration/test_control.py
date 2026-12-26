@@ -17,8 +17,8 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry
 
-from custom_components.topping_ble import coordinator, persistent, transport
-from custom_components.topping_ble.const import (
+from custom_components.topping_control import coordinator, persistent, transport
+from custom_components.topping_control.const import (
     CONF_CONNECTION_MODE,
     CONF_CONTROL_ENABLED,
     CONF_MONITORING_ENABLED,
@@ -939,7 +939,7 @@ async def test_unreconcilable_event_during_volume_preflight_fences_control(
     detail: str,
     setup_control: SetupControl,
 ) -> None:
-    caplog.set_level(logging.DEBUG, logger="custom_components.topping_ble")
+    caplog.set_level(logging.DEBUG, logger="custom_components.topping_control")
     device = ControlDevice()
     entry = await setup_control(device.configure, "persistent", max_volume_hpa_bal=151)
     device.hold = asyncio.Event()
@@ -1500,7 +1500,7 @@ async def test_fresh_post_ack_mismatch_fences_and_recovers_read_only(
     entry = await setup_control(device.configure)
     entity = entity_ids(hass, entry)["mute_control"]
     device.fault = fault
-    caplog.set_level(logging.DEBUG, logger="custom_components.topping_ble")
+    caplog.set_level(logging.DEBUG, logger="custom_components.topping_control")
     with pytest.raises(HomeAssistantError, match="state_mismatch"):
         await turn(hass, entity, 1)
     assert "Control command 260 verification failed (state_mismatch)" in caplog.text

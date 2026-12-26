@@ -2,7 +2,7 @@
 
 Applies to every coding agent and model. Read this whole file before acting. Follow these rules; escalate only when a rule or decision table says to.
 
-HA TOPPING BLE is a Home Assistant custom integration (`custom_components/topping_ble`) for local monitoring and control of TOPPING audio devices over Bluetooth Low Energy. Initial target: TOPPING DX5 II.
+HA TOPPING Control is a Home Assistant custom integration (`custom_components/topping_control`) for local monitoring and control of TOPPING audio devices over Bluetooth Low Energy. Initial target: TOPPING DX5 II.
 
 ## Required reading
 

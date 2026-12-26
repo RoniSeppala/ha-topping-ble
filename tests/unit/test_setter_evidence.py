@@ -8,8 +8,8 @@ from typing import Any
 
 import pytest
 
-from custom_components.topping_ble.control import LIMIT_KEYS, validate_policy
-from custom_components.topping_ble.protocol import (
+from custom_components.topping_control.control import LIMIT_KEYS, validate_policy
+from custom_components.topping_control.protocol import (
     BALANCE_VALUES,
     CONTROL_ARGUMENTS,
     EFFECT_OPTIONS,
@@ -254,7 +254,8 @@ MEMORIES = {378, 392}
 
 ENTITIES = json.loads(
     (
-        Path(__file__).parents[2] / "custom_components/topping_ble/translations/en.json"
+        Path(__file__).parents[2]
+        / "custom_components/topping_control/translations/en.json"
     ).read_bytes()
 )["entity"]
 

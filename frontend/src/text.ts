@@ -3,7 +3,7 @@
  * are files next to the card, and the one of the user is loaded when it is needed.
  */
 
-import english from "../../custom_components/topping_ble/frontend/translations/en.json";
+import english from "../../custom_components/topping_control/frontend/translations/en.json";
 
 interface Texts {
     [key: string]: string | Texts;

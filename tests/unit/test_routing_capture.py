@@ -8,7 +8,7 @@ from typing import Any
 
 import pytest
 
-from custom_components.topping_ble.protocol import (
+from custom_components.topping_control.protocol import (
     INPUT_NAMES,
     OUTPUT_NAMES,
     CommandAcknowledgement,

@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
-INTEGRATION = ROOT / "custom_components/topping_ble/translations"
-CARDS = ROOT / "custom_components/topping_ble/frontend/translations"
+INTEGRATION = ROOT / "custom_components/topping_control/translations"
+CARDS = ROOT / "custom_components/topping_control/frontend/translations"
 GUIDE = ROOT / "docs/translations.md"
 
 # The languages that the interface of Home Assistant 2026.12.2 offers. They are listed

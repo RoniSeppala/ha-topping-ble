@@ -5,7 +5,7 @@ import { text } from "./text";
 import type { GridOptions } from "./types";
 
 /** Power, volume, input and output in little space. */
-export class ToppingBleCompactCard extends ThemedCard {
+export class ToppingControlCompactCard extends ThemedCard {
     getCardSize(): number {
         return 4;
     }

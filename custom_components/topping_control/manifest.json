@@ -1,0 +1,21 @@
+{
+    "domain": "topping_control",
+    "name": "TOPPING Control",
+    "bluetooth": [
+        {"local_name": "TOPPING DX5 II", "connectable": true},
+        {"local_name": "TOPPING DX5 2", "connectable": true},
+        {"local_name": "DX5 II", "connectable": true},
+        {"local_name": "DX5 2", "connectable": true}
+    ],
+    "categories": ["media_entertainment.speakers_audio"],
+    "codeowners": ["@RoniSeppala"],
+    "config_flow": true,
+    "connectivity": ["bluetooth"],
+    "dependencies": ["bluetooth", "frontend", "http"],
+    "documentation": "https://github.com/RoniSeppala/ha-topping-control",
+    "integration_type": "device",
+    "iot_class": "local_polling",
+    "issue_tracker": "https://github.com/RoniSeppala/ha-topping-control/issues",
+    "requirements": [],
+    "version": "0.11.0"
+}

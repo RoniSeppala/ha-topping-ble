@@ -874,8 +874,8 @@ wheels = [
 ]
 
 [[package]]
-name = "ha-topping-ble"
-version = "0.10.0"
+name = "ha-topping-control"
+version = "0.11.0"
 source = { virtual = "." }
 
 [package.dev-dependencies]

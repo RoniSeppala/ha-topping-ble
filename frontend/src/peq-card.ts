@@ -8,7 +8,7 @@ import { text } from "./text";
 import type { CardConfig, ConfigForm, GridOptions } from "./types";
 
 /** Shows and edits the active PEQ slot, and shows the level at the input. */
-export class ToppingBlePeqCard extends ThemedCard {
+export class ToppingControlPeqCard extends ThemedCard {
     // Without the volume, mute and output, which would only bring their explanations along.
     protected override readonly roles: readonly EntityRole[] = [
         ...THEMED_ROLES.filter((role) => !/^(volume|mute|output(Control)?$|enabled)/.test(role)),

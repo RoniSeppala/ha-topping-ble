@@ -16,11 +16,11 @@ import {
 } from "./helpers";
 
 const TYPES = [
-    "topping-ble-compact-card",
-    "topping-ble-medium-card",
-    "topping-ble-expanded-card",
-    "topping-ble-dial-card",
-    "topping-ble-remote-card",
+    "topping-control-compact-card",
+    "topping-control-medium-card",
+    "topping-control-expanded-card",
+    "topping-control-dial-card",
+    "topping-control-remote-card",
 ] as const;
 const MUTED: typeof AWAKE = {
     "switch.mute_control": ["on"],
@@ -44,7 +44,7 @@ async function picture(page: Page, card: Locator, name: string): Promise<void> {
 }
 
 for (const type of TYPES) {
-    const short = type.replace(/topping-ble-(.*)-card/, "$1");
+    const short = type.replace(/topping-control-(.*)-card/, "$1");
 
     test(`adds the ${short} card with the visual editor`, async ({ page }) => {
         const seen = watch(page);
@@ -56,10 +56,10 @@ for (const type of TYPES) {
         await page.locator("hui-section .add").click();
         await page.locator("hui-dialog-create-card").getByText("By card").click();
         const picker = page.locator("hui-card-picker");
-        await typeInto(picker.locator("ha-input-search input"), `topping ble ${short}`);
+        await typeInto(picker.locator("ha-input-search input"), `topping control ${short}`);
         await expect(picker.locator(`${type} .level`)).toHaveText("−40.0 dB");
         await page.screenshot({ path: `screenshots/${short}-picker.png` });
-        await picker.getByRole("button", { name: `TOPPING BLE ${short}` }).click();
+        await picker.getByRole("button", { name: `TOPPING Control ${short}` }).click();
         const dialog = page.locator("hui-dialog-edit-card");
         const preview = dialog.locator(type);
         await expect(preview.locator(".level")).toHaveText("−40.0 dB");
@@ -115,7 +115,7 @@ for (const type of TYPES) {
 test("takes pictures of other states", async ({ page, browserName }) => {
     test.skip(browserName !== "chromium", "One set of pictures is enough");
     await page.setViewportSize({ width: 1280, height: 2600 });
-    const medium = await openCard(page, "topping-ble-medium-card", NAMES);
+    const medium = await openCard(page, "topping-control-medium-card", NAMES);
     await setStates(page, {
         "select.headphone_gain_control": ["high", { options: ["low", "high"] }],
         "switch.peq_control": ["unknown"],
@@ -130,7 +130,7 @@ test("takes pictures of other states", async ({ page, browserName }) => {
 
     const types = TYPES.map((type) => ({ type: `custom:${type}` }));
     await saveDashboard(page, types);
-    const expanded = page.locator("topping-ble-expanded-card");
+    const expanded = page.locator("topping-control-expanded-card");
     await expect(expanded.locator(".output button")).toHaveCount(7);
     await expanded.locator("summary").click();
     await picture(page, expanded, "expanded-choices");
@@ -154,7 +154,7 @@ test("takes pictures of other states", async ({ page, browserName }) => {
 
 test("sends one action for each control of the compact card", async ({ page }) => {
     const seen = watch(page);
-    const card = await openCard(page, "topping-ble-compact-card");
+    const card = await openCard(page, "topping-control-compact-card");
     await card.getByRole("button", { name: "OPT" }).click();
     await card.getByRole("button", { name: "LO SE" }).click();
     await card.locator(".muteControl").click();
@@ -170,7 +170,7 @@ test("sends one action for each control of the compact card", async ({ page }) =
 
 test("sends one action for each button of the remote card", async ({ page }) => {
     const seen = watch(page);
-    const card = await openCard(page, "topping-ble-remote-card");
+    const card = await openCard(page, "topping-control-remote-card");
     // The states are invented, so the integration behind them ignores the presses.
     for (const [index, name] of ["A Input Select", "B Previous Track", "C1 Scene", "C2 Scene"].entries()) {
         const button = card.getByRole("button", { name, exact: true });
@@ -188,7 +188,7 @@ test("sends one action for each button of the remote card", async ({ page }) => 
     expect(seen.errors).toEqual([]);
 });
 
-for (const type of ["topping-ble-compact-card", "topping-ble-medium-card"]) {
+for (const type of ["topping-control-compact-card", "topping-control-medium-card"]) {
     test(`sends the volume of ${type} once, on release`, async ({ page }) => {
         const seen = watch(page);
         const slider = (await openCard(page, type)).locator("input");
@@ -219,7 +219,7 @@ async function dialPoint(card: Locator, level: number): Promise<{ x: number; y: 
     };
 }
 
-for (const type of ["topping-ble-expanded-card", "topping-ble-dial-card"]) {
+for (const type of ["topping-control-expanded-card", "topping-control-dial-card"]) {
     test(`turns the dial of ${type} by its handle, and sends the volume on release`, async ({ page }) => {
         const seen = watch(page);
         const card = await openCard(page, type);
@@ -246,7 +246,7 @@ for (const type of ["topping-ble-expanded-card", "topping-ble-dial-card"]) {
 
 test("does not wrap the dial from quiet to loud", async ({ page }) => {
     const seen = watch(page);
-    const card = await openCard(page, "topping-ble-expanded-card");
+    const card = await openCard(page, "topping-control-expanded-card");
     await setVolume(page, "-95");
     await expect(card.locator(".level")).toHaveText("−95.0 dB");
     const from = await dialPoint(card, -95);
@@ -263,7 +263,7 @@ test("does not wrap the dial from quiet to loud", async ({ page }) => {
 });
 
 test("shows the present choices as soon as it is drawn", async ({ page }) => {
-    const card = await openCard(page, "topping-ble-expanded-card");
+    const card = await openCard(page, "topping-control-expanded-card");
     // The name of the profile on the device.
     await expect(card.locator("#peqSlotControl option:checked")).toHaveText("Bright (EQ2)");
     const values = await card.evaluate(async (element) => {
@@ -289,7 +289,7 @@ test("shows the present choices as soon as it is drawn", async ({ page }) => {
 
 test("changes the enabled choices of the device", async ({ page }) => {
     const seen = watch(page);
-    const card = await openCard(page, "topping-ble-expanded-card");
+    const card = await openCard(page, "topping-control-expanded-card");
     await expect(card.locator("#filterControl option")).toHaveCount(2);
     await card.locator("summary").click();
     const group = card.locator(".choice-group.enabledInputs");
@@ -297,7 +297,7 @@ test("changes the enabled choices of the device", async ({ page }) => {
     await group.getByRole("button", { name: "BT" }).click();
     await expect.poll(() => seen.calls.length).toBe(1);
     expect(seen.calls[0]).toEqual({
-        domain: "topping_ble",
+        domain: "topping_control",
         service: "set_enabled_choices",
         service_data: { choices: ["USB", "OPT", "COAX", "BT"] },
     });

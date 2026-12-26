@@ -1,8 +1,9 @@
-# Using TOPPING BLE
+# Using TOPPING Control
 
 The full reference for options, entities, volume limits and troubleshooting. Start with the [README](../README.md) for installation and setup. The DX5 II is the only supported device so far, and everything here is based on one with firmware V2.63.
 
 - [Options](#options) and [connection modes](#connection-modes)
+- [Move from TOPPING BLE](#move-from-topping-ble), the old name of this integration
 - [Entities](#entities): [status](#status), [controls](#controls), [values in automations](#values-in-automations), [diagnostics](#diagnostic-sensors)
 - [Device control](#device-control): [volume limits](#maximum-volume-limits), [changes that can recall a louder level](#changes-that-can-recall-a-louder-level), [rules for single controls](#rules-for-single-controls)
 - [Dashboard card](#dashboard-card)
@@ -11,7 +12,7 @@ The full reference for options, entities, volume limits and troubleshooting. Sta
 
 ## Options
 
-Open **Settings > Devices & services > TOPPING BLE** and select the options of the entry. Changing an option reloads the integration. It sends no setting to the device.
+Open **Settings > Devices & services > TOPPING Control** and select the options of the entry. Changing an option reloads the integration. It sends no setting to the device.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -22,6 +23,22 @@ Open **Settings > Devices & services > TOPPING BLE** and select the options of t
 | Allow changes that can recall a louder level | Only while muted | See [changes that can recall a louder level](#changes-that-can-recall-a-louder-level) |
 | Maximum for each output, and for high headphone gain | −50 dB | See [volume limits](#maximum-volume-limits) |
 | Maximum PEQ boost (dB) | 0 dB | 0 to 24 dB in steps of 0.5. An empty field means 0 dB. How much boost a [change of the PEQ filters or preamp](#change-the-peq) from Home Assistant may cause |
+
+## Move from TOPPING BLE
+
+Up to v0.10.0, this integration was called TOPPING BLE. Home Assistant treats TOPPING Control as a different integration, so it needs a new setup once. Your options are not carried over. **Do the steps in this order.** Otherwise both integrations can control the same DAC, each with its own volume limits.
+
+1. **Write down your options**, above all the volume limits: **Settings > Devices & services > TOPPING BLE**. If you changed names of entities, write them down too.
+2. **Delete the TOPPING BLE entry** there, in its menu.
+3. **Install v0.11.0 or newer** in the Marketplace. The repository is the same, only its name changed.
+4. **Delete the folder `custom_components/topping_ble`** in your Home Assistant configuration, if it is still there. Then restart Home Assistant.
+5. **Set up TOPPING Control** as in the [README](../README.md#setup), and choose your options again. Device control is off until you turn it on.
+6. **Change your dashboards:** replace `custom:topping-ble-` with `custom:topping-control-` in the type of each card, or add the cards again. Select the device again in each card.
+7. **Check your automations and scripts:** actions such as `topping_ble.set_peq_filter` now start with `topping_control.`. Where you selected a device instead of an entity, select it again. From v0.8.1 or older, some [values in automations](#values-in-automations) have changed as well.
+
+The entity IDs are normally the same as before, because they come from the name of the device. If an ID ends with `_2`, the old entry still exists.
+
+To go back, delete the TOPPING Control entry, install v0.8.1 and set up TOPPING BLE again.
 
 ## Connection modes
 
@@ -46,7 +63,7 @@ Since v0.8.0 the integration also works with a Bluetooth adapter connected direc
 - **After a restart of the Bluetooth service**, it took almost two minutes until the DAC was connected again.
 - **After a Home Assistant update**, check that the DAC still connects. The integration uses a part of Home Assistant's Bluetooth library that can change without notice. ESPHome proxies are not affected.
 
-**Please [fill in this short form](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=direct-adapter.yml) and tell us how it went, also if everything works.** If something does not work, attach the [diagnostics download](#diagnostics-download) and the [log](#diagnostic-logging). Issues are public, so remove Bluetooth addresses, network details and credentials first.
+**Please [fill in this short form](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=direct-adapter.yml) and tell us how it went, also if everything works.** If something does not work, attach the [diagnostics download](#diagnostics-download) and the [log](#diagnostic-logging). Issues are public, so remove Bluetooth addresses, network details and credentials first.
 
 ## Entities
 
@@ -149,7 +166,7 @@ Home Assistant shows options and states as texts, and translates them. Automatio
 | Enabled inputs, Enabled outputs, Enabled PCM filters, Enabled PEQ slots, Enabled crossfeed presets | `None` → `none` |
 
 - The diagnostic sensors that show the same settings changed in the same way.
-- Not changed: inputs, outputs, PEQ slots, volume step, USB mode, S/PDIF input, VU meter reference level, **Control state** and the choices of `topping_ble.set_enabled_choices`. The entity IDs and the options of the integration did not change either.
+- Not changed: inputs, outputs, PEQ slots, volume step, USB mode, S/PDIF input, VU meter reference level, **Control state** and the choices of the action **Set enabled choices**. The entity IDs and the options of the integration did not change either.
 - An old value in an action is refused with an error that lists the valid ones, and nothing is sent to the device. **A trigger or condition with an old value gives no error, it just never matches.**
 - **Save your Home Assistant scenes again if they contain a selector of the DX5 II.** A scene with an old value leaves that setting as it is and applies the rest, for example the volume. Only the log has a warning. The scenes C1 and C2 on the device are not affected.
 - **Put `off` and `on` in quotes.** Without them YAML reads them as false and true.
@@ -189,10 +206,10 @@ actions:
 There are two ways to change which inputs, outputs, PCM filters, PEQ slots and crossfeed presets the device offers. Both need **Device control** and follow the [same rules](#rules-for-single-controls):
 
 - The switches in the table above change one choice each.
-- The action **Set enabled choices** (`topping_ble.set_enabled_choices`) sets all choices of one sensor with a single change. The sensors are enabled by default.
+- The action **Set enabled choices** (`topping_control.set_enabled_choices`) sets all choices of one sensor with a single change. The sensors are enabled by default.
 
 ```yaml
-action: topping_ble.set_enabled_choices
+action: topping_control.set_enabled_choices
 target:
     entity_id: sensor.topping_dx5_ii_enabled_inputs
 data:
@@ -229,10 +246,10 @@ The integration reads the active PEQ slot after connecting and with every status
 
 ### Change the PEQ
 
-Two actions change the **active** PEQ slot: `topping_ble.set_peq_filter` changes one of its ten filters, and `topping_ble.set_peq_preamp` changes the slot gain, which the TOPPING app calls Preamp. Select the sensor **PEQ maximum boost** as the target. They were tested with a real DX5 II in a [test installation](verification.md#final-session-v0100), but not in everyday use yet.
+Two actions change the **active** PEQ slot: `topping_control.set_peq_filter` changes one of its ten filters, and `topping_control.set_peq_preamp` changes the slot gain, which the TOPPING app calls Preamp. Select the sensor **PEQ maximum boost** as the target. They were tested with a real DX5 II in a [test installation](verification.md#final-session-v0100), but not in everyday use yet.
 
 ```yaml
-action: topping_ble.set_peq_filter
+action: topping_control.set_peq_filter
 target:
     entity_id: sensor.topping_dx5_ii_peq_maximum_boost
 data:
@@ -274,7 +291,7 @@ data:
 | No connection | `no_connection` | The last status read failed |
 | Waiting for confirmation | `confirming` | A standby, wake or aptX change is not confirmed yet |
 | Standby | `standby` | Only **Power control** can be available |
-| Untested firmware | `unsupported_firmware` | Control has been tested only with firmware V2.63 and Bluetooth firmware 1.04. With other versions it stays off as a precaution, and it is not known whether it would work. Please [report](https://github.com/RoniSeppala/ha-topping-ble/issues/new?template=device.yml) your version |
+| Untested firmware | `unsupported_firmware` | Control has been tested only with firmware V2.63 and Bluetooth firmware 1.04. With other versions it stays off as a precaution, and it is not known whether it would work. Please [report](https://github.com/RoniSeppala/ha-topping-control/issues/new?template=device.yml) your version |
 | Unsupported setting | `unsupported_setting` | Another setting has a value with which control has not been tested. The `detail` attribute names it |
 
 ## Device control
@@ -384,19 +401,19 @@ The cards are part of the integration and load by themselves. The [README](../RE
 
 | Card | Type | What it shows |
 | --- | --- | --- |
-| TOPPING BLE | `custom:topping-ble-card` | Power, volume with slider and buttons, mute, input and output |
-| TOPPING BLE compact | `custom:topping-ble-compact-card` | The same in less space, with a button for each input and output |
-| TOPPING BLE medium | `custom:topping-ble-medium-card` | Also the PEQ with its curve, high gain and crossfeed |
-| TOPPING BLE expanded | `custom:topping-ble-expanded-card` | A volume dial, the PEQ, gain, crossfeed, PCM filter and display brightness, the [editor](#edit-the-peq-filters) of the PEQ filters, the buttons A, B, C1 and C2, and the [choices on the device](#choices-on-the-device) |
-| TOPPING BLE dial | `custom:topping-ble-dial-card` | A large volume dial with power and mute |
-| TOPPING BLE remote | `custom:topping-ble-remote-card` | Large volume buttons, power, mute, input and output, and the buttons A, B, C1 and C2 of the remote control |
-| TOPPING BLE PEQ | `custom:topping-ble-peq-card` | The PEQ with a large curve, an [editor](#edit-the-peq-filters) for the filters of the active slot, and the [input level](#input-level) |
-| TOPPING BLE settings | `custom:topping-ble-settings-card` | The [settings of the device](#settings-of-the-device) in four tabs |
+| TOPPING Control | `custom:topping-control-card` | Power, volume with slider and buttons, mute, input and output |
+| TOPPING Control compact | `custom:topping-control-compact-card` | The same in less space, with a button for each input and output |
+| TOPPING Control medium | `custom:topping-control-medium-card` | Also the PEQ with its curve, high gain and crossfeed |
+| TOPPING Control expanded | `custom:topping-control-expanded-card` | A volume dial, the PEQ, gain, crossfeed, PCM filter and display brightness, the [editor](#edit-the-peq-filters) of the PEQ filters, the buttons A, B, C1 and C2, and the [choices on the device](#choices-on-the-device) |
+| TOPPING Control dial | `custom:topping-control-dial-card` | A large volume dial with power and mute |
+| TOPPING Control remote | `custom:topping-control-remote-card` | Large volume buttons, power, mute, input and output, and the buttons A, B, C1 and C2 of the remote control |
+| TOPPING Control PEQ | `custom:topping-control-peq-card` | The PEQ with a large curve, an [editor](#edit-the-peq-filters) for the filters of the active slot, and the [input level](#input-level) |
+| TOPPING Control settings | `custom:topping-control-settings-card` | The [settings of the device](#settings-of-the-device) in four tabs |
 
 They have these settings. The visual editor offers all except `tab`, which you add in the code editor:
 
 ```yaml
-type: custom:topping-ble-medium-card
+type: custom:topping-control-medium-card
 device_id: <filled in by the editor>
 name: Desk
 peq_names:
@@ -473,14 +490,14 @@ The expanded card has a menu with this name, and the settings card has the same 
 
 If a card is missing or shows "Custom element doesn't exist":
 
-- Reload the page, or close the app and open it again. This is needed once after the installation, after an update, and after you enable a disabled TOPPING BLE entry.
-- Check that Home Assistant was restarted after the installation, and that the TOPPING BLE entry is not disabled. If the device is only unreachable, the card still appears.
+- Reload the page, or close the app and open it again. This is needed once after the installation, after an update, and after you enable a disabled TOPPING Control entry.
+- Check that Home Assistant was restarted after the installation, and that the TOPPING Control entry is not disabled. If the device is only unreachable, the card still appears.
 
 ## Troubleshooting
 
 | Problem | What to do |
 | --- | --- |
-| The DX5 II is not discovered | Check that the device has power, that Bluetooth is available and that a proxy is close to it. Close the TOPPING app on all phones and disconnect the DX5 II from other Bluetooth devices. Then use **Add integration > TOPPING BLE** |
+| The DX5 II is not discovered | Check that the device has power, that Bluetooth is available and that a proxy is close to it. Close the TOPPING app on all phones and disconnect the DX5 II from other Bluetooth devices. Then use **Add integration > TOPPING Control** |
 | The DX5 II is still not discovered after you turned it on | Just after power-on it advertises for about two seconds as `QCC5125`, the name of its Bluetooth chip, and Home Assistant can keep that name. Restart Home Assistant while the device is on |
 | "No Bluetooth adapter capable of active connections is available" | Set up Home Assistant's Bluetooth integration, and check that your ESPHome proxy has [active connections](https://esphome.io/components/bluetooth_proxy/) turned on |
 | The log says "Home Assistant cannot use its own Bluetooth adapter in the way that the DAC needs", or that the DAC will disconnect after about 50 seconds | In a container, give Home Assistant the permissions `NET_ADMIN` and `NET_RAW`, as in the [instructions for Bluetooth](https://www.home-assistant.io/integrations/bluetooth/). If the log mentions the version instead, update the integration, or use an ESPHome proxy |
@@ -506,11 +523,11 @@ After the DX5 II was without power, even for 10 seconds, it accepts connections 
 2. Close the app, so that it releases the connection.
 3. Try the setup again. If the integration is already set up, it reconnects by itself within about 5 minutes. To reconnect sooner, reload the entry.
 
-As far as we know, the DAC waits until the app has identified itself once after each start. The integration cannot do that ([#158](https://github.com/RoniSeppala/ha-topping-ble/issues/158), [details](control-protocol.md#authentication-after-a-power-cut-pr-226)). It makes no difference whether you use a Bluetooth adapter or an ESPHome proxy.
+As far as we know, the DAC waits until the app has identified itself once after each start. The integration cannot do that ([#158](https://github.com/RoniSeppala/ha-topping-control/issues/158), [details](control-protocol.md#authentication-after-a-power-cut-pr-226)). It makes no difference whether you use a Bluetooth adapter or an ESPHome proxy.
 
 ### Diagnostics download
 
-Open **Settings > Devices & services > TOPPING BLE**, open the menu of the entry and select **Download diagnostics**. This does not connect to the device.
+Open **Settings > Devices & services > TOPPING Control**, open the menu of the entry and select **Download diagnostics**. This does not connect to the device.
 
 The integration's part of the file leaves out the Bluetooth address, the device name, the entry title and all raw Bluetooth data. It contains the options, the state of the connection and the last status. Home Assistant adds general information about your system and your custom integrations. **Read the file before you share it.**
 
@@ -521,11 +538,11 @@ The integration's part of the file leaves out the Bluetooth address, the device 
     ```yaml
     action: logger.set_level
     data:
-        custom_components.topping_ble: debug
+        custom_components.topping_control: debug
     ```
 
 2. Repeat what went wrong.
-3. Open **Settings > System > Logs** and copy the lines that contain `topping_ble`.
+3. Open **Settings > System > Logs** and copy the lines that contain `topping_control`.
 4. Do step 1 again with `info` instead of `debug`.
 
 To keep the level after a restart, add this to `configuration.yaml` instead and restart Home Assistant:
@@ -533,7 +550,7 @@ To keep the level after a restart, add this to `configuration.yaml` instead and 
 ```yaml
 logger:
     logs:
-        custom_components.topping_ble: debug
+        custom_components.topping_control: debug
 ```
 
 Messages of this integration contain no device addresses, names or raw data. Other parts of the Home Assistant log can contain private information, so share only the lines of this integration. [What the messages mean](bluetooth.md#transaction-messages).
@@ -542,7 +559,7 @@ Messages of this integration contain no device addresses, names or raw data. Oth
 
 This section is for authors of cards and templates.
 
-A dashboard card finds an entity by device, integration (`topping_ble`) and translation key, because users can rename entity IDs. The translation key is the last part of the unique ID, `<address>_<key>`. The switches of one range are the exception: they share a key, such as `pcm_options_control`, and their `code` attribute tells them apart. A test fixes the list of keys, and none of them is renamed or removed without a release note.
+A dashboard card finds an entity by device, integration (`topping_control`) and translation key, because users can rename entity IDs. The translation key is the last part of the unique ID, `<address>_<key>`. The switches of one range are the exception: they share a key, such as `pcm_options_control`, and their `code` attribute tells them apart. A test fixes the list of keys, and none of them is renamed or removed without a release note.
 
 | Entities | Attribute | Meaning |
 | --- | --- | --- |
@@ -561,10 +578,10 @@ A dashboard card finds an entity by device, integration (`topping_ble`) and tran
 
 ### Input level
 
-The WebSocket command `topping_ble/subscribe_input_level` sends the live level of the signal at the **input**, before PEQ, mute and volume. It is not the level at the outputs. `entity_id` is the read-only sensor with the translation key `input`, and the user needs permission to read it.
+The WebSocket command `topping_control/subscribe_input_level` sends the live level of the signal at the **input**, before PEQ, mute and volume. It is not the level at the outputs. `entity_id` is the read-only sensor with the translation key `input`, and the user needs permission to read it.
 
 ```json
-{"type": "topping_ble/subscribe_input_level", "entity_id": "sensor.topping_dx5_ii_input"}
+{"type": "topping_control/subscribe_input_level", "entity_id": "sensor.topping_dx5_ii_input"}
 ```
 
 | `state` | Other fields |

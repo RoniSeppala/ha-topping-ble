@@ -16,7 +16,7 @@ import {
 } from "./helpers";
 
 const CARDS = ["", "compact-", "medium-", "expanded-", "dial-", "remote-", "peq-"].map(
-    (name) => `topping-ble-${name}card`,
+    (name) => `topping-control-${name}card`,
 );
 const MUTED: typeof AWAKE = {
     "switch.mute_control": ["on"],
@@ -164,8 +164,8 @@ test("shows every card in every language", async ({ page, browserName }) => {
     const languages = await listLanguages(page);
     const problems: string[] = [];
     await setStates(page, { ...AWAKE, ...SOUND });
-    await page.locator("topping-ble-expanded-card summary").click();
-    await expect(page.locator("topping-ble-peq-card .meter-state")).toHaveCount(0);
+    await page.locator("topping-control-expanded-card summary").click();
+    await expect(page.locator("topping-control-peq-card .meter-state")).toHaveCount(0);
     const boost = SOUND["sensor.peq_boost"] as [string, Record<string, unknown>];
     const differs = { ...CHANNEL, gain_db: -5 };
     const states: Record<string, typeof AWAKE> = {
@@ -206,13 +206,13 @@ test("shows the editor in every language", async ({ page, browserName }) => {
     await waitForHass(page);
     await setStates(page, { ...AWAKE, ...SOUND });
     // The first card tells when the texts of a language have arrived.
-    const types = ["topping-ble-expanded-card", "topping-ble-card"];
+    const types = ["topping-control-expanded-card", "topping-control-card"];
     await saveDashboard(page, types.map((type) => ({ type: `custom:${type}` })));
     await page.goto("/card-test/0");
     await waitForHass(page);
     await expect(page.locator("#ha-launch-screen")).toHaveCount(0);
     const languages = await listLanguages(page);
-    const card = page.locator("topping-ble-expanded-card");
+    const card = page.locator("topping-control-expanded-card");
     await card.locator(".open-editor").click();
     // Too much boost and a wrong number bring the longest texts.
     const gain = card.locator(".gain .exact");
@@ -246,8 +246,8 @@ test("shows the settings in every language", async ({ page, browserName }) => {
     const states = { ...AWAKE, ...SOUND, ...SETTINGS };
     await setStates(page, states);
     // The last card tells when the texts of a language have arrived.
-    const type = "topping-ble-settings-card";
-    await saveDashboard(page, [{ type: `custom:${type}` }, { type: "custom:topping-ble-card" }]);
+    const type = "topping-control-settings-card";
+    await saveDashboard(page, [{ type: `custom:${type}` }, { type: "custom:topping-control-card" }]);
     await page.goto("/card-test/0");
     await waitForHass(page);
     await expect(page.locator("#ha-launch-screen")).toHaveCount(0);

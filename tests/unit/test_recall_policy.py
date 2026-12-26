@@ -7,14 +7,14 @@ from typing import Any
 
 import pytest
 
-from custom_components.topping_ble.control import (
+from custom_components.topping_control.control import (
     LIMIT_KEYS,
     is_recall,
     mutes_first,
     validate_policy,
     validate_recall,
 )
-from custom_components.topping_ble.protocol import (
+from custom_components.topping_control.protocol import (
     CommandAcknowledgement,
     DeviceStatus,
     PersistentDecoder,

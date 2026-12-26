@@ -12,13 +12,18 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.translation import async_get_exception_message
 
-from custom_components.topping_ble import control, coordinator, persistent, transport
-from custom_components.topping_ble.const import (
+from custom_components.topping_control import (
+    control,
+    coordinator,
+    persistent,
+    transport,
+)
+from custom_components.topping_control.const import (
     CONF_CONTROL_ENABLED,
     CONF_MONITORING_ENABLED,
     DOMAIN,
 )
-from custom_components.topping_ble.protocol import CMD_MUTE, CMD_VOLUME
+from custom_components.topping_control.protocol import CMD_MUTE, CMD_VOLUME
 
 from .conftest import (
     SetupControl,
@@ -662,7 +667,7 @@ async def test_change_just_before_the_write_is_translated(
     caplog: pytest.LogCaptureFixture,
     setup_control: SetupControl,
 ) -> None:
-    caplog.set_level(logging.DEBUG, logger="custom_components.topping_ble")
+    caplog.set_level(logging.DEBUG, logger="custom_components.topping_control")
     entry = await setup_control(ControlDevice().configure, mode)
     check = control.validate_policy
 

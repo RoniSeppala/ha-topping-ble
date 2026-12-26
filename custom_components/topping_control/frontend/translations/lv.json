@@ -1,0 +1,149 @@
+{
+    "unknown": "Nezināms",
+    "unconfirmed": "Gaida apstiprinājumu",
+    "power": "Barošana",
+    "powerOff": "Gaidstāve",
+    "volume": "Skaļums",
+    "volumeUp": "Palielināt skaļumu",
+    "volumeDown": "Samazināt skaļumu",
+    "mute": "Apklusināt",
+    "muted": "Apklusināta",
+    "muteUnknown": "Apklusināšana: nezināma",
+    "input": "Ieeja",
+    "output": "Izeja",
+    "card": {
+        "name": "TOPPING Control",
+        "description": "Vada TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING Control kompaktā",
+        "description": "Barošana, skaļums, ieeja un izeja nelielā vietā."
+    },
+    "mediumCard": {
+        "name": "TOPPING Control vidējā",
+        "description": "Papildus rāda PEQ ar līkni, augstu pastiprinājumu un crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING Control paplašinātā",
+        "description": "Pilns vadības panelis ar skaļuma regulatoru, skaņas un ekrāna iestatījumiem."
+    },
+    "dialCard": {
+        "name": "TOPPING Control regulators",
+        "description": "Liels skaļuma regulators ar barošanas un apklusināšanas pogām."
+    },
+    "remoteCard": {
+        "name": "TOPPING Control pults",
+        "description": "Darbojas kā tālvadības pults ar pogām A, B, C1 un C2."
+    },
+    "peqCard": {
+        "name": "TOPPING Control PEQ",
+        "description": "Parāda un maina aktīvās PEQ vietas filtrus un parāda ieejas līmeni."
+    },
+    "settingsCard": {
+        "name": "TOPPING Control iestatījumi",
+        "description": "Ierīces iestatījumi četrās cilnēs."
+    },
+    "advanced": "Papildu",
+    "offline": "Nav savienota",
+    "unavailable": "Nepieejama",
+    "tuning": "Skaņas regulēšana",
+    "sound": "Skaņa un DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ profils",
+    "preset": "Priekšiestatījums",
+    "on": "Ieslēgts",
+    "off": "Izslēgts",
+    "curve": "Aprēķinātā PEQ līkne",
+    "curveOf": "Aprēķinātā PEQ līkne, no {lowest} līdz {highest}",
+    "left": "Pa kreisi",
+    "right": "Pa labi",
+    "gain": "Pastiprinājums",
+    "highGain": "Augsts pastiprinājums",
+    "crossfeed": "Crossfeed",
+    "filter": "PCM filtrs",
+    "display": "Ekrāns",
+    "theme": "Tēma: {name}",
+    "brightness": "Ekrāna spilgtums",
+    "peqName": "{name} ({slot})",
+    "peqNames": "PEQ vietu nosaukumi",
+    "actions": {
+        "title": "Tālvadības pults pogas",
+        "scene": "Aina",
+        "hint": "Ainas ielāde ilgst aptuveni piecas sekundes. Nospiediens var tikt noraidīts, jo tas var ielādēt skaļāku līmeni.",
+        "pressing": "Gaida, līdz ierīce izpildīs pogas funkciju.",
+        "recalling": "Ierīce ielādē ainu. Tas ilgst piecas sekundes vai ilgāk. Līdz tam darbojas tikai apklusināšana.",
+        "dacMode": "Šīs pogas nevar izmantot, kamēr līnijas izejas režīms ir DAC.",
+        "unknownFunction": "Pogu nevar izmantot, kamēr tās funkcija nav zināma."
+    },
+    "choices": "Izvēles ierīcē",
+    "choicesHint": "Tikai atzīmētās izvēles ir pieejamas šajā kartītē, ar grozāmpogu un ar tālvadības pulti.",
+    "choiceInUse": "Šī izvēle tiek izmantota, tāpēc to nevar izslēgt",
+    "choiceGroups": {
+        "enabledInputs": "Ieejas",
+        "enabledOutputs": "Izejas",
+        "enabledPeqSlots": "PEQ vietas",
+        "enabledFilters": "PCM filtri",
+        "enabledCrossfeed": "Crossfeed priekšiestatījumi"
+    },
+    "close": "Aizvērt",
+    "peqEditor": {
+        "open": "Rediģēt filtrus",
+        "channel": "Kanāls",
+        "both": "Kreisais un labais",
+        "differ": "Kreisais un labais kanāls atšķiras, tāpēc vienlaikus varat mainīt tikai vienu no tiem.",
+        "filters": "Filtri",
+        "preamp": "Preamp",
+        "filterName": "Filtrs {number}",
+        "type": "Veids",
+        "types": {
+            "peaking": "Zvanveida",
+            "low_pass": "Zemfrekvenču caurlaides",
+            "high_pass": "Augstfrekvenču caurlaides",
+            "low_shelf": "Zemo plaukts",
+            "high_shelf": "Augsto plaukts"
+        },
+        "frequency": "Frekvence",
+        "gain": "Pastiprinājums",
+        "boost": "Iespējamais kāpinājums: {boost}. Atļauts: {maximum}.",
+        "refused": "Šī izmaiņa netiek nosūtīta, jo tās iespējamais kāpinājums pārsniegtu atļauto {maximum} vai nav zināms.",
+        "invalid": "Ievadiet skaitli no {lowest} līdz {highest}.",
+        "unknown": "Aktīvās PEQ vietas filtri nav zināmi.",
+        "outdated": "Lai mainītu filtrus, atjauniniet TOPPING Control. Ja to jau izdarījāt, restartējiet Home Assistant.",
+        "dacMode": "PEQ nevar mainīt, kamēr līnijas izejas režīms ir DAC.",
+        "failed": "Izmaiņa netika apstiprināta. Kartītē redzamas vērtības, ko ierīce paziņoja pēdējās."
+    },
+    "inputLevel": {
+        "title": "Ieejas līmenis",
+        "hint": "Signāls pirms PEQ, apklusināšanas un skaļuma regulēšanas.",
+        "waiting": "Gaida ierīci",
+        "freshConnection": "Ieejas līmenim ir nepieciešams pastāvīgs savienojums. TOPPING Control opcijās varat izvēlēties „Pastāvīgs savienojums”.",
+        "noData": "Pašlaik ierīce nesūta ieejas līmeni."
+    },
+    "form": {
+        "device_id": "Ierīce",
+        "name": "Nosaukums",
+        "level": "Rādīt ieejas līmeni"
+    },
+    "hint": {
+        "noDevice": "Izvēlieties TOPPING ierīci šīs kartītes iestatījumos.",
+        "notFound": "Izvēlētā ierīce netika atrasta, vai arī tai nav TOPPING Control entītiju."
+    },
+    "notice": {
+        "disconnected": "Nav savienojuma ar Home Assistant. Vērtības var būt novecojušas.",
+        "unreachable": "Uzraudzība ir izslēgta, vai arī ierīce nav sasniedzama.",
+        "muted": "Skaļumu nevar mainīt, kamēr ierīce ir apklusināta.",
+        "fixedVolume": "Skaļums ir fiksēts, jo līnijas izejas režīms ir DAC.",
+        "noLimit": "Skaļumu var tikai samazināt, līdz TOPPING Control opcijās iestatīsiet maksimālo skaļumu.",
+        "unavailable": "Daži vadības elementi pašlaik nav pieejami.",
+        "unknownState": "Ierīci pašlaik nevar vadīt."
+    },
+    "controlState": {
+        "disabled": "Lai vadītu ierīci, TOPPING Control opcijās ieslēdziet opciju „Ierīces vadība”.",
+        "no_connection": "Nav savienojuma ar ierīci.",
+        "confirming": "Gaida, līdz ierīce apstiprinās izmaiņas.",
+        "standby": "Ierīce ir gaidstāvē. Ieslēdziet to, lai izmantotu pārējos vadības elementus.",
+        "unsupported_firmware": "Vadība ar šīs ierīces programmaparatūru nav pārbaudīta, tāpēc tā paliek izslēgta.",
+        "unsupported_setting": "Vadība netiek atbalstīta ar pašreizējiem ierīces iestatījumiem."
+    },
+    "unsupportedSetting": "Vadība netiek atbalstīta ar pašreizējiem ierīces iestatījumiem: {detail}"
+}

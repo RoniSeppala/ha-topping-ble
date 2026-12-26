@@ -1,0 +1,149 @@
+{
+    "unknown": "Okänt",
+    "unconfirmed": "Väntar på bekräftelse",
+    "power": "Ström",
+    "powerOff": "Viloläge",
+    "volume": "Volym",
+    "volumeUp": "Höj volymen",
+    "volumeDown": "Sänk volymen",
+    "mute": "Tysta",
+    "muted": "Tystad",
+    "muteUnknown": "Tystad: Okänt",
+    "input": "Ingång",
+    "output": "Utgång",
+    "card": {
+        "name": "TOPPING Control",
+        "description": "Styr en TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING Control kompakt",
+        "description": "Ström, volym, ingång och utgång på liten yta."
+    },
+    "mediumCard": {
+        "name": "TOPPING Control medel",
+        "description": "Lägger till PEQ med kurva, hög förstärkning och crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING Control utökad",
+        "description": "En fullständig kontrollpanel med volymratt, ljudinställningar och skärminställningar."
+    },
+    "dialCard": {
+        "name": "TOPPING Control ratt",
+        "description": "En stor volymratt med knappar för ström och tystning."
+    },
+    "remoteCard": {
+        "name": "TOPPING Control fjärrkontroll",
+        "description": "Fungerar som en fjärrkontroll, med knapparna A, B, C1 och C2."
+    },
+    "peqCard": {
+        "name": "TOPPING Control PEQ",
+        "description": "Visar och ändrar filtren på den aktiva PEQ-platsen och visar ingångsnivån."
+    },
+    "settingsCard": {
+        "name": "TOPPING Control inställningar",
+        "description": "Enhetens inställningar i fyra flikar."
+    },
+    "advanced": "Avancerat",
+    "offline": "Inte ansluten",
+    "unavailable": "Otillgänglig",
+    "tuning": "Ljudjustering",
+    "sound": "Ljud och DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ-profil",
+    "preset": "Förinställning",
+    "on": "På",
+    "off": "Av",
+    "curve": "Beräknad PEQ-kurva",
+    "curveOf": "Beräknad PEQ-kurva, mellan {lowest} och {highest}",
+    "left": "Vänster",
+    "right": "Höger",
+    "gain": "Förstärkning",
+    "highGain": "Hög förstärkning",
+    "crossfeed": "Crossfeed",
+    "filter": "PCM-filter",
+    "display": "Skärm",
+    "theme": "Tema: {name}",
+    "brightness": "Skärmens ljusstyrka",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Namn på PEQ-platserna",
+    "actions": {
+        "title": "Fjärrkontrollens knappar",
+        "scene": "Scen",
+        "hint": "En scen tar ungefär fem sekunder. En knapptryckning kan nekas, eftersom den kan hämta en högre ljudnivå.",
+        "pressing": "Väntar på att enheten ska utföra knappens funktion.",
+        "recalling": "Enheten hämtar scenen. Det tar fem sekunder eller längre. Under tiden går det bara att tysta enheten.",
+        "dacMode": "Knapparna kan inte användas medan linjeutgångens läge är DAC.",
+        "unknownFunction": "En knapp kan inte användas så länge dess funktion är okänd."
+    },
+    "choices": "Val på enheten",
+    "choicesHint": "Endast de markerade valen erbjuds på det här kortet och med vredet och fjärrkontrollen.",
+    "choiceInUse": "Det här valet används, så det kan inte stängas av",
+    "choiceGroups": {
+        "enabledInputs": "Ingångar",
+        "enabledOutputs": "Utgångar",
+        "enabledPeqSlots": "PEQ-platser",
+        "enabledFilters": "PCM-filter",
+        "enabledCrossfeed": "Crossfeed-förinställningar"
+    },
+    "close": "Stäng",
+    "peqEditor": {
+        "open": "Redigera filter",
+        "channel": "Kanal",
+        "both": "Vänster och höger",
+        "differ": "Vänster och höger kanal skiljer sig, så du kan bara ändra en av dem åt gången.",
+        "filters": "Filter",
+        "preamp": "Förförstärkning",
+        "filterName": "Filter {number}",
+        "type": "Typ",
+        "types": {
+            "peaking": "Klocka",
+            "low_pass": "Lågpass",
+            "high_pass": "Högpass",
+            "low_shelf": "Lågshelf",
+            "high_shelf": "Högshelf"
+        },
+        "frequency": "Frekvens",
+        "gain": "Förstärkning",
+        "boost": "Möjlig höjning: {boost}. Tillåten: {maximum}.",
+        "refused": "Ändringen skickas inte, eftersom dess möjliga höjning skulle vara över tillåtna {maximum}, eller inte är känd.",
+        "invalid": "Ange ett tal från {lowest} till {highest}.",
+        "unknown": "Filtren på den aktiva PEQ-platsen är inte kända.",
+        "outdated": "Uppdatera TOPPING Control för att ändra filtren. Om du redan har gjort det startar du om Home Assistant.",
+        "dacMode": "PEQ kan inte ändras medan linjeutgångens läge är DAC.",
+        "failed": "Ändringen bekräftades inte. Kortet visar de värden som enheten senast rapporterade."
+    },
+    "inputLevel": {
+        "title": "Ingångsnivå",
+        "hint": "Signalen före PEQ, tystning och volym.",
+        "waiting": "Väntar på enheten",
+        "freshConnection": "Ingångsnivån kräver beständig anslutning. Du kan välja den i alternativen för TOPPING Control.",
+        "noData": "Enheten skickar ingen ingångsnivå just nu."
+    },
+    "form": {
+        "device_id": "Enhet",
+        "name": "Namn",
+        "level": "Visa ingångsnivån"
+    },
+    "hint": {
+        "noDevice": "Välj en TOPPING-enhet i kortets inställningar.",
+        "notFound": "Den valda enheten hittades inte, eller så har den inga TOPPING Control-entiteter."
+    },
+    "notice": {
+        "disconnected": "Det finns ingen anslutning till Home Assistant. Värdena kan vara inaktuella.",
+        "unreachable": "Övervakningen är avstängd, eller så går det inte att nå enheten.",
+        "muted": "Volymen kan inte ändras medan enheten är tystad.",
+        "fixedVolume": "Volymen är fast, eftersom linjeutgångens läge är DAC.",
+        "noLimit": "Volymen kan bara sänkas tills du anger en maxvolym i alternativen för TOPPING Control.",
+        "unavailable": "Vissa reglage är inte tillgängliga just nu.",
+        "unknownState": "Enheten kan inte styras just nu."
+    },
+    "controlState": {
+        "disabled": "Aktivera ”Enhetsstyrning” i alternativen för TOPPING Control för att styra enheten.",
+        "no_connection": "Det finns ingen anslutning till enheten.",
+        "confirming": "Väntar på att enheten ska bekräfta en ändring.",
+        "standby": "Enheten är i viloläge. Slå på den för att använda de andra reglagen.",
+        "unsupported_firmware": "Styrning har inte testats med enhetens fasta programvara, så den förblir avstängd.",
+        "unsupported_setting": "Styrning stöds inte med enhetens nuvarande inställningar."
+    },
+    "unsupportedSetting": "Styrning stöds inte med enhetens nuvarande inställningar: {detail}"
+}

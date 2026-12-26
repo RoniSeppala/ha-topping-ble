@@ -15,14 +15,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from pytest_homeassistant.common import async_fire_time_changed_exact  # type: ignore[import-untyped]
 
-from custom_components.topping_ble import persistent, transport
-from custom_components.topping_ble.const import (
+from custom_components.topping_control import persistent, transport
+from custom_components.topping_control.const import (
     CONF_CONNECTION_MODE,
     CONF_CONTROL_ENABLED,
     CONF_POLLING_MODE,
     CONNECTION_PERSISTENT,
 )
-from custom_components.topping_ble.protocol import StatusEvent
+from custom_components.topping_control.protocol import StatusEvent
 
 from .conftest import (
     ADDRESS,
@@ -462,17 +462,19 @@ async def test_disconnect_backoff_and_manual_expedite(
 async def test_lost_and_recovered_connections_are_logged_once(
     hass: HomeAssistant, simulation: Simulation, caplog: pytest.LogCaptureFixture
 ) -> None:
-    caplog.set_level(logging.INFO, logger="custom_components.topping_ble")
+    caplog.set_level(logging.INFO, logger="custom_components.topping_control")
 
     def logged() -> list[str]:
         return [
             record.getMessage()
             for record in caplog.records
-            if record.name.startswith("custom_components.topping_ble")
+            if record.name.startswith("custom_components.topping_control")
         ]
 
-    lost = "TOPPING BLE is unavailable: Bluetooth session ended (session/disconnected)"
-    recovered = "Fetching TOPPING BLE data recovered"
+    lost = (
+        "TOPPING Control is unavailable: Bluetooth session ended (session/disconnected)"
+    )
+    recovered = "Fetching TOPPING Control data recovered"
     with patch.object(persistent, "BACKOFF", (0.01,)):
         entry = await setup_persistent(hass, simulation)
         assert logged() == []

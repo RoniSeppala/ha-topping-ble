@@ -5,7 +5,7 @@ import { type Locator, type Page, expect, test } from "@playwright/test";
 import { listLanguages, showLanguage, waitForHass } from "./helpers";
 
 const ADDRESS = "AA:BB:CC:DD:EE:02";
-const PAGE = "/config/integrations/integration/topping_ble";
+const PAGE = "/config/integrations/integration/topping_control";
 
 /** The texts of a category, by their key without the common beginning. */
 async function loadTexts(
@@ -24,9 +24,9 @@ async function loadTexts(
                 type: "frontend/get_translations",
                 language,
                 category,
-                integration: ["topping_ble"],
+                integration: ["topping_control"],
             });
-            const start = `component.topping_ble.${category}.`;
+            const start = `component.topping_control.${category}.`;
             return Object.fromEntries(
                 Object.entries(resources).map(([key, text]) => [key.replace(start, ""), text]),
             );
@@ -146,7 +146,7 @@ for (const [step, schema] of Object.entries({
                 json: {
                     type: "form",
                     flow_id: "invented",
-                    handler: "topping_ble",
+                    handler: "topping_control",
                     step_id: step,
                     data_schema: schema,
                     errors: { base: "response_timeout" },

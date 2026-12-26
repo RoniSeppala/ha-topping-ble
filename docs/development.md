@@ -12,7 +12,7 @@ Run from the repository root (your worktree) before submitting changes.
 | Lint | `uv run --locked ruff check .` |
 | Format check | `uv run --locked ruff format --check .` |
 | Auto-fix and format | `uv run --locked ruff check --fix .` then `uv run --locked ruff format .`; review the edits |
-| Types | `uv run --locked mypy custom_components/topping_ble/protocol.py custom_components/topping_ble/control.py tests/unit` |
+| Types | `uv run --locked mypy custom_components/topping_control/protocol.py custom_components/topping_control/control.py tests/unit` |
 | Unit, repository and distribution tests | `uv run --locked pytest tests/unit tests/distribution` |
 | Dependency audit (advisory) | `uv audit --locked` |
 | Whitespace check | `git diff --check` for local edits, `git diff --check origin/main HEAD` for commits |
@@ -46,7 +46,7 @@ uv may use a shared per-user cache and managed Python installation. For isolated
 
 ## Environment design and versions
 
-The repository is a non-packaged Python project. uv manages the development environment without building or installing the repository as a Python distribution. Development tools belong to the `dev` dependency group, which uv installs by default. The optional `ha-test` group adds Linux-specific Home Assistant test dependencies. Runtime integration metadata lives in `custom_components/topping_ble/manifest.json`.
+The repository is a non-packaged Python project. uv manages the development environment without building or installing the repository as a Python distribution. Development tools belong to the `dev` dependency group, which uv installs by default. The optional `ha-test` group adds Linux-specific Home Assistant test dependencies. Runtime integration metadata lives in `custom_components/topping_control/manifest.json`.
 
 | File | Responsibility |
 | --- | --- |
@@ -113,9 +113,9 @@ npm run build
 npm test
 ```
 
-The build writes `custom_components/topping_ble/frontend/topping-ble-card.js`, one minified ES module that contains Lit. The licence of Lit is next to it in `LICENSE-lit.txt`. The bundle is committed because the Marketplace installs the repository files as they are. Never edit it by hand: rebuild it after every change to the source or dependencies, and commit both together. CI rebuilds it and fails if the result differs. The tests also read the committed bundle, so build before you test.
+The build writes `custom_components/topping_control/frontend/topping-control-card.js`, one minified ES module that contains Lit. The licence of Lit is next to it in `LICENSE-lit.txt`. The bundle is committed because the Marketplace installs the repository files as they are. Never edit it by hand: rebuild it after every change to the source or dependencies, and commit both together. CI rebuilds it and fails if the result differs. The tests also read the committed bundle, so build before you test.
 
-The texts of the cards are in `custom_components/topping_ble/frontend/translations/`, one JSON file per language. `en.json` is the source and part of the bundle, so rebuild after changing it. The card loads the file of the user's language when it is needed, and shows the English text for everything that is missing or unusable. Values are put into placeholders such as `{name}`, which every language has to keep. Read `text` when something is rendered, never when a module is loaded, because the language can change later.
+The texts of the cards are in `custom_components/topping_control/frontend/translations/`, one JSON file per language. `en.json` is the source and part of the bundle, so rebuild after changing it. The card loads the file of the user's language when it is needed, and shows the English text for everything that is missing or unusable. Values are put into placeholders such as `{name}`, which every language has to keep. Read `text` when something is rendered, never when a module is loaded, because the language can change later.
 
 Every direct dependency in `frontend/package.json` has an exact version, and `frontend/package-lock.json` records the complete resolution. For an approved upgrade, check the version against its upstream source, edit `package.json`, run `npm install --ignore-scripts` with the npm version that comes with the selected Node.js, and rebuild. Never edit the lockfile by hand. No dependency needs its installation script, so leave them disabled.
 
@@ -123,7 +123,7 @@ Every direct dependency in `frontend/package.json` has an exact version, and `fr
 
 ### Rules for the cards
 
-One TypeScript and Lit source and one committed bundle, served by the integration, so that one installation and one release cover both ([#67](https://github.com/RoniSeppala/ha-topping-ble/issues/67)). npm needs no tool beyond Node, and esbuild is the only bundler. The address of the bundle ends with the version from `manifest.json`, so preparing a release needs no rebuild.
+One TypeScript and Lit source and one committed bundle, served by the integration, so that one installation and one release cover both ([#67](https://github.com/RoniSeppala/ha-topping-control/issues/67)). npm needs no tool beyond Node, and esbuild is the only bundler. The address of the bundle ends with the version from `manifest.json`, so preparing a release needs no rebuild.
 
 These apply to every change of a card, because a card must never make the sound louder by itself:
 

@@ -1,0 +1,149 @@
+{
+    "unknown": "Nepoznato",
+    "unconfirmed": "Čeka se potvrda",
+    "power": "Napajanje",
+    "powerOff": "Stanje pripravnosti",
+    "volume": "Glasnoća",
+    "volumeUp": "Pojačaj zvuk",
+    "volumeDown": "Stišaj zvuk",
+    "mute": "Isključenje zvuka",
+    "muted": "Zvuk isključen",
+    "muteUnknown": "Isključenje zvuka: nepoznato",
+    "input": "Ulaz",
+    "output": "Izlaz",
+    "card": {
+        "name": "TOPPING Control",
+        "description": "Upravlja uređajem TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING Control kompaktna",
+        "description": "Napajanje, glasnoća, ulaz i izlaz na malo prostora."
+    },
+    "mediumCard": {
+        "name": "TOPPING Control srednja",
+        "description": "Dodaje PEQ s krivuljom, visoko pojačanje i crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING Control proširena",
+        "description": "Potpuna upravljačka ploča s kotačićem za glasnoću te postavkama zvuka i zaslona."
+    },
+    "dialCard": {
+        "name": "TOPPING Control kotačić",
+        "description": "Velik kotačić za glasnoću s napajanjem i isključenjem zvuka."
+    },
+    "remoteCard": {
+        "name": "TOPPING Control daljinski",
+        "description": "Radi kao daljinski upravljač, s gumbima A, B, C1 i C2."
+    },
+    "peqCard": {
+        "name": "TOPPING Control PEQ",
+        "description": "Prikazuje i mijenja filtre aktivnog PEQ mjesta te prikazuje ulaznu razinu."
+    },
+    "settingsCard": {
+        "name": "TOPPING Control postavke",
+        "description": "Postavke uređaja na četiri kartice."
+    },
+    "advanced": "Napredno",
+    "offline": "Nije povezano",
+    "unavailable": "Nedostupno",
+    "tuning": "Ugađanje zvuka",
+    "sound": "Zvuk i DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ profil",
+    "preset": "Predložak",
+    "on": "Uključeno",
+    "off": "Isključeno",
+    "curve": "Izračunata PEQ krivulja",
+    "curveOf": "Izračunata PEQ krivulja, između {lowest} i {highest}",
+    "left": "Lijevo",
+    "right": "Desno",
+    "gain": "Pojačanje",
+    "highGain": "Visoko pojačanje",
+    "crossfeed": "Crossfeed",
+    "filter": "PCM filtar",
+    "display": "Zaslon",
+    "theme": "Tema: {name}",
+    "brightness": "Svjetlina zaslona",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Nazivi PEQ mjesta",
+    "actions": {
+        "title": "Gumbi daljinskog upravljača",
+        "scene": "Scena",
+        "hint": "Scena traje oko pet sekundi. Pritisak može biti odbijen jer može učitati glasniju razinu.",
+        "pressing": "Čeka se da uređaj izvrši funkciju gumba.",
+        "recalling": "Uređaj učitava scenu. To traje pet sekundi ili dulje. Do tada radi samo isključenje zvuka.",
+        "dacMode": "Ovi se gumbi ne mogu koristiti dok je način linijskog izlaza DAC.",
+        "unknownFunction": "Gumb se ne može koristiti dok njegova funkcija nije poznata."
+    },
+    "choices": "Izbori na uređaju",
+    "choicesHint": "Samo se označeni izbori nude na ovoj kartici te putem kotačića i daljinskog upravljača.",
+    "choiceInUse": "Ovaj se izbor koristi, pa se ne može isključiti",
+    "choiceGroups": {
+        "enabledInputs": "Ulazi",
+        "enabledOutputs": "Izlazi",
+        "enabledPeqSlots": "PEQ mjesta",
+        "enabledFilters": "PCM filtri",
+        "enabledCrossfeed": "Crossfeed predlošci"
+    },
+    "close": "Zatvori",
+    "peqEditor": {
+        "open": "Uredi filtre",
+        "channel": "Kanal",
+        "both": "Lijevi i desni",
+        "differ": "Lijevi i desni kanal se razlikuju, pa možete mijenjati samo jedan po jedan.",
+        "filters": "Filtri",
+        "preamp": "Pretpojačanje",
+        "filterName": "Filtar {number}",
+        "type": "Vrsta",
+        "types": {
+            "peaking": "Zvonasti",
+            "low_pass": "Niskopropusni",
+            "high_pass": "Visokopropusni",
+            "low_shelf": "Niski shelf",
+            "high_shelf": "Visoki shelf"
+        },
+        "frequency": "Frekvencija",
+        "gain": "Pojačanje",
+        "boost": "Moguće pojačanje: {boost}. Dopušteno: {maximum}.",
+        "refused": "Ova se promjena ne šalje jer bi njezino moguće pojačanje bilo iznad dopuštenih {maximum} ili nije poznato.",
+        "invalid": "Unesite broj od {lowest} do {highest}.",
+        "unknown": "Filtri aktivnog PEQ mjesta nisu poznati.",
+        "outdated": "Za promjenu filtara ažurirajte TOPPING Control. Ako ste to već učinili, ponovno pokrenite Home Assistant.",
+        "dacMode": "PEQ se ne može mijenjati dok je način linijskog izlaza DAC.",
+        "failed": "Promjena nije potvrđena. Kartica prikazuje vrijednosti koje je uređaj zadnje javio."
+    },
+    "inputLevel": {
+        "title": "Ulazna razina",
+        "hint": "Signal prije PEQ-a, isključenja zvuka i glasnoće.",
+        "waiting": "Čeka se uređaj",
+        "freshConnection": "Za ulaznu razinu potrebna je trajna veza. Možete je odabrati u opcijama za TOPPING Control.",
+        "noData": "Uređaj trenutačno ne šalje ulaznu razinu."
+    },
+    "form": {
+        "device_id": "Uređaj",
+        "name": "Naziv",
+        "level": "Prikaži ulaznu razinu"
+    },
+    "hint": {
+        "noDevice": "Odaberite uređaj TOPPING u postavkama ove kartice.",
+        "notFound": "Odabrani uređaj nije pronađen ili nema TOPPING Control entitete."
+    },
+    "notice": {
+        "disconnected": "Nema veze s Home Assistantom. Vrijednosti mogu biti zastarjele.",
+        "unreachable": "Praćenje je isključeno ili uređaj nije dostupan.",
+        "muted": "Glasnoća se ne može mijenjati dok je zvuk uređaja isključen.",
+        "fixedVolume": "Glasnoća je fiksna jer je način linijskog izlaza DAC.",
+        "noLimit": "Glasnoća se može samo smanjivati dok u opcijama za TOPPING Control ne postavite najveću glasnoću.",
+        "unavailable": "Neke kontrole trenutačno nisu dostupne.",
+        "unknownState": "Uređajem se trenutačno ne može upravljati."
+    },
+    "controlState": {
+        "disabled": "Za upravljanje uređajem uključite „Upravljanje uređajem” u opcijama za TOPPING Control.",
+        "no_connection": "Nema veze s uređajem.",
+        "confirming": "Čeka se da uređaj potvrdi promjenu.",
+        "standby": "Uređaj je u stanju pripravnosti. Uključite ga da biste koristili ostale kontrole.",
+        "unsupported_firmware": "Upravljanje nije ispitano s firmverom ovog uređaja, pa ostaje isključeno.",
+        "unsupported_setting": "Upravljanje nije podržano s trenutačnim postavkama uređaja."
+    },
+    "unsupportedSetting": "Upravljanje nije podržano s trenutačnim postavkama uređaja: {detail}"
+}

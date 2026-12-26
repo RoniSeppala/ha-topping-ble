@@ -1,0 +1,149 @@
+{
+    "unknown": "Tuntematon",
+    "unconfirmed": "Odotetaan vahvistusta",
+    "power": "Virta",
+    "powerOff": "Valmiustila",
+    "volume": "Äänenvoimakkuus",
+    "volumeUp": "Lisää äänenvoimakkuutta",
+    "volumeDown": "Vähennä äänenvoimakkuutta",
+    "mute": "Mykistys",
+    "muted": "Mykistetty",
+    "muteUnknown": "Mykistys: tuntematon",
+    "input": "Tulo",
+    "output": "Lähtö",
+    "card": {
+        "name": "TOPPING Control",
+        "description": "Ohjaa TOPPING DX5 II -laitetta."
+    },
+    "compactCard": {
+        "name": "TOPPING Control, pieni",
+        "description": "Virta, äänenvoimakkuus, tulo ja lähtö pienessä tilassa."
+    },
+    "mediumCard": {
+        "name": "TOPPING Control, keskikokoinen",
+        "description": "Lisää PEQ:n käyrineen, suuren vahvistuksen ja crossfeedin."
+    },
+    "expandedCard": {
+        "name": "TOPPING Control, laaja",
+        "description": "Täysi ohjauspaneeli, jossa on äänenvoimakkuuden säätökiekko sekä ääni- ja näyttöasetukset."
+    },
+    "dialCard": {
+        "name": "TOPPING Control, säätökiekko",
+        "description": "Suuri äänenvoimakkuuden säätökiekko, virta ja mykistys."
+    },
+    "remoteCard": {
+        "name": "TOPPING Control, kaukosäädin",
+        "description": "Toimii kuin kaukosäädin, painikkeina A, B, C1 ja C2."
+    },
+    "peqCard": {
+        "name": "TOPPING Control PEQ",
+        "description": "Näyttää aktiivisen PEQ-paikan suodattimet ja muuttaa niitä sekä näyttää tulotason."
+    },
+    "settingsCard": {
+        "name": "TOPPING Control, asetukset",
+        "description": "Laitteen asetukset neljällä välilehdellä."
+    },
+    "advanced": "Lisäasetukset",
+    "offline": "Ei yhteyttä",
+    "unavailable": "Ei saatavilla",
+    "tuning": "Äänen viritys",
+    "sound": "Ääni ja DSP",
+    "peq": "PEQ",
+    "peqProfile": "PEQ-profiili",
+    "preset": "Esiasetus",
+    "on": "Päällä",
+    "off": "Pois",
+    "curve": "Laskettu PEQ-käyrä",
+    "curveOf": "Laskettu PEQ-käyrä, välillä {lowest} ja {highest}",
+    "left": "Vasen",
+    "right": "Oikea",
+    "gain": "Vahvistus",
+    "highGain": "Suuri vahvistus",
+    "crossfeed": "Crossfeed",
+    "filter": "PCM-suodatin",
+    "display": "Näyttö",
+    "theme": "Teema: {name}",
+    "brightness": "Näytön kirkkaus",
+    "peqName": "{name} ({slot})",
+    "peqNames": "PEQ-paikkojen nimet",
+    "actions": {
+        "title": "Kaukosäätimen painikkeet",
+        "scene": "Tilanne",
+        "hint": "Tilanteen palauttaminen kestää noin viisi sekuntia. Painallus voidaan estää, koska se voi palauttaa kovemman tason.",
+        "pressing": "Odotetaan, että laite suorittaa painikkeen toiminnon.",
+        "recalling": "Laite palauttaa tilannetta. Se kestää vähintään viisi sekuntia. Sitä ennen vain mykistys toimii.",
+        "dacMode": "Näitä painikkeita ei voi käyttää, kun linjalähdön tila on DAC.",
+        "unknownFunction": "Painiketta ei voi käyttää, kun sen toiminto ei ole tiedossa."
+    },
+    "choices": "Laitteen vaihtoehdot",
+    "choicesHint": "Vain merkityt vaihtoehdot ovat valittavissa tällä kortilla, nupilla ja kaukosäätimellä.",
+    "choiceInUse": "Tämä vaihtoehto on valittuna, joten sitä ei voi poistaa käytöstä",
+    "choiceGroups": {
+        "enabledInputs": "Tulot",
+        "enabledOutputs": "Lähdöt",
+        "enabledPeqSlots": "PEQ-paikat",
+        "enabledFilters": "PCM-suodattimet",
+        "enabledCrossfeed": "Crossfeed-esiasetukset"
+    },
+    "close": "Sulje",
+    "peqEditor": {
+        "open": "Muokkaa suodattimia",
+        "channel": "Kanava",
+        "both": "Vasen ja oikea",
+        "differ": "Vasen ja oikea kanava eroavat toisistaan, joten voit muuttaa vain yhtä niistä kerrallaan.",
+        "filters": "Suodattimet",
+        "preamp": "Esivahvistus",
+        "filterName": "Suodatin {number}",
+        "type": "Tyyppi",
+        "types": {
+            "peaking": "Huippu",
+            "low_pass": "Alipäästö",
+            "high_pass": "Ylipäästö",
+            "low_shelf": "Alahylly",
+            "high_shelf": "Ylähylly"
+        },
+        "frequency": "Taajuus",
+        "gain": "Vahvistus",
+        "boost": "Mahdollinen korostus: {boost}. Sallittu: {maximum}.",
+        "refused": "Tätä muutosta ei lähetetä, koska sen mahdollinen korostus ylittäisi sallitun rajan {maximum} tai ei ole tiedossa.",
+        "invalid": "Anna luku, joka on vähintään {lowest} ja enintään {highest}.",
+        "unknown": "Aktiivisen PEQ-paikan suodattimia ei tiedetä.",
+        "outdated": "Päivitä TOPPING Control, jotta voit muuttaa suodattimia. Jos olet jo tehnyt sen, käynnistä Home Assistant uudelleen.",
+        "dacMode": "PEQ:ta ei voi muuttaa, kun linjalähdön tila on DAC.",
+        "failed": "Muutosta ei vahvistettu. Kortti näyttää laitteen viimeksi ilmoittamat arvot."
+    },
+    "inputLevel": {
+        "title": "Tulotaso",
+        "hint": "Signaali ennen PEQ:ta, mykistystä ja äänenvoimakkuutta.",
+        "waiting": "Odotetaan laitetta",
+        "freshConnection": "Tulotaso vaatii pysyvän yhteyden. Voit valita sen TOPPING Controlin asetuksissa.",
+        "noData": "Laite ei tällä hetkellä lähetä tulotasoa."
+    },
+    "form": {
+        "device_id": "Laite",
+        "name": "Nimi",
+        "level": "Näytä tulotaso"
+    },
+    "hint": {
+        "noDevice": "Valitse TOPPING-laite tämän kortin asetuksissa.",
+        "notFound": "Valittua laitetta ei löytynyt, tai sillä ei ole TOPPING Control -entiteettejä."
+    },
+    "notice": {
+        "disconnected": "Home Assistantiin ei ole yhteyttä. Arvot voivat olla vanhentuneita.",
+        "unreachable": "Seuranta on pois käytöstä, tai laitteeseen ei saada yhteyttä.",
+        "muted": "Äänenvoimakkuutta ei voi muuttaa, kun laite on mykistetty.",
+        "fixedVolume": "Äänenvoimakkuus on kiinteä, koska linjalähdön tila on DAC.",
+        "noLimit": "Äänenvoimakkuutta voi vain pienentää, kunnes asetat suurimman äänenvoimakkuuden TOPPING Controlin asetuksissa.",
+        "unavailable": "Jotkin säätimet eivät ole juuri nyt käytettävissä.",
+        "unknownState": "Laitetta ei voi juuri nyt ohjata."
+    },
+    "controlState": {
+        "disabled": "Ota ”Laitteen ohjaus” käyttöön TOPPING Controlin asetuksissa, jotta voit ohjata laitetta.",
+        "no_connection": "Laitteeseen ei ole yhteyttä.",
+        "confirming": "Odotetaan, että laite vahvistaa muutoksen.",
+        "standby": "Laite on valmiustilassa. Kytke se päälle, niin voit käyttää muita säätimiä.",
+        "unsupported_firmware": "Ohjausta ei ole testattu tämän laitteen laiteohjelmistolla, joten se pysyy pois käytöstä.",
+        "unsupported_setting": "Ohjausta ei tueta laitteen nykyisillä asetuksilla."
+    },
+    "unsupportedSetting": "Ohjausta ei tueta laitteen nykyisillä asetuksilla: {detail}"
+}

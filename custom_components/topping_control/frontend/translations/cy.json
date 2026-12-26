@@ -1,0 +1,149 @@
+{
+    "unknown": "Anhysbys",
+    "unconfirmed": "Yn aros am gadarnhad",
+    "power": "Pŵer",
+    "powerOff": "Modd segur",
+    "volume": "Uchder sain",
+    "volumeUp": "Codi’r uchder sain",
+    "volumeDown": "Gostwng yr uchder sain",
+    "mute": "Tewi",
+    "muted": "Wedi’i thewi",
+    "muteUnknown": "Tewi: Anhysbys",
+    "input": "Mewnbwn",
+    "output": "Allbwn",
+    "card": {
+        "name": "TOPPING Control",
+        "description": "Yn rheoli TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING Control cryno",
+        "description": "Pŵer, uchder sain, mewnbwn ac allbwn mewn ychydig o le."
+    },
+    "mediumCard": {
+        "name": "TOPPING Control canolig",
+        "description": "Yn ychwanegu’r PEQ gyda’i gromlin, cynnydd uchel a crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING Control estynedig",
+        "description": "Panel rheoli llawn gyda deial uchder sain a gosodiadau sain a sgrin."
+    },
+    "dialCard": {
+        "name": "TOPPING Control deial",
+        "description": "Deial uchder sain mawr gyda phŵer a thewi."
+    },
+    "remoteCard": {
+        "name": "TOPPING Control teclyn rheoli o bell",
+        "description": "Yn gweithio fel teclyn rheoli o bell, gyda’r botymau A, B, C1 a C2."
+    },
+    "peqCard": {
+        "name": "TOPPING Control PEQ",
+        "description": "Yn dangos ac yn newid hidlyddion y slot PEQ gweithredol, ac yn dangos lefel y mewnbwn."
+    },
+    "settingsCard": {
+        "name": "TOPPING Control gosodiadau",
+        "description": "Gosodiadau’r ddyfais mewn pedwar tab."
+    },
+    "advanced": "Uwch",
+    "offline": "Heb ei chysylltu",
+    "unavailable": "Ddim ar gael",
+    "tuning": "Tiwnio sain",
+    "sound": "Sain a DSP",
+    "peq": "PEQ",
+    "peqProfile": "Proffil PEQ",
+    "preset": "Rhagosodiad",
+    "on": "Ymlaen",
+    "off": "I ffwrdd",
+    "curve": "Cromlin PEQ wedi’i chyfrifo",
+    "curveOf": "Cromlin PEQ wedi’i chyfrifo, rhwng {lowest} a {highest}",
+    "left": "Chwith",
+    "right": "Dde",
+    "gain": "Cynnydd",
+    "highGain": "Cynnydd uchel",
+    "crossfeed": "Crossfeed",
+    "filter": "Hidlydd PCM",
+    "display": "Sgrin",
+    "theme": "Thema: {name}",
+    "brightness": "Disgleirdeb y sgrin",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Enwau’r slotiau PEQ",
+    "actions": {
+        "title": "Botymau’r teclyn rheoli o bell",
+        "scene": "Golygfa",
+        "hint": "Mae golygfa’n cymryd tua phum eiliad. Mae’n bosibl y caiff gwasgiad ei wrthod, gan y gall adalw lefel uwch.",
+        "pressing": "Yn aros i’r ddyfais gyflawni swyddogaeth y botwm.",
+        "recalling": "Mae’r ddyfais yn adalw’r olygfa. Mae hyn yn cymryd pum eiliad neu fwy. Tan hynny, dim ond tewi sy’n gweithio.",
+        "dacMode": "Ni ellir defnyddio’r botymau hyn tra mai DAC yw modd yr allbwn llinell.",
+        "unknownFunction": "Ni ellir defnyddio botwm tra bod ei swyddogaeth yn anhysbys."
+    },
+    "choices": "Dewisiadau ar y ddyfais",
+    "choicesHint": "Dim ond y dewisiadau sydd wedi’u marcio a gynigir ar y cerdyn hwn, a chan y bwlyn a’r teclyn rheoli o bell.",
+    "choiceInUse": "Mae’r dewis hwn mewn defnydd, felly ni ellir ei ddiffodd",
+    "choiceGroups": {
+        "enabledInputs": "Mewnbynnau",
+        "enabledOutputs": "Allbynnau",
+        "enabledPeqSlots": "Slotiau PEQ",
+        "enabledFilters": "Hidlyddion PCM",
+        "enabledCrossfeed": "Rhagosodiadau crossfeed"
+    },
+    "close": "Cau",
+    "peqEditor": {
+        "open": "Golygu’r hidlyddion",
+        "channel": "Sianel",
+        "both": "Chwith a de",
+        "differ": "Mae’r sianel chwith a’r sianel dde’n wahanol, felly dim ond un ohonynt y gallwch ei newid ar y tro.",
+        "filters": "Hidlyddion",
+        "preamp": "Preamp",
+        "filterName": "Hidlydd {number}",
+        "type": "Math",
+        "types": {
+            "peaking": "Brig",
+            "low_pass": "Pasio isel",
+            "high_pass": "Pasio uchel",
+            "low_shelf": "Silff isel",
+            "high_shelf": "Silff uchel"
+        },
+        "frequency": "Amledd",
+        "gain": "Cynnydd",
+        "boost": "Hwb posibl: {boost}. Caniateir: {maximum}.",
+        "refused": "Nid yw’r newid hwn yn cael ei anfon, oherwydd byddai’r hwb posibl ohono yn uwch na’r {maximum} a ganiateir, neu nid yw’n hysbys.",
+        "invalid": "Rhowch rif o {lowest} i {highest}.",
+        "unknown": "Nid yw hidlyddion y slot PEQ gweithredol yn hysbys.",
+        "outdated": "I newid yr hidlyddion, diweddarwch TOPPING Control. Os ydych eisoes wedi gwneud hynny, ailgychwynnwch Home Assistant.",
+        "dacMode": "Ni ellir newid y PEQ tra mai DAC yw modd yr allbwn llinell.",
+        "failed": "Ni chadarnhawyd y newid. Mae’r cerdyn yn dangos y gwerthoedd a adroddodd y ddyfais ddiwethaf."
+    },
+    "inputLevel": {
+        "title": "Lefel y mewnbwn",
+        "hint": "Y signal cyn PEQ, tewi ac uchder sain.",
+        "waiting": "Yn aros am y ddyfais",
+        "freshConnection": "Mae angen y cysylltiad parhaus ar gyfer lefel y mewnbwn. Gallwch ei ddewis yn newisiadau TOPPING Control.",
+        "noData": "Nid yw’r ddyfais yn anfon lefel mewnbwn ar hyn o bryd."
+    },
+    "form": {
+        "device_id": "Dyfais",
+        "name": "Enw",
+        "level": "Dangos lefel y mewnbwn"
+    },
+    "hint": {
+        "noDevice": "Dewiswch ddyfais TOPPING yng ngosodiadau’r cerdyn hwn.",
+        "notFound": "Ni chafwyd hyd i’r ddyfais a ddewiswyd, neu nid oes ganddi endidau TOPPING Control."
+    },
+    "notice": {
+        "disconnected": "Nid oes cysylltiad â Home Assistant. Efallai nad yw’r gwerthoedd yn gyfredol.",
+        "unreachable": "Mae’r monitro wedi’i ddiffodd, neu ni ellir cyrraedd y ddyfais.",
+        "muted": "Ni ellir newid yr uchder sain tra bod y ddyfais wedi’i thewi.",
+        "fixedVolume": "Mae’r uchder sain yn sefydlog, oherwydd mai DAC yw modd yr allbwn llinell.",
+        "noLimit": "Dim ond gostwng yr uchder sain sy’n bosibl nes i chi osod uchder sain mwyaf yn newisiadau TOPPING Control.",
+        "unavailable": "Nid yw rhai o’r rheolyddion ar gael ar hyn o bryd.",
+        "unknownState": "Ni ellir rheoli’r ddyfais ar hyn o bryd."
+    },
+    "controlState": {
+        "disabled": "I reoli’r ddyfais, trowch “Rheoli’r ddyfais” ymlaen yn newisiadau TOPPING Control.",
+        "no_connection": "Nid oes cysylltiad â’r ddyfais.",
+        "confirming": "Yn aros i’r ddyfais gadarnhau newid.",
+        "standby": "Mae’r ddyfais yn y modd segur. Trowch hi ymlaen i ddefnyddio’r rheolyddion eraill.",
+        "unsupported_firmware": "Nid yw rheoli wedi’i brofi gyda chadarnwedd y ddyfais hon, felly mae’n parhau wedi’i ddiffodd.",
+        "unsupported_setting": "Ni chefnogir rheoli gyda gosodiadau presennol y ddyfais."
+    },
+    "unsupportedSetting": "Ni chefnogir rheoli gyda gosodiadau presennol y ddyfais: {detail}"
+}

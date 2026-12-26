@@ -75,7 +75,7 @@ function isTab(value: unknown): value is Tab {
     return NAMES.some((name) => name === value);
 }
 
-export class ToppingBleSettingsCard extends ThemedCard {
+export class ToppingControlSettingsCard extends ThemedCard {
     protected override readonly roles: readonly EntityRole[] = [
         // Without what this card does not show, which would only bring its explanations along.
         ...THEMED_ROLES.filter((role) => !/^(volume|mute|(input|output)Control$)/.test(role)),

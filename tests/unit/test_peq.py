@@ -11,13 +11,13 @@ from typing import Any
 
 import pytest
 
-from custom_components.topping_ble.control import (
+from custom_components.topping_control.control import (
     LIMIT_KEYS,
     depends_on_peq,
     recalls_peq,
 )
-from custom_components.topping_ble.peq import PeqTracker, parse_peq
-from custom_components.topping_ble.protocol import (
+from custom_components.topping_control.peq import PeqTracker, parse_peq
+from custom_components.topping_control.protocol import (
     DeviceStatus,
     PeqReply,
     PersistentDecoder,

@@ -1,0 +1,149 @@
+{
+    "unknown": "Desconhecido",
+    "unconfirmed": "Aguardando confirmação",
+    "power": "Liga/desliga",
+    "powerOff": "Em espera",
+    "volume": "Volume",
+    "volumeUp": "Aumentar o volume",
+    "volumeDown": "Diminuir o volume",
+    "mute": "Silenciar",
+    "muted": "Silenciado",
+    "muteUnknown": "Mudo: desconhecido",
+    "input": "Entrada",
+    "output": "Saída",
+    "card": {
+        "name": "TOPPING Control",
+        "description": "Controla um TOPPING DX5 II."
+    },
+    "compactCard": {
+        "name": "TOPPING Control compacto",
+        "description": "Liga/desliga, volume, entrada e saída em pouco espaço."
+    },
+    "mediumCard": {
+        "name": "TOPPING Control médio",
+        "description": "Adiciona o PEQ com sua curva, o ganho alto e o crossfeed."
+    },
+    "expandedCard": {
+        "name": "TOPPING Control expandido",
+        "description": "Um painel de controle completo com dial de volume e ajustes de som e tela."
+    },
+    "dialCard": {
+        "name": "TOPPING Control dial",
+        "description": "Um dial de volume grande com liga/desliga e mudo."
+    },
+    "remoteCard": {
+        "name": "TOPPING Control controle remoto",
+        "description": "Funciona como um controle remoto, com os botões A, B, C1 e C2."
+    },
+    "peqCard": {
+        "name": "TOPPING Control PEQ",
+        "description": "Mostra e altera os filtros do slot de PEQ ativo e mostra o nível de entrada."
+    },
+    "settingsCard": {
+        "name": "TOPPING Control configurações",
+        "description": "As configurações do dispositivo em quatro abas."
+    },
+    "advanced": "Avançado",
+    "offline": "Não conectado",
+    "unavailable": "Indisponível",
+    "tuning": "Ajuste de áudio",
+    "sound": "Som e DSP",
+    "peq": "PEQ",
+    "peqProfile": "Perfil de PEQ",
+    "preset": "Predefinição",
+    "on": "Ligado",
+    "off": "Desligado",
+    "curve": "Curva de PEQ calculada",
+    "curveOf": "Curva de PEQ calculada, entre {lowest} e {highest}",
+    "left": "Esquerda",
+    "right": "Direita",
+    "gain": "Ganho",
+    "highGain": "Ganho alto",
+    "crossfeed": "Crossfeed",
+    "filter": "Filtro PCM",
+    "display": "Tela",
+    "theme": "Tema: {name}",
+    "brightness": "Brilho da tela",
+    "peqName": "{name} ({slot})",
+    "peqNames": "Nomes dos slots de PEQ",
+    "actions": {
+        "title": "Botões do controle remoto",
+        "scene": "Cena",
+        "hint": "Uma cena leva cerca de cinco segundos. O toque em um botão pode ser recusado, porque pode recuperar um volume mais alto.",
+        "pressing": "Aguardando o dispositivo executar a função do botão.",
+        "recalling": "O dispositivo está recuperando a cena. Isso leva cinco segundos ou mais. Até lá, somente o mudo funciona.",
+        "dacMode": "Estes botões não podem ser usados enquanto o modo da saída de linha for DAC.",
+        "unknownFunction": "Um botão não pode ser usado enquanto sua função for desconhecida."
+    },
+    "choices": "Escolhas no dispositivo",
+    "choicesHint": "Somente as escolhas marcadas são oferecidas neste cartão, pelo botão giratório e pelo controle remoto.",
+    "choiceInUse": "Esta escolha está em uso, portanto não pode ser desativada",
+    "choiceGroups": {
+        "enabledInputs": "Entradas",
+        "enabledOutputs": "Saídas",
+        "enabledPeqSlots": "Slots de PEQ",
+        "enabledFilters": "Filtros PCM",
+        "enabledCrossfeed": "Predefinições de crossfeed"
+    },
+    "close": "Fechar",
+    "peqEditor": {
+        "open": "Editar filtros",
+        "channel": "Canal",
+        "both": "Esquerda e direita",
+        "differ": "Os canais esquerdo e direito são diferentes, por isso você só pode alterar um deles de cada vez.",
+        "filters": "Filtros",
+        "preamp": "Preamp",
+        "filterName": "Filtro {number}",
+        "type": "Tipo",
+        "types": {
+            "peaking": "Pico",
+            "low_pass": "Passa-baixa",
+            "high_pass": "Passa-alta",
+            "low_shelf": "Low shelf",
+            "high_shelf": "High shelf"
+        },
+        "frequency": "Frequência",
+        "gain": "Ganho",
+        "boost": "Reforço possível: {boost}. Permitido: {maximum}.",
+        "refused": "Esta alteração não é enviada, porque o reforço possível dela ficaria acima do permitido de {maximum}, ou não é conhecido.",
+        "invalid": "Digite um número de {lowest} a {highest}.",
+        "unknown": "Os filtros do slot de PEQ ativo não são conhecidos.",
+        "outdated": "Para alterar os filtros, atualize o TOPPING Control. Se você já fez isso, reinicie o Home Assistant.",
+        "dacMode": "Não é possível alterar o PEQ enquanto o modo da saída de linha for DAC.",
+        "failed": "A alteração não foi confirmada. O cartão mostra os valores que o dispositivo informou por último."
+    },
+    "inputLevel": {
+        "title": "Nível de entrada",
+        "hint": "O sinal antes do PEQ, do silenciamento e do volume.",
+        "waiting": "Aguardando o dispositivo",
+        "freshConnection": "O nível de entrada precisa da conexão permanente. Você pode escolher “Conexão permanente” nas opções do TOPPING Control.",
+        "noData": "No momento, o dispositivo não está enviando o nível de entrada."
+    },
+    "form": {
+        "device_id": "Dispositivo",
+        "name": "Nome",
+        "level": "Mostrar o nível de entrada"
+    },
+    "hint": {
+        "noDevice": "Selecione um dispositivo TOPPING nas configurações deste cartão.",
+        "notFound": "O dispositivo selecionado não foi encontrado, ou não tem entidades TOPPING Control."
+    },
+    "notice": {
+        "disconnected": "Não há conexão com o Home Assistant. Os valores podem estar desatualizados.",
+        "unreachable": "O monitoramento está desativado, ou não é possível acessar o dispositivo.",
+        "muted": "O volume não pode ser alterado enquanto o dispositivo estiver silenciado.",
+        "fixedVolume": "O volume é fixo, porque o modo da saída de linha é DAC.",
+        "noLimit": "Enquanto você não definir um volume máximo nas opções do TOPPING Control, o volume só pode ser diminuído.",
+        "unavailable": "Alguns controles não estão disponíveis no momento.",
+        "unknownState": "O dispositivo não pode ser controlado no momento."
+    },
+    "controlState": {
+        "disabled": "Para controlar o dispositivo, ative “Controle do dispositivo” nas opções do TOPPING Control.",
+        "no_connection": "Não há conexão com o dispositivo.",
+        "confirming": "Aguardando o dispositivo confirmar uma alteração.",
+        "standby": "O dispositivo está em espera. Ligue-o para usar os outros controles.",
+        "unsupported_firmware": "O controle não foi testado com o firmware deste dispositivo, portanto permanece desativado.",
+        "unsupported_setting": "O controle não é compatível com os ajustes atuais do dispositivo."
+    },
+    "unsupportedSetting": "O controle não é compatível com os ajustes atuais do dispositivo: {detail}"
+}
