@@ -36,7 +36,7 @@ A control panel for a wide section or a whole page. On a phone, its parts are be
 
 ## TOPPING Control PEQ
 
-Extra card. Shows and changes the filters of the active PEQ slot. It can also show the input level.
+Extra card. Shows and changes the filters of the active PEQ slot, and adds, imports, renames and exports profiles. It can also show the input level.
 
 <img src="images/card-light-peq.png" alt="The PEQ card in a light theme" width="400" align="top"> <img src="images/card-dark-peq.png" alt="The PEQ card in a dark theme" width="400" align="top">
 

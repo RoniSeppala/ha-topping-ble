@@ -54,7 +54,8 @@ export interface EditorHost {
     isLive(): boolean;
     entity(role: EntityRole): HassEntity | undefined;
     has(role: EntityRole): boolean;
-    requestUpdate(): void;
+    /** Draw again. A promise tells when that has happened. */
+    requestUpdate(): unknown;
     renderList(
         id: string,
         label: string,
@@ -103,6 +104,8 @@ interface Press {
 }
 
 export class PeqEditor {
+    /** Whether a profile is being added or renamed. An edit must not reach the new one. */
+    locked = false;
     private _channel: ChannelChoice | undefined;
     private _number = 1;
     private _hold: Hold | undefined;
@@ -130,6 +133,16 @@ export class PeqEditor {
         this._number = 1;
         this._pending = [];
         this._message = undefined;
+    }
+
+    /** Allow no change for now, and drop what is not sent yet. */
+    lock(): void {
+        this.locked = true;
+        if (this._hold?.invalid) {
+            // Its field was left already, so nothing else would end it.
+            this._hold = undefined;
+        }
+        this.letGo();
     }
 
     /** End a gesture or an input without sending it. The rest of the gesture is ignored. */
@@ -222,8 +235,18 @@ export class PeqEditor {
         return this._channel;
     }
 
+    /** Whether the active slot is known. */
+    get isKnown(): boolean {
+        return this._reported !== undefined;
+    }
+
     /** Why nothing can be changed, or nothing if it can. */
     reason(): string | undefined {
+        return this.cause() ?? (this.locked ? text.unconfirmed : undefined);
+    }
+
+    /** The same without the lock. */
+    cause(): string | undefined {
         const { isLive, entity, has } = this._host;
         if (!isLive()) {
             return text.notice.disconnected;

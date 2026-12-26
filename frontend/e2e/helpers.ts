@@ -53,12 +53,15 @@ export const SOUND: typeof AWAKE = {
             right: CHANNEL,
             names: { EQ1: "Timeless II", EQ2: "Bright" },
             channels: "together",
+            profiles: 7,
             limits: {
                 gain: { min: -12, max: 12, step: 0.1 },
                 frequency: { min: 20, max: 20000, step: 1 },
                 q: { min: 0.1, max: 15, step: 0.01 },
                 types: ["peaking", "low_pass", "high_pass", "low_shelf", "high_shelf"],
                 maximum_boost: 6,
+                profiles: 10,
+                name_length: 14,
             },
         },
     ],
@@ -224,24 +227,37 @@ const LEVEL = {
     frequencies: FREQUENCIES,
 };
 
+const PEQ_ACTIONS = /^(set_peq_(filter|preamp)|(add|rename|export)_peq_profile)$/;
+
 /** What the page asked for, when the integration can change filters. */
 export interface FakeEditor {
-    /** The actions of the editor. */
+    /** The actions of the editor and of the PEQ profiles. */
     calls: { service: string; data: Record<string, unknown> }[];
     /** How many subscriptions to the input level are open. */
     open: Set<number>;
     /** Whether an action is answered with an error. */
     refuse: boolean;
+    /** The error of the next actions, instead of the one of `refuse`. */
+    error: { code: string; message: string; translation_key?: string } | undefined;
+    /** What an action returns, for each entity. */
+    response: Record<string, unknown> | undefined;
     /** Whether the integration is too old to know the command for the input level. */
     isOld: boolean;
 }
 
 /**
- * Answer the two actions of the editor and the subscription to the input level, and leave
+ * Answer the actions of the editor and of the PEQ profiles, and the subscription to the input level, and leave
  * everything else to Home Assistant. Call it before the page opens.
  */
 export async function fakeEditor(page: Page): Promise<FakeEditor> {
-    const fake: FakeEditor = { calls: [], open: new Set(), refuse: false, isOld: false };
+    const fake: FakeEditor = {
+        calls: [],
+        open: new Set(),
+        refuse: false,
+        error: undefined,
+        response: undefined,
+        isOld: false,
+    };
     await page.routeWebSocket(/\/api\/websocket/, (socket) => {
         const server = socket.connectToServer();
         const reply = (message: object) => socket.send(JSON.stringify(message));
@@ -265,13 +281,18 @@ export async function fakeEditor(page: Page): Promise<FakeEditor> {
                     reply({ id, type: "result", success: true, result: null });
                     return false;
                 }
-                if (type === "call_service" && /^set_peq_(filter|preamp)$/.test(service)) {
+                if (type === "call_service" && PEQ_ACTIONS.test(service)) {
                     fake.calls.push({ service, data: service_data });
-                    const error = { code: "home_assistant_error", message: "Invented refusal" };
+                    const refusal = { code: "home_assistant_error", message: "Invented refusal" };
+                    const error = fake.error ?? (fake.refuse ? refusal : undefined);
+                    const result = {
+                        context: {},
+                        ...(message.return_response && { response: fake.response }),
+                    };
                     reply(
-                        fake.refuse
+                        error
                             ? { id, type: "result", success: false, error }
-                            : { id, type: "result", success: true, result: { context: {} } },
+                            : { id, type: "result", success: true, result },
                     );
                     return false;
                 }
@@ -283,6 +304,21 @@ export async function fakeEditor(page: Page): Promise<FakeEditor> {
         });
     });
     return fake;
+}
+
+/** The sensor that the actions for the PEQ profiles have as their target. */
+export async function findPeqEntity(card: Locator): Promise<string> {
+    return card.evaluate((element) => {
+        const { hass } = element as unknown as { hass: Hass };
+        const found = Object.values(hass.entities).find(
+            (entity) =>
+                entity.platform === "topping_control" && entity.translation_key === "peq_boost",
+        );
+        if (!found) {
+            throw new Error("The sensor does not exist");
+        }
+        return found.entity_id;
+    });
 }
 
 export async function setVolume(page: Page, level: string): Promise<void> {

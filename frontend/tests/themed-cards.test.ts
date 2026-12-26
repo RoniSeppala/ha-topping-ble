@@ -1706,7 +1706,7 @@ describe("size", () => {
         [MEDIUM, 11, 12, 9],
         [LARGE, 22, 12, 9],
         [WIDE, 24, "full", 9],
-        [PEQ, 20, 12, 9],
+        [PEQ, 21, 12, 9],
         [LEVEL, 8, 12, 6],
         [SETTINGS, 10, 12, 9],
         [BUTTONS, 4, 12, 6],
