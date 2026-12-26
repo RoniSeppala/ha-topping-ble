@@ -176,7 +176,9 @@ export class InputLevel implements ReactiveController {
             if (this._running === running) {
                 this._running = undefined;
                 this._failed = { ...running, isAvailable };
-                this._show(undefined, undefined);
+                this._state = this._reason = undefined;
+                // Also without an earlier state, because the large one says that it failed.
+                this._host.requestUpdate();
             }
         }
     }

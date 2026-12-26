@@ -8,32 +8,33 @@ import { changeLanguage, openCard, watch } from "./helpers";
 const FILES: Record<string, object> = {
     fi: { input: "Tulo (testi)", output: "Lähtö (testi)" },
     ar: { input: "اختبار الإدخال", output: "اختبار الإخراج" },
-    // Longer than the column of these labels in English, and one longer than the other.
+    // Longer than in English, and one longer than the other.
     ka: { input: "Test of an input", output: "Test of an output" },
 };
 
-test("keeps the buttons clear of long labels", async ({ page }) => {
+test("keeps the lists in line below long labels", async ({ page }) => {
     await page.route("**/topping_control/translations/ka.json*", (route) =>
         route.fulfill({ json: FILES.ka }),
     );
-    const card = await openCard(page, "topping-control-compact-card");
+    const card = await openCard(page, "topping-control-small-card");
     const edges = (route: string) =>
-        card.locator(`.line.${route}`).evaluate((line) => {
+        card.locator(`.group.${route}`).evaluate((group) => {
             const text = document.createRange();
-            text.selectNodeContents(line.querySelector(".label") as Element);
-            return {
-                label: text.getBoundingClientRect().right,
-                buttons: line.querySelector("button")?.getBoundingClientRect().left ?? 0,
-            };
+            text.selectNodeContents(group.querySelector(".label") as Element);
+            const label = text.getBoundingClientRect();
+            const list = (group.querySelector("select") as Element).getBoundingClientRect();
+            return { label, list };
         });
     try {
         await changeLanguage(page, "ka");
         await page.reload();
-        await expect(card.locator(".line.output .label")).toHaveText("Test of an output");
+        await expect(card.locator(".group.output .label")).toHaveText("Test of an output");
         const [input, output] = [await edges("input"), await edges("output")];
-        expect(input.label).toBeLessThan(input.buttons);
-        expect(output.label).toBeLessThan(output.buttons);
-        expect(input.buttons).toBeCloseTo(output.buttons, 0);
+        expect(input.label.bottom).toBeLessThanOrEqual(input.list.top);
+        expect(output.label.bottom).toBeLessThanOrEqual(output.list.top);
+        expect(input.label.right).toBeLessThan(output.label.left);
+        expect(input.list.top).toBeCloseTo(output.list.top, 0);
+        expect(input.list.width).toBeCloseTo(output.list.width, 0);
     } finally {
         await changeLanguage(page, "en");
     }

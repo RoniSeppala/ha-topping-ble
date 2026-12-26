@@ -11,38 +11,45 @@
     "muteUnknown": "Dezactivare sunet: Necunoscut",
     "input": "Intrare",
     "output": "Ieșire",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Controlează un TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control mic",
+            "description": "Alimentare, volum, intrare și ieșire în puțin spațiu."
+        },
+        "dial": {
+            "name": "TOPPING Control cadran",
+            "description": "Un cadran mare de volum, cu intrare și ieșire."
+        },
+        "medium": {
+            "name": "TOPPING Control mediu",
+            "description": "Volum, intrare și ieșire, plus PEQ cu curba sa, amplificarea ridicată și crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control mare",
+            "description": "Tot ce trebuie pentru ascultare: un cadran de volum, intrări, ieșiri, sunet și butoanele A, B, C1 și C2."
+        },
+        "wide": {
+            "name": "TOPPING Control lat",
+            "description": "Un panou de control pentru o secțiune lată sau o pagină întreagă, cu curba PEQ și nivelul de intrare."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Card suplimentar: afișează și modifică filtrele slotului PEQ activ."
+        },
+        "level": {
+            "name": "TOPPING Control nivel de intrare",
+            "description": "Card suplimentar: nivelul și spectrul semnalului de intrare, în format mare."
+        },
+        "settings": {
+            "name": "TOPPING Control setări",
+            "description": "Card suplimentar: setările dispozitivului în patru file."
+        },
+        "buttons": {
+            "name": "TOPPING Control butoane",
+            "description": "Card suplimentar: butoanele A, B, C1 și C2 ale telecomenzii."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control compact",
-        "description": "Alimentare, volum, intrare și ieșire în puțin spațiu."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control mediu",
-        "description": "Adaugă PEQ cu curba sa, amplificarea ridicată și crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control extins",
-        "description": "Un panou de control complet, cu cadran de volum, setări de sunet și de afișaj."
-    },
-    "dialCard": {
-        "name": "TOPPING Control cadran",
-        "description": "Un cadran mare de volum, cu alimentare și dezactivarea sunetului."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control telecomandă",
-        "description": "Funcționează ca o telecomandă, cu butoanele A, B, C1 și C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Afișează și modifică filtrele slotului PEQ activ și afișează nivelul de intrare."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control setări",
-        "description": "Setările dispozitivului în patru file."
-    },
+    "settings": "Setări",
     "advanced": "Avansat",
     "offline": "Neconectat",
     "unavailable": "Indisponibil",
@@ -63,7 +70,6 @@
     "filter": "Filtru PCM",
     "display": "Afișaj",
     "theme": "Tema {name}",
-    "brightness": "Luminozitatea afișajului",
     "peqName": "{name} ({slot})",
     "peqNames": "Numele sloturilor PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Un buton nu poate fi folosit cât timp funcția sa este necunoscută."
     },
     "choices": "Variante pe dispozitiv",
-    "choicesHint": "Numai variantele marcate sunt oferite pe acest card, de butonul rotativ și de telecomandă.",
+    "offeredHint": "Numai variantele marcate sunt oferite pe celelalte carduri, de butonul rotativ și de telecomandă.",
     "choiceInUse": "Această variantă este în uz, deci nu poate fi dezactivată",
     "choiceGroups": {
         "enabledInputs": "Intrări",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Dispozitiv",
         "name": "Nume",
-        "level": "Afișează nivelul de intrare"
+        "input_level": "Afișează nivelul de intrare"
     },
     "hint": {
         "noDevice": "Selectați un dispozitiv TOPPING în setările acestui card.",

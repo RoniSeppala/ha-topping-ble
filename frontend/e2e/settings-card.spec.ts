@@ -111,7 +111,7 @@ test("shows the reported values with the names of Home Assistant", async ({ page
     expect(seen.errors).toEqual([]);
 });
 
-/** Without the first card of the project, whose texts another helper waits for. */
+/** Without the small card, whose texts another helper waits for. */
 async function showLanguageOf(page: Page, language: string): Promise<void> {
     await showLanguage(page, language);
     await expect(page.locator(`${SETTINGS_CARD} #tab-input`)).toHaveText("Tulo");
@@ -174,6 +174,24 @@ test("sends a choice, but nothing by moving through the card", async ({ page, br
     await expect(card.locator(".editor-status")).toContainText("Invented refusal");
     await expect(card.locator("#polarityControl")).toHaveValue("normal");
     await expect(card.locator("#balanceControl")).toHaveValue("-1.5");
+});
+
+test("changes the enabled choices of the device", async ({ page }) => {
+    const seen = watch(page);
+    const card = await openCard(page, SETTINGS_CARD);
+    await card.locator("#tab-output").click();
+    // Only the enabled ones are offered.
+    await expect(card.locator("#filterControl option")).toHaveCount(2);
+    await card.locator("#tab-input").click();
+    const group = card.locator(".choice-group.enabledInputs");
+    await expect(group.getByRole("button", { name: "USB" })).toBeDisabled();
+    await group.getByRole("button", { name: "BT" }).click();
+    await expect.poll(() => seen.calls.length).toBe(1);
+    expect(seen.calls[0]).toEqual({
+        domain: "topping_control",
+        service: "set_enabled_choices",
+        service_data: { choices: ["USB", "OPT", "COAX", "BT"] },
+    });
 });
 
 test("mirrors the tabs from right to left", async ({ page }) => {

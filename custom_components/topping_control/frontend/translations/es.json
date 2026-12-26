@@ -11,38 +11,45 @@
     "muteUnknown": "Silencio: desconocido",
     "input": "Entrada",
     "output": "Salida",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Controla un TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control pequeña",
+            "description": "Encendido, volumen, entrada y salida en poco espacio."
+        },
+        "dial": {
+            "name": "TOPPING Control dial",
+            "description": "Un dial de volumen grande, con entrada y salida."
+        },
+        "medium": {
+            "name": "TOPPING Control mediana",
+            "description": "Volumen, entrada y salida, y el PEQ con su curva, la ganancia alta y el crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control grande",
+            "description": "Todo para escuchar: un dial de volumen, entradas, salidas, sonido y los botones A, B, C1 y C2."
+        },
+        "wide": {
+            "name": "TOPPING Control ancha",
+            "description": "Un panel de control para una sección ancha o una página entera, con la curva de PEQ y el nivel de entrada."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Tarjeta complementaria: muestra y cambia los filtros de la ranura de PEQ activa."
+        },
+        "level": {
+            "name": "TOPPING Control nivel de entrada",
+            "description": "Tarjeta complementaria: el nivel y el espectro de la señal de entrada, en grande."
+        },
+        "settings": {
+            "name": "TOPPING Control configuración",
+            "description": "Tarjeta complementaria: la configuración del dispositivo en cuatro pestañas."
+        },
+        "buttons": {
+            "name": "TOPPING Control botones",
+            "description": "Tarjeta complementaria: los botones A, B, C1 y C2 del mando a distancia."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control compacta",
-        "description": "Encendido, volumen, entrada y salida en poco espacio."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control mediana",
-        "description": "Añade el PEQ con su curva, la ganancia alta y el crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control ampliada",
-        "description": "Un panel de control completo con dial de volumen y ajustes de sonido y pantalla."
-    },
-    "dialCard": {
-        "name": "TOPPING Control dial",
-        "description": "Un dial de volumen grande con encendido y silencio."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control mando",
-        "description": "Funciona como un mando a distancia, con los botones A, B, C1 y C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Muestra y cambia los filtros de la ranura de PEQ activa, y muestra el nivel de entrada."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control configuración",
-        "description": "La configuración del dispositivo en cuatro pestañas."
-    },
+    "settings": "Configuración",
     "advanced": "Avanzado",
     "offline": "No conectado",
     "unavailable": "No disponible",
@@ -63,7 +70,6 @@
     "filter": "Filtro PCM",
     "display": "Pantalla",
     "theme": "Tema: {name}",
-    "brightness": "Brillo de la pantalla",
     "peqName": "{name} ({slot})",
     "peqNames": "Nombres de las ranuras de PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Un botón no se puede usar mientras se desconozca su función."
     },
     "choices": "Opciones en el dispositivo",
-    "choicesHint": "Solo las opciones marcadas se ofrecen en esta tarjeta, con el botón giratorio y con el mando a distancia.",
+    "offeredHint": "Solo las opciones marcadas se ofrecen en las demás tarjetas, con el botón giratorio y con el mando a distancia.",
     "choiceInUse": "Esta opción está en uso, así que no se puede desactivar",
     "choiceGroups": {
         "enabledInputs": "Entradas",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Dispositivo",
         "name": "Nombre",
-        "level": "Mostrar el nivel de entrada"
+        "input_level": "Mostrar el nivel de entrada"
     },
     "hint": {
         "noDevice": "Selecciona un dispositivo TOPPING en la configuración de esta tarjeta.",

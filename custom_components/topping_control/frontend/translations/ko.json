@@ -11,38 +11,45 @@
     "muteUnknown": "음소거: 알 수 없음",
     "input": "입력",
     "output": "출력",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "TOPPING DX5 II를 제어합니다."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control 스몰",
+            "description": "좁은 공간에 전원, 음량, 입력, 출력을 표시합니다."
+        },
+        "dial": {
+            "name": "TOPPING Control 다이얼",
+            "description": "입력과 출력이 있는 큼직한 음량 다이얼입니다."
+        },
+        "medium": {
+            "name": "TOPPING Control 미디엄",
+            "description": "음량, 입력, 출력과 함께 PEQ와 해당 곡선, 높은 게인, 크로스피드를 표시합니다."
+        },
+        "large": {
+            "name": "TOPPING Control 라지",
+            "description": "감상에 필요한 모든 것: 음량 다이얼, 입력, 출력, 사운드, 버튼 A, B, C1, C2."
+        },
+        "wide": {
+            "name": "TOPPING Control 와이드",
+            "description": "넓은 섹션이나 전체 페이지용 제어 패널로, PEQ 곡선과 입력 레벨이 있습니다."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "추가 카드: 활성 PEQ 슬롯의 필터를 표시하고 변경합니다."
+        },
+        "level": {
+            "name": "TOPPING Control 입력 레벨",
+            "description": "추가 카드: 입력 신호의 레벨과 스펙트럼을 크게 표시합니다."
+        },
+        "settings": {
+            "name": "TOPPING Control 설정",
+            "description": "추가 카드: 네 개의 탭으로 나눈 기기 설정입니다."
+        },
+        "buttons": {
+            "name": "TOPPING Control 버튼",
+            "description": "추가 카드: 리모컨의 버튼 A, B, C1, C2입니다."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control 컴팩트",
-        "description": "좁은 공간에 전원, 음량, 입력, 출력을 표시합니다."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control 미디엄",
-        "description": "PEQ와 해당 곡선, 높은 게인, 크로스피드를 추가합니다."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control 확장",
-        "description": "음량 다이얼과 사운드 및 디스플레이 설정을 갖춘 전체 제어 패널입니다."
-    },
-    "dialCard": {
-        "name": "TOPPING Control 다이얼",
-        "description": "전원과 음소거를 갖춘 큼직한 음량 다이얼입니다."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control 리모컨",
-        "description": "버튼 A, B, C1, C2가 있어 리모컨처럼 작동합니다."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "활성 PEQ 슬롯의 필터를 표시하고 변경하며, 입력 레벨을 표시합니다."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control 설정",
-        "description": "네 개의 탭으로 나눈 기기 설정입니다."
-    },
+    "settings": "설정",
     "advanced": "고급",
     "offline": "연결되지 않음",
     "unavailable": "사용할 수 없음",
@@ -63,7 +70,6 @@
     "filter": "PCM 필터",
     "display": "디스플레이",
     "theme": "테마: {name}",
-    "brightness": "디스플레이 밝기",
     "peqName": "{name}({slot})",
     "peqNames": "PEQ 슬롯 이름",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "기능을 알 수 없는 버튼은 사용할 수 없습니다."
     },
     "choices": "기기의 선택 항목",
-    "choicesHint": "이 카드와 노브, 리모컨에서는 표시된 선택 항목만 선택할 수 있습니다.",
+    "offeredHint": "다른 카드와 노브, 리모컨에서는 표시된 선택 항목만 선택할 수 있습니다.",
     "choiceInUse": "이 선택 항목은 사용 중이므로 끌 수 없습니다",
     "choiceGroups": {
         "enabledInputs": "입력",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "기기",
         "name": "이름",
-        "level": "입력 레벨 표시"
+        "input_level": "입력 레벨 표시"
     },
     "hint": {
         "noDevice": "이 카드의 설정에서 TOPPING 기기를 선택해 주세요.",

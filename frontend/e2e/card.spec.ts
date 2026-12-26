@@ -1,3 +1,5 @@
+/** The small card in the real frontend, and what every card has in common. */
+
 import { type WebSocketRoute, expect, test } from "@playwright/test";
 
 import {
@@ -12,7 +14,7 @@ import {
     watch,
 } from "./helpers";
 
-/** The controls that are not disabled: four buttons, the slider and two lists. */
+/** The controls that are not disabled: two buttons, the slider and two lists. */
 const USABLE = ":is(button, input, select):enabled";
 
 test("adds the card with the visual editor", async ({ page }) => {
@@ -26,21 +28,21 @@ test("adds the card with the visual editor", async ({ page }) => {
     await page.locator("hui-dialog-create-card").getByText("By card").click();
     const picker = page.locator("hui-card-picker");
     await typeInto(picker.locator("ha-input-search input"), "topping");
-    await expect(picker.locator("topping-control-card .level")).toHaveText("−40.0 dB");
+    await expect(picker.locator("topping-control-small-card .level")).toHaveText("−40.0 dB");
     await page.screenshot({ path: "screenshots/picker.png" });
-    await picker.getByRole("button", { name: "TOPPING Control", exact: true }).click();
+    await picker.getByRole("button", { name: "TOPPING Control small", exact: true }).click();
 
     // The only device is selected already, so the preview shows it.
     const dialog = page.locator("hui-dialog-edit-card");
-    const preview = dialog.locator("topping-control-card");
+    const preview = dialog.locator("topping-control-small-card");
     await expect(preview.locator(".level")).toHaveText("−40.0 dB");
     await expect(dialog.locator("ha-device-picker")).toContainText("TOPPING DX5 II");
     await page.screenshot({ path: "screenshots/editor.png" });
     await typeInto(dialog.locator("ha-selector-text input"), "Desk");
     await expect(preview.locator(".name")).toHaveText("Desk");
     await dialog.getByRole("button", { name: "Save" }).click();
-    await expect(dialog.locator("topping-control-card")).toHaveCount(0);
-    await expect(page.locator("hui-section topping-control-card .name")).toHaveText("Desk");
+    await expect(dialog.locator("topping-control-small-card")).toHaveCount(0);
+    await expect(page.locator("hui-section topping-control-small-card .name")).toHaveText("Desk");
     expect(seen).toEqual({ errors: [], calls: [] });
 });
 
@@ -72,21 +74,26 @@ test("shows the device and follows it", async ({ page }) => {
     await expect(card.locator("input")).toHaveValue("-52.5");
     await setStates(page, { "sensor.control_state": ["no_connection"] });
     await expect(card.locator(".notice")).toHaveText("There is no connection to the device.");
+    // The sensor gives a key, and the card shows the name of its entity.
+    await setStates(page, { "sensor.control_state": ["unsupported_setting", { detail: "step" }] });
+    await expect(card.locator(".notice")).toHaveText(
+        "Control is not supported with the present settings of the device: Volume step control",
+    );
     expect(seen).toEqual({ errors: [], calls: [] });
 });
 
 test("sends one action for each control", async ({ page }) => {
     const seen = watch(page);
     const card = await openCard(page);
-    await card.locator(".minus").click();
     await card.locator(".muteControl").click();
     await card.locator("#input").selectOption("COAX");
+    await card.locator("#output").selectOption("LO SE");
     await expect.poll(() => seen.calls.length).toBe(3);
     expect(seen.calls.map(({ domain, service, service_data }) => [domain, service, service_data]))
         .toEqual([
-            ["number", "set_value", { value: -40.5 }],
             ["switch", "turn_on", {}],
             ["select", "select_option", { option: "COAX" }],
+            ["select", "select_option", { option: "LO SE" }],
         ]);
     expect(seen.errors).toEqual([]);
 });
@@ -156,7 +163,7 @@ test("pauses control while Home Assistant is not connected", async ({ page }) =>
         }
     });
     const card = await openCard(page);
-    await expect(card.locator(USABLE)).toHaveCount(7);
+    await expect(card.locator(USABLE)).toHaveCount(5);
     reachable = false;
     await socket?.close();
     await expect(card.locator(".notice")).toContainText("no connection to Home Assistant");
@@ -166,5 +173,5 @@ test("pauses control while Home Assistant is not connected", async ({ page }) =>
     await expect(card.locator(".level")).toHaveText("−40.0 dB");
     reachable = true;
     await expect(card.locator(".level")).toHaveText("−60.0 dB", { timeout: 20_000 });
-    await expect(card.locator(USABLE)).toHaveCount(7);
+    await expect(card.locator(USABLE)).toHaveCount(5);
 });

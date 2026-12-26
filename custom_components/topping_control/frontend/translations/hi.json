@@ -11,38 +11,45 @@
     "muteUnknown": "म्यूट: अनजान",
     "input": "इनपुट",
     "output": "आउटपुट",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "TOPPING DX5 II को नियंत्रित करता है।"
+    "cards": {
+        "small": {
+            "name": "TOPPING Control छोटा",
+            "description": "कम जगह में पावर, वॉल्यूम, इनपुट और आउटपुट।"
+        },
+        "dial": {
+            "name": "TOPPING Control डायल",
+            "description": "इनपुट और आउटपुट के साथ बड़ा वॉल्यूम डायल।"
+        },
+        "medium": {
+            "name": "TOPPING Control मध्यम",
+            "description": "वॉल्यूम, इनपुट और आउटपुट, और PEQ उसके कर्व, उच्च गेन और क्रॉसफ़ीड के साथ।"
+        },
+        "large": {
+            "name": "TOPPING Control बड़ा",
+            "description": "सुनने के लिए सब कुछ: वॉल्यूम डायल, इनपुट, आउटपुट, साउंड और A, B, C1 और C2 बटन।"
+        },
+        "wide": {
+            "name": "TOPPING Control चौड़ा",
+            "description": "चौड़े सेक्शन या पूरे पेज के लिए नियंत्रण पैनल, PEQ कर्व और इनपुट लेवल के साथ।"
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "अतिरिक्त कार्ड: सक्रिय PEQ स्लॉट के फ़िल्टर दिखाता और बदलता है।"
+        },
+        "level": {
+            "name": "TOPPING Control इनपुट लेवल",
+            "description": "अतिरिक्त कार्ड: इनपुट सिग्नल का लेवल और स्पेक्ट्रम, बड़े आकार में।"
+        },
+        "settings": {
+            "name": "TOPPING Control सेटिंग्स",
+            "description": "अतिरिक्त कार्ड: डिवाइस की सेटिंग्स चार टैब में।"
+        },
+        "buttons": {
+            "name": "TOPPING Control बटन",
+            "description": "अतिरिक्त कार्ड: रिमोट कंट्रोल के A, B, C1 और C2 बटन।"
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control कॉम्पैक्ट",
-        "description": "कम जगह में पावर, वॉल्यूम, इनपुट और आउटपुट।"
-    },
-    "mediumCard": {
-        "name": "TOPPING Control मध्यम",
-        "description": "साथ में PEQ और उसका कर्व, उच्च गेन और क्रॉसफ़ीड।"
-    },
-    "expandedCard": {
-        "name": "TOPPING Control विस्तृत",
-        "description": "वॉल्यूम डायल, साउंड और डिस्प्ले सेटिंग्स वाला पूरा नियंत्रण पैनल।"
-    },
-    "dialCard": {
-        "name": "TOPPING Control डायल",
-        "description": "पावर और म्यूट के साथ बड़ा वॉल्यूम डायल।"
-    },
-    "remoteCard": {
-        "name": "TOPPING Control रिमोट",
-        "description": "A, B, C1 और C2 बटनों के साथ रिमोट कंट्रोल की तरह काम करता है।"
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "सक्रिय PEQ स्लॉट के फ़िल्टर दिखाता और बदलता है, और इनपुट लेवल दिखाता है।"
-    },
-    "settingsCard": {
-        "name": "TOPPING Control सेटिंग्स",
-        "description": "डिवाइस की सेटिंग्स चार टैब में।"
-    },
+    "settings": "सेटिंग्स",
     "advanced": "उन्नत",
     "offline": "कनेक्ट नहीं है",
     "unavailable": "अनुपलब्ध",
@@ -63,7 +70,6 @@
     "filter": "PCM फ़िल्टर",
     "display": "डिस्प्ले",
     "theme": "थीम: {name}",
-    "brightness": "डिस्प्ले की चमक",
     "peqName": "{name} ({slot})",
     "peqNames": "PEQ स्लॉट के नाम",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "जब तक किसी बटन का फ़ंक्शन पता नहीं है, उसे इस्तेमाल नहीं किया जा सकता।"
     },
     "choices": "डिवाइस पर उपलब्ध विकल्प",
-    "choicesHint": "इस कार्ड पर, और नॉब और रिमोट कंट्रोल से, सिर्फ़ चिह्नित विकल्प मिलते हैं।",
+    "offeredHint": "दूसरे कार्ड पर, और नॉब और रिमोट कंट्रोल से, सिर्फ़ चिह्नित विकल्प मिलते हैं।",
     "choiceInUse": "यह विकल्प इस्तेमाल हो रहा है, इसलिए इसे बंद नहीं किया जा सकता",
     "choiceGroups": {
         "enabledInputs": "इनपुट",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "डिवाइस",
         "name": "नाम",
-        "level": "इनपुट लेवल दिखाएँ"
+        "input_level": "इनपुट लेवल दिखाएँ"
     },
     "hint": {
         "noDevice": "इस कार्ड की सेटिंग्स में कोई TOPPING डिवाइस चुनें।",

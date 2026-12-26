@@ -371,8 +371,9 @@ async def test_control_state_says_why_control_is_unavailable(
     entities = entity_ids(hass, entry)
     state = hass.states.get(entities["control_state"])
     assert state is not None and state.state == expected
-    assert (state.attributes["detail"] is not None) == (
-        expected == "unsupported_setting"
+    # Only the key of the setting, which a card can translate.
+    assert state.attributes["detail"] == (
+        "headphone_gain" if expected == "unsupported_setting" else None
     )
     assert shown(hass, entities["mute_control"])[0] == (
         "off" if expected == "available" else "unavailable"

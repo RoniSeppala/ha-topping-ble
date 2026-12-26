@@ -11,38 +11,45 @@
     "muteUnknown": "Isključenje zvuka: nepoznato",
     "input": "Ulaz",
     "output": "Izlaz",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Upravlja uređajem TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control mala",
+            "description": "Napajanje, jačina zvuka, ulaz i izlaz na malo prostora."
+        },
+        "dial": {
+            "name": "TOPPING Control točkić",
+            "description": "Veliki točkić za jačinu zvuka s ulazom i izlazom."
+        },
+        "medium": {
+            "name": "TOPPING Control srednja",
+            "description": "Jačina zvuka, ulaz i izlaz te PEQ s krivom, visoko pojačanje i crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control velika",
+            "description": "Sve za slušanje: točkić za jačinu zvuka, ulazi, izlazi, zvuk i dugmad A, B, C1 i C2."
+        },
+        "wide": {
+            "name": "TOPPING Control široka",
+            "description": "Kontrolna ploča za široku sekciju ili cijelu stranicu, s PEQ krivom i ulaznim nivoom."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Dopunska kartica: prikazuje i mijenja filtere aktivnog PEQ mjesta."
+        },
+        "level": {
+            "name": "TOPPING Control ulazni nivo",
+            "description": "Dopunska kartica: nivo i spektar ulaznog signala u velikom prikazu."
+        },
+        "settings": {
+            "name": "TOPPING Control postavke",
+            "description": "Dopunska kartica: postavke uređaja na četiri kartice."
+        },
+        "buttons": {
+            "name": "TOPPING Control dugmad",
+            "description": "Dopunska kartica: dugmad A, B, C1 i C2 daljinskog upravljača."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompaktna",
-        "description": "Napajanje, jačina zvuka, ulaz i izlaz na malo prostora."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control srednja",
-        "description": "Dodaje PEQ s krivom, visoko pojačanje i crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control proširena",
-        "description": "Potpuna kontrolna ploča s točkićem za jačinu zvuka i postavkama zvuka i ekrana."
-    },
-    "dialCard": {
-        "name": "TOPPING Control točkić",
-        "description": "Veliki točkić za jačinu zvuka s napajanjem i isključenjem zvuka."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control daljinski",
-        "description": "Radi kao daljinski upravljač, s dugmadima A, B, C1 i C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Prikazuje i mijenja filtere aktivnog PEQ mjesta te prikazuje ulazni nivo."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control postavke",
-        "description": "Postavke uređaja na četiri kartice."
-    },
+    "settings": "Postavke",
     "advanced": "Napredno",
     "offline": "Nije konektovan",
     "unavailable": "Nedostupno",
@@ -63,7 +70,6 @@
     "filter": "PCM filter",
     "display": "Ekran",
     "theme": "Tema: {name}",
-    "brightness": "Osvjetljenje ekrana",
     "peqName": "{name} ({slot})",
     "peqNames": "Nazivi PEQ mjesta",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Dugme se ne može koristiti dok njegova funkcija nije poznata."
     },
     "choices": "Izbori na uređaju",
-    "choicesHint": "Samo označeni izbori se nude na ovoj kartici i putem točkića i daljinskog upravljača.",
+    "offeredHint": "Samo označeni izbori se nude na ostalim karticama i putem točkića i daljinskog upravljača.",
     "choiceInUse": "Ovaj izbor se koristi, pa se ne može isključiti",
     "choiceGroups": {
         "enabledInputs": "Ulazi",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Uređaj",
         "name": "Naziv",
-        "level": "Prikaži ulazni nivo"
+        "input_level": "Prikaži ulazni nivo"
     },
     "hint": {
         "noDevice": "Odaberite uređaj TOPPING u postavkama ove kartice.",

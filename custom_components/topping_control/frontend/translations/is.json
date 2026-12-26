@@ -11,38 +11,45 @@
     "muteUnknown": "Þaggað: Óþekkt",
     "input": "Inntak",
     "output": "Úttak",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Stýrir TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control lítið",
+            "description": "Afl, hljóðstyrkur, inntak og úttak á litlu plássi."
+        },
+        "dial": {
+            "name": "TOPPING Control skífa",
+            "description": "Stór hljóðstyrksskífa, með inntaki og úttaki."
+        },
+        "medium": {
+            "name": "TOPPING Control miðlungs",
+            "description": "Hljóðstyrkur, inntak og úttak, og PEQ með ferli, hárri mögnun og crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control stórt",
+            "description": "Allt fyrir hlustun: hljóðstyrksskífa, inntök, úttök, hljóð og hnapparnir A, B, C1 og C2."
+        },
+        "wide": {
+            "name": "TOPPING Control breitt",
+            "description": "Stjórnborð fyrir breiðan hluta eða heila síðu, með PEQ-ferlinum og inntaksstyrknum."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Aukaspjald: sýnir og breytir síunum í virka PEQ-hólfinu."
+        },
+        "level": {
+            "name": "TOPPING Control inntaksstyrkur",
+            "description": "Aukaspjald: styrkur og tíðniróf inntaksmerkisins, í stórri útgáfu."
+        },
+        "settings": {
+            "name": "TOPPING Control stillingar",
+            "description": "Aukaspjald: stillingar tækisins í fjórum flipum."
+        },
+        "buttons": {
+            "name": "TOPPING Control hnappar",
+            "description": "Aukaspjald: hnappar fjarstýringarinnar A, B, C1 og C2."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control lítið",
-        "description": "Afl, hljóðstyrkur, inntak og úttak á litlu plássi."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control miðlungs",
-        "description": "Bætir við PEQ með ferli, hárri mögnun og crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control stórt",
-        "description": "Fullbúið stjórnborð með hljóðstyrksskífu og stillingum fyrir hljóð og skjá."
-    },
-    "dialCard": {
-        "name": "TOPPING Control skífa",
-        "description": "Stór hljóðstyrksskífa með hnöppum fyrir afl og þöggun."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control fjarstýring",
-        "description": "Virkar eins og fjarstýring, með hnöppunum A, B, C1 og C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Sýnir og breytir síunum í virka PEQ-hólfinu og sýnir inntaksstyrk."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control stillingar",
-        "description": "Stillingar tækisins í fjórum flipum."
-    },
+    "settings": "Stillingar",
     "advanced": "Ítarlegt",
     "offline": "Ekki tengt",
     "unavailable": "Ekki tiltækt",
@@ -63,7 +70,6 @@
     "filter": "PCM-sía",
     "display": "Skjár",
     "theme": "Þema: {name}",
-    "brightness": "Birtustig skjás",
     "peqName": "{name} ({slot})",
     "peqNames": "Nöfn PEQ-hólfa",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Ekki er hægt að nota hnapp meðan aðgerð hans er óþekkt."
     },
     "choices": "Kostir í tækinu",
-    "choicesHint": "Aðeins merktu kostirnir eru í boði á þessu spjaldi, með snúningshnappinum og með fjarstýringunni.",
+    "offeredHint": "Aðeins merktu kostirnir eru í boði á hinum spjöldunum, með snúningshnappinum og með fjarstýringunni.",
     "choiceInUse": "Þessi kostur er í notkun og því er ekki hægt að slökkva á honum",
     "choiceGroups": {
         "enabledInputs": "Inntök",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Tæki",
         "name": "Nafn",
-        "level": "Sýna inntaksstyrk"
+        "input_level": "Sýna inntaksstyrk"
     },
     "hint": {
         "noDevice": "Veldu TOPPING-tæki í stillingum þessa spjalds.",

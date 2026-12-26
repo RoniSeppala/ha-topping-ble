@@ -11,38 +11,45 @@
     "muteUnknown": "Tắt tiếng: Không xác định",
     "input": "Đầu vào",
     "output": "Đầu ra",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Điều khiển TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control cỡ nhỏ",
+            "description": "Nguồn, âm lượng, đầu vào và đầu ra trong một không gian nhỏ."
+        },
+        "dial": {
+            "name": "TOPPING Control vòng xoay",
+            "description": "Vòng xoay âm lượng cỡ lớn, kèm đầu vào và đầu ra."
+        },
+        "medium": {
+            "name": "TOPPING Control cỡ vừa",
+            "description": "Âm lượng, đầu vào và đầu ra, cùng PEQ với đường cong của nó, gain cao và crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control cỡ lớn",
+            "description": "Mọi thứ để nghe: vòng xoay âm lượng, các đầu vào, các đầu ra, âm thanh và các nút A, B, C1 và C2."
+        },
+        "wide": {
+            "name": "TOPPING Control khổ rộng",
+            "description": "Bảng điều khiển cho một mục rộng hoặc cả trang, với đường cong PEQ và mức đầu vào."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Thẻ bổ sung: hiển thị và thay đổi các bộ lọc của khe PEQ đang dùng."
+        },
+        "level": {
+            "name": "TOPPING Control mức đầu vào",
+            "description": "Thẻ bổ sung: mức và phổ của tín hiệu đầu vào, hiển thị cỡ lớn."
+        },
+        "settings": {
+            "name": "TOPPING Control cài đặt",
+            "description": "Thẻ bổ sung: các cài đặt của thiết bị trong bốn tab."
+        },
+        "buttons": {
+            "name": "TOPPING Control nút bấm",
+            "description": "Thẻ bổ sung: các nút A, B, C1 và C2 của điều khiển từ xa."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control nhỏ gọn",
-        "description": "Nguồn, âm lượng, đầu vào và đầu ra trong một không gian nhỏ."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control cỡ vừa",
-        "description": "Thêm PEQ cùng đường cong của nó, gain cao và crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control mở rộng",
-        "description": "Bảng điều khiển đầy đủ với vòng xoay âm lượng, cài đặt âm thanh và màn hình."
-    },
-    "dialCard": {
-        "name": "TOPPING Control vòng xoay",
-        "description": "Vòng xoay âm lượng cỡ lớn cùng nút nguồn và tắt tiếng."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control điều khiển từ xa",
-        "description": "Hoạt động như điều khiển từ xa, với các nút A, B, C1 và C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Hiển thị và thay đổi các bộ lọc của khe PEQ đang dùng, và hiển thị mức đầu vào."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control cài đặt",
-        "description": "Các cài đặt của thiết bị trong bốn tab."
-    },
+    "settings": "Cài đặt",
     "advanced": "Nâng cao",
     "offline": "Không kết nối",
     "unavailable": "Không khả dụng",
@@ -63,7 +70,6 @@
     "filter": "Bộ lọc PCM",
     "display": "Màn hình",
     "theme": "Chủ đề: {name}",
-    "brightness": "Độ sáng màn hình",
     "peqName": "{name} ({slot})",
     "peqNames": "Tên các khe PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Không thể dùng nút khi không xác định được chức năng của nút đó."
     },
     "choices": "Các lựa chọn trên thiết bị",
-    "choicesHint": "Chỉ những lựa chọn được đánh dấu mới chọn được trên thẻ này, bằng núm xoay và bằng điều khiển từ xa.",
+    "offeredHint": "Chỉ những lựa chọn được đánh dấu mới chọn được trên các thẻ khác, bằng núm xoay và bằng điều khiển từ xa.",
     "choiceInUse": "Lựa chọn này đang được dùng nên không thể tắt",
     "choiceGroups": {
         "enabledInputs": "Đầu vào",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Thiết bị",
         "name": "Tên",
-        "level": "Hiển thị mức đầu vào"
+        "input_level": "Hiển thị mức đầu vào"
     },
     "hint": {
         "noDevice": "Hãy chọn một thiết bị TOPPING trong cài đặt của thẻ này.",

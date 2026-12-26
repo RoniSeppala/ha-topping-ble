@@ -37,22 +37,21 @@ add("binary_sensor.mute", "off");
 add("sensor.volume", "-35.5");
 add("sensor.input", "USB");
 add("sensor.output", "HPA BAL");
-add("sensor.output_mode", "PRE");
+add("sensor.output_mode", "preamp");
 add("sensor.control_state", "available", { detail: null });
 
 /** A response of -2 dB at 1 kHz: a gain of 4 dB and one filter of -6 dB. */
 export const CHANNEL = {
-    gain_enabled: true,
-    gain_db: 4,
+    preamp: { enabled: true, gain: 4 },
     filters: [
-        { enabled: true, type: "Peaking", type_code: 1, gain_db: -6, frequency_hz: 1000, q: 1 },
-        { enabled: false, type: null, type_code: 9, gain_db: 0, frequency_hz: 50, q: 1 },
+        { filter: 1, enabled: true, type: "peaking", frequency: 1000, gain: -6, q: 1 },
+        { filter: 2, enabled: false, type: null, frequency: 50, gain: 0, q: 1 },
     ],
 };
 
 addSound("sensor.sampling_rate", "96");
 addSound("sensor.headphone_gain", "Low");
-addSound("sensor.peq_boost", "4", { slot: 2, left: CHANNEL, right: CHANNEL });
+addSound("sensor.peq_boost", "4", { slot: "EQ2", left: CHANNEL, right: CHANNEL });
 addSound("switch.peq_control", "on", { pending: false });
 addSound("select.peq_index_control", "EQ2", {
     options: ["EQ1", "EQ2", "EQ3", "EQ4", "EQ5", "EQ6", "EQ7"],
@@ -330,7 +329,7 @@ export async function update(card: BaseCard, changes: Changes): Promise<void> {
 export async function mount(
     hass: HomeAssistant,
     config: Partial<CardConfig> = { device_id: DEVICE },
-    type = "topping-control-card",
+    type = "topping-control-small-card",
 ): Promise<BaseCard> {
     const card = document.createElement(type) as BaseCard;
     card.setConfig({ type: `custom:${type}`, ...config });

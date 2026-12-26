@@ -11,38 +11,45 @@
     "muteUnknown": "Apklusināšana: nezināma",
     "input": "Ieeja",
     "output": "Izeja",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Vada TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control mazā",
+            "description": "Barošana, skaļums, ieeja un izeja nelielā vietā."
+        },
+        "dial": {
+            "name": "TOPPING Control regulators",
+            "description": "Liels skaļuma regulators ar ieeju un izeju."
+        },
+        "medium": {
+            "name": "TOPPING Control vidējā",
+            "description": "Skaļums, ieeja un izeja, kā arī PEQ ar līkni, augsts pastiprinājums un crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control lielā",
+            "description": "Viss klausīšanai: skaļuma regulators, ieejas, izejas, skaņa un pogas A, B, C1 un C2."
+        },
+        "wide": {
+            "name": "TOPPING Control platā",
+            "description": "Vadības panelis platai sadaļai vai visai lapai, ar PEQ līkni un ieejas līmeni."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Papildinoša kartīte: parāda un maina aktīvās PEQ vietas filtrus."
+        },
+        "level": {
+            "name": "TOPPING Control ieejas līmenis",
+            "description": "Papildinoša kartīte: ieejas signāla līmenis un spektrs lielā skatā."
+        },
+        "settings": {
+            "name": "TOPPING Control iestatījumi",
+            "description": "Papildinoša kartīte: ierīces iestatījumi četrās cilnēs."
+        },
+        "buttons": {
+            "name": "TOPPING Control pogas",
+            "description": "Papildinoša kartīte: tālvadības pults pogas A, B, C1 un C2."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompaktā",
-        "description": "Barošana, skaļums, ieeja un izeja nelielā vietā."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control vidējā",
-        "description": "Papildus rāda PEQ ar līkni, augstu pastiprinājumu un crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control paplašinātā",
-        "description": "Pilns vadības panelis ar skaļuma regulatoru, skaņas un ekrāna iestatījumiem."
-    },
-    "dialCard": {
-        "name": "TOPPING Control regulators",
-        "description": "Liels skaļuma regulators ar barošanas un apklusināšanas pogām."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control pults",
-        "description": "Darbojas kā tālvadības pults ar pogām A, B, C1 un C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Parāda un maina aktīvās PEQ vietas filtrus un parāda ieejas līmeni."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control iestatījumi",
-        "description": "Ierīces iestatījumi četrās cilnēs."
-    },
+    "settings": "Iestatījumi",
     "advanced": "Papildu",
     "offline": "Nav savienota",
     "unavailable": "Nepieejama",
@@ -63,7 +70,6 @@
     "filter": "PCM filtrs",
     "display": "Ekrāns",
     "theme": "Tēma: {name}",
-    "brightness": "Ekrāna spilgtums",
     "peqName": "{name} ({slot})",
     "peqNames": "PEQ vietu nosaukumi",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Pogu nevar izmantot, kamēr tās funkcija nav zināma."
     },
     "choices": "Izvēles ierīcē",
-    "choicesHint": "Tikai atzīmētās izvēles ir pieejamas šajā kartītē, ar grozāmpogu un ar tālvadības pulti.",
+    "offeredHint": "Tikai atzīmētās izvēles ir pieejamas pārējās kartītēs, ar grozāmpogu un ar tālvadības pulti.",
     "choiceInUse": "Šī izvēle tiek izmantota, tāpēc to nevar izslēgt",
     "choiceGroups": {
         "enabledInputs": "Ieejas",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Ierīce",
         "name": "Nosaukums",
-        "level": "Rādīt ieejas līmeni"
+        "input_level": "Rādīt ieejas līmeni"
     },
     "hint": {
         "noDevice": "Izvēlieties TOPPING ierīci šīs kartītes iestatījumos.",

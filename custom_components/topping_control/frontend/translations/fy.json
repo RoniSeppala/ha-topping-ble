@@ -11,38 +11,45 @@
     "muteUnknown": "Dôvje: ûnbekend",
     "input": "Yngong",
     "output": "Útgong",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Betsjinnet in TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control lyts",
+            "description": "Oan/út, folume, yngong en útgong yn in bytsje romte."
+        },
+        "dial": {
+            "name": "TOPPING Control draairegeler",
+            "description": "In grutte draairegeler foar it folume, mei yngong en útgong."
+        },
+        "medium": {
+            "name": "TOPPING Control middelgrut",
+            "description": "Folume, yngong en útgong, en de PEQ mei syn kromme, hege fersterking en crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control grut",
+            "description": "Alles om te harkjen: in draairegeler foar it folume, yngongen, útgongen, lûd en de knoppen A, B, C1 en C2."
+        },
+        "wide": {
+            "name": "TOPPING Control breed",
+            "description": "In betsjinningspaniel foar in brede seksje of in hiele side, mei de PEQ-kromme en it yngongsnivo."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Ekstra kaart: toant en feroaret de filters fan it aktive PEQ-slot."
+        },
+        "level": {
+            "name": "TOPPING Control yngongsnivo",
+            "description": "Ekstra kaart: it nivo en it spektrum fan it yngongssinjaal, yn it grut."
+        },
+        "settings": {
+            "name": "TOPPING Control ynstellingen",
+            "description": "Ekstra kaart: de ynstellingen fan it apparaat yn fjouwer ljepblêden."
+        },
+        "buttons": {
+            "name": "TOPPING Control knoppen",
+            "description": "Ekstra kaart: de knoppen A, B, C1 en C2 fan de ôfstânsbetsjinning."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompakt",
-        "description": "Oan/út, folume, yngong en útgong yn in bytsje romte."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control middelgrut",
-        "description": "Foeget de PEQ mei syn kromme, hege fersterking en crossfeed ta."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control wiidweidich",
-        "description": "In folslein betsjinningspaniel mei in draairegeler foar it folume en ynstellingen foar lûd en skerm."
-    },
-    "dialCard": {
-        "name": "TOPPING Control draairegeler",
-        "description": "In grutte draairegeler foar it folume, mei oan/út en dôvje."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control ôfstânsbetsjinning",
-        "description": "Wurket as in ôfstânsbetsjinning, mei de knoppen A, B, C1 en C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Toant en feroaret de filters fan it aktive PEQ-slot, en toant it yngongsnivo."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control ynstellingen",
-        "description": "De ynstellingen fan it apparaat yn fjouwer ljepblêden."
-    },
+    "settings": "Ynstellingen",
     "advanced": "Avansearre",
     "offline": "Net ferbûn",
     "unavailable": "Net beskikber",
@@ -63,7 +70,6 @@
     "filter": "PCM-filter",
     "display": "Skerm",
     "theme": "Tema: {name}",
-    "brightness": "Skermhelderheid",
     "peqName": "{name} ({slot})",
     "peqNames": "Nammen fan de PEQ-slots",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "In knop kin net brûkt wurde salang’t syn funksje ûnbekend is."
     },
     "choices": "Karren op it apparaat",
-    "choicesHint": "Allinnich de markearre karren wurde oanbean op dizze kaart en troch de draaiknop en de ôfstânsbetsjinning.",
+    "offeredHint": "Allinnich de markearre karren wurde oanbean op de oare kaarten en troch de draaiknop en de ôfstânsbetsjinning.",
     "choiceInUse": "Dizze kar is yn gebrûk en kin dus net útskeakele wurde",
     "choiceGroups": {
         "enabledInputs": "Yngongen",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Apparaat",
         "name": "Namme",
-        "level": "Yngongsnivo toane"
+        "input_level": "Yngongsnivo toane"
     },
     "hint": {
         "noDevice": "Kies in TOPPING-apparaat yn de ynstellingen fan dizze kaart.",

@@ -11,38 +11,45 @@
     "muteUnknown": "بی‌صدا: نامشخص",
     "input": "ورودی",
     "output": "خروجی",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "یک TOPPING DX5 II را کنترل می‌کند."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control کوچک",
+            "description": "روشن/خاموش، بلندی صدا، ورودی و خروجی در فضای کم."
+        },
+        "dial": {
+            "name": "TOPPING Control درجه گرد",
+            "description": "درجه گرد بزرگ بلندی صدا، همراه با ورودی و خروجی."
+        },
+        "medium": {
+            "name": "TOPPING Control متوسط",
+            "description": "بلندی صدا، ورودی و خروجی، و PEQ با منحنی آن، گین بالا و Crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control بزرگ",
+            "description": "همه چیز برای گوش دادن: درجه گرد بلندی صدا، ورودی‌ها، خروجی‌ها، صدا و دکمه‌های A، B، C1 و C2."
+        },
+        "wide": {
+            "name": "TOPPING Control عریض",
+            "description": "پنل کنترل برای یک بخش عریض یا یک صفحه کامل، همراه با منحنی PEQ و سطح ورودی."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "کارت تکمیلی: فیلترهای اسلات PEQ فعال را نشان می‌دهد و تغییر می‌دهد."
+        },
+        "level": {
+            "name": "TOPPING Control سطح ورودی",
+            "description": "کارت تکمیلی: سطح و طیف سیگنال ورودی، در اندازه بزرگ."
+        },
+        "settings": {
+            "name": "تنظیمات TOPPING Control",
+            "description": "کارت تکمیلی: تنظیمات دستگاه در چهار زبانه."
+        },
+        "buttons": {
+            "name": "TOPPING Control دکمه‌ها",
+            "description": "کارت تکمیلی: دکمه‌های A، B، C1 و C2 ریموت کنترل."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control فشرده",
-        "description": "روشن/خاموش، بلندی صدا، ورودی و خروجی در فضای کم."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control متوسط",
-        "description": "PEQ با منحنی آن، گین بالا و Crossfeed را اضافه می‌کند."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control گسترده",
-        "description": "پنل کنترل کامل با درجه گرد بلندی صدا و تنظیمات صدا و نمایشگر."
-    },
-    "dialCard": {
-        "name": "TOPPING Control درجه گرد",
-        "description": "درجه گرد بزرگ بلندی صدا همراه با روشن/خاموش و بی‌صدا."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control ریموت کنترل",
-        "description": "مانند ریموت کنترل کار می‌کند، با دکمه‌های A، B، C1 و C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "فیلترهای اسلات PEQ فعال را نشان می‌دهد و تغییر می‌دهد، و سطح ورودی را نشان می‌دهد."
-    },
-    "settingsCard": {
-        "name": "تنظیمات TOPPING Control",
-        "description": "تنظیمات دستگاه در چهار زبانه."
-    },
+    "settings": "تنظیمات",
     "advanced": "پیشرفته",
     "offline": "متصل نیست",
     "unavailable": "غیرقابل دسترس",
@@ -63,7 +70,6 @@
     "filter": "فیلتر PCM",
     "display": "نمایشگر",
     "theme": "تم: {name}",
-    "brightness": "روشنایی نمایشگر",
     "peqName": "{name} ({slot})",
     "peqNames": "نام اسلات‌های PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "تا وقتی عملکرد یک دکمه نامشخص است، نمی‌توان از آن استفاده کرد."
     },
     "choices": "گزینه‌های روی دستگاه",
-    "choicesHint": "فقط گزینه‌های علامت‌خورده در این کارت و با دکمه چرخان و ریموت کنترل ارائه می‌شوند.",
+    "offeredHint": "فقط گزینه‌های علامت‌خورده در کارت‌های دیگر و با دکمه چرخان و ریموت کنترل ارائه می‌شوند.",
     "choiceInUse": "این گزینه در حال استفاده است، بنابراین نمی‌توان آن را خاموش کرد",
     "choiceGroups": {
         "enabledInputs": "ورودی‌ها",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "دستگاه",
         "name": "نام",
-        "level": "نمایش سطح ورودی"
+        "input_level": "نمایش سطح ورودی"
     },
     "hint": {
         "noDevice": "در تنظیمات این کارت یک دستگاه TOPPING انتخاب کنید.",

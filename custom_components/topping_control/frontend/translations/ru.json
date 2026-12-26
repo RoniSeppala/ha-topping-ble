@@ -11,38 +11,45 @@
     "muteUnknown": "Без звука: неизвестно",
     "input": "Вход",
     "output": "Выход",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Управляет TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control, маленькая",
+            "description": "Питание, громкость, вход и выход в компактном виде."
+        },
+        "dial": {
+            "name": "TOPPING Control, регулятор",
+            "description": "Большой круговой регулятор громкости с выбором входа и выхода."
+        },
+        "medium": {
+            "name": "TOPPING Control, средняя",
+            "description": "Громкость, вход и выход, а также PEQ с его кривой, высокое усиление и кроссфид."
+        },
+        "large": {
+            "name": "TOPPING Control, большая",
+            "description": "Все для прослушивания: круговой регулятор громкости, входы, выходы, звук и кнопки A, B, C1 и C2."
+        },
+        "wide": {
+            "name": "TOPPING Control, широкая",
+            "description": "Панель управления для широкого раздела или целой страницы, с кривой PEQ и уровнем на входе."
+        },
+        "peq": {
+            "name": "TOPPING Control, PEQ",
+            "description": "Дополняющая карточка: показывает и изменяет фильтры активного слота PEQ."
+        },
+        "level": {
+            "name": "TOPPING Control, уровень на входе",
+            "description": "Дополняющая карточка: уровень и спектр входного сигнала крупным планом."
+        },
+        "settings": {
+            "name": "TOPPING Control, настройки",
+            "description": "Дополняющая карточка: настройки устройства на четырех вкладках."
+        },
+        "buttons": {
+            "name": "TOPPING Control, кнопки",
+            "description": "Дополняющая карточка: кнопки A, B, C1 и C2 пульта ДУ."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control, компактная",
-        "description": "Питание, громкость, вход и выход в компактном виде."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control, средняя",
-        "description": "Добавляет PEQ с его кривой, высокое усиление и кроссфид."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control, расширенная",
-        "description": "Полная панель управления с круговым регулятором громкости, настройками звука и дисплея."
-    },
-    "dialCard": {
-        "name": "TOPPING Control, регулятор",
-        "description": "Большой круговой регулятор громкости с питанием и отключением звука."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control, пульт",
-        "description": "Работает как пульт ДУ, с кнопками A, B, C1 и C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control, PEQ",
-        "description": "Показывает и изменяет фильтры активного слота PEQ и показывает уровень на входе."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control, настройки",
-        "description": "Настройки устройства на четырех вкладках."
-    },
+    "settings": "Настройки",
     "advanced": "Дополнительно",
     "offline": "Не подключено",
     "unavailable": "Недоступно",
@@ -63,7 +70,6 @@
     "filter": "Фильтр PCM",
     "display": "Дисплей",
     "theme": "Тема: {name}",
-    "brightness": "Яркость дисплея",
     "peqName": "{name} ({slot})",
     "peqNames": "Названия слотов PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Кнопку нельзя использовать, пока ее функция неизвестна."
     },
     "choices": "Варианты на устройстве",
-    "choicesHint": "Только отмеченные варианты доступны на этой карточке, а также с ручки и пульта ДУ.",
+    "offeredHint": "Только отмеченные варианты доступны на других карточках, а также с ручки и пульта ДУ.",
     "choiceInUse": "Этот вариант используется, поэтому его нельзя отключить",
     "choiceGroups": {
         "enabledInputs": "Входы",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Устройство",
         "name": "Название",
-        "level": "Показывать уровень на входе"
+        "input_level": "Показывать уровень на входе"
     },
     "hint": {
         "noDevice": "Выберите устройство TOPPING в настройках этой карточки.",

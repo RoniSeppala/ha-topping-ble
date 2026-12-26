@@ -143,7 +143,7 @@ export abstract class ThemedCard extends BaseCard {
 
     /** An add-on has only a title, because the card next to it has the rest. */
     protected _renderTitle(name: string): TemplateResult {
-        return html`<h2 class="name">${name}</h2>`;
+        return html`<h2 class="name title">${name}</h2>`;
     }
 
     protected _renderMuteButton(): TemplateResult | typeof nothing {

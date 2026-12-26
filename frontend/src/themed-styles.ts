@@ -52,6 +52,12 @@ export const themedStyles = css`
         white-space: nowrap;
     }
 
+    /* Alone in its row, so there is room for a second line. */
+    .name.title {
+        overflow-wrap: anywhere;
+        white-space: normal;
+    }
+
     .subtitle,
     .status {
         color: var(--text-secondary);

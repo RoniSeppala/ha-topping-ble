@@ -305,19 +305,49 @@ async def test_only_the_named_filter_changes(
     for side in SIDES:
         item = device.slots[4]["filters"][side][2]
         assert shown[side]["filters"][2] == {
+            "filter": 3,
             "enabled": item["enable"] == 1,
             "type": {
-                1: "Peaking",
-                2: "Low-pass",
-                3: "High-pass",
-                4: "Low shelf",
-                5: "High shelf",
+                1: "peaking",
+                2: "low_pass",
+                3: "high_pass",
+                4: "low_shelf",
+                5: "high_shelf",
             }[item["type"]],
-            "type_code": item["type"],
-            "gain_db": item["gain"] / 10,
-            "frequency_hz": item["frequency"],
+            "frequency": item["frequency"],
+            "gain": item["gain"] / 10,
             "q": item["q_val"] / 10_000,
         }
+
+
+async def test_a_filter_and_the_preamp_can_be_written_back_as_they_were_read(
+    hass: HomeAssistant, setup_control: SetupControl
+) -> None:
+    device = EditDevice()
+    _, sensor = await setup(hass, setup_control, device)
+    shown = attributes(hass, sensor)
+    slot, item, preamp = (
+        shown["slot"],
+        shown["left"]["filters"][2],
+        shown["left"]["preamp"],
+    )
+    before = device.snapshot()
+    await set_filter(hass, sensor, slot=slot, **{**item, "gain": -5})
+    await set_preamp(hass, sensor, slot=slot, **{**preamp, "gain": -9})
+    # The action keeps two decimals of Q.
+    written = {**item, "gain": -5, "q": round(item["q"], 2)}
+    assert attributes(hass, sensor)["left"]["filters"][2] == written
+    assert attributes(hass, sensor)["left"]["preamp"] == {**preamp, "gain": -9}
+    await set_filter(hass, sensor, slot=slot, **item)
+    await set_preamp(hass, sensor, slot=slot, **preamp)
+    # Q goes back with two decimals and the preamp in the steps of the action.
+    for _, kind, _, *field, value in changes(before, device.snapshot()):
+        if kind == "filters":
+            assert field[-1] == "q_val"
+            assert abs(value - round(item["q"] * 10_000)) <= 50
+        else:
+            assert (kind, field) == ("gain", ["gain"])
+    assert attributes(hass, sensor)["left"]["preamp"] == preamp
 
 
 @MODES
@@ -353,7 +383,7 @@ async def test_only_the_preamp_changes(
             continue
         assert stored["enable"] == enable
         assert abs(stored["gain"] - gain) <= (0 if "gain" not in values else 24)
-        assert attributes(hass, sensor)[side]["gain_enabled"] is (enable == 1)
+        assert attributes(hass, sensor)[side]["preamp"]["enabled"] is (enable == 1)
     paths = {change[:3] for change in changes(before, device.snapshot())}
     edited = SIDES if channel == "both" else (channel,)
     expected: set[Change] = {(0, "gain", side) for side in edited}
@@ -780,7 +810,7 @@ async def test_a_lost_connection_is_an_error_and_nothing_is_repeated(
         lambda: (
             (attributes(hass, sensor).get("left") or {"filters": [{}] * 3})["filters"][
                 2
-            ].get("gain_db")
+            ].get("gain")
             == gain / 10
         )
     )
@@ -806,7 +836,7 @@ async def test_a_connection_lost_during_the_confirmation(
     await entry.runtime_data.async_request_refresh()
     await known_slot(entry, 1)
     await wait_until(
-        lambda: attributes(hass, sensor)["left"]["filters"][2]["gain_db"] == -5
+        lambda: attributes(hass, sensor)["left"]["filters"][2]["gain"] == -5
     )
     assert [command for command, _ in device.log] == [326]
 
@@ -837,7 +867,7 @@ async def test_an_outdated_confirmation_is_read_once_more(
     queries = device.queries
     if outdated == 1:
         await set_filter(hass, sensor, gain=-5)
-        assert attributes(hass, sensor)["left"]["filters"][2]["gain_db"] == -5
+        assert attributes(hass, sensor)["left"]["filters"][2]["gain"] == -5
     else:
         with pytest.raises(HomeAssistantError):
             await set_filter(hass, sensor, gain=-5)
@@ -862,9 +892,9 @@ async def test_every_other_difference_is_an_error_and_is_shown(
     device.after_edit = None
     await known_slot(entry, 1)
     await wait_until(
-        lambda: attributes(hass, sensor)["right"]["filters"][9]["frequency_hz"] == 4000
+        lambda: attributes(hass, sensor)["right"]["filters"][9]["frequency"] == 4000
     )
-    assert attributes(hass, sensor)["left"]["filters"][2]["gain_db"] == -5
+    assert attributes(hass, sensor)["left"]["filters"][2]["gain"] == -5
     assert [command for command, _ in device.log] == [326]
 
 

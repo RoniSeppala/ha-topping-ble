@@ -11,38 +11,45 @@
     "muteUnknown": "השתקה: לא ידוע",
     "input": "כניסה",
     "output": "יציאה",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "שולט ב-TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control קטן",
+            "description": "הפעלה, עוצמת הקול, כניסה ויציאה במעט מקום."
+        },
+        "dial": {
+            "name": "TOPPING Control חוגה",
+            "description": "חוגת עוצמת קול גדולה, עם כניסה ויציאה."
+        },
+        "medium": {
+            "name": "TOPPING Control בינוני",
+            "description": "עוצמת הקול, כניסה ויציאה, וה-PEQ עם העקומה שלו, הגברה גבוהה ו-Crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control גדול",
+            "description": "כל מה שצריך להאזנה: חוגת עוצמת קול, כניסות, יציאות, צליל והלחצנים A, B, C1 ו-C2."
+        },
+        "wide": {
+            "name": "TOPPING Control רחב",
+            "description": "לוח שליטה למקטע רחב או לדף שלם, עם עקומת PEQ ורמת הכניסה."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "כרטיס נוסף: מציג ומשנה את המסננים של משבצת ה-PEQ הפעילה."
+        },
+        "level": {
+            "name": "TOPPING Control רמת כניסה",
+            "description": "כרטיס נוסף: הרמה והספקטרום של אות הכניסה, בגדול."
+        },
+        "settings": {
+            "name": "הגדרות TOPPING Control",
+            "description": "כרטיס נוסף: ההגדרות של המכשיר בארבע לשוניות."
+        },
+        "buttons": {
+            "name": "TOPPING Control לחצנים",
+            "description": "כרטיס נוסף: הלחצנים A, B, C1 ו-C2 של השלט הרחוק."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control קומפקטי",
-        "description": "הפעלה, עוצמת הקול, כניסה ויציאה במעט מקום."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control בינוני",
-        "description": "מוסיף את ה-PEQ עם העקומה שלו, הגברה גבוהה ו-Crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control מורחב",
-        "description": "לוח שליטה מלא עם חוגת עוצמת קול והגדרות צליל ותצוגה."
-    },
-    "dialCard": {
-        "name": "TOPPING Control חוגה",
-        "description": "חוגת עוצמת קול גדולה עם הפעלה והשתקה."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control שלט רחוק",
-        "description": "פועל כמו שלט רחוק, עם הלחצנים A, B, C1 ו-C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "מציג ומשנה את המסננים של משבצת ה-PEQ הפעילה, ומציג את רמת הכניסה."
-    },
-    "settingsCard": {
-        "name": "הגדרות TOPPING Control",
-        "description": "ההגדרות של המכשיר בארבע לשוניות."
-    },
+    "settings": "הגדרות",
     "advanced": "מתקדם",
     "offline": "לא מחובר",
     "unavailable": "לא זמין",
@@ -63,7 +70,6 @@
     "filter": "מסנן PCM",
     "display": "תצוגה",
     "theme": "ערכת נושא: {name}",
-    "brightness": "בהירות התצוגה",
     "peqName": "{name} ({slot})",
     "peqNames": "שמות משבצות ה-PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "לא ניתן להשתמש בלחצן כל עוד הפעולה שלו לא ידועה."
     },
     "choices": "בחירות במכשיר",
-    "choicesHint": "רק הבחירות המסומנות מוצעות בכרטיס הזה, בכפתור הסיבובי ובשלט הרחוק.",
+    "offeredHint": "רק הבחירות המסומנות מוצעות בכרטיסים האחרים, בכפתור הסיבובי ובשלט הרחוק.",
     "choiceInUse": "הבחירה הזו בשימוש, ולכן לא ניתן לכבות אותה",
     "choiceGroups": {
         "enabledInputs": "כניסות",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "מכשיר",
         "name": "שם",
-        "level": "הצגת רמת הכניסה"
+        "input_level": "הצגת רמת הכניסה"
     },
     "hint": {
         "noDevice": "יש לבחור מכשיר TOPPING בהגדרות הכרטיס הזה.",

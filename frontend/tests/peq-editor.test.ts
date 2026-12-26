@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-/** The editor of the PEQ filters, on its own card and in the dialog of the expanded card. */
+/** The editor of the PEQ filters, on its own card and in the window of the large and wide cards. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "../src/topping-control-card";
@@ -23,7 +23,8 @@ import {
 } from "./helpers";
 
 const PEQ = "topping-control-peq-card";
-const EXPANDED = "topping-control-expanded-card";
+const LARGE = "topping-control-large-card";
+const WIDE = "topping-control-wide-card";
 const SENSOR = "sensor.peq_boost";
 const LIMITS = {
     gain: { min: -12, max: 12, step: 0.1 },
@@ -36,29 +37,28 @@ const LIMITS = {
 interface Item {
     enabled: boolean;
     type: string | null;
-    gain_db: number;
-    frequency_hz: number;
+    gain: number;
+    frequency: number;
     q: number;
 }
 
-const FLAT: Item = { enabled: false, type: "Peaking", gain_db: 0, frequency_hz: 1000, q: 0.71 };
+const FLAT: Item = { enabled: false, type: "peaking", gain: 0, frequency: 1000, q: 0.71 };
 
 function channel(changes: Record<number, Partial<Item>> = {}, gain = -4): object {
     return {
-        gain_enabled: true,
-        gain_db: gain,
+        preamp: { enabled: true, gain },
         filters: Array.from({ length: 10 }, (_, i) => ({ ...FLAT, ...changes[i + 1] })),
     };
 }
 
-const FIRST = { enabled: true, gain_db: 3, frequency_hz: 1000, q: 1 };
+const FIRST = { enabled: true, gain: 3, frequency: 1000, q: 1 };
 const BASE = channel({ 1: FIRST });
 
 function slot(left: object = BASE, right = left, more: object = {}): Changes {
     return {
         [SENSOR]: {
             state: "0",
-            attributes: { slot: 2, left, right, channels: "together", limits: LIMITS, ...more },
+            attributes: { slot: "EQ2", left, right, channels: "together", limits: LIMITS, ...more },
         },
     };
 }
@@ -174,7 +174,7 @@ describe("the PEQ card", () => {
             "Mine (EQ1)",
             "Bright (EQ2)",
         ]);
-        expect(has(card, ".curve.large")).toBe(true);
+        expect(has(card, ".editor .curve.large")).toBe(true);
         expect(card.shadowRoot?.querySelectorAll(".filters button")).toHaveLength(11);
         expect(filterButton(card, 1).getAttribute("aria-label")).toBe("Filter 1, Peaking, On");
         expect(textOf(card, ".notice")).toBe("");
@@ -184,21 +184,21 @@ describe("the PEQ card", () => {
     it("has a form with the level, and checks its options", async () => {
         const type = customElements.get(PEQ) as unknown as { getConfigForm(): ConfigForm };
         const names = type.getConfigForm().schema.map((field) => field.name);
-        expect(names.slice(0, 3)).toEqual(["device_id", "name", "level"]);
+        expect(names.slice(0, 3)).toEqual(["device_id", "name", "input_level"]);
         const card = document.createElement(PEQ) as BaseCard;
         const config = { type: `custom:${PEQ}`, device_id: DEVICE };
-        expect(() => card.setConfig({ ...config, level: false })).not.toThrow();
-        expect(() => card.setConfig({ ...config, level: "no" })).toThrow("level");
+        expect(() => card.setConfig({ ...config, input_level: false })).not.toThrow();
+        expect(() => card.setConfig({ ...config, input_level: "no" })).toThrow("input_level");
         const wrong = { ...config, peq_names: "x" } as unknown as CardConfig;
         expect(() => card.setConfig(wrong)).toThrow();
     });
 });
 
-describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
+describe.each([PEQ, LARGE, WIDE])("the editor of %s", (type) => {
     async function start(changes: Changes = slot()): Promise<[BaseCard, FakeHass]> {
         const hass = createFullHass(changes);
         const card = await open(hass, type);
-        if (type === EXPANDED) {
+        if (type !== PEQ) {
             await click(card, ".open-editor");
         }
         return [card, hass];
@@ -217,7 +217,7 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
     });
 
     it("sends nothing for a slider that was only touched", async () => {
-        const [card, hass] = await start(slot(channel({ 1: { ...FIRST, frequency_hz: 1234 } })));
+        const [card, hass] = await start(slot(channel({ 1: { ...FIRST, frequency: 1234 } })));
         const position = Number(track(card, "frequency").value);
         await press(card, "frequency");
         await move(card, "frequency", position + 50);
@@ -350,8 +350,8 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
     });
 
     it("has no gain for a low-pass and a high-pass", async () => {
-        for (const name of ["Low-pass", "High-pass"]) {
-            const [card] = await start(slot(channel({ 1: { ...FIRST, type: name, gain_db: 0 } })));
+        for (const name of ["low_pass", "high_pass"]) {
+            const [card] = await start(slot(channel({ 1: { ...FIRST, type: name, gain: 0 } })));
             expect(has(card, ".panel.filter .gain")).toBe(false);
             expect(has(card, ".panel.filter .q")).toBe(true);
             card.remove();
@@ -378,10 +378,10 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
         expect(hass.callService).not.toHaveBeenCalled();
         await confirm(card, "gain", "1");
         expect(sent(hass)).toEqual([edit({ gain: 1 }, { channel: "right" })]);
-        await update(card, slot(BASE, channel({ 1: { ...FIRST, gain_db: 1 } })));
+        await update(card, slot(BASE, channel({ 1: { ...FIRST, gain: 1 } })));
         expect(find<HTMLButtonElement>(card, ".segments .both").disabled).toBe(true);
         expect(textOf(card, ".channel .subtitle")).not.toBe("");
-        expect(has(card, ".curve .second")).toBe(true);
+        expect(has(card, ".editor .curve .second")).toBe(true);
     });
 
     it("starts with one channel if they differ or are separate", async () => {
@@ -434,7 +434,7 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
     });
 
     it("permits less boost, though it is still above the limit", async () => {
-        const loud = channel({ 1: { ...FIRST, gain_db: 12 } });
+        const loud = channel({ 1: { ...FIRST, gain: 12 } });
         const [card, hass] = await start(slot(loud, loud, { limits: { ...LIMITS, maximum_boost: 0 } }));
         await confirm(card, "gain", "11");
         expect(sent(hass)).toEqual([edit({ gain: 11 })]);
@@ -444,7 +444,7 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
         const other = (changes: Partial<Item>) => slot(channel({ 1: { ...FIRST, ...changes } }));
         it.each<[string, Changes]>([
             ["another value of the filter", other({ q: 2 })],
-            ["another slot", slot(BASE, BASE, { slot: 1 })],
+            ["another slot", slot(BASE, BASE, { slot: "EQ1" })],
             ["another limit", slot(BASE, BASE, { limits: { ...LIMITS, maximum_boost: 5 } })],
             ["a difference of the channels", slot(BASE, channel({ 1: FIRST }, -5))],
             ["standby", { "sensor.control_state": { state: "standby" } }],
@@ -467,7 +467,7 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
         it("and of a number that is being typed", async () => {
             const [card, hass] = await start();
             await write(card, "frequency", "25");
-            await update(card, other({ frequency_hz: 100 }));
+            await update(card, other({ frequency: 100 }));
             await write(card, "frequency", "10000");
             await key(card, exact(card, "frequency"), "keydown", "Enter");
             await settle(card);
@@ -504,7 +504,7 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
     });
 
     describe("does not turn a gesture into one for something else", () => {
-        const BOTH = channel({ 1: FIRST, 3: { enabled: true, gain_db: -2 } });
+        const BOTH = channel({ 1: FIRST, 3: { enabled: true, gain: -2 } });
 
         it("when anything in the home changed", async () => {
             const [card, hass] = await start(slot(BOTH));
@@ -579,7 +579,7 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
         it("and takes the next number after a change elsewhere", async () => {
             const [card, hass] = await start();
             await write(card, "gain", "-5");
-            await update(card, slot(channel({ 1: { ...FIRST, gain_db: -9 } })));
+            await update(card, slot(channel({ 1: { ...FIRST, gain: -9 } })));
             await write(card, "gain", "-55");
             exact(card, "gain").dispatchEvent(new Event("blur"));
             await settle(card);
@@ -611,7 +611,7 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
         it("when the device belongs to another card", async () => {
             const hass = createFullHass(slot(BOTH), slot(BOTH));
             const card = await open(hass, type);
-            if (type === EXPANDED) {
+            if (type !== PEQ) {
                 await click(card, ".open-editor");
             }
             await press(card, "gain");
@@ -635,8 +635,8 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
                 await update(
                     card,
                     what === "another slot"
-                        ? slot(BASE, BASE, { slot: 5 })
-                        : slot(channel({ 1: { ...FIRST, gain_db: -9 } })),
+                        ? slot(BASE, BASE, { slot: "EQ5" })
+                        : slot(channel({ 1: { ...FIRST, gain: -9 } })),
                 );
                 list.value = "low_shelf";
                 list.dispatchEvent(new Event("change", { bubbles: true }));
@@ -644,7 +644,7 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
                 expect(hass.callService).not.toHaveBeenCalled();
                 expect(list.value).toBe("peaking");
                 find(card, ".filter-switch").dispatchEvent(pointer("pointerdown"));
-                await update(card, slot(BASE, BASE, { slot: 6 }));
+                await update(card, slot(BASE, BASE, { slot: "EQ6" }));
                 await click(card, ".filter-switch");
                 expect(hass.callService).not.toHaveBeenCalled();
             },
@@ -712,7 +712,7 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
             ...slot(),
             "sensor.control_state": { state: "standby" },
         });
-        expect(has(card, ".curve.large")).toBe(true);
+        expect(has(card, ".editor .curve.large")).toBe(true);
         expect(editorControls(card).length).toBeGreaterThan(5);
         for (const control of editorControls(card)) {
             expect(control.disabled).toBe(true);
@@ -724,14 +724,14 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
         expect(hass.callService).not.toHaveBeenCalled();
         expect(textOf(card, ".notice")).toContain("standby");
         // The dialog covers the notice of the card.
-        expect(textOf(card, ".editor-status") !== "").toBe(type === EXPANDED);
+        expect(textOf(card, ".editor-status") !== "").toBe(type !== PEQ);
     });
 
     it("uses the number format of the user", async () => {
-        const hass = createFullHass(slot(channel({ 1: { ...FIRST, frequency_hz: 12500 } })));
+        const hass = createFullHass(slot(channel({ 1: { ...FIRST, frequency: 12500 } })));
         hass.locale = { language: "en", number_format: "decimal_comma" };
         const card = await open(hass, type);
-        if (type === EXPANDED) {
+        if (type !== PEQ) {
             await click(card, ".open-editor");
         }
         expect(exact(card, "gain").value).toBe("3,0");
@@ -742,10 +742,10 @@ describe.each([PEQ, EXPANDED])("the editor of %s", (type) => {
     });
 });
 
-describe("the dialog of the expanded card", () => {
+describe.each([LARGE, WIDE])("the dialog of %s", (type) => {
     it("opens and closes, and shows the result of a change afterwards", async () => {
         const hass = createFullHass(slot());
-        const card = await open(hass, EXPANDED);
+        const card = await open(hass, type);
         const calls = holdCalls(hass);
         const dialog = find<HTMLDialogElement>(card, "dialog");
         expect(dialog.open).toBe(false);
@@ -764,7 +764,7 @@ describe("the dialog of the expanded card", () => {
 
     it("drops a held value when it closes", async () => {
         const hass = createFullHass(slot());
-        const card = await open(hass, EXPANDED);
+        const card = await open(hass, type);
         await click(card, ".open-editor");
         await write(card, "gain", "1");
         const field = exact(card, "gain");
@@ -777,14 +777,14 @@ describe("the dialog of the expanded card", () => {
     });
 
     it("is not offered without the sensor", async () => {
-        const card = await open(createFullHass({ [SENSOR]: null }), EXPANDED);
+        const card = await open(createFullHass({ [SENSOR]: null }), type);
         expect(has(card, ".open-editor, dialog")).toBe(false);
     });
 
     it("leaves the choices without a connection", async () => {
-        const card = await open(createFullHass(unavailable(SENSOR)), EXPANDED);
+        const card = await open(createFullHass(unavailable(SENSOR)), type);
         await click(card, ".open-editor");
-        expect(has(card, ".curve.large")).toBe(false);
+        expect(has(card, ".editor .curve.large")).toBe(false);
         expect(textOf(card, ".editor-status")).not.toBe("");
     });
 });

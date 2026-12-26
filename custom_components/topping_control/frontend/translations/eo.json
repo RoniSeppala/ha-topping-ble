@@ -11,38 +11,45 @@
     "muteUnknown": "Silentigo: nekonata",
     "input": "Enigo",
     "output": "Eligo",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Regas TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control malgranda",
+            "description": "Ŝaltado, laŭteco, enigo kaj eligo en malmulte da spaco."
+        },
+        "dial": {
+            "name": "TOPPING Control turnregilo",
+            "description": "Granda laŭteca turnregilo, kun enigo kaj eligo."
+        },
+        "medium": {
+            "name": "TOPPING Control meza",
+            "description": "Laŭteco, enigo kaj eligo, kaj la PEQ kun ĝia kurbo, alta plifortigo kaj crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control granda",
+            "description": "Ĉio por aŭskultado: laŭteca turnregilo, enigoj, eligoj, sono kaj la butonoj A, B, C1 kaj C2."
+        },
+        "wide": {
+            "name": "TOPPING Control larĝa",
+            "description": "Regpanelo por larĝa sekcio aŭ tuta paĝo, kun la PEQ-kurbo kaj la eniga nivelo."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Kroma karto: montras kaj ŝanĝas la filtrilojn de la aktiva PEQ-loko."
+        },
+        "level": {
+            "name": "TOPPING Control eniga nivelo",
+            "description": "Kroma karto: la nivelo kaj la spektro de la eniga signalo, en granda formato."
+        },
+        "settings": {
+            "name": "TOPPING Control agordoj",
+            "description": "Kroma karto: la agordoj de la aparato en kvar langetoj."
+        },
+        "buttons": {
+            "name": "TOPPING Control butonoj",
+            "description": "Kroma karto: la butonoj A, B, C1 kaj C2 de la teleregilo."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompakta",
-        "description": "Ŝaltado, laŭteco, enigo kaj eligo en malmulte da spaco."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control meza",
-        "description": "Aldonas la PEQ kun ĝia kurbo, altan plifortigon kaj crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control plena",
-        "description": "Kompleta regpanelo kun laŭteca turnregilo kaj agordoj de sono kaj ekrano."
-    },
-    "dialCard": {
-        "name": "TOPPING Control turnregilo",
-        "description": "Granda laŭteca turnregilo kun ŝaltado kaj silentigo."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control teleregilo",
-        "description": "Funkcias kiel teleregilo, kun la butonoj A, B, C1 kaj C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Montras kaj ŝanĝas la filtrilojn de la aktiva PEQ-loko, kaj montras la enigan nivelon."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control agordoj",
-        "description": "La agordoj de la aparato en kvar langetoj."
-    },
+    "settings": "Agordoj",
     "advanced": "Altnivela",
     "offline": "Ne konektita",
     "unavailable": "Ne disponebla",
@@ -63,7 +70,6 @@
     "filter": "PCM-filtrilo",
     "display": "Ekrano",
     "theme": "Etoso: {name}",
-    "brightness": "Heleco de la ekrano",
     "peqName": "{name} ({slot})",
     "peqNames": "Nomoj de la PEQ-lokoj",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Butono ne uzeblas, dum ĝia funkcio estas nekonata."
     },
     "choices": "Elektoj sur la aparato",
-    "choicesHint": "Nur la markitaj elektoj estas proponataj sur ĉi tiu karto, per la turnbutono kaj per la teleregilo.",
+    "offeredHint": "Nur la markitaj elektoj estas proponataj sur la aliaj kartoj, per la turnbutono kaj per la teleregilo.",
     "choiceInUse": "Ĉi tiu elekto estas uzata, do ĝi ne povas esti malŝaltita",
     "choiceGroups": {
         "enabledInputs": "Enigoj",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Aparato",
         "name": "Nomo",
-        "level": "Montri la enigan nivelon"
+        "input_level": "Montri la enigan nivelon"
     },
     "hint": {
         "noDevice": "Elektu aparaton TOPPING en la agordoj de ĉi tiu karto.",

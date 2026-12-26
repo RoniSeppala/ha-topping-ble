@@ -11,38 +11,45 @@
     "muteUnknown": "Ztlumení: neznámé",
     "input": "Vstup",
     "output": "Výstup",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Ovládá TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control malá",
+            "description": "Napájení, hlasitost, vstup a výstup na malém prostoru."
+        },
+        "dial": {
+            "name": "TOPPING Control kruhový ovladač",
+            "description": "Velký kruhový ovladač hlasitosti se vstupem a výstupem."
+        },
+        "medium": {
+            "name": "TOPPING Control střední",
+            "description": "Hlasitost, vstup a výstup a PEQ s jeho křivkou, vysoké zesílení a crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control velká",
+            "description": "Vše pro poslech: kruhový ovladač hlasitosti, vstupy, výstupy, zvuk a tlačítka A, B, C1 a C2."
+        },
+        "wide": {
+            "name": "TOPPING Control široká",
+            "description": "Ovládací panel pro širokou sekci nebo celou stránku, s křivkou PEQ a vstupní úrovní."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Doplňková karta: zobrazuje a mění filtry aktivního slotu PEQ."
+        },
+        "level": {
+            "name": "TOPPING Control vstupní úroveň",
+            "description": "Doplňková karta: úroveň a spektrum vstupního signálu ve velkém zobrazení."
+        },
+        "settings": {
+            "name": "TOPPING Control nastavení",
+            "description": "Doplňková karta: nastavení zařízení na čtyřech záložkách."
+        },
+        "buttons": {
+            "name": "TOPPING Control tlačítka",
+            "description": "Doplňková karta: tlačítka A, B, C1 a C2 dálkového ovládání."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompaktní",
-        "description": "Napájení, hlasitost, vstup a výstup na malém prostoru."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control střední",
-        "description": "Přidává PEQ s jeho křivkou, vysoké zesílení a crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control rozšířená",
-        "description": "Úplný ovládací panel s kruhovým ovladačem hlasitosti a nastavením zvuku a displeje."
-    },
-    "dialCard": {
-        "name": "TOPPING Control kruhový ovladač",
-        "description": "Velký kruhový ovladač hlasitosti s napájením a ztlumením."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control dálkové ovládání",
-        "description": "Funguje jako dálkové ovládání, s tlačítky A, B, C1 a C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Zobrazuje a mění filtry aktivního slotu PEQ a zobrazuje vstupní úroveň."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control nastavení",
-        "description": "Nastavení zařízení na čtyřech záložkách."
-    },
+    "settings": "Nastavení",
     "advanced": "Pokročilé",
     "offline": "Nepřipojeno",
     "unavailable": "Nedostupné",
@@ -63,7 +70,6 @@
     "filter": "Filtr PCM",
     "display": "Displej",
     "theme": "Motiv: {name}",
-    "brightness": "Jas displeje",
     "peqName": "{name} ({slot})",
     "peqNames": "Názvy slotů PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Tlačítko nelze použít, dokud není známá jeho funkce."
     },
     "choices": "Položky v zařízení",
-    "choicesHint": "Na této kartě, otočným ovladačem a dálkovým ovládáním lze vybrat pouze označené položky.",
+    "offeredHint": "Na ostatních kartách, otočným ovladačem a dálkovým ovládáním lze vybrat pouze označené položky.",
     "choiceInUse": "Tato položka se používá, proto ji nelze vypnout",
     "choiceGroups": {
         "enabledInputs": "Vstupy",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Zařízení",
         "name": "Název",
-        "level": "Zobrazit vstupní úroveň"
+        "input_level": "Zobrazit vstupní úroveň"
     },
     "hint": {
         "noDevice": "Vyberte zařízení TOPPING v nastavení této karty.",

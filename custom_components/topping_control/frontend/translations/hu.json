@@ -11,38 +11,45 @@
     "muteUnknown": "Némítás: Ismeretlen",
     "input": "Bemenet",
     "output": "Kimenet",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Egy TOPPING DX5 II vezérlése."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control kicsi",
+            "description": "Tápellátás, hangerő, bemenet és kimenet kis helyen."
+        },
+        "dial": {
+            "name": "TOPPING Control tárcsa",
+            "description": "Nagy hangerőtárcsa, bemenettel és kimenettel."
+        },
+        "medium": {
+            "name": "TOPPING Control közepes",
+            "description": "Hangerő, bemenet és kimenet, valamint a PEQ a görbéjével, a magas erősítés és a crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control nagy",
+            "description": "Minden a zenehallgatáshoz: hangerőtárcsa, bemenetek, kimenetek, hangzás és az A, B, C1 és C2 gomb."
+        },
+        "wide": {
+            "name": "TOPPING Control széles",
+            "description": "Vezérlőpult széles szakaszhoz vagy egész oldalhoz, a PEQ-görbével és a bemeneti szinttel."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Extra kártya: megjeleníti és módosítja az aktív PEQ-tárhely szűrőit."
+        },
+        "level": {
+            "name": "TOPPING Control bemeneti szint",
+            "description": "Extra kártya: a bemeneti jel szintje és spektruma nagy méretben."
+        },
+        "settings": {
+            "name": "TOPPING Control beállítások",
+            "description": "Extra kártya: az eszköz beállításai négy lapon."
+        },
+        "buttons": {
+            "name": "TOPPING Control gombok",
+            "description": "Extra kártya: a távirányító A, B, C1 és C2 gombja."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control kompakt",
-        "description": "Tápellátás, hangerő, bemenet és kimenet kis helyen."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control közepes",
-        "description": "Kiegészítve a PEQ-val és görbéjével, a magas erősítéssel és a crossfeeddel."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control bővített",
-        "description": "Teljes vezérlőpult hangerőtárcsával, hang- és kijelzőbeállításokkal."
-    },
-    "dialCard": {
-        "name": "TOPPING Control tárcsa",
-        "description": "Nagy hangerőtárcsa be- és kikapcsolással és némítással."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control távirányító",
-        "description": "Úgy működik, mint egy távirányító, A, B, C1 és C2 gombbal."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Megjeleníti és módosítja az aktív PEQ-tárhely szűrőit, valamint mutatja a bemeneti szintet."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control beállítások",
-        "description": "Az eszköz beállításai négy lapon."
-    },
+    "settings": "Beállítások",
     "advanced": "Speciális",
     "offline": "Nincs csatlakoztatva",
     "unavailable": "Nem elérhető",
@@ -63,7 +70,6 @@
     "filter": "PCM-szűrő",
     "display": "Kijelző",
     "theme": "Téma: {name}",
-    "brightness": "Kijelző fényereje",
     "peqName": "{name} ({slot})",
     "peqNames": "PEQ-tárhelyek nevei",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Egy gomb nem használható, amíg a funkciója ismeretlen."
     },
     "choices": "Lehetőségek az eszközön",
-    "choicesHint": "Csak a megjelölt lehetőségek választhatók ezen a kártyán, a forgatógombbal és a távirányítóval.",
+    "offeredHint": "Csak a megjelölt lehetőségek választhatók a többi kártyán, a forgatógombbal és a távirányítóval.",
     "choiceInUse": "Ez a lehetőség használatban van, ezért nem kapcsolható ki",
     "choiceGroups": {
         "enabledInputs": "Bemenetek",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Eszköz",
         "name": "Elnevezés",
-        "level": "Bemeneti szint megjelenítése"
+        "input_level": "Bemeneti szint megjelenítése"
     },
     "hint": {
         "noDevice": "Válasszon egy TOPPING eszközt a kártya beállításaiban.",

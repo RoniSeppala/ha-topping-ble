@@ -11,38 +11,45 @@
     "muteUnknown": "การปิดเสียง: ไม่ทราบ",
     "input": "อินพุต",
     "output": "เอาต์พุต",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "ควบคุม TOPPING DX5 II"
+    "cards": {
+        "small": {
+            "name": "TOPPING Control แบบเล็ก",
+            "description": "เปิด/ปิดเครื่อง ระดับเสียง อินพุต และเอาต์พุตในพื้นที่ขนาดเล็ก"
+        },
+        "dial": {
+            "name": "TOPPING Control แบบหน้าปัด",
+            "description": "หน้าปัดหมุนปรับระดับเสียงขนาดใหญ่ พร้อมอินพุตและเอาต์พุต"
+        },
+        "medium": {
+            "name": "TOPPING Control แบบกลาง",
+            "description": "ระดับเสียง อินพุต และเอาต์พุต พร้อม PEQ กับเส้นโค้ง เกนสูง และ Crossfeed"
+        },
+        "large": {
+            "name": "TOPPING Control แบบใหญ่",
+            "description": "ทุกอย่างสำหรับการฟัง: หน้าปัดหมุนปรับระดับเสียง อินพุต เอาต์พุต เสียง และปุ่ม A, B, C1 และ C2"
+        },
+        "wide": {
+            "name": "TOPPING Control แบบกว้าง",
+            "description": "แผงควบคุมสำหรับส่วนที่กว้างหรือทั้งหน้า พร้อมเส้นโค้ง PEQ และระดับสัญญาณเข้า"
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "การ์ดเสริม: แสดงและเปลี่ยนฟิลเตอร์ของสล็อต PEQ ที่ใช้งานอยู่"
+        },
+        "level": {
+            "name": "TOPPING Control ระดับสัญญาณเข้า",
+            "description": "การ์ดเสริม: ระดับและสเปกตรัมของสัญญาณเข้า แสดงขนาดใหญ่"
+        },
+        "settings": {
+            "name": "การตั้งค่า TOPPING Control",
+            "description": "การ์ดเสริม: การตั้งค่าของอุปกรณ์ในสี่แท็บ"
+        },
+        "buttons": {
+            "name": "TOPPING Control แบบปุ่ม",
+            "description": "การ์ดเสริม: ปุ่ม A, B, C1 และ C2 ของรีโมต"
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control แบบกะทัดรัด",
-        "description": "เปิด/ปิดเครื่อง ระดับเสียง อินพุต และเอาต์พุตในพื้นที่ขนาดเล็ก"
-    },
-    "mediumCard": {
-        "name": "TOPPING Control แบบกลาง",
-        "description": "เพิ่ม PEQ พร้อมเส้นโค้ง เกนสูง และ Crossfeed"
-    },
-    "expandedCard": {
-        "name": "TOPPING Control แบบขยาย",
-        "description": "แผงควบคุมเต็มรูปแบบ พร้อมหน้าปัดหมุนปรับระดับเสียง การตั้งค่าเสียงและหน้าจอ"
-    },
-    "dialCard": {
-        "name": "TOPPING Control แบบหน้าปัด",
-        "description": "หน้าปัดหมุนปรับระดับเสียงขนาดใหญ่ พร้อมปุ่มเปิด/ปิดเครื่องและปิดเสียง"
-    },
-    "remoteCard": {
-        "name": "TOPPING Control แบบรีโมต",
-        "description": "ใช้งานเหมือนรีโมต มีปุ่ม A, B, C1 และ C2"
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "แสดงและเปลี่ยนฟิลเตอร์ของสล็อต PEQ ที่ใช้งานอยู่ และแสดงระดับสัญญาณเข้า"
-    },
-    "settingsCard": {
-        "name": "การตั้งค่า TOPPING Control",
-        "description": "การตั้งค่าของอุปกรณ์ในสี่แท็บ"
-    },
+    "settings": "การตั้งค่า",
     "advanced": "ขั้นสูง",
     "offline": "ไม่ได้เชื่อมต่อ",
     "unavailable": "ไม่พร้อมใช้งาน",
@@ -63,7 +70,6 @@
     "filter": "ฟิลเตอร์ PCM",
     "display": "หน้าจอ",
     "theme": "ธีม: {name}",
-    "brightness": "ความสว่างหน้าจอ",
     "peqName": "{name} ({slot})",
     "peqNames": "ชื่อของสล็อต PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "ใช้ปุ่มไม่ได้หากไม่ทราบฟังก์ชันของปุ่มนั้น"
     },
     "choices": "ตัวเลือกบนอุปกรณ์",
-    "choicesHint": "การ์ดนี้ ปุ่มหมุน และรีโมตจะมีเฉพาะตัวเลือกที่ทำเครื่องหมายไว้",
+    "offeredHint": "การ์ดอื่น ๆ ปุ่มหมุน และรีโมตจะมีเฉพาะตัวเลือกที่ทำเครื่องหมายไว้",
     "choiceInUse": "ตัวเลือกนี้ใช้งานอยู่ จึงปิดไม่ได้",
     "choiceGroups": {
         "enabledInputs": "อินพุต",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "อุปกรณ์",
         "name": "ชื่อ",
-        "level": "แสดงระดับสัญญาณเข้า"
+        "input_level": "แสดงระดับสัญญาณเข้า"
     },
     "hint": {
         "noDevice": "เลือกอุปกรณ์ TOPPING ในการตั้งค่าของการ์ดนี้",

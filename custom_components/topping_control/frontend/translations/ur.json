@@ -11,38 +11,45 @@
     "muteUnknown": "میوٹ: نامعلوم",
     "input": "ان پٹ",
     "output": "آؤٹ پٹ",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "TOPPING DX5 II کو کنٹرول کرتا ہے۔"
+    "cards": {
+        "small": {
+            "name": "TOPPING Control چھوٹا",
+            "description": "کم جگہ میں پاور، والیوم، ان پٹ اور آؤٹ پٹ۔"
+        },
+        "dial": {
+            "name": "TOPPING Control ڈائل",
+            "description": "ان پٹ اور آؤٹ پٹ کے ساتھ بڑا والیوم ڈائل۔"
+        },
+        "medium": {
+            "name": "TOPPING Control درمیانہ",
+            "description": "والیوم، ان پٹ اور آؤٹ پٹ، اور PEQ اس کے گراف، ہائی گین اور کراس فیڈ کے ساتھ۔"
+        },
+        "large": {
+            "name": "TOPPING Control بڑا",
+            "description": "سننے کے لیے سب کچھ: والیوم ڈائل، ان پٹ، آؤٹ پٹ، ساؤنڈ اور A، B، C1 اور C2 بٹن۔"
+        },
+        "wide": {
+            "name": "TOPPING Control چوڑا",
+            "description": "چوڑے سیکشن یا پورے صفحے کے لیے کنٹرول پینل، PEQ گراف اور ان پٹ لیول کے ساتھ۔"
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "اضافی کارڈ: فعال PEQ سلاٹ کے فلٹرز دکھاتا اور تبدیل کرتا ہے۔"
+        },
+        "level": {
+            "name": "TOPPING Control ان پٹ لیول",
+            "description": "اضافی کارڈ: ان پٹ سگنل کا لیول اور اسپیکٹرم، بڑے سائز میں۔"
+        },
+        "settings": {
+            "name": "TOPPING Control ترتیبات",
+            "description": "اضافی کارڈ: چار ٹیبز میں آلے کی ترتیبات۔"
+        },
+        "buttons": {
+            "name": "TOPPING Control بٹن",
+            "description": "اضافی کارڈ: ریموٹ کنٹرول کے A، B، C1 اور C2 بٹن۔"
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control کمپیکٹ",
-        "description": "کم جگہ میں پاور، والیوم، ان پٹ اور آؤٹ پٹ۔"
-    },
-    "mediumCard": {
-        "name": "TOPPING Control درمیانہ",
-        "description": "ساتھ میں PEQ اور اس کا گراف، ہائی گین اور کراس فیڈ۔"
-    },
-    "expandedCard": {
-        "name": "TOPPING Control تفصیلی",
-        "description": "والیوم ڈائل، ساؤنڈ اور ڈسپلے کی ترتیبات والا مکمل کنٹرول پینل۔"
-    },
-    "dialCard": {
-        "name": "TOPPING Control ڈائل",
-        "description": "پاور اور میوٹ کے ساتھ بڑا والیوم ڈائل۔"
-    },
-    "remoteCard": {
-        "name": "TOPPING Control ریموٹ",
-        "description": "A، B، C1 اور C2 بٹنوں کے ساتھ ریموٹ کنٹرول کی طرح کام کرتا ہے۔"
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "فعال PEQ سلاٹ کے فلٹرز دکھاتا اور تبدیل کرتا ہے، اور ان پٹ لیول دکھاتا ہے۔"
-    },
-    "settingsCard": {
-        "name": "TOPPING Control ترتیبات",
-        "description": "چار ٹیبز میں آلے کی ترتیبات۔"
-    },
+    "settings": "ترتیبات",
     "advanced": "ایڈوانسڈ",
     "offline": "کنیکٹ نہیں ہے",
     "unavailable": "دستیاب نہیں",
@@ -63,7 +70,6 @@
     "filter": "PCM فلٹر",
     "display": "ڈسپلے",
     "theme": "تھیم: {name}",
-    "brightness": "ڈسپلے کی چمک",
     "peqName": "{name} ({slot})",
     "peqNames": "PEQ سلاٹس کے نام",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "جب تک کسی بٹن کا فنکشن معلوم نہ ہو، اسے استعمال نہیں کیا جا سکتا۔"
     },
     "choices": "آلے پر دستیاب آپشنز",
-    "choicesHint": "اس کارڈ پر، اور ناب اور ریموٹ کنٹرول سے، صرف نشان زد آپشنز ملتے ہیں۔",
+    "offeredHint": "دوسرے کارڈز پر، اور ناب اور ریموٹ کنٹرول سے، صرف نشان زد آپشنز ملتے ہیں۔",
     "choiceInUse": "یہ آپشن زیرِ استعمال ہے، اس لیے اسے بند نہیں کیا جا سکتا",
     "choiceGroups": {
         "enabledInputs": "ان پٹس",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "آلہ",
         "name": "نام",
-        "level": "ان پٹ لیول دکھائیں"
+        "input_level": "ان پٹ لیول دکھائیں"
     },
     "hint": {
         "noDevice": "اس کارڈ کی ترتیبات میں کوئی TOPPING آلہ منتخب کریں۔",

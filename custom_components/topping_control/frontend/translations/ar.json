@@ -11,38 +11,45 @@
     "muteUnknown": "كتم الصوت: غير معروف",
     "input": "المدخل",
     "output": "المخرج",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "تتحكم بجهاز TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control صغيرة",
+            "description": "التشغيل ومستوى الصوت والمدخل والمخرج في مساحة صغيرة."
+        },
+        "dial": {
+            "name": "TOPPING Control قرص",
+            "description": "قرص كبير لمستوى الصوت، مع المدخل والمخرج."
+        },
+        "medium": {
+            "name": "TOPPING Control متوسطة",
+            "description": "مستوى الصوت والمدخل والمخرج، وPEQ مع منحناه والكسب المرتفع وCrossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control كبيرة",
+            "description": "كل ما يلزم للاستماع: قرص لمستوى الصوت والمداخل والمخارج والصوت والأزرار A وB وC1 وC2."
+        },
+        "wide": {
+            "name": "TOPPING Control عريضة",
+            "description": "لوحة تحكم لقسم عريض أو صفحة كاملة، مع منحنى PEQ ومستوى الدخل."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "بطاقة إضافية: تعرض مرشحات خانة PEQ النشطة وتغيّرها."
+        },
+        "level": {
+            "name": "TOPPING Control مستوى الدخل",
+            "description": "بطاقة إضافية: مستوى إشارة الدخل وطيفها، بحجم كبير."
+        },
+        "settings": {
+            "name": "TOPPING Control للإعدادات",
+            "description": "بطاقة إضافية: إعدادات الجهاز في أربع علامات تبويب."
+        },
+        "buttons": {
+            "name": "TOPPING Control أزرار",
+            "description": "بطاقة إضافية: أزرار جهاز التحكم عن بُعد A وB وC1 وC2."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control مصغّرة",
-        "description": "التشغيل ومستوى الصوت والمدخل والمخرج في مساحة صغيرة."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control متوسطة",
-        "description": "تضيف PEQ مع منحناه والكسب المرتفع وCrossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control موسّعة",
-        "description": "لوحة تحكم كاملة مع قرص لمستوى الصوت وإعدادات الصوت والشاشة."
-    },
-    "dialCard": {
-        "name": "TOPPING Control قرص",
-        "description": "قرص كبير لمستوى الصوت مع التشغيل وكتم الصوت."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control جهاز تحكم عن بُعد",
-        "description": "تعمل مثل جهاز التحكم عن بُعد، بالأزرار A وB وC1 وC2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "تعرض مرشحات خانة PEQ النشطة وتغيّرها، وتعرض مستوى الدخل."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control للإعدادات",
-        "description": "إعدادات الجهاز في أربع علامات تبويب."
-    },
+    "settings": "الإعدادات",
     "advanced": "متقدم",
     "offline": "غير متصل",
     "unavailable": "غير متوفر",
@@ -63,7 +70,6 @@
     "filter": "مرشح PCM",
     "display": "الشاشة",
     "theme": "السمة: {name}",
-    "brightness": "سطوع الشاشة",
     "peqName": "{name} ({slot})",
     "peqNames": "أسماء خانات PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "لا يمكن استخدام زر ما دامت وظيفته غير معروفة."
     },
     "choices": "الاختيارات على الجهاز",
-    "choicesHint": "لا تُعرض إلا الاختيارات المحددة في هذه البطاقة، وعبر المقبض وجهاز التحكم عن بُعد.",
+    "offeredHint": "لا تُعرض إلا الاختيارات المحددة في البطاقات الأخرى، وعبر المقبض وجهاز التحكم عن بُعد.",
     "choiceInUse": "هذا الاختيار مستخدم، لذلك لا يمكن إيقافه",
     "choiceGroups": {
         "enabledInputs": "المدخلات",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "الجهاز",
         "name": "الاسم",
-        "level": "عرض مستوى الدخل"
+        "input_level": "عرض مستوى الدخل"
     },
     "hint": {
         "noDevice": "اختر جهاز TOPPING في إعدادات هذه البطاقة.",

@@ -11,38 +11,45 @@
     "muteUnknown": "Tewi: Anhysbys",
     "input": "Mewnbwn",
     "output": "Allbwn",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Yn rheoli TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control bach",
+            "description": "Pŵer, uchder sain, mewnbwn ac allbwn mewn ychydig o le."
+        },
+        "dial": {
+            "name": "TOPPING Control deial",
+            "description": "Deial uchder sain mawr, gyda mewnbwn ac allbwn."
+        },
+        "medium": {
+            "name": "TOPPING Control canolig",
+            "description": "Uchder sain, mewnbwn ac allbwn, a’r PEQ gyda’i gromlin, cynnydd uchel a crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control mawr",
+            "description": "Popeth ar gyfer gwrando: deial uchder sain, mewnbynnau, allbynnau, sain a’r botymau A, B, C1 a C2."
+        },
+        "wide": {
+            "name": "TOPPING Control llydan",
+            "description": "Panel rheoli ar gyfer adran lydan neu dudalen gyfan, gyda chromlin PEQ a lefel y mewnbwn."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Cerdyn ychwanegol: yn dangos ac yn newid hidlyddion y slot PEQ gweithredol."
+        },
+        "level": {
+            "name": "TOPPING Control lefel y mewnbwn",
+            "description": "Cerdyn ychwanegol: lefel a sbectrwm y signal mewnbwn, yn fawr."
+        },
+        "settings": {
+            "name": "TOPPING Control gosodiadau",
+            "description": "Cerdyn ychwanegol: gosodiadau’r ddyfais mewn pedwar tab."
+        },
+        "buttons": {
+            "name": "TOPPING Control botymau",
+            "description": "Cerdyn ychwanegol: botymau A, B, C1 a C2 y teclyn rheoli o bell."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control cryno",
-        "description": "Pŵer, uchder sain, mewnbwn ac allbwn mewn ychydig o le."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control canolig",
-        "description": "Yn ychwanegu’r PEQ gyda’i gromlin, cynnydd uchel a crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control estynedig",
-        "description": "Panel rheoli llawn gyda deial uchder sain a gosodiadau sain a sgrin."
-    },
-    "dialCard": {
-        "name": "TOPPING Control deial",
-        "description": "Deial uchder sain mawr gyda phŵer a thewi."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control teclyn rheoli o bell",
-        "description": "Yn gweithio fel teclyn rheoli o bell, gyda’r botymau A, B, C1 a C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Yn dangos ac yn newid hidlyddion y slot PEQ gweithredol, ac yn dangos lefel y mewnbwn."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control gosodiadau",
-        "description": "Gosodiadau’r ddyfais mewn pedwar tab."
-    },
+    "settings": "Gosodiadau",
     "advanced": "Uwch",
     "offline": "Heb ei chysylltu",
     "unavailable": "Ddim ar gael",
@@ -63,7 +70,6 @@
     "filter": "Hidlydd PCM",
     "display": "Sgrin",
     "theme": "Thema: {name}",
-    "brightness": "Disgleirdeb y sgrin",
     "peqName": "{name} ({slot})",
     "peqNames": "Enwau’r slotiau PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Ni ellir defnyddio botwm tra bod ei swyddogaeth yn anhysbys."
     },
     "choices": "Dewisiadau ar y ddyfais",
-    "choicesHint": "Dim ond y dewisiadau sydd wedi’u marcio a gynigir ar y cerdyn hwn, a chan y bwlyn a’r teclyn rheoli o bell.",
+    "offeredHint": "Dim ond y dewisiadau sydd wedi’u marcio a gynigir ar y cardiau eraill, a chan y bwlyn a’r teclyn rheoli o bell.",
     "choiceInUse": "Mae’r dewis hwn mewn defnydd, felly ni ellir ei ddiffodd",
     "choiceGroups": {
         "enabledInputs": "Mewnbynnau",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Dyfais",
         "name": "Enw",
-        "level": "Dangos lefel y mewnbwn"
+        "input_level": "Dangos lefel y mewnbwn"
     },
     "hint": {
         "noDevice": "Dewiswch ddyfais TOPPING yng ngosodiadau’r cerdyn hwn.",

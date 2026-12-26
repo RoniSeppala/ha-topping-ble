@@ -11,38 +11,45 @@
     "muteUnknown": "Sourdine : état inconnu",
     "input": "Entrée",
     "output": "Sortie",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Commande un TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control petite",
+            "description": "Marche/arrêt, volume, entrée et sortie dans peu d’espace."
+        },
+        "dial": {
+            "name": "TOPPING Control cadran",
+            "description": "Un grand cadran de volume, avec l’entrée et la sortie."
+        },
+        "medium": {
+            "name": "TOPPING Control moyenne",
+            "description": "Le volume, l’entrée et la sortie, et le PEQ avec sa courbe, le gain élevé et le crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control grande",
+            "description": "Tout pour l’écoute : un cadran de volume, les entrées, les sorties, le son et les boutons A, B, C1 et C2."
+        },
+        "wide": {
+            "name": "TOPPING Control large",
+            "description": "Un panneau de commande pour une section large ou une page entière, avec la courbe PEQ et le niveau d’entrée."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Carte complémentaire : affiche et modifie les filtres de l’emplacement PEQ actif."
+        },
+        "level": {
+            "name": "TOPPING Control niveau d’entrée",
+            "description": "Carte complémentaire : le niveau et le spectre du signal d’entrée, en grand."
+        },
+        "settings": {
+            "name": "TOPPING Control réglages",
+            "description": "Carte complémentaire : les réglages de l’appareil dans quatre onglets."
+        },
+        "buttons": {
+            "name": "TOPPING Control boutons",
+            "description": "Carte complémentaire : les boutons A, B, C1 et C2 de la télécommande."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control compacte",
-        "description": "Marche/arrêt, volume, entrée et sortie dans peu d’espace."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control moyenne",
-        "description": "Ajoute le PEQ avec sa courbe, le gain élevé et le crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control étendue",
-        "description": "Un panneau de commande complet avec un cadran de volume et les réglages du son et de l’écran."
-    },
-    "dialCard": {
-        "name": "TOPPING Control cadran",
-        "description": "Un grand cadran de volume avec marche/arrêt et sourdine."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control télécommande",
-        "description": "Fonctionne comme une télécommande, avec les boutons A, B, C1 et C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Affiche et modifie les filtres de l’emplacement PEQ actif, et affiche le niveau d’entrée."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control réglages",
-        "description": "Les réglages de l’appareil dans quatre onglets."
-    },
+    "settings": "Réglages",
     "advanced": "Avancé",
     "offline": "Non connecté",
     "unavailable": "Indisponible",
@@ -63,7 +70,6 @@
     "filter": "Filtre PCM",
     "display": "Écran",
     "theme": "Thème : {name}",
-    "brightness": "Luminosité de l’écran",
     "peqName": "{name} ({slot})",
     "peqNames": "Noms des emplacements PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Un bouton ne peut pas être utilisé tant que sa fonction est inconnue."
     },
     "choices": "Choix sur l’appareil",
-    "choicesHint": "Seuls les choix cochés sont proposés sur cette carte, par le bouton rotatif et par la télécommande.",
+    "offeredHint": "Seuls les choix cochés sont proposés sur les autres cartes, par le bouton rotatif et par la télécommande.",
     "choiceInUse": "Ce choix est en cours d’utilisation et ne peut donc pas être désactivé",
     "choiceGroups": {
         "enabledInputs": "Entrées",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Appareil",
         "name": "Nom",
-        "level": "Afficher le niveau d’entrée"
+        "input_level": "Afficher le niveau d’entrée"
     },
     "hint": {
         "noDevice": "Sélectionnez un appareil TOPPING dans les paramètres de cette carte.",

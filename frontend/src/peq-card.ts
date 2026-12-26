@@ -39,7 +39,7 @@ export class ToppingControlPeqCard extends ThemedCard {
     }
 
     getCardSize(): number {
-        return 24;
+        return 20;
     }
 
     getGridOptions(): GridOptions {

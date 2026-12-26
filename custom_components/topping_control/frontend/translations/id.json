@@ -11,38 +11,45 @@
     "muteUnknown": "Pembisuan: Tidak diketahui",
     "input": "Input",
     "output": "Output",
-    "card": {
-        "name": "TOPPING Control",
-        "description": "Mengontrol TOPPING DX5 II."
+    "cards": {
+        "small": {
+            "name": "TOPPING Control kecil",
+            "description": "Daya, volume, input, dan output dalam ruang kecil."
+        },
+        "dial": {
+            "name": "TOPPING Control dial",
+            "description": "Dial volume besar, dengan input dan output."
+        },
+        "medium": {
+            "name": "TOPPING Control sedang",
+            "description": "Volume, input, dan output, serta PEQ beserta kurvanya, gain tinggi, dan crossfeed."
+        },
+        "large": {
+            "name": "TOPPING Control besar",
+            "description": "Semua untuk mendengarkan: dial volume, input, output, suara, serta tombol A, B, C1, dan C2."
+        },
+        "wide": {
+            "name": "TOPPING Control lebar",
+            "description": "Panel kontrol untuk bagian yang lebar atau satu halaman penuh, dengan kurva PEQ dan level input."
+        },
+        "peq": {
+            "name": "TOPPING Control PEQ",
+            "description": "Kartu tambahan: menampilkan dan mengubah filter pada slot PEQ yang aktif."
+        },
+        "level": {
+            "name": "TOPPING Control level input",
+            "description": "Kartu tambahan: level dan spektrum sinyal input, dalam ukuran besar."
+        },
+        "settings": {
+            "name": "TOPPING Control pengaturan",
+            "description": "Kartu tambahan: pengaturan perangkat dalam empat tab."
+        },
+        "buttons": {
+            "name": "TOPPING Control tombol",
+            "description": "Kartu tambahan: tombol A, B, C1, dan C2 dari remote control."
+        }
     },
-    "compactCard": {
-        "name": "TOPPING Control ringkas",
-        "description": "Daya, volume, input, dan output dalam ruang kecil."
-    },
-    "mediumCard": {
-        "name": "TOPPING Control sedang",
-        "description": "Menambahkan PEQ beserta kurvanya, gain tinggi, dan crossfeed."
-    },
-    "expandedCard": {
-        "name": "TOPPING Control diperluas",
-        "description": "Panel kontrol lengkap dengan dial volume serta pengaturan suara dan layar."
-    },
-    "dialCard": {
-        "name": "TOPPING Control dial",
-        "description": "Dial volume besar dengan tombol daya dan bisukan."
-    },
-    "remoteCard": {
-        "name": "TOPPING Control remote",
-        "description": "Berfungsi seperti remote control, dengan tombol A, B, C1, dan C2."
-    },
-    "peqCard": {
-        "name": "TOPPING Control PEQ",
-        "description": "Menampilkan dan mengubah filter pada slot PEQ yang aktif, serta menampilkan level input."
-    },
-    "settingsCard": {
-        "name": "TOPPING Control pengaturan",
-        "description": "Pengaturan perangkat dalam empat tab."
-    },
+    "settings": "Pengaturan",
     "advanced": "Lanjutan",
     "offline": "Tidak terhubung",
     "unavailable": "Tidak tersedia",
@@ -63,7 +70,6 @@
     "filter": "Filter PCM",
     "display": "Layar",
     "theme": "Tema {name}",
-    "brightness": "Kecerahan layar",
     "peqName": "{name} ({slot})",
     "peqNames": "Nama slot PEQ",
     "actions": {
@@ -76,7 +82,7 @@
         "unknownFunction": "Tombol tidak dapat digunakan selama fungsinya tidak diketahui."
     },
     "choices": "Pilihan di perangkat",
-    "choicesHint": "Hanya pilihan yang ditandai yang ditawarkan di kartu ini serta oleh kenop dan remote control.",
+    "offeredHint": "Hanya pilihan yang ditandai yang ditawarkan di kartu lainnya serta oleh kenop dan remote control.",
     "choiceInUse": "Pilihan ini sedang digunakan, jadi tidak dapat dimatikan",
     "choiceGroups": {
         "enabledInputs": "Input",
@@ -122,7 +128,7 @@
     "form": {
         "device_id": "Perangkat",
         "name": "Nama",
-        "level": "Tampilkan level input"
+        "input_level": "Tampilkan level input"
     },
     "hint": {
         "noDevice": "Pilih perangkat TOPPING di pengaturan kartu ini.",
